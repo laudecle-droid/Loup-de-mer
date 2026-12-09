@@ -93,7 +93,7 @@ h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0
     <div class="menuRow">
       <div class="panel">
         <h2>Mode</h2>
-        <div class="choices" id="chMode"><button data-v="loup" class="sel">Loup</button><button data-v="epervier">Épervier</button><button data-v="drapeau">Drapeau</button><button data-v="parcours">Parcours</button><button data-v="zone">Zone</button></div>
+        <div class="choices" id="chMode"><button data-v="loup" class="sel">Loup</button><button data-v="epervier">Épervier</button><button data-v="drapeau">Drapeau</button><button data-v="parcours">Parcours</button><button data-v="zone">Zone</button><button data-v="dropper">Dropper</button></div>
         <h2>Joueurs</h2>
         <div class="choices" id="chPlayers"><button data-v="2" class="sel">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
         <h2 id="lblTime">Durée</h2>
@@ -397,7 +397,7 @@ function carryRot(p, R) {
 
 /* ---------- geysers (courants ascendants), plateformes qui s'effritent ---------- */
 const GEY_V = 470, GEY_ACC = 3600;
-function geyserOn(gy) { const t = ((G.elapsed || 0) + gy.phase) % gy.period; return t < gy.on; }
+function geyserOn(gy) { if (gy.always) return true; const t = ((G.elapsed || 0) + gy.phase) % gy.period; return t < gy.on; }
 function inGeyser(p) {
   const cx = p.x + PW / 2, cy = p.y + PH / 2;
   for (const gy of G.map.geysers) if (cx > gy.x1 && cx < gy.x2 && cy < gy.bot && cy > gy.top && geyserOn(gy)) return gy;
@@ -405,12 +405,61 @@ function inGeyser(p) {
 }
 function updateCrumbles(dt) {
   for (const s of G.solids) {
+    if (s.bridge) {   // pont-levis au-dessus du geyser : s'ouvre quand quelqu'un monte dans la colonne juste en dessous
+      const open = G.players.some(p => !p.out && !p.travel && p.x + PW > s.x && p.x < s.x + s.w && p.y + PH > s.y + 2 && p.y < s.y + 1.5 * U && !p.onGround && p.vy < 0);
+      s.off = open; s.openK = clamp((s.openK || 0) + (open ? dt * 8 : -dt * 5), 0, 1);
+      continue;
+    }
     if (!s.crumble) continue;
     if (!s.state) s.state = 'ok';
     if (s.state === 'ok') { if (G.players.some(p => !p.out && p.onGround && p.ground && p.ground.s === s)) { s.state = 'shake'; s.t = 0.6; } }
     else if (s.state === 'shake') { s.t -= dt; s.shake = Math.sin(T * 70) * 1.5; if (s.t <= 0) { s.state = 'gone'; s.off = true; s.shake = 0; s.t = 4; dust(s.x + s.w / 2, s.y + s.h); for (const p of G.players) if (p.ground && p.ground.s === s) { p.onGround = false; p.ground = null; } } }
     else if (s.state === 'gone') { s.t -= dt; if (s.t <= 0 && !G.players.some(p => !p.out && hitR(p.x, p.y, s))) { s.state = 'ok'; s.off = false; } }
   }
+}
+
+/* ---------- tyroliennes (câbles) et canons à vapeur ---------- */
+const ZIP_V = 720;
+function zipPoint(z, t) { return { x: lerp(z.x1, z.x2, t), y: lerp(z.y1, z.y2, t) }; }
+function grabZip(p) {
+  const hx = p.x + PW / 2, hy = p.y + 3;
+  for (const z of G.map.zips) {
+    const dx = z.x2 - z.x1, dy = z.y2 - z.y1, l2 = dx * dx + dy * dy;
+    const t = ((hx - z.x1) * dx + (hy - z.y1) * dy) / l2;
+    if (t < 0.03 || t > 0.97) continue;
+    const q = zipPoint(z, t);
+    if (Math.hypot(hx - q.x, hy - q.y) < 12) {
+      const want = (held[p.keys.right] ? 1 : 0) - (held[p.keys.left] ? 1 : 0) || Math.sign(p.vx) || p.face || 1;
+      const d = want * Math.sign(dx) > 0 ? 1 : -1;      // sens choisi : celui où l'on va
+      p.zip = { z, t, l: Math.sqrt(l2), d }; p.vx = p.vy = 0; p.mvx = 0; p.kbVx = 0; p.onGround = false; p.ground = null; p.face = Math.sign(dx) * d; return;
+    }
+  }
+}
+function fire(p, k) {
+  p.fly = { t: 0, T: k.T, x0: p.x + PW / 2, y0: p.y + PH, x1: k.tx, y1: k.ty, h: k.h };
+  p.onGround = false; p.ground = null; p.face = Math.sign(k.tx - p.x) || p.face; k.anim = 1;
+  dust(p.x + PW / 2, p.y + PH);
+}
+function updateRide(p, dt) {
+  if (p.immuneT > 0) p.immuneT -= dt;
+  if (p.zip) {
+    const r = p.zip, z = r.z;
+    r.t += r.d * ZIP_V * dt / r.l;
+    const q = zipPoint(z, clamp(r.t, 0, 1));
+    p.x = q.x - PW / 2; p.y = q.y + 5; p.walkT += ZIP_V * dt;
+    const jump = G.state === 'play' && p.jumpBuf > 0;
+    p.jumpBuf -= dt;
+    if (r.t >= 1 || r.t <= 0 || jump) {   // on lâche : l'élan continue
+      const dir = Math.sign(z.x2 - z.x1) * r.d;
+      p.zip = null; p.zipCD = 0.35; p.kbVx = dir * ZIP_V * 0.55; p.vy = jump ? -JUMP_V * 0.85 : 0; p.jumpBuf = 0;
+      if (!free(p, p.x, p.y)) p.y -= 6;
+    }
+    return;
+  }
+  const f = p.fly; f.t += dt; const k = Math.min(1, f.t / f.T);
+  const x = lerp(f.x0, f.x1, k), y = lerp(f.y0, f.y1, k) - 4 * f.h * k * (1 - k);
+  p.x = x - PW / 2; p.y = y - PH; p.walkT += 600 * dt;
+  if (k >= 1) { p.fly = null; placeAt(p, f.x1, f.y1); p.squash = 0.5; dust(f.x1, f.y1); }
 }
 
 /* ---------- plateformes mobiles, mur qui tombe ---------- */
@@ -491,6 +540,9 @@ function updatePlayer(p, dt) {
     return;
   }
   if (p.out) return;
+  if (p.finished) { p.y = p.finY + Math.sin(T * 3 + p.id) * 3; p.vx = p.vy = 0; return; }
+  if (p.fly || p.zip) { updateRide(p, dt); return; }
+  if (p.zipCD > 0) p.zipCD -= dt;
   if (G.state === 'play' && p.frozenT > 0) p.frozenT -= dt;
   if (p.immuneT > 0) p.immuneT -= dt;
   p.jumpBuf -= dt;
@@ -499,11 +551,11 @@ function updatePlayer(p, dt) {
   if (can) { if (held[p.keys.left]) dir--; if (held[p.keys.right]) dir++; }
   p.kbVx *= Math.exp(-dt * 7); if (Math.abs(p.kbVx) < 5) p.kbVx = 0;
   const H = handlingFor(settings.sens);
-  const target = dir * RUN * H.run * G.mode.speed(p);
+  const target = dir * RUN * H.run * G.mode.speed(p);   // aucun chasseur n'a de bonus de vitesse ou de saut
   if (p.mvx === undefined) p.mvx = 0;
-  if (p.launchT <= 0 && Math.abs(p.mvx) > RUN * 1.05) p.mvx = Math.sign(p.mvx) * RUN;   // fin de propulsion
+  if (p.launchT <= 0 && Math.abs(p.mvx) > RUN * 1.35) p.mvx = Math.sign(p.mvx) * RUN * 1.35;   // fin de propulsion
   let acc = p.onGround ? (dir ? H.ga : H.gd) : (dir ? H.aa : H.ad);
-  if (dir && p.mvx * dir < 0) acc += p.onGround ? H.gd : H.ad;            // demi-tour : on freine d'abord
+  if (dir && p.mvx * dir < 0) acc += p.onGround ? H.gd : 2 * H.ga + H.gd;   // demi-tour : vif, même en l'air
   if (p.mvx < target) p.mvx = Math.min(target, p.mvx + acc * dt); else if (p.mvx > target) p.mvx = Math.max(target, p.mvx - acc * dt);
   let vx = p.mvx;
   if (p.launchT > 0) { p.launchT -= dt; vx = p.mvx = p.launchVx; }
@@ -511,19 +563,22 @@ function updatePlayer(p, dt) {
   p.vx = vx + p.kbVx + carry;
   if (dir) p.face = dir;
   if (p.onGround) p.coyote = COYOTE; else p.coyote -= dt;
-  if (can && p.launchT <= 0 && (p.jumpBuf > 0 || held[p.keys.jump]) && p.coyote > 0 && p.vy >= 0) {
+  if (can && p.launchT <= 0 && p.jumpBuf > 0 && p.coyote > 0 && p.vy >= 0) {   // un saut par appui : rester appuyé ne relance pas
+    if (dir && p.mvx * dir < 0) p.mvx = dir * Math.abs(p.mvx) * 0.6;           // on change de sens au moment du saut
     p.vy = -JUMP_V; p.onGround = false; p.ground = null; p.coyote = 0; p.jumpBuf = 0;
+    if (dir && p.mvx * dir < 0) p.mvx = dir * Math.abs(p.mvx) * 0.7;   // sauter en changeant de sens : on repart aussitôt de l'autre côté
     if (G.map.bubbles) bubbles(p.x + PW / 2, p.y + PH, 2);
   }
   const wasGround = p.onGround, vyBefore = p.vy;
   const onRot = p.ground && p.ground.rot;
-  const gz = G.map.geysers && inGeyser(p);
+  const onBridgeLevel = p.onGround && G.solids.some(s => s.bridge && Math.abs(s.y - (p.y + PH)) < 3);   // posé au niveau d'un pont : on traverse sans décoller
+  const gz = G.map.geysers && !onBridgeLevel && inGeyser(p);
   if (gz) { if (p.vy > -GEY_V) p.vy = Math.max(p.vy - GEY_ACC * dt, -GEY_V); if (p.onGround) { p.onGround = false; p.ground = null; } }
-  else if (!p.onGround || onRot) p.vy = Math.min(p.vy + (p.vy < 0 ? GRAV_UP : GRAV_DOWN) * dt, MAX_FALL);
+  else if (!p.onGround || onRot) p.vy = Math.min(p.vy + (p.vy < 0 ? GRAV_UP : GRAV_DOWN) * dt, G.mode.maxFall || MAX_FALL);
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) * dt / 6));
   const sdt = dt / n;
   for (let i = 0; i < n; i++) {
-    const x0 = p.x; moveX(p, p.vx * sdt); if (p.vx && Math.abs(p.x - x0) < Math.abs(p.vx * sdt) * 0.3) { p.mvx = 0; p.kbVx = 0; }
+    const x0 = p.x; moveX(p, p.vx * sdt); if (p.vx && Math.abs(p.x - x0) < Math.abs(p.vx * sdt) * 0.3) { p.mvx = Math.sign(p.mvx) * Math.min(Math.abs(p.mvx), 120); p.kbVx = 0; }   // contre un mur : on garde un peu d'élan pour s'engouffrer dans une ouverture
     if (p.onGround && p.vy >= 0 && !(p.ground && p.ground.rot)) {
       const sup = surfaceAt(p, STEP_UP, SNAP_DOWN);
       if (sup) { p.y = sup.y - PH; p.vy = 0; p.ground = sup.g; }
@@ -540,6 +595,7 @@ function updatePlayer(p, dt) {
     if (s.kind === 'bounce' && !wasGround) { p.vy = -bounceV(s.power); p.onGround = false; p.ground = null; p.coyote = 0; s.anim = 1; if (G.map.bubbles) bubbles(p.x + PW / 2, p.y + PH, 6); }
     else if (s.kind === 'launch') { p.launchT = s.time; p.launchVx = s.vx; p.vy = -s.vy; p.onGround = false; p.ground = null; p.coyote = 0; s.anim = 1; p.face = Math.sign(s.vx); }
   }
+  if (G.map.zips && !p.onGround && !(p.zipCD > 0) && !gz) grabZip(p);
   if (p.onGround && !wasGround) p.squash = Math.min(0.7, Math.max(vyBefore, 250) / 1000);
   p.squash = Math.max(0, p.squash - dt * 6);
   p.walkT += Math.abs(p.vx) * dt;
@@ -734,6 +790,13 @@ function drawSkin(c, skin, col, dark, face, o) {
     if (skin === 'kid' && !wolf) { c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -19); c.quadraticCurveTo(1, -30, 11, -19); c.lineTo(15, -18); c.lineTo(11, -16); c.lineTo(-9, -16); c.closePath(); c.fill(); }
     if (skin === 'knight') { c.fillStyle = '#2b2b2b'; c.fillRect(-8, -20, 18, 4); c.beginPath(); c.moveTo(-8, -18); c.lineTo(-14, -15 + wg * .5); c.lineTo(-12, -20); c.closePath(); c.fill(); }
     eye(c, 4, -12, 4);
+  } else if (skin === 'golem') {   // petit golem de lave : corps de la couleur du joueur, carapace de basalte, fissures qui brillent
+    c.fillStyle = '#2a2026'; rr(c, -7, -5, 6, 5, 2); c.fill(); rr(c, 3, -5, 6, 5, 2); c.fill();
+    rr(c, -9, -23, 20, 20, 7); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = dark; c.stroke();
+    c.fillStyle = '#3a3038'; c.beginPath(); c.moveTo(-10, -15); c.lineTo(-9, -24); c.lineTo(-2, -28); c.lineTo(6, -27); c.lineTo(12, -22); c.lineTo(12, -15); c.lineTo(6, -17); c.lineTo(0, -15); c.lineTo(-5, -17); c.closePath(); c.fill();
+    c.strokeStyle = '#ffb347'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-4, -26); c.lineTo(-2, -21); c.lineTo(1, -23); c.moveTo(5, -26); c.lineTo(7, -20); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.25)'; rr(c, -6, -11, 6, 5, 2); c.fill();
+    eye(c, 4, -12, 4);
   } else if (skin === 'bird') {
     c.fillStyle = '#e8902a'; c.fillRect(-4, -3, 2, 3); c.fillRect(3, -3, 2, 3);
     c.beginPath(); c.ellipse(1, -12, 11, 11, 0, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = dark; c.stroke();
@@ -817,7 +880,9 @@ const PAL = {
   wallwood: { top: '#9a6438', base: '#80512b', dark: '#5c3818', hi: 'rgba(255,220,180,.25)', line: '#2f1a08', joint: null, r: 2 },
   floorwood: { top: '#c58b55', base: '#a26c3d', dark: '#6f4521', hi: 'rgba(255,235,200,.5)', line: '#3d220e', joint: 'rgba(50,25,8,.3)', jw: 70, r: 0 },
   slab: { top: '#e2ddd4', base: '#a39c90', dark: '#6c665d', hi: 'rgba(255,255,255,.85)', line: '#26201b', joint: 'rgba(30,25,20,.35)', jw: 90, r: 1 },
-  basalt: { top: '#e6d6cf', base: '#a8968f', dark: '#6b5a58', hi: 'rgba(255,236,220,.9)', line: '#1a0f12', joint: 'rgba(90,40,30,.35)', jw: 48, r: 3 },
+  tuff: { top: '#ffe2b0', base: '#d39a5e', dark: '#8f5c30', hi: 'rgba(255,248,225,.95)', line: '#2a160a', joint: 'rgba(90,45,15,.3)', jw: 34, r: 4 },
+  reef: { top: '#6fc7c0', base: '#2f7f88', dark: '#1d5560', hi: 'rgba(220,255,250,.6)', line: '#0c2a30', joint: 'rgba(10,40,45,.3)', jw: 40, r: 6 },
+  basalt: { top: '#e0b9a0', base: '#5a4c58', dark: '#3a3038', hi: 'rgba(255,222,190,.9)', line: '#140c12', joint: 'rgba(255,150,90,.35)', jw: 48, r: 3 },
   slabwall: { top: '#b5aea2', base: '#8f887d', dark: '#6c665d', hi: 'rgba(255,255,255,.35)', line: '#26201b', joint: null, r: 1 },
 };
 function slopeQuad(g, sl) { g.beginPath(); g.moveTo(sl.x1, sl.y1); g.lineTo(sl.x2, sl.y2); g.lineTo(sl.x2, sl.y2 + sl.t); g.lineTo(sl.x1, sl.y1 + sl.t); g.closePath(); }
@@ -1172,12 +1237,15 @@ function mapEpervier() {
   // sortie du haut : plateforme en haut à gauche (perle)
   P(m, 0.5, 2.5, 6, 'stone');
   // côté droit : murs et trou d'arrivée (entre L3 et L4)
-  Wv(m, 11, 4, 7.6, 'block', 'L'); Wv(m, 11, 0, 3, 'block', 'L');
-  P(m, 11, 12, 3, 'block', { h: 3 * U - 2 }); P(m, 11, 12, 7.6, 'block', { h: m.L(4), y: 0 });
-  addS(m, { x: 11 * U, y: L(4), w: WT, h: U, kind: 'gate', mat: 'gate', dyn: true, side: 'R', on: p => ModeEpervier.gate('R', p) });
+  // le trou d'arrivée fait 1,5 unité de haut (exception à la grille) : plus facile d'y sauter depuis la plateforme 4
+  Wv(m, 11, 4.5, 7.6, 'block', 'L'); Wv(m, 11, 0, 3, 'block', 'L');
+  P(m, 11, 12, 3, 'block', { h: 3 * U - 2 }); P(m, 11, 12, 7.6, 'block', { h: m.L(4.5), y: 0 });
+  P(m, 10.5, 11, 3, 'stone');                             // petit seuil devant le trou : on peut y atterrir
+  addS(m, { x: 11 * U, y: L(4.5), w: WT, h: 1.5 * U, kind: 'gate', mat: 'gate', dyn: true, side: 'R', on: p => ModeEpervier.gate('R', p) });
   // le terrain (d'après le croquis, sur la grille)
-  P(m, 8.75, 9.25, 6, 'stone'); S(m, 9.25, 6, 10, 5.5, 'stone', 12);   // en haut à droite : la diagonale reste au-dessus de la plateforme
-  P(m, 8.5, 11, 5, 'stone');
+  // au-dessus du saut vers le trou d'arrivée, le passage reste libre : plateforme 5 raccourcie, petit bout 6 et sa diagonale décalés à droite
+  P(m, 9, 9.5, 6, 'stone'); S(m, 9.5, 6, 10.25, 5.5, 'stone', 12);
+  P(m, 7.75, 8.75, 5, 'stone');
   P(m, 7, 9.5, 4, 'stone');
   P(m, 8.25, 9.75, 3, 'stone');                            // couloir vers le trou
   S(m, 7.25, 1, 8.25, 2, 'stone'); P(m, 8.25, 10.25, 2, 'stone');   // la diagonale du bas s'arrête à 1 unité du sol : on passe dessous
@@ -1238,7 +1306,7 @@ function mapDrapeau() {
   Wv(m, 0.75, 6, 8, 'steelwall', 'L'); P(m, 0.75, 1.5, 8, 'steel'); P(m, 0.75, 2.75, 6, 'steel');   // crochet
   P(m, 3, 4.75, 7, 'steel');                                                                          // étagère
   addS(m, oscMover({ x: 1.5 * U, y: L(8), w: 1.25 * U, h: TH, kind: 'plat', mat: 'hazard', dyn: true }, 2.5 * U, 0, 6));   // plateforme mobile ↔
-  P(m, 0, 3.75, 5, 'steel'); S(m, 3.75, 5, 4.05, 4.7, 'steel', 10);                                // longue plateforme + petit biseau
+  P(m, 0.75, 3.75, 5, 'steel'); S(m, 3.75, 5, 4.05, 4.7, 'steel', 10);   // le petit bout de gauche (0 → 0,75) est retiré                                // longue plateforme + petit biseau
   P(m, 1.5, 4.75, 4, 'steel');                                                                        // plateforme du milieu gauche
   P(m, 4.25, 5.25, 6, 'steel'); S(m, 5.25, 6, 6.5, 5, 'steel');                                     // au-dessus : plateforme + diagonale
   // ---------- en haut à droite ----------
@@ -1376,45 +1444,52 @@ function mapParcours() {
    qui tombent et les perles.
    ========================================================= */
 function mapZone() {
-  const m = newMap({ id: 'zone', name: 'Le Volcan', skin: 'kid', W: 26 * U, H: 15 * U, FLOOR: 14.4 * U, edge: '#000' });
+  const m = newMap({ id: 'zone', name: 'Le Volcan', skin: 'golem', W: 26 * U, H: 15 * U, FLOOR: 14.4 * U, edge: '#000' });
   const L = m.L, Wd = 26;
   P(m, 0, Wd, 0, 'basalt', { h: 0.6 * U });
-  // symétrie gauche / droite autour du centre (x = 13)
-  const both = (x1, x2, k, kind, conv) => {
-    for (const [a, b, dir] of [[x1, x2, 1], [Wd - x2, Wd - x1, -1]]) {
-      if (kind === 'crumble') addS(m, { x: a * U, y: L(k), w: (b - a) * U, h: TH, kind: 'plat', mat: 'pumice', crumble: true, dyn: true });
-      else if (kind === 'conv') addS(m, { x: a * U, y: L(k), w: (b - a) * U, h: TH, kind: 'plat', mat: 'flow', conv: conv * dir, dyn: true });
-      else P(m, a, b, k, 'basalt', { h: 20 });
-    }
-  };
-  both(1, 3, 1); both(9.5, 11.5, 1, 'conv', 110);          // coulées du bas : vers le centre
-  both(3.3, 5, 2); both(7, 9, 2);
-  both(5.3, 6.8, 3);
-  both(2.5, 5, 4); both(7.2, 9.5, 4, 'crumble');
-  both(0.5, 2.2, 5); both(5.3, 7, 5); both(9.8, 11.5, 5);
-  both(2.5, 4.6, 6); both(7.3, 9.5, 6, 'conv', -100);       // coulées du milieu : vers les bords
-  both(0.5, 2.2, 7); both(4.9, 7, 7); both(9.8, 12, 7);
-  both(2.5, 4.6, 8); both(7.3, 9.5, 8);
-  both(0.5, 2.2, 9, 'crumble'); both(4.9, 7, 9); both(9.8, 11.6, 9);
-  both(2.5, 4.6, 10); both(7.3, 9.6, 10);
-  both(4.9, 7, 11); both(10, 12.3, 11);                      // le sommet, ouvert au-dessus du grand geyser
-  both(7.3, 9.5, 12, 'crumble');
-  both(5, 7, 13);
-  // geysers : le grand au centre (du sol au-dessus du sommet), deux le long des bords
+  // Une grille claire : quatre étages traversants (sol, 3, 6, 9) et le sommet (12).
+  // Entre deux étages : un escalier d'un côté, une rampe douce (1 pour 2) de l'autre, en alternance.
+  // Au centre, le grand geyser traverse chaque étage par un pont-levis. Un câble par étage pour aller vite.
+  const D = (x1, x2, k) => P(m, x1, x2, k, 'basalt', { h: 26, deck: true });          // dalles des étages
+  const T = (x1, x2, k) => P(m, x1, x2, k, 'tuff', { h: 18, step: true });             // marches
+  const CR = (x1, x2, k) => addS(m, { x: x1 * U, y: L(k), w: (x2 - x1) * U, h: TH, kind: 'plat', mat: 'pumice', crumble: true, dyn: true, step: true });
+  const RAMP = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'basalt', 20);
+  const GX1 = 12.6, GX2 = 13.4;
+  const BR = k => addS(m, { x: GX1 * U, y: L(k), w: (GX2 - GX1) * U, h: TH, kind: 'plat', mat: 'gbridge', bridge: true, dyn: true });
+  // sol → étage 3 : escalier à gauche, rampe à droite (coupée en deux : on saute le trou)
+  T(2.75, 4.25, 1); T(4.5, 5.75, 2); RAMP(15, 0, 17.5, 1.25); RAMP(18.5, 1.75, 21, 3);
+  RAMP(0.75, 2.25, 2.25, 0.75);                                   // petite descente le long du geyser de gauche
+  T(6.75, 9.75, 1.5); RAMP(9.75, 1.5, 11.25, 0.75);              // passage bas au-dessus du sol
+  RAMP(14.5, 1, 16.25, 2);
+  T(18.75, 21.75, 1); T(20.75, 23, 2); T(22.75, 26, 1); T(24.5, 25.25, 2);
+  D(0.75, 4, 3); D(6, GX1, 3); D(GX2, 18.5, 3); D(21, 23.75, 3); D(24.75, 26, 3);
+  // étage 3 → 6 : rampe à gauche (on saute dessus), escalier à droite, petites pentes en dents de scie
+  RAMP(4, 4, 8, 6); T(0.75, 2, 4);
+  RAMP(8, 3.75, 10.25, 5); T(10.5, 12.25, 5); RAMP(13.75, 4.75, 15.5, 3.75);
+  T(17, 18, 4); T(18, 20, 5);
+  RAMP(20.75, 4, 22, 5); RAMP(22.25, 4, 23.5, 5); RAMP(23.75, 4, 25, 5);
+  D(0.75, 6.5, 6); D(8, GX1, 6); D(GX2, 18, 6); D(19.5, 26, 6);
+  // étage 6 → 9 : escalier à gauche, rampe à droite (coupée en deux)
+  T(4.5, 5.5, 7); CR(3, 4, 8); RAMP(25, 6, 24, 6.5); RAMP(22.75, 7.125, 19, 9);
+  D(0.75, 2.75, 9); D(4.25, GX1, 9); D(GX2, 19, 9); D(21, 26, 9);
+  // étage 9 → sommet : escaliers de chaque côté
+  T(3, 4, 10); T(4.25, 5.25, 11); T(6.5, 7.75, 10); CR(8, 9, 11);
+  T(18.5, 19.5, 10); T(17.25, 18.25, 11); T(19.75, 20.75, 10); T(21, 22, 11);
+  D(0.75, 4, 12); T(5, 7.75, 12); D(9.25, GX1, 12); D(GX2, 17, 12); T(19, 21.75, 12); D(22.25, 25.5, 12);
+  // geysers : le grand au centre souffle par moments (on saute le trou entre les dalles), un sur le bord gauche
   m.geysers = [
-    { x1: 12.45 * U, x2: 13.55 * U, top: L(11.7), bot: L(0) + 4, period: 6, on: 4, phase: 0 },
-    { x1: 0.02 * U, x2: 0.47 * U, top: L(10.5), bot: L(0) + 4, period: 5, on: 3, phase: 1.5 },
-    { x1: 25.53 * U, x2: 25.98 * U, top: L(10.5), bot: L(0) + 4, period: 5, on: 3, phase: 4 },
+    { x1: GX1 * U, x2: GX2 * U, top: L(12.2), bot: L(0) + 4, period: 7, on: 3.5, phase: 0 },
+    { x1: 0.05 * U, x2: 0.55 * U, top: L(12.4), bot: L(0) + 4, period: 6, on: 3.5, phase: 3 },
   ];
-  // blocs de basalte qui tombent sur le sommet
-  addS(m, thwompMover({ x: 10.7 * U, y: 0.25 * U, w: 0.8 * U, h: 0.7 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(11)));
-  addS(m, thwompMover({ x: 14.5 * U, y: 0.25 * U, w: 0.8 * U, h: 0.7 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(11)));
+  // blocs de basalte suspendus qui tombent sur le sommet
+  addS(m, thwompMover({ x: 10.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
+  addS(m, thwompMover({ x: 14.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
   m.orbPairs.push(
-    { a: { x: 2 * U, y: L(1) }, b: { x: 22.45 * U, y: L(10) }, style: 'ring' },
-    { a: { x: 3.55 * U, y: L(10) }, b: { x: 24 * U, y: L(1) }, style: 'ring' },
-    { a: { x: 8.4 * U, y: L(8) }, b: { x: 18 * U, y: L(2) }, style: 'full' },
-    { a: { x: 6 * U, y: L(13) }, b: { x: 13 * U, y: L(0) }, style: 'full' });
-  m.spawns = [{ x: 2 * U, y: L(1) }, { x: 24 * U, y: L(1) }, { x: 3.55 * U, y: L(10) }, { x: 22.45 * U, y: L(10) }];
+    { a: { x: 2.4 * U, y: L(12) }, b: { x: 23.5 * U, y: L(3) }, style: 'ring' },
+    { a: { x: 24 * U, y: L(12) }, b: { x: 2.4 * U, y: L(3) }, style: 'ring' },
+    { a: { x: 10 * U, y: L(6) }, b: { x: 16 * U, y: L(9) }, style: 'full' },
+    { a: { x: 16 * U, y: L(3) }, b: { x: 10 * U, y: L(9) }, style: 'full' });
+  m.spawns = [{ x: 2 * U, y: L(0) }, { x: 24 * U, y: L(0) }, { x: 9 * U, y: L(3) }, { x: 17 * U, y: L(6) }];
   m.paintFar = g => {};
   m.paintBack = g => {};
   m.paintFore = g => { paintSolids(g, m, mulberry32(12)); };
@@ -1422,7 +1497,46 @@ function mapZone() {
   return m;
 }
 
-const MAP_BUILDERS = { epave: () => decorEpave(mapEpave()), favelas: () => decorFavelas(mapFavelas()), epervier: () => decorEpervier(mapEpervier()), drapeau: () => decorDrapeau(mapDrapeau()), parcours: () => decorParcours(mapParcours()), zone: () => decorZone(mapZone()) };
+/* =========================================================
+   7. DROPPER — LA FOSSE (10 × 74 unités, un puits à descendre)
+   On tombe (freiné par l'eau) en évitant coraux, murènes, méduses
+   et ancres qui tournent ; des paliers servent de points de reprise.
+   ========================================================= */
+function mapFosse() {
+  const m = newMap({ id: 'dropper', name: 'La Fosse', skin: 'fish', W: 10 * U, H: 74 * U, FLOOR: 73 * U, edge: '#000', parallax: 1 });
+  const Y = u => u * U, X = u => u * U;
+  m.solids.push({ x: 0, y: 0, w: X(0.5), h: m.H, kind: 'wall', mat: 'reef' }, { x: X(9.5), y: 0, w: X(0.5), h: m.H, kind: 'wall', mat: 'reef' });
+  m.solids.push({ x: 0, y: Y(73), w: m.W, h: Y(1), kind: 'plat', mat: 'sand' });
+  m.solids.push({ x: X(0.5), y: 0, w: X(9), h: Y(0.4), kind: 'wall', mat: 'reef' });
+  m.solids.push({ x: X(0.5), y: Y(3), w: X(9), h: TH, kind: 'trap', mat: 'trap', dyn: true });   // la trappe de départ
+  m.spawns = [{ x: X(5.3), y: Y(3) }, { x: X(6.4), y: Y(3) }, { x: X(7.5), y: Y(3) }, { x: X(8.6), y: Y(3) }];   // tous au-dessus du premier passage
+  m.checkpoints = [3.6, 16, 30, 43, 56].map(u => Y(u));
+  m.cpX = [[5.3, 6.4, 7.5, 8.6], [3.6, 4.4, 5.2, 6], [5.6, 6.2, 6.8, 7.4], [6.5, 7.2, 7.9, 8.6], [1.6, 2.4, 7.6, 8.4]];   // reprises à l'abri, au-dessus d'un passage
+  m.finishY = Y(68.5);
+  const H = [];
+  const bar = (x1, x2, y, h = 0.42) => H.push({ type: 'bar', x: X(x1), y: Y(y), w: X(x2 - x1), h: Y(h) });
+  const slide = (w, y, a, b, sp, ph = 0) => H.push({ type: 'slide', w: X(w), y: Y(y), h: Y(0.42), a: X(a), b: X(b), sp, ph });
+  const jelly = (x, y, r, ax, ay, sp, ph = 0) => H.push({ type: 'jelly', x: X(x), y: Y(y), r: Y(r), ax: X(ax), ay: Y(ay), sp, ph });
+  const spin = (x, y, len, sp, ph = 0) => H.push({ type: 'spin', x: X(x), y: Y(y), len: X(len), th: 18, sp, ph });
+  const gate = (y, gw, a, b, sp) => H.push({ type: 'gate', y: Y(y), h: Y(0.42), gw: X(gw), a: X(a), b: X(b), sp });
+  // 1. les coraux : passer d'un trou à l'autre
+  bar(0.5, 4.5, 8); bar(5, 9.5, 11.5); bar(0.5, 3, 14); bar(6.5, 9.5, 14);
+  // 2. les murènes qui glissent
+  slide(2.6, 19, 0.5, 9.5, 0.9); slide(2.5, 23, 0.5, 9.5, 1.1, 0); slide(2.5, 23, 0.5, 9.5, 1.1, Math.PI); jelly(5, 27, 0.45, 3.4, 0, 1.4);
+  // 3. le zigzag
+  bar(0.5, 5.2, 32); jelly(6.6, 34.3, 0.4, 1.1, 0.2, 1.6); bar(5.6, 9.5, 36.5); jelly(4.2, 38.8, 0.4, 1.1, 0.2, 1.6, 1); bar(0.5, 5.2, 41);
+  // 4. le banc de méduses
+  jelly(2, 46, 0.45, 0.6, 0.3, 1.2); jelly(6, 47, 0.45, 0.8, 0.3, 1.0, 1); jelly(4, 49.5, 0.5, 1.2, 0.2, 1.4, 2);
+  jelly(8, 50.5, 0.45, 0.6, 0.4, 1.1, 3); jelly(2.6, 52.6, 0.45, 0.8, 0.3, 1.3, 4); jelly(6.6, 53.6, 0.45, 0.8, 0.3, 1.2, 5);
+  // 5. les ancres qui tournent, puis un dernier étranglement
+  spin(5, 59.5, 3.1, 1.3); spin(5, 63.6, 2.8, -1.6, 0.8); bar(0.5, 2.2, 67); bar(7.8, 9.5, 67);
+  m.hazards = H;
+  m.paintFar = g => {}; m.paintBack = g => {}; m.paintFore = g => { paintSolids(g, m, mulberry32(14)); };
+  m.dynBack = () => {}; m.dynFront = () => {};
+  return m;
+}
+
+const MAP_BUILDERS = { epave: () => decorEpave(mapEpave()), favelas: () => decorFavelas(mapFavelas()), epervier: () => decorEpervier(mapEpervier()), drapeau: () => decorDrapeau(mapDrapeau()), parcours: () => decorParcours(mapParcours()), zone: () => decorZone(mapZone()), dropper: () => decorFosse(mapFosse()) };
 
 /* =========================================================
    DÉCORS (arrière-plans) — toujours voilés et désaturés pour que
@@ -1755,38 +1869,49 @@ function decorZone(m) {
   m.paintFar = g => {
     const rnd = mulberry32(61);
     const gr = g.createLinearGradient(0, 0, 0, m.H);
-    gr.addColorStop(0, '#1a0f22'); gr.addColorStop(.35, '#3d1730'); gr.addColorStop(.7, '#8a2f2a'); gr.addColorStop(1, '#d9612c');
+    gr.addColorStop(0, '#5a4a7a'); gr.addColorStop(.35, '#a8607a'); gr.addColorStop(.7, '#e98a5c'); gr.addColorStop(1, '#ffc685');
     g.fillStyle = gr; g.fillRect(0, 0, m.W, m.H);
     // lueur du cratère
     const cx = 13 * U, cy = L(9.6);
     const gl = g.createRadialGradient(cx, cy, 10, cx, cy, 9 * U); gl.addColorStop(0, 'rgba(255,170,80,.75)'); gl.addColorStop(.2, 'rgba(255,110,50,.3)'); gl.addColorStop(1, 'rgba(255,90,40,0)');
     g.fillStyle = gl; g.fillRect(0, 0, m.W, m.H);
     // panache de fumée
-    for (let i = 0; i < 70; i++) { const t = rnd(), x = cx + (rnd() - .5) * (1 + t * 9) * U * .6 + t * 3 * U, y = cy - t * 8 * U, r = (0.4 + t * 1.6) * U * (0.5 + rnd() * .5); const c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, `rgba(40,25,35,${0.35 * (1 - t * .6)})`); c.addColorStop(1, 'rgba(40,25,35,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 70; i++) { const t = rnd(), x = cx + (rnd() - .5) * (1 + t * 9) * U * .6 + t * 3 * U, y = cy - t * 8 * U, r = (0.4 + t * 1.6) * U * (0.5 + rnd() * .5); const c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, `rgba(110,80,95,${0.3 * (1 - t * .6)})`); c.addColorStop(1, 'rgba(110,80,95,0)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
     // chaînes lointaines
     const range = (base, amp, seed, col) => { const n = 256, pts = fracRidge(n, .55, seed); g.fillStyle = col; g.beginPath(); g.moveTo(0, m.H); for (let i = 0; i <= n; i++) g.lineTo(i / n * m.W, base - (pts[i] + .5) * amp); g.lineTo(m.W, m.H); g.closePath(); g.fill(); };
-    range(L(4.5), 3 * U, 3, 'rgba(70,25,40,.8)');
+    range(L(4.5), 3 * U, 3, 'rgba(150,90,110,.75)');
     // le volcan
     const vol = () => { g.beginPath(); g.moveTo(3 * U, L(0)); const n = 60, pts = fracRidge(n, .5, 9);
       for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(3, 23, t) * U; const peak = 1 - Math.pow(Math.abs(t - .5) * 2, 1.6); let y = L(0) - peak * 9.4 * U + pts[i] * 40; if (Math.abs(t - .5) < .07) y = Math.max(y, L(9.2) + Math.abs(t - .5) * 200); g.lineTo(x, y); }
       g.lineTo(23 * U, L(0)); g.closePath(); };
-    vol(); const vg = g.createLinearGradient(0, L(9.6), 0, L(0)); vg.addColorStop(0, '#3a1a26'); vg.addColorStop(1, '#22121c'); g.fillStyle = vg; g.fill();
+    vol(); const vg = g.createLinearGradient(0, L(9.6), 0, L(0)); vg.addColorStop(0, '#8a5566'); vg.addColorStop(1, '#6a4250'); g.fillStyle = vg; g.fill();
     g.save(); vol(); g.clip();
     // coulées de lave sur les flancs
     for (const [x0, dx, w] of [[12.6, -5.5, 14], [13.3, 4.5, 12], [12.9, -2.2, 9], [13.1, 7.5, 8]]) { g.strokeStyle = 'rgba(255,120,40,.55)'; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 * U, L(9.2)); let x = x0 * U, y = L(9.2); for (let k = 1; k <= 14; k++) { const t = k / 14; x = (x0 + dx * t) * U + Math.sin(k * 1.7) * 20; y = lerp(L(9.2), L(0), Math.pow(t, .8)); g.lineTo(x, y); } g.stroke(); g.strokeStyle = 'rgba(255,220,120,.4)'; g.lineWidth = w * .3; g.stroke(); }
     g.restore();
-    fogOver(g, 'rgba(60,20,30,.35)', m);
+    fogOver(g, 'rgba(255,200,170,.28)', m);
   };
   m.paintBack = g => {
     const rnd = mulberry32(62);
     // falaises de basalte sur les côtés (orgues), derrière les plateformes
-    const cliff = (x0, x1, dir) => { for (let x = x0; x < x1; x += 22 + rnd() * 10) { const t = dir > 0 ? (x - x0) / (x1 - x0) : (x1 - x) / (x1 - x0); const h = (12.5 - t * 9 + rnd() * 1.2) * U; const w = 20 + rnd() * 10; g.fillStyle = `rgb(${38 + rnd() * 10},${26 + rnd() * 8},${36 + rnd() * 10})`; g.fillRect(x, L(0) - h, w, h); g.fillStyle = 'rgba(255,140,90,.08)'; g.fillRect(x, L(0) - h, 3, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + w - 4, L(0) - h, 4, h); g.fillStyle = 'rgba(70,50,60,.9)'; g.beginPath(); g.moveTo(x, L(0) - h); g.lineTo(x + w / 2, L(0) - h - 8); g.lineTo(x + w, L(0) - h); g.closePath(); g.fill(); } };
+    const cliff = (x0, x1, dir) => { for (let x = x0; x < x1; x += 22 + rnd() * 10) { const t = dir > 0 ? (x - x0) / (x1 - x0) : (x1 - x) / (x1 - x0); const h = (12.5 - t * 9 + rnd() * 1.2) * U; const w = 20 + rnd() * 10; g.fillStyle = `rgb(${110 + rnd() * 16},${80 + rnd() * 12},${90 + rnd() * 14})`; g.fillRect(x, L(0) - h, w, h); g.fillStyle = 'rgba(255,140,90,.08)'; g.fillRect(x, L(0) - h, 3, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + w - 4, L(0) - h, 4, h); g.fillStyle = 'rgba(150,115,125,.9)'; g.beginPath(); g.moveTo(x, L(0) - h); g.lineTo(x + w / 2, L(0) - h - 8); g.lineTo(x + w, L(0) - h); g.closePath(); g.fill(); } };
     cliff(0, 4.2 * U, 1); cliff(21.8 * U, 26 * U, -1);
     // fissures de lave sur les falaises
     for (let i = 0; i < 16; i++) { const left = i % 2, x = (left ? rnd() * 3.6 : 22.2 + rnd() * 3.6) * U, y = L(1 + rnd() * 9); g.strokeStyle = 'rgba(255,120,50,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) g.lineTo(x + (rnd() - .5) * 30, y + k * 14); g.stroke(); }
     // rochers et cheminées au loin, au pied
-    for (let i = 0; i < 14; i++) { const x = rnd() * m.W, w = 40 + rnd() * 80, h = 20 + rnd() * 50; g.fillStyle = 'rgba(30,18,26,.85)'; g.beginPath(); g.ellipse(x, L(0), w, h, 0, Math.PI, 0); g.fill(); }
-    fogOver(g, 'rgba(60,20,30,.38)', m);
+    for (let i = 0; i < 14; i++) { const x = rnd() * m.W, w = 40 + rnd() * 80, h = 20 + rnd() * 50; g.fillStyle = 'rgba(105,70,82,.85)'; g.beginPath(); g.ellipse(x, L(0), w, h, 0, Math.PI, 0); g.fill(); }
+    fogOver(g, 'rgba(255,205,180,.32)', m);
+    // la structure : chaque dalle, marche ou rampe repose sur des piliers (rien ne flotte)
+    const below = (x, y) => { let best = L(0); for (const s of m.solids) if (s.kind === 'plat' && !s.thwomp && s.mat !== 'basaltblock' && s.mat !== 'gbridge' && x >= s.x && x <= s.x + s.w && s.y > y + 4 && s.y < best) best = s.y;
+      for (const sl of m.slopes) if (x >= sl.x1 && x <= sl.x2) { const yy = sl.y1 + (sl.y2 - sl.y1) * (x - sl.x1) / (sl.x2 - sl.x1); if (yy > y + 4 && yy < best) best = yy; } return best; };
+    const pillar = (x, y, w, col) => { const yb = below(x, y); if (yb - y < 8) return; g.fillStyle = col; g.fillRect(x - w / 2, y, w, yb - y); g.fillStyle = 'rgba(255,220,190,.18)'; g.fillRect(x - w / 2, y, 3, yb - y); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + w / 2 - 3, y, 3, yb - y); g.fillStyle = col; g.fillRect(x - w / 2 - 4, yb - 6, w + 8, 6); };
+    for (const s of m.solids) {
+      if (s.deck) { const n = Math.max(2, Math.round(s.w / (3 * U)) + 1); for (let i = 0; i < n; i++) { const x = s.x + 0.3 * U + (s.w - 0.6 * U) * i / (n - 1); pillar(x, s.y + s.h, 18, '#6e5468'); } }
+      else if (s.step) { pillar(s.x + 0.2 * U, s.y + s.h, 10, '#8a6a64'); pillar(s.x + s.w - 0.2 * U, s.y + s.h, 10, '#8a6a64'); }
+    }
+    for (const sl of m.slopes) for (let x = sl.x1 + 0.4 * U; x < sl.x2 - 0.2 * U; x += 1.5 * U) { const y = sl.y1 + (sl.y2 - sl.y1) * (x - sl.x1) / (sl.x2 - sl.x1) + sl.t; pillar(x, y, 14, '#6e5468'); }
+    // ancrages des câbles
+    for (const z of m.zips || []) for (const x of [z.x1, z.x2]) { const y = x === z.x1 ? z.y1 : z.y2; pillar(x, y, 8, '#4a3a44'); }
   };
   const baseFore = m.paintFore;
   m.paintFore = g => {
@@ -1816,17 +1941,56 @@ function decorZone(m) {
   return m;
 }
 
+/* ---------------- DROPPER : LA FOSSE ---------------- */
+function decorFosse(m) {
+  const W = m.W, H = m.H;
+  m.paintFar = g => {
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#7fd8db'); gr.addColorStop(0.08, '#4cb8c8'); gr.addColorStop(0.45, '#2c8cae'); gr.addColorStop(1, '#1f5f8c');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    // rayons de lumière tout en haut
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) { const x = (0.8 + i * 1.6) * U, l = 14 * U; const lg = g.createLinearGradient(0, 0, 0, l); lg.addColorStop(0, 'rgba(255,255,230,.16)'); lg.addColorStop(1, 'rgba(255,255,230,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 40, 0); g.lineTo(x + 140, l); g.lineTo(x + 60, l); g.closePath(); g.fill(); }
+    g.restore();
+    // roches lointaines de chaque côté
+    const r = mulberry32(71);
+    for (const side of [0, 1]) { g.fillStyle = 'rgba(20,70,95,.45)'; g.beginPath(); g.moveTo(side ? W : 0, 0); for (let y = 0; y <= H; y += 40) { const d = (0.9 + 0.6 * Math.sin(y * 0.004 + side * 2) + r() * 0.25) * U; g.lineTo(side ? W - d : d, y); } g.lineTo(side ? W : 0, H); g.closePath(); g.fill(); }
+  };
+  m.paintBack = g => {
+    const r = mulberry32(72);
+    // parois de la fosse : rochers et algues le long des murs
+    for (const side of [0, 1]) {
+      for (let y = 0.5 * U; y < H - 2 * U; y += 30 + r() * 50) { const x = side ? W - 0.5 * U - r() * 26 : 0.5 * U + r() * 26, rad = 12 + r() * 22; g.fillStyle = `rgba(${25 + r() * 20},${90 + r() * 30},${100 + r() * 20},.85)`; g.beginPath(); g.ellipse(x, y, rad, rad * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+      for (let y = 2 * U; y < H - 2 * U; y += 1.6 * U + r() * U) { const x = side ? W - 0.55 * U : 0.55 * U, h = 50 + r() * 70, ph = r() * 6; g.strokeStyle = 'rgba(70,160,100,.6)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < h; k += 8) g.lineTo(x + (side ? -1 : 1) * (8 + Math.sin(k * 0.08 + ph) * 6), y - k); g.stroke(); }
+    }
+    // une épave et une vieille ancre à mi-profondeur, voilées
+    g.fillStyle = 'rgba(25,60,80,.35)'; g.beginPath(); g.moveTo(1.5 * U, 47 * U); g.lineTo(8.5 * U, 45.5 * U); g.lineTo(7.8 * U, 47.5 * U); g.lineTo(2.2 * U, 48.6 * U); g.closePath(); g.fill();
+    g.fillRect(4.6 * U, 42.5 * U, 10, 3.2 * U);
+    // petites lueurs, de plus en plus nombreuses en profondeur
+    for (let i = 0; i < 160; i++) { const y = Math.sqrt(r()) * H, x = 0.6 * U + r() * (W - 1.2 * U); g.fillStyle = `rgba(${150 + r() * 100},255,${220 + r() * 35},${0.15 + 0.35 * y / H})`; g.beginPath(); g.arc(x, y, 1.2 + r() * 1.8, 0, Math.PI * 2); g.fill(); }
+    // le fond : sable, coquillages et lit de perles
+    g.fillStyle = '#e8d6a2'; g.fillRect(0.5 * U, 72.4 * U, W - U, 0.6 * U);
+    for (let i = 0; i < 9; i++) { const x = (1 + i) * U; g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(x, 72.5 * U, 6, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(200,170,110,.8)'; g.lineWidth = 1.5; g.stroke(); }
+    fogOver(g, 'rgba(120,200,220,.12)', m);
+  };
+  m.dynBack = c => {   // bulles qui montent
+    for (let i = 0; i < 70; i++) { const x = 0.7 * U + ((i * 397) % (W - 1.4 * U)) + Math.sin(T * 1.5 + i) * 8, sp = 40 + (i * 17) % 50, y = H - ((T * sp + i * 311) % H); c.strokeStyle = 'rgba(230,255,255,.55)'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, 2 + (i % 4), 0, Math.PI * 2); c.stroke(); }
+  };
+  return m;
+}
+
 /* =========================================================
    MODES DE JEU
    Chaque mode fournit : init, onStart, update, canMove, speed,
    canUseOrb, onCrush, chips (HUD), center (HUD), cdText, results
    ========================================================= */
-const FREEZE_TAG = 1.0, IMMUNE_TAG = 1.8, WOLF_START = 1.5, WOLF_BOOST = 1.07;
+const FREEZE_TAG = 1.0, IMMUNE_TAG = 1.8, WOLF_START = 1.5;
 const MODE_INFO = {
   loup: { name: 'Loup', desc: "Le loup chasse les autres : un contact et c'est l'autre qui devient loup. À la fin du temps, celui qui a été loup le moins longtemps gagne. Les perles téléportent ; les plantes cachent.", timed: true },
   epervier: { name: 'Épervier', desc: "Un épervier au centre, les oiseaux dans la niche de gauche. Au signal, traversez jusqu'au trou d'en face sans vous faire toucher : chaque oiseau touché devient épervier à son tour. Le dernier oiseau libre gagne.", timed: false },
   drapeau: { name: 'Drapeau', desc: "Chacun a sa zone (teintée de sa couleur). Attrapez le drapeau, volez-le en touchant celui qui le porte, et ramenez-le chez vous : 1 point par seconde tant que vous le gardez dans votre zone.", timed: true },
-  zone: { name: 'Zone', desc: "Chacun pour soi sur une carte trois fois plus grande : 5 vies chacun. Foncer sur quelqu'un ou lui sauter dessus lui retire une vie. Au bout d'une minute, la zone se referme sur un point tiré au hasard : 2 s dehors = une vie en moins. Le dernier debout gagne.", timed: true },
+  zone: { name: 'Zone', desc: "Chacun pour soi sur une carte trois fois plus grande : 5 vies chacun. Sauter sur la tête de quelqu'un lui retire une vie. Assez vite, la zone se referme lentement sur une croix tirée au hasard : 2 s dehors = une vie en moins. Les geysers soufflent par moments. Le dernier debout gagne.", timed: true },
+  dropper: { name: 'Dropper', desc: "Une course en chute libre dans la fosse : évite coraux, murènes, méduses et ancres. Si tu touches un obstacle, tu repars du dernier palier. Le premier arrivé au fond gagne. On peut pousser les autres.", timed: false },
   parcours: { name: 'Parcours', desc: "Le chat et la souris, à 2. La souris doit atteindre la perle en haut à droite (levier, trappe, pics, boules) puis rentrer : si le chat la touche avant, il gagne.", timed: false },
 };
 function mapIdFor(s) { return s.mode === 'loup' ? s.map : s.mode; }
@@ -1847,7 +2011,7 @@ const ModeLoup = {
   },
   onStart() { G.wolf.frozenT = WOLF_START; G.wolf.frozenMax = WOLF_START; G.banner = { text: "C'est parti !", t: 1 }; },
   canMove: () => true,
-  speed: p => p === G.wolf ? WOLF_BOOST : 1,
+  speed: () => 1,   // le loup court à la même vitesse que les autres
   canUseOrb: () => true,
   onCrush(p) { respawnAt(p, G.map.spawns[Math.floor(Math.random() * G.map.spawns.length)]); },
   update(dt) {
@@ -1906,7 +2070,7 @@ const ModeEpervier = {
   },
   onStart() { G.banner = { text: G.ep.dir > 0 ? 'Volez jusqu’au trou à droite →' : '← Volez jusqu’à la colonne de gauche', t: 1.6 }; },
   canMove: () => true,
-  speed: p => p.hawk ? 1.04 : 1,
+  speed: () => 1,
   canUseOrb: p => !p.hawk,
   onCrush(p) { respawnAt(p, p.hawk ? G.map.hawkSpawn : (G.ep.dir > 0 ? G.map.pocketSpots : G.map.pocketSpotsR)[1]); },
   update(dt) {
@@ -2052,7 +2216,7 @@ const ModeParcours = {
   canMove: () => true,
   canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.respawn, 0.8); },
-  speed: p => p.role === 'mouse' ? 1.1 : 1,
+  speed: () => 1,
   update(dt) {
     const m = G.map;
     for (const b of m.balls) { b.x += b.v * dt; if (b.x < b.x0 + b.r || b.x > b.x1 - b.r) { b.v = -b.v; b.x = clamp(b.x, b.x0 + b.r, b.x1 - b.r); } }
@@ -2092,7 +2256,8 @@ const ModeParcours = {
 };
 
 /* ---------------- ZONE (bataille royale) ---------------- */
-const ZONE_HP = 5, ZONE_TICK = 2;
+const ZONE_HP = 5, ZONE_MAX = 6, ZONE_TICK = 2, ZONE_HOLD = 20, ZONE_HOLD2 = 10, ZONE_LAST = 10;
+const easeOut = t => 0.5 * t + 0.5 * (1 - (1 - t) * (1 - t));   // ralentit en fin de course, sans à-coup
 const ModeZone = {
   hpBars: true,
   init() {
@@ -2101,8 +2266,11 @@ const ModeZone = {
     G.time = settings.duration;
     const surf = m.solids.filter(s => s.kind === 'plat' && !s.crumble && s.w >= 0.8 * U && s.y > 2 * U);
     const s = surf[Math.floor(Math.random() * surf.length)];
-    const appear = settings.duration >= 120 ? 60 : settings.duration / 3;
-    G.zone = { cx: s.x + 20 + Math.random() * (s.w - 40), cy: s.y - 40, r0: Math.hypot(m.W, m.H), r: Infinity, appear, on: false, warned: false };
+    const appear = clamp(settings.duration * 0.2, 15, 60);
+    const cx = s.x + 20 + Math.random() * (s.w - 40), cy = s.y - 40, D = settings.duration;
+    const rCover = Math.max(...[[0, 0], [m.W, 0], [0, m.H], [m.W, m.H]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
+    const closeEnd = D - ZONE_LAST, R = Math.max(6, closeEnd - appear - ZONE_HOLD - ZONE_HOLD2), t1 = appear + R * 0.5, t2 = t1 + ZONE_HOLD, t3 = t2 + R * 0.25, t4 = t3 + ZONE_HOLD2;
+    G.zone = { cx, cy, r0: rCover, r: Infinity, appear, t1, t2, t3, t4, closeEnd, on: false, warned: false, phase: 0 };
     G.hearts = []; G.nextHeart = rand(18, 26);
     orbsInit(rand(8, 12));
   },
@@ -2115,7 +2283,7 @@ const ModeZone = {
   },
   onStart() { G.banner = { text: 'Chacun pour soi !', t: 1 }; },
   canMove: () => true,
-  speed: () => 1,
+  speed: () => 1.2,   // grande carte : on court plus vite
   canUseOrb: () => true,
   onCrush(p) { this.hurt(p, null); if (!p.out) respawnAt(p, G.map.spawns[Math.floor(Math.random() * G.map.spawns.length)], 0.4); },
   update(dt) {
@@ -2126,8 +2294,14 @@ const ModeZone = {
     if (!z.warned && G.elapsed >= z.appear - 5) { z.warned = true; G.banner = { text: 'La zone arrive dans 5 s', t: 1.4 }; }
     if (G.elapsed >= z.appear) {
       if (!z.on) { z.on = true; G.banner = { text: 'La zone se referme !', t: 1.4 }; }
-      const k = clamp((G.elapsed - z.appear) / Math.max(1, settings.duration - z.appear), 0, 1);
-      z.r = z.r0 * (1 - k) + 30 * k * 0;
+      // rétrécit vite puis ralentit, s'arrête à 70 % pendant 20 s, se ferme, puis 10 s de zone fermée
+      const e = G.elapsed;
+      if (e < z.t1) z.r = z.r0 * (1 - 0.7 * easeOut((e - z.appear) / (z.t1 - z.appear)));
+      else if (e < z.t2) { z.r = z.r0 * 0.3; if (z.phase < 1) { z.phase = 1; G.banner = { text: 'La zone se stabilise 20 s', t: 1.4 }; } }
+      else if (e < z.t3) { z.r = z.r0 * (0.3 - 0.1 * easeOut((e - z.t2) / (z.t3 - z.t2))); if (z.phase < 2) { z.phase = 2; G.banner = { text: 'Elle se referme encore !', t: 1.2 }; } }
+      else if (e < z.t4) { z.r = z.r0 * 0.2; if (z.phase < 3) { z.phase = 3; G.banner = { text: 'Dernière pause : 10 s', t: 1.4 }; } }
+      else if (e < z.closeEnd) { z.r = z.r0 * 0.2 * (1 - easeOut((e - z.t4) / (z.closeEnd - z.t4))); if (z.phase < 4) { z.phase = 4; G.banner = { text: 'Elle se ferme !', t: 1.2 }; } }
+      else { z.r = 0; if (z.phase < 5) { z.phase = 5; G.banner = { text: 'Zone fermée : 10 s !', t: 1.4 }; } }
       for (const p of alive) {
         if (p.travel) continue;
         if (Math.hypot(p.x + PW / 2 - z.cx, p.y + PH / 2 - z.cy) > z.r) { p.zoneT += dt; if (p.zoneT >= ZONE_TICK) { p.zoneT -= ZONE_TICK; this.hurt(p, null); } }
@@ -2136,13 +2310,11 @@ const ModeZone = {
     // contacts : celui qui fonce (ou qui saute dessus) retire une vie à l'autre
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i], b = alive[j];
-      if (a.out || b.out || a.travel || b.travel || !overlapP(a, b)) continue;
+      if (a.out || b.out || a.travel || b.travel || a.fly || b.fly || !overlapP(a, b)) continue;
       const sx = Math.sign((b.x - a.x) || 1);
       const stA = a.vy > 120 && a.y + PH - b.y < PH * 0.55, stB = b.vy > 120 && b.y + PH - a.y < PH * 0.55;
-      const va = a.vx * sx, vb = -b.vx * sx;
-      let hit = null, vic = null;
+      let hit = null, vic = null;   // seul un saut sur la tête retire une vie
       if (stA && !stB) { hit = a; vic = b; } else if (stB && !stA) { hit = b; vic = a; }
-      else if (va - vb > 70) { hit = a; vic = b; } else if (vb - va > 70) { hit = b; vic = a; }
       if (!hit) { a.kbVx = -sx * 220; b.kbVx = sx * 220; continue; }
       const d = Math.sign((vic.x - hit.x) || sx);
       if (vic.immuneT <= 0) { this.hurt(vic, hit); vic.immuneT = 1.3; }
@@ -2156,7 +2328,7 @@ const ModeZone = {
       if (!z.on || Math.hypot(h.x - z.cx, h.y - z.cy) < z.r * 0.8) G.hearts.push(h);
       G.nextHeart = G.elapsed + rand(22, 32);
     }
-    for (const p of alive) for (let k = G.hearts.length - 1; k >= 0; k--) { const h = G.hearts[k]; if (!p.travel && p.hp < ZONE_HP && circleRect(h.x, h.y, 12, p)) { p.hp++; G.hearts.splice(k, 1); burst(h.x, h.y, ['#ff4d6d', '#fff']); } }
+    for (const p of alive) for (let k = G.hearts.length - 1; k >= 0; k--) { const h = G.hearts[k]; if (!p.travel && p.hp < ZONE_MAX && circleRect(h.x, h.y, 12, p)) { p.hp++; G.hearts.splice(k, 1); burst(h.x, h.y, ['#ff4d6d', '#fff']); } }
     orbsUpdate();
     const left = G.players.filter(p => !p.out);
     if (left.length <= 1 && G.players.length > 1) { endGame(left.length ? `${left[0].name} survit !` : 'Plus personne !'); return; }
@@ -2174,7 +2346,141 @@ const ModeZone = {
   },
 };
 
-const MODES = { loup: ModeLoup, epervier: ModeEpervier, drapeau: ModeDrapeau, parcours: ModeParcours, zone: ModeZone };
+/* ---------------- DROPPER (course en chute) ---------------- */
+const DROP_FALL = 440, DROP_LAST = 20, DROP_MAX = 150;
+function hazardShape(hz, t) {   // position courante d'un obstacle
+  switch (hz.type) {
+    case 'bar': return { kind: 'rect', x: hz.x, y: hz.y, w: hz.w, h: hz.h };
+    case 'slide': { const k = 0.5 + 0.5 * Math.sin(t * hz.sp + hz.ph); return { kind: 'rect', x: lerp(hz.a, hz.b - hz.w, k), y: hz.y, w: hz.w, h: hz.h }; }
+    case 'jelly': return { kind: 'circle', x: hz.x + Math.sin(t * hz.sp + hz.ph) * hz.ax, y: hz.y + Math.cos(t * hz.sp * 1.3 + hz.ph) * hz.ay, r: hz.r };
+    case 'spin': { const a = t * hz.sp + hz.ph; return { kind: 'seg', x: hz.x, y: hz.y, dx: Math.cos(a) * hz.len, dy: Math.sin(a) * hz.len, th: hz.th }; }
+    case 'gate': { const k = 0.5 + 0.5 * Math.sin(t * hz.sp), gx = lerp(hz.a, hz.b, k); return { kind: 'gate', gx, gw: hz.gw, y: hz.y, h: hz.h }; }
+  }
+}
+function hazardHits(sh, p) {
+  const x0 = p.x + 3, y0 = p.y + 3, x1 = p.x + PW - 3, y1 = p.y + PH - 3, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const rect = (x, y, w, h) => x1 > x && x0 < x + w && y1 > y && y0 < y + h;
+  if (sh.kind === 'rect') return rect(sh.x, sh.y, sh.w, sh.h);
+  if (sh.kind === 'circle') { const nx = clamp(sh.x, x0, x1), ny = clamp(sh.y, y0, y1); return Math.hypot(sh.x - nx, sh.y - ny) < sh.r; }
+  if (sh.kind === 'gate') { const W = G.map.W; return rect(0, sh.y, sh.gx - sh.gw / 2, sh.h) || rect(sh.gx + sh.gw / 2, sh.y, W - sh.gx - sh.gw / 2, sh.h); }
+  if (sh.kind === 'seg') {   // deux bras opposés
+    const l2 = sh.dx * sh.dx + sh.dy * sh.dy, t = clamp(((cx - sh.x) * sh.dx + (cy - sh.y) * sh.dy) / l2, -1, 1);
+    return Math.hypot(cx - (sh.x + sh.dx * t), cy - (sh.y + sh.dy * t)) < sh.th / 2 + 11;
+  }
+  return false;
+}
+const ModeDropper = {
+  maxFall: DROP_FALL,
+  init() {
+    const m = G.map;
+    for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.spawns[i]), { cp: 0, falls: 0, finished: null, deepest: 0 }));
+    G.trapOpen = false; G.lastT = null; G.finishOrder = [];
+  },
+  onStart() { G.trapOpen = true; G.banner = { text: 'Plongez !', t: 1 }; },
+  canMove: () => true,
+  speed: () => 1,
+  canUseOrb: () => false,
+  onCrush() {},
+  respawn(p) {
+    const m = G.map, y = m.checkpoints[p.cp], xs = m.cpX[p.cp];
+    placeAt(p, xs[(p.id - 1) % 4] * U, y + PH); p.immuneT = 0.6; p.falls++;
+  },
+  update(dt) {
+    const m = G.map, t = G.elapsed;
+    for (const p of G.players) {
+      if (p.finished || p.travel) continue;
+      const cy = p.y + PH / 2;
+      p.deepest = Math.max(p.deepest, cy);
+      while (p.cp + 1 < m.checkpoints.length && cy > m.checkpoints[p.cp + 1] + 10) { p.cp++; if (p.cp > 0) burst(p.x + PW / 2, p.y + PH / 2, ['#bff7ff', '#fff']); }
+      if (p.immuneT <= 0 && m.hazards.some(hz => hazardHits(hazardShape(hz, t), p))) { burst(p.x + PW / 2, p.y + PH / 2, [p.color, '#ff8fa3', '#fff']); this.respawn(p); continue; }
+      if (cy > m.finishY) {
+        p.finished = t; p.finY = m.finishY + 40; p.x = clamp(p.x, 0.6 * U, m.W - 0.6 * U - PW); G.finishOrder.push(p);
+        burst(p.x + PW / 2, p.finY, [p.color, '#fff', '#ffe08a']);
+        G.banner = { text: G.finishOrder.length === 1 ? `${p.name} touche le fond !` : `${p.name} arrive ${G.finishOrder.length}e`, t: 1.2 };
+        if (G.lastT === null && G.players.length > 1) G.lastT = DROP_LAST;
+      }
+    }
+    // on se pousse en se cognant
+    const act = G.players.filter(p => !p.finished && !p.travel);
+    for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+      const a = act[i], b = act[j]; if (!overlapP(a, b)) continue;
+      const sx = Math.sign((b.x - a.x) || 1); a.kbVx = -sx * 260; b.kbVx = sx * 260;
+    }
+    if (G.lastT !== null) G.lastT -= dt;
+    if (G.players.every(p => p.finished)) { endGame('Tout le monde est au fond !'); return; }
+    if ((G.lastT !== null && G.lastT <= 0) || t >= DROP_MAX) endGame(G.finishOrder.length ? 'Fin de la course !' : 'Temps écoulé !');
+  },
+  isWolf: () => false,
+  cdText: () => ['Premier au fond !', '#bff7ff'],
+  center: () => ({ text: G.lastT !== null ? `Encore ${Math.max(0, Math.ceil(G.lastT))} s` : fmtFloor(G.elapsed), low: G.lastT !== null && G.lastT <= 5 }),
+  chips: () => chipsBasic(p => ({ hot: false, val: p.finished ? `${G.finishOrder.indexOf(p) + 1}e · ${p.finished.toFixed(1)} s` : `palier ${p.cp}` })),
+  camera() {
+    const m = G.map, act = G.players.filter(p => !p.finished);
+    const list = act.length ? act : G.players;
+    let y0 = 1e9, y1 = -1e9; for (const p of list) { const y = p.y + PH / 2; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const zMax = Math.min(Z_MAX, VW / m.W), tz = clamp((VH - 60) / (y1 - y0 + 420), 0.42, zMax);   // on dézoome pour garder tout le monde, jusqu'à un certain point
+    return { x: m.W / 2, y: (y0 + y1) / 2 + VH * 0.14 / tz, z: tz };
+  },
+  views() {   // trop d'écart : l'écran se partage, une colonne par joueur encore en course
+    const m = G.map, act = G.players.filter(p => !p.finished);
+    if (act.length < 2) { G.split = false; return null; }
+    let y0 = 1e9, y1 = -1e9; for (const p of act) { const y = p.y + PH / 2; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const fit = (VH - 60) / (y1 - y0 + 420);
+    if (!G.split && fit < 0.5) G.split = true; else if (G.split && fit > 0.62) G.split = false;
+    if (!G.split) return null;
+    const n = act.length, w = VW / n, zz = clamp(w / m.W, 0.45, Math.min(Z_MAX, VW / m.W));
+    G.vcams = G.vcams || {};
+    return act.map((p, i) => {
+      const half = w / 2 / zz, tx = half * 2 >= m.W ? m.W / 2 : clamp(p.x + PW / 2, half, m.W - half), ty = p.y + PH / 2 + VH * 0.14 / zz;
+      let c = G.vcams[p.id]; if (!c) c = G.vcams[p.id] = { x: tx, y: ty, z: zz };
+      c.x += (tx - c.x) * 0.2; c.y += (ty - c.y) * 0.2; c.z += (zz - c.z) * 0.2;
+      return { x: i * w, w, cam: c, p };
+    });
+  },
+  drawWorld(c) {
+    const m = G.map, t = G.elapsed;
+    // paliers
+    m.checkpoints.forEach((y, i) => {
+      if (i === 0) return;
+      const passed = G.players.some(p => p.cp >= i);
+      c.strokeStyle = passed ? 'rgba(160,255,230,.75)' : 'rgba(220,250,255,.45)'; c.setLineDash([4, 10]); c.lineWidth = 3;
+      c.beginPath(); c.moveTo(0.5 * U, y); c.lineTo(m.W - 0.5 * U, y); c.stroke(); c.setLineDash([]);
+      for (let x = 0.8 * U; x < m.W - 0.5 * U; x += 0.7 * U) { c.fillStyle = 'rgba(230,255,255,.55)'; c.beginPath(); c.arc(x + Math.sin(T * 2 + x) * 3, y, 3.5, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = 'rgba(8,30,44,.7)'; rr(c, 0.6 * U, y - 26, 74, 20, 10); c.fill(); c.fillStyle = '#dffcff'; c.font = `800 12px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`PALIER ${i}`, 0.6 * U + 37, y - 16);
+    });
+    // obstacles
+    for (const hz of m.hazards) {
+      const sh = hazardShape(hz, t);
+      if (hz.type === 'bar' || hz.type === 'gate') {
+        const parts = sh.kind === 'gate' ? [[0.5 * U, sh.gx - sh.gw / 2], [sh.gx + sh.gw / 2, m.W - 0.5 * U]] : [[sh.x, sh.x + sh.w]];
+        for (const [a, b] of parts) drawCoral(c, a, sh.y, b - a, sh.h);
+      } else if (hz.type === 'slide') drawEel(c, sh.x, sh.y, sh.w, sh.h, Math.cos(t * hz.sp + hz.ph) >= 0 ? 1 : -1);
+      else if (hz.type === 'jelly') drawJelly(c, sh.x, sh.y, sh.r);
+      else if (hz.type === 'spin') drawAnchor(c, sh);
+    }
+    // le fond : arrivée
+    c.fillStyle = 'rgba(255,240,170,.18)'; c.fillRect(0.5 * U, m.finishY, m.W - U, 3);
+    c.fillStyle = 'rgba(8,30,44,.7)'; rr(c, m.W / 2 - 50, m.finishY - 30, 100, 22, 11); c.fill(); c.fillStyle = '#ffe9a8'; c.font = `900 13px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ARRIVÉE', m.W / 2, m.finishY - 19);
+  },
+  drawScreen(c) {   // flèches au bord de l'écran pour les joueurs hors champ
+    for (const p of G.players) {
+      if (p.finished) continue;
+      const sy = (p.y + PH / 2 - cam.y) * cam.z + VH / 2, sx = (p.x + PW / 2 - cam.x) * cam.z + VW / 2;
+      if (sy > 50 && sy < VH - 10) continue;
+      const up = sy <= 50, y = up ? 56 : VH - 16;
+      c.fillStyle = p.color; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2;
+      c.beginPath(); if (up) { c.moveTo(sx, y - 10); c.lineTo(sx - 9, y + 4); c.lineTo(sx + 9, y + 4); } else { c.moveTo(sx, y + 10); c.lineTo(sx - 9, y - 4); c.lineTo(sx + 9, y - 4); } c.closePath(); c.fill(); c.stroke();
+    }
+  },
+  results() {
+    const arr = [...G.players].sort((a, b) => (a.finished === null) - (b.finished === null) || (a.finished || 0) - (b.finished || 0) || b.deepest - a.deepest);
+    const top = arr[0], winners = top.finished !== null ? [top] : arr.filter(p => p.deepest === top.deepest);
+    return { winners, title: `${top.name} gagne !`, color: top.color, sub: 'Le premier au fond de la fosse',
+      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? `${i + 1}e` : '', txt: (p.finished !== null ? `${p.finished.toFixed(1)} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
+  },
+};
+
+const MODES = { loup: ModeLoup, epervier: ModeEpervier, drapeau: ModeDrapeau, parcours: ModeParcours, zone: ModeZone, dropper: ModeDropper };
 
 
 /* =========================================================
@@ -2194,7 +2500,8 @@ function layersFor(m) {
   const key = m.id + '@' + FS.toFixed(2);
   if (!layerCache[key]) {
     for (const k in layerCache) if (k.startsWith(m.id + '@')) delete layerCache[k];
-    layerCache[key] = { far: buildLayer(m, m.paintFar, FS * 0.45), back: buildLayer(m, m.paintBack, FS * 0.7), fore: buildLayer(m, m.paintFore, FS) };
+    const fs = Math.min(FS, Math.sqrt(11e6 / ((m.W + 2 * MARGIN) * (m.H + 2 * MARGIN))));   // pas de calque géant
+    layerCache[key] = { far: buildLayer(m, m.paintFar, fs * 0.45), back: buildLayer(m, m.paintBack, fs * 0.7), fore: buildLayer(m, m.paintFore, fs) };
   }
   return layerCache[key];
 }
@@ -2207,7 +2514,8 @@ function updateCamera(dt, snap) {
   if (!G) return;
   const m = G.map;
   let tx = m.W / 2, ty = m.H / 2, tz = zMin(m);
-  if (!(G.state === 'countdown' && G.cd > 1.4 && G.elapsed === 0)) {
+  if (G.mode.camera) { const r = G.mode.camera(); tx = r.x; ty = r.y; tz = r.z; }
+  else if (!(G.state === 'countdown' && G.cd > 1.4 && G.elapsed === 0)) {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const p of G.players) {
       if (p.out && G.players.some(q => !q.out)) continue;
@@ -2292,6 +2600,19 @@ function drawDyn(c, s) {
       if (s.state === 'shake') { c.fillStyle = 'rgba(255,80,60,.5)'; c.fillRect(x, y + h, w, 3); }
       c.restore();
       if (s.state === 'up' || s.state === 'shake') { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x + 6, s.groundY - 4, w - 12, 4); }
+      break;
+    }
+    case 'gbridge': {   // pont-levis au-dessus du geyser : deux volets qui se relèvent
+      const k = s.openK || 0, hw = w / 2;
+      for (const side of [-1, 1]) {
+        c.save(); c.translate(side < 0 ? x : x + w, y + h / 2); c.rotate(side * (-k * 1.35));
+        const px = side < 0 ? 0 : -hw;
+        c.fillStyle = '#7a5a3a'; rr(c, px, -h / 2, hw, h, 3); c.fill();
+        c.strokeStyle = '#2a1a0e'; c.lineWidth = 1.5; rr(c, px + .5, -h / 2 + .5, hw - 1, h - 1, 3); c.stroke();
+        c.fillStyle = '#c9a36a'; c.fillRect(px + 3, -h / 2 + 2, hw - 6, 3);
+        c.restore();
+      }
+      c.fillStyle = '#2b2228'; for (const xx of [x - 3, x + w - 3]) { c.beginPath(); c.arc(xx + 3, y + h / 2, 5, 0, Math.PI * 2); c.fill(); }
       break;
     }
     case 'pumice': {   // roche ponce : tremble puis s'effrite, revient 4 s plus tard
@@ -2417,9 +2738,9 @@ function drawMarkers(c) {
       c.beginPath(); c.moveTo(x - 7, y - 22 + b); c.lineTo(x + 7, y - 22 + b); c.lineTo(x, y - 12 + b); c.closePath(); c.fill(); c.stroke();
     }
     if (G.mode.hpBars && !p.travel) {
-      const n = ZONE_HP, pw = 6, gap = 2, tw = n * pw + (n - 1) * gap, x0 = x - tw / 2, yy = y - 12;
+      const n = Math.max(ZONE_HP, p.hp), pw = 6, gap = 2, tw = n * pw + (n - 1) * gap, x0 = x - tw / 2, yy = y - 12;
       c.fillStyle = 'rgba(10,6,10,.7)'; rr(c, x0 - 3, yy - 3, tw + 6, 10, 4); c.fill();
-      for (let i = 0; i < n; i++) { c.fillStyle = i < p.hp ? (p.hurtT > 0 && Math.floor(T * 20) % 2 ? '#fff' : '#ff4d5e') : 'rgba(255,255,255,.18)'; c.fillRect(x0 + i * (pw + gap), yy, pw, 4); }
+      for (let i = 0; i < n; i++) { c.fillStyle = i < p.hp ? (p.hurtT > 0 && Math.floor(T * 20) % 2 ? '#fff' : (i >= ZONE_HP ? '#ffd23f' : '#ff4d5e')) : 'rgba(255,255,255,.18)'; c.fillRect(x0 + i * (pw + gap), yy, pw, 4); }
       if (p.zoneT > 0 && G.zone && G.zone.on && Math.hypot(x - G.zone.cx, y + PH / 2 - G.zone.cy) > G.zone.r) { c.fillStyle = '#ffb060'; c.fillRect(x0, yy + 5, tw * (p.zoneT / ZONE_TICK), 2); }
     }
     if (G.flag && G.flag.carrier === p && !p.travel) drawSmallFlag(c, x - 2, y - 18, p.color);
@@ -2519,29 +2840,121 @@ function drawZone(c) {
   const z = G.zone, m = G.map;
   if (G.hearts) for (const h of G.hearts) { const b = Math.sin(T * 4) * 2; c.fillStyle = '#ff4d6d'; c.strokeStyle = '#5a0f1e'; c.lineWidth = 2; c.beginPath(); c.moveTo(h.x, h.y + 9 + b); c.bezierCurveTo(h.x - 16, h.y - 2 + b, h.x - 8, h.y - 13 + b, h.x, h.y - 5 + b); c.bezierCurveTo(h.x + 8, h.y - 13 + b, h.x + 16, h.y - 2 + b, h.x, h.y + 9 + b); c.fill(); c.stroke(); }
   if (!z.on) {
-    if (G.state === 'play' && z.appear - G.elapsed <= 5) { const a = 0.4 + 0.3 * Math.sin(T * 8); c.strokeStyle = `rgba(255,120,60,${a})`; c.lineWidth = 4; c.beginPath(); c.arc(z.cx, z.cy, 26, 0, Math.PI * 2); c.stroke(); }
+    if (G.state === 'play' && z.appear - G.elapsed <= 5 && Math.floor(T * 4) % 2) drawCross(c, z.cx, z.cy);
     return;
   }
   c.save();
-  c.beginPath(); c.rect(0, 0, m.W, m.H); c.arc(z.cx, z.cy, Math.max(0, z.r), 0, Math.PI * 2, true);
-  c.fillStyle = 'rgba(25,5,12,.55)'; c.fill('evenodd');
-  if (z.r > 1) { c.strokeStyle = `rgba(255,110,50,${0.75 + 0.2 * Math.sin(T * 5)})`; c.lineWidth = 6; c.beginPath(); c.arc(z.cx, z.cy, z.r, 0, Math.PI * 2); c.stroke(); c.strokeStyle = 'rgba(255,220,150,.6)'; c.lineWidth = 2; c.stroke(); }
-  // le point final
-  c.strokeStyle = 'rgba(255,240,200,.85)'; c.lineWidth = 3; c.beginPath(); c.moveTo(z.cx - 9, z.cy - 9); c.lineTo(z.cx + 9, z.cy + 9); c.moveTo(z.cx + 9, z.cy - 9); c.lineTo(z.cx - 9, z.cy + 9); c.stroke();
+  c.beginPath(); c.rect(0, 0, m.W, m.H); if (z.r > 0) c.arc(z.cx, z.cy, z.r, 0, Math.PI * 2, true);
+  c.fillStyle = 'rgba(255,120,60,.20)'; c.fill('evenodd'); c.clip('evenodd');
+  c.strokeStyle = 'rgba(255,235,210,.16)'; c.lineWidth = 6; const off = (T * 30) % 40;
+  const x0 = cam.x - VW / cam.z, x1 = cam.x + VW / cam.z, y0 = cam.y - VH / cam.z, y1 = cam.y + VH / cam.z;
+  c.beginPath(); for (let x = Math.floor(x0 / 40) * 40 - (y1 - y0) + off; x < x1; x += 40) { c.moveTo(x, y1); c.lineTo(x + (y1 - y0), y0); } c.stroke();
+  c.restore();
+  if (z.r > 1) { c.strokeStyle = `rgba(255,90,40,${0.85 + 0.15 * Math.sin(T * 5)})`; c.lineWidth = 7; c.beginPath(); c.arc(z.cx, z.cy, z.r, 0, Math.PI * 2); c.stroke(); c.strokeStyle = 'rgba(255,240,200,.9)'; c.lineWidth = 2.5; c.stroke(); }
+  drawCross(c, z.cx, z.cy);
+}
+function drawRides(c) {
+  const m = G.map;
+  for (const k of m.cannons || []) {   // canon à vapeur : mortier au ras du sol, trajectoire en pointillés
+    const cx = (k.x1 + k.x2) / 2, w = k.x2 - k.x1, a = k.anim || 0; k.anim = Math.max(0, a - 0.03);
+    c.strokeStyle = 'rgba(255,240,200,.35)'; c.setLineDash([6, 8]); c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 30; i++) { const t = i / 30, x = lerp(cx, k.tx, t), y = lerp(k.y, k.ty, t) - 4 * k.h * t * (1 - t); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#2b2228'; rr(c, k.x1 - 4, k.y - 12, w + 8, 12, 4); c.fill();
+    c.fillStyle = `rgba(255,${150 + 60 * Math.sin(T * 6)},70,.95)`; rr(c, k.x1 + 4, k.y - 9, w - 8, 5, 2); c.fill();
+    c.strokeStyle = '#140c12'; c.lineWidth = 1.6; rr(c, k.x1 - 4, k.y - 12, w + 8, 12, 4); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(cx, k.y - 34 - Math.sin(T * 5) * 3); c.lineTo(cx - 8, k.y - 22); c.lineTo(cx + 8, k.y - 22); c.closePath(); c.fill();
+    if (a > 0) { c.fillStyle = `rgba(255,245,235,${a})`; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(cx + (i - 2.5) * 6, k.y - 20 - (1 - a) * 50 - i * 3, 8 + (1 - a) * 10, 0, Math.PI * 2); c.fill(); } }
+  }
+  for (const z of m.zips || []) {   // tyrolienne : câble, poulies et flèches de sens
+    c.strokeStyle = '#1a1216'; c.lineWidth = 4; c.beginPath(); c.moveTo(z.x1, z.y1); c.lineTo(z.x2, z.y2); c.stroke();
+    c.strokeStyle = 'rgba(255,230,200,.7)'; c.lineWidth = 1.2; c.stroke();
+    for (const [x, y] of [[z.x1, z.y1], [z.x2, z.y2]]) { c.fillStyle = '#3a3038'; c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e0b9a0'; c.beginPath(); c.arc(x, y, 3, 0, Math.PI * 2); c.fill(); }
+    const l = Math.hypot(z.x2 - z.x1, z.y2 - z.y1), ux = (z.x2 - z.x1) / l, uy = (z.y2 - z.y1) / l;
+    c.fillStyle = 'rgba(255,220,150,.9)';   // double sens : des perles fixes le long du câble
+    for (let d = 45; d < l - 30; d += 70) { const x = z.x1 + ux * d, y = z.y1 + uy * d; c.beginPath(); c.arc(x, y, 3, 0, Math.PI * 2); c.fill(); }
+  }
+  for (const p of G.players) if (p.zip && !p.out) { const x = p.x + PW / 2, y = p.y - 5; c.strokeStyle = '#2a2026'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 7, y + 10); c.lineTo(x, y); c.lineTo(x + 7, y + 10); c.stroke(); c.fillStyle = '#ff8a3a'; c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill(); }
+}
+function drawCoral(c, x, y, w, h) {   // barre de corail : pointes dessus et dessous
+  c.fillStyle = '#ff6f7d'; rr(c, x, y, w, h, h / 2); c.fill();
+  c.fillStyle = '#ffb3a7'; c.fillRect(x + 6, y + 3, w - 12, 3);
+  c.fillStyle = '#e04460';
+  for (let xx = x + 8; xx < x + w - 6; xx += 16) { c.beginPath(); c.moveTo(xx - 5, y + 1); c.lineTo(xx, y - 9); c.lineTo(xx + 5, y + 1); c.fill(); c.beginPath(); c.moveTo(xx + 3, y + h - 1); c.lineTo(xx + 8, y + h + 9); c.lineTo(xx + 13, y + h - 1); c.fill(); }
+  c.strokeStyle = '#6a1424'; c.lineWidth = 2; rr(c, x + 1, y + 1, w - 2, h - 2, h / 2); c.stroke();
+}
+function drawEel(c, x, y, w, h, dir) {   // murène qui glisse
+  const cy = y + h / 2;
+  c.fillStyle = '#7fae3c'; c.beginPath(); c.moveTo(x, cy);
+  for (let i = 0; i <= 10; i++) { const xx = x + w * i / 10; c.lineTo(xx, cy - h * 0.6 + Math.sin(T * 8 + i) * 2); }
+  for (let i = 10; i >= 0; i--) { const xx = x + w * i / 10; c.lineTo(xx, cy + h * 0.6 + Math.sin(T * 8 + i) * 2); }
+  c.closePath(); c.fill(); c.strokeStyle = '#2f4a12'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#c8e070'; for (let i = 1; i < 9; i += 2) { c.beginPath(); c.arc(x + w * i / 10, cy, 3, 0, Math.PI * 2); c.fill(); }
+  const hx = dir > 0 ? x + w - 10 : x + 10; c.fillStyle = '#fff'; c.beginPath(); c.arc(hx, cy - 4, 4, 0, Math.PI * 2); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(hx + dir, cy - 4, 2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#2f4a12'; c.beginPath(); c.moveTo(hx + dir * 4, cy + 3); c.lineTo(hx + dir * 10, cy + 2); c.stroke();
+}
+function drawJelly(c, x, y, r) {   // méduse
+  const p = 1 + 0.08 * Math.sin(T * 5 + x);
+  const gl = c.createRadialGradient(x, y, 2, x, y, r * 2.2); gl.addColorStop(0, 'rgba(255,170,240,.45)'); gl.addColorStop(1, 'rgba(255,170,240,0)'); c.fillStyle = gl; c.beginPath(); c.arc(x, y, r * 2.2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(230,120,220,.85)'; c.lineWidth = 2;
+  for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(x + i * r * 0.35, y + r * 0.3); c.quadraticCurveTo(x + i * r * 0.4 + Math.sin(T * 4 + i) * 6, y + r * 1.1, x + i * r * 0.3, y + r * 1.6); c.stroke(); }
+  c.fillStyle = '#f59ae6'; c.beginPath(); c.ellipse(x, y, r * p, r * 0.8 / p, 0, Math.PI, 0); c.lineTo(x + r * p, y + r * 0.3); c.lineTo(x - r * p, y + r * 0.3); c.closePath(); c.fill();
+  c.strokeStyle = '#8a2a7e'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.35, r * 0.25, r * 0.15, -0.5, 0, Math.PI * 2); c.fill();
+}
+function drawAnchor(c, sh) {   // ancre qui tourne : deux bras hérissés autour d'un moyeu
+  c.save(); c.translate(sh.x, sh.y); c.rotate(Math.atan2(sh.dy, sh.dx));
+  const L = Math.hypot(sh.dx, sh.dy), t = sh.th;
+  c.fillStyle = '#5b6a78'; rr(c, -L, -t / 2, 2 * L, t, t / 2); c.fill(); c.strokeStyle = '#1e2a33'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#ff7a59'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * L, -t); c.lineTo(s * (L + 12), 0); c.lineTo(s * L, t); c.closePath(); c.fill(); c.stroke(); }
+  c.fillStyle = '#8fa1b0'; for (let xx = -L + 14; xx < L - 10; xx += 22) c.fillRect(xx, -t / 2 + 3, 10, 3);
+  c.fillStyle = '#d9c06a'; c.beginPath(); c.arc(0, 0, t * 0.9, 0, Math.PI * 2); c.fill(); c.stroke();
   c.restore();
 }
+function drawCross(c, x, y) {   // le point final : grande croix avec halo
+  const k = 1 + 0.12 * Math.sin(T * 6), a = 22 * k;
+  c.save();
+  c.fillStyle = 'rgba(255,240,200,.25)'; c.beginPath(); c.arc(x, y, 34 * k, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 34 * k, 0, Math.PI * 2); c.stroke();
+  c.lineCap = 'round'; c.strokeStyle = '#2a0a0a'; c.lineWidth = 13; c.beginPath(); c.moveTo(x - a, y - a); c.lineTo(x + a, y + a); c.moveTo(x + a, y - a); c.lineTo(x - a, y + a); c.stroke();
+  c.strokeStyle = '#ff4a2a'; c.lineWidth = 8; c.stroke();
+  c.restore();
+}
+let VIEW = null;   // vue courante (écran partagé) : centre à l'écran
 function blit(img, m, cx, cy, z) {
-  ctx.setTransform(RES * z, 0, 0, RES * z, RES * (VW / 2 - cx * z), RES * (VH / 2 - cy * z));
+  const vx = VIEW ? VIEW.sx : VW / 2, vy = VIEW ? VIEW.sy : VH / 2;
+  ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cx * z), RES * (vy - cy * z));
   ctx.drawImage(img, -MARGIN, -MARGIN, m.W + 2 * MARGIN, m.H + 2 * MARGIN);
 }
 function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (!G) { ctx.fillStyle = '#0a2a30'; ctx.fillRect(0, 0, cv.width, cv.height); return; }
-  const m = G.map, L = layersFor(m), z = cam.z;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const views = G.mode.views ? G.mode.views() : null;
+  if (!views) renderWorld(null);
+  else {   // écran partagé : une colonne par joueur
+    const keep = { x: cam.x, y: cam.y, z: cam.z };
+    for (const v of views) {
+      cam.x = v.cam.x; cam.y = v.cam.y; cam.z = v.cam.z;
+      VIEW = { sx: v.x + v.w / 2, sy: VH / 2 };
+      ctx.save(); ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.beginPath(); ctx.rect(v.x, 0, v.w, VH); ctx.clip();
+      renderWorld(v);
+      ctx.restore();
+      ctx.setTransform(RES, 0, 0, RES, 0, 0);
+      if (v.p) { ctx.fillStyle = v.p.color; ctx.fillRect(v.x, VH - 5, v.w, 5); }
+      if (v.x > 0) { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fillRect(v.x - 2, 0, 4, VH); }
+    }
+    VIEW = null; cam.x = keep.x; cam.y = keep.y; cam.z = keep.z;
+  }
+  ctx.setTransform(RES, 0, 0, RES, 0, 0);
+  if (G.mode.drawScreen && !views) G.mode.drawScreen(ctx);
+  drawHUD();
+}
+function renderWorld(v) {
+  const m = G.map, L = layersFor(m), z = cam.z, vx = VIEW ? VIEW.sx : VW / 2, vy = VIEW ? VIEW.sy : VH / 2;
   // tout est découpé aux limites de la carte : au-delà, bord noir
-  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (VW / 2 - cam.x * z), RES * (VH / 2 - cam.y * z)); ctx.beginPath(); ctx.rect(0, 0, m.W, m.H); ctx.restore(); ctx.save(); ctx.clip();
-  blit(L.far, m, m.W / 2 + (cam.x - m.W / 2) * 0.86, m.H / 2 + (cam.y - m.H / 2) * 0.86, z);
+  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z)); ctx.beginPath(); ctx.rect(0, 0, m.W, m.H); ctx.restore(); ctx.save(); ctx.clip();
+  const px = m.parallax || 0.86;
+  blit(L.far, m, m.W / 2 + (cam.x - m.W / 2) * px, m.H / 2 + (cam.y - m.H / 2) * px, z);
   blit(L.back, m, cam.x, cam.y, z);
   m.dynBack(ctx);
   drawModeWorld(ctx);
@@ -2549,13 +2962,13 @@ function render() {
   for (const s of G.solids) if (s.dyn) drawDyn(ctx, s);
   if (G.rot) drawRot(ctx, G.rot);
   if (G.orb) { const o = G.orb, col = o.style === 'ring' ? '#f4fffb' : null; drawPearl(ctx, o.a, o.fadeA, o.style, col); drawPearl(ctx, o.b, o.fadeB, o.style, col); }
+  if (m.zips || m.cannons) drawRides(ctx);
+  if (G.zone) drawZone(ctx);
+  if (G.mode.drawWorld) G.mode.drawWorld(ctx);
   drawPlayers(ctx);
   m.dynFront(ctx);
   drawTravel(ctx); drawMarkers(ctx); drawParts(ctx);
-  if (G.zone) drawZone(ctx);
   ctx.restore();
-  ctx.setTransform(RES, 0, 0, RES, 0, 0);
-  drawHUD();
 }
 function outlinedText(txt, x, y, size, col) {
   ctx.font = `900 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2755,8 +3168,8 @@ const thumbs = {};
 function thumbFor(id) {
   if (thumbs[id]) return thumbs[id];
   const m = MAP_BUILDERS[id](); prepHide(m);
-  const sc = 600 / m.W, c = document.createElement('canvas');
-  c.width = 600; c.height = Math.ceil(m.H * sc);
+  const tall = m.H > 3 * m.W, sc = (tall ? 200 : 600) / m.W, c = document.createElement('canvas');
+  c.width = tall ? 200 : 600; c.height = Math.ceil(m.H * sc);
   const g = c.getContext('2d'); g.scale(sc, sc);
   const saveG = G; G = null;
   m.paintFar(g); m.paintBack(g); m.paintFore(g);
@@ -2784,7 +3197,8 @@ function drawMapPicker() {
     $('mapLbl').textContent = 'Clique en haut ou en bas pour choisir la carte';
   } else {
     const t = thumbFor(settings.mode), h = Math.min(600, t.height);
-    c.drawImage(t, 0, 0, 600, t.height, 0, (600 - h) / 2, 600, h);
+    if (t.width === 200) { const sh = Math.ceil(t.height / 3); for (let i = 0; i < 3; i++) c.drawImage(t, 0, i * sh, 200, sh, i * 200, Math.max(0, (600 - sh) / 2), 200, Math.min(600, sh)); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(199, 0, 2, 600); c.fillRect(399, 0, 2, 600); }
+    else c.drawImage(t, 0, 0, 600, t.height, 0, (600 - h) / 2, 600, h);
     const nm = MAP_BUILDERS[settings.mode]().name;
     c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(nm, 20, 16); c.fillStyle = '#fff'; c.fillText(nm, 20, 16);
     $('mapLbl').textContent = 'Carte propre à ce mode';
@@ -2808,7 +3222,8 @@ const RULES = {
   loup: () => `Le <b>loup</b> porte une flèche rouge : touche un autre joueur pour lui passer le rôle. Le joueur touché est figé une seconde. Les <b>perles</b> vont par paire et te téléportent ; ${settings.map === 'epave' ? 'le <b>coffre</b> te propulse en haut de l’épave' : 'la <b>rivière</b> te propulse sur les toits'}. Le moins longtemps loup gagne.`,
   epervier: () => `L’<b>épervier</b> part du nid au centre. Les oiseaux attendent dans la colonne de gauche, qui a deux sorties (en bas, et en haut à gauche où apparaît parfois une <b>perle</b>). Il faut atteindre le <b>trou à droite</b> : là, on est à l’abri. Un oiseau touché devient épervier. Chaque manche dure 30 s : qui n’est pas arrivé est pris. Les oiseaux à l’abri repartent de la niche à la manche suivante.`,
   drapeau: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. Attention au mur qui tombe et au carré qui tourne.`,
-  zone: () => `<b>Chacun pour soi</b>, 5 vies (la barre au-dessus de chaque personnage). <b>Fonce</b> sur un adversaire ou <b>saute-lui dessus</b> : il perd une vie. Au bout de ${settings.duration >= 120 ? 'une minute' : Math.round(settings.duration / 3) + ' s'}, la <b>zone</b> se referme sur un point tiré au hasard (une croix) : <b>2 s dehors = une vie en moins</b>. Les <b>geysers</b> soufflent par intermittence et te portent vers le haut, la <b>roche ponce</b> s’effrite sous tes pieds, les <b>coulées</b> t’emportent, et des <b>blocs de basalte</b> tombent sur le sommet. Un <b>cœur</b> rend une vie.`,
+  zone: () => `<b>Chacun pour soi</b>, 5 vies (la barre au-dessus de chaque personnage). <b>Saute sur la tête</b> d’un adversaire : il perd une vie (se cogner de côté ne fait que repousser). Au bout de ${Math.round(Math.min(60, Math.max(15, settings.duration * 0.2)))} s, la <b>zone</b> se referme sur la <b>croix rouge</b> : elle s’arrête 20 s à 70 %, puis 10 s à 80 %, se ferme complètement, et il reste 10 s. <b>2 s dehors = une vie en moins</b>. Les <b>geysers</b> soufflent par moments et te portent vers le haut, la <b>roche ponce</b> s’effrite sous tes pieds, des <b>blocs de basalte</b> tombent sur le sommet. Un <b>cœur</b> rend une vie, ou en donne une sixième si tu es au maximum.`,
+  dropper: () => `À <b>« Plongez ! »</b> la trappe s’ouvre : c’est une <b>course en chute</b> jusqu’au fond de la fosse. Dirige-toi à gauche et à droite pour éviter les <b>coraux</b>, les <b>murènes</b> qui glissent, les <b>méduses</b> et les <b>ancres</b> qui tournent. Si tu en touches un, tu repars du dernier <b>palier</b> franchi. Tu peux <b>pousser</b> les autres en les cognant. Le <b>premier au fond</b> gagne ; dès qu’un joueur arrive, les autres ont 20 s.`,
   parcours: () => `La <b>souris</b> part en haut à gauche, le <b>chat</b> en bas avec 2 s de retard. La souris doit tirer le <b>levier</b> au fond du couloir : le chat est figé 3 s, la trappe entre les pics s’ouvre, le passage tout en bas du grand mur s’ouvre, et la passerelle du milieu tombe. Passe sous les pics (ou par la trappe), monte par les <b>hachures</b> (le chat passe au travers) et touche la <b>perle</b>.`,
 };
 let loadTimers = [];
@@ -2898,7 +3313,7 @@ function sim(x, y, plan, mapId) {
   let t = 0, air = false, res = null;
   while (t < 4) {
     const d = (plan.sw && t >= plan.sw[0]) ? plan.sw[1] : plan.dir;
-    held[p.keys.left] = d < 0; held[p.keys.right] = d > 0; held[p.keys.jump] = !!plan.jump && t < 0.03;
+    held[p.keys.left] = d < 0; held[p.keys.right] = d > 0; held[p.keys.jump] = !!plan.jump && t < 0.03; if (plan.jump && t === 0) p.jumpBuf = BUFFER;
     updatePlayer(p, STEP); t += STEP;
     for (const s of m.solids) if (s.kind === 'oneway' && p.y + PH <= s.y + 0.5 && p.x + PW > s.x && p.x < s.x + s.w) s.solidFor.add(p);
     if (!p.onGround) air = true;
