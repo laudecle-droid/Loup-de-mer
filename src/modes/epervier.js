@@ -4,7 +4,8 @@ import { PH, PLAYER_DEFS, PW, U, WT } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { endGame } from '../game/game.js';
-import { fmtCeil, rand } from '../core/util.js';
+import { fmtCeil } from '../core/util.js';
+import { gint, grand } from '../core/rng.js';
 import { newPlayer, placeAt } from '../engine/player.js';
 import { orbsInit, orbsUpdate } from '../engine/orbs.js';
 import { overlapP } from '../engine/geometry.js';
@@ -21,7 +22,7 @@ export const ModeEpervier = {
   init() {
     const m = G.map;
     for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.pocketSpots[0]), { hawk: false, origin: false, safe: false, leftPocket: false, caughtRound: Infinity, catches: 0 }));
-    const h = G.players[Math.floor(Math.random() * G.players.length)];
+    const h = G.players[gint(G.players.length)];
     h.hawk = true; h.origin = true; h.caughtRound = 0;
     G.ep = { round: 1, dir: 1, time: settings.epRound };
     this.setupRound();
@@ -35,7 +36,7 @@ export const ModeEpervier = {
       else { const sp = spots[r++ % spots.length]; placeAt(p, sp.x, sp.y); p.face = G.ep.dir; }
     }
     G.ep.time = settings.epRound;
-    orbsInit(rand(10, 14));
+    orbsInit(grand(10, 14));
   },
   // portes : le côté de départ est fermé pendant le compte à rebours, puis se
   // referme derrière chaque oiseau sorti ; les éperviers n'entrent jamais.

@@ -3,7 +3,8 @@ import { PH, PLAYER_DEFS, PW } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { endGame } from '../game/game.js';
-import { fmtCeil, fmtFloor, rand, shuffle } from '../core/util.js';
+import { fmtCeil, fmtFloor, shuffle } from '../core/util.js';
+import { gint, grand } from '../core/rng.js';
 import { newPlayer } from '../engine/player.js';
 import { orbsInit, orbsUpdate } from '../engine/orbs.js';
 import { overlapP } from '../engine/geometry.js';
@@ -25,16 +26,16 @@ export const ModeLoup = {
   init() {
     const m = G.map, sp = shuffle(m.spawns);
     for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], sp[i]), { wolfTime: 0, tags: 0 }));
-    G.wolf = G.players[Math.floor(Math.random() * G.players.length)];
+    G.wolf = G.players[gint(G.players.length)];
     G.wolfColor = G.wolf.color;
     G.time = settings.duration;
-    orbsInit(rand(14, 20));
+    orbsInit(grand(14, 20));
   },
   onStart() { G.wolf.frozenT = WOLF_START; G.wolf.frozenMax = WOLF_START; G.banner = { text: "C'est parti !", t: 1 }; },
   canMove: () => true,
   speed: () => 1,   // le loup court à la même vitesse que les autres
   canUseOrb: () => true,
-  onCrush(p) { respawnAt(p, G.map.spawns[Math.floor(Math.random() * G.map.spawns.length)]); },
+  onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
     G.time -= dt; G.wolf.wolfTime += dt;
     const w = G.wolf;

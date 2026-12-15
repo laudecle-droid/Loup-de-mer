@@ -2,8 +2,9 @@ import { G } from '../core/state.js';
 import { JUMP_V, PH, PW, U, ZIP_V } from '../core/config.js';
 import { T } from '../game/loop.js';
 import { blocks, free, hitR, stands } from './geometry.js';
-import { clamp, lerp, rand } from '../core/util.js';
+import { clamp, lerp } from '../core/util.js';
 import { dust } from './fx.js';
+import { grand } from '../core/rng.js';
 import { placeAt } from './player.js';
 export function geyserOn(gy) { if (gy.always) return true; const t = ((G.elapsed || 0) + gy.phase) % gy.period; return t < gy.on; }
 
@@ -113,7 +114,7 @@ export function oscMover(s, ax, ay, period, phase = 0) {
 }
 
 export function thwompMover(s, groundY) {
-  s.topY = s.y; s.groundY = groundY; s.state = 'up'; s.t = rand(2, 4); s.vy = 0;
+  s.topY = s.y; s.groundY = groundY; s.state = 'up'; s.t = grand(2, 4); s.vy = 0;
   s.update = (m, dt) => {
     m.t -= dt;
     if (m.state === 'up' && m.t <= 0) { m.state = 'shake'; m.t = 0.6; }
@@ -123,7 +124,7 @@ export function thwompMover(s, groundY) {
       if (m.y + m.h >= m.groundY) { m.y = m.groundY - m.h; m.state = 'down'; m.t = 0.8; dust(m.x + m.w / 2, m.groundY); }
     }
     else if (m.state === 'down' && m.t <= 0) m.state = 'rise';
-    else if (m.state === 'rise') { m.y -= 70 * dt; if (m.y <= m.topY) { m.y = m.topY; m.state = 'up'; m.t = rand(2.5, 4.5); } }
+    else if (m.state === 'rise') { m.y -= 70 * dt; if (m.y <= m.topY) { m.y = m.topY; m.state = 'up'; m.t = grand(2.5, 4.5); } }
   };
   return s;
 }

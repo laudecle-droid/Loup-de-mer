@@ -3,8 +3,9 @@ import { PH, PLAYER_DEFS, PW, U } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { circleRect, overlapP } from '../engine/geometry.js';
-import { clamp, easeOut, fmtCeil, fmtFloor, rand, shuffle } from '../core/util.js';
+import { clamp, easeOut, fmtCeil, fmtFloor, shuffle } from '../core/util.js';
 import { endGame } from '../game/game.js';
+import { gint, grand } from '../core/rng.js';
 import { newPlayer } from '../engine/player.js';
 import { orbsInit, orbsUpdate } from '../engine/orbs.js';
 /* ---------------- ZONE (bataille royale) ---------------- */
@@ -24,14 +25,14 @@ export const ModeZone = {
     for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], sp[i]), { hp: ZONE_HP, zoneT: 0, hits: 0, outAt: null, hurtT: 0 }));
     G.time = settings.duration;
     const surf = m.solids.filter(s => s.kind === 'plat' && !s.crumble && s.w >= 0.8 * U && s.y > 2 * U);
-    const s = surf[Math.floor(Math.random() * surf.length)];
+    const s = surf[gint(surf.length)];
     const appear = clamp(settings.duration * 0.2, 15, 60);
-    const cx = s.x + 20 + Math.random() * (s.w - 40), cy = s.y - 40, D = settings.duration;
+    const cx = s.x + 20 + grand(0, s.w - 40), cy = s.y - 40, D = settings.duration;
     const rCover = Math.max(...[[0, 0], [m.W, 0], [0, m.H], [m.W, m.H]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
     const closeEnd = D - ZONE_LAST, R = Math.max(6, closeEnd - appear - ZONE_HOLD - ZONE_HOLD2), t1 = appear + R * 0.5, t2 = t1 + ZONE_HOLD, t3 = t2 + R * 0.25, t4 = t3 + ZONE_HOLD2;
     G.zone = { cx, cy, r0: rCover, r: Infinity, appear, t1, t2, t3, t4, closeEnd, on: false, warned: false, phase: 0 };
-    G.hearts = []; G.nextHeart = rand(18, 26);
-    orbsInit(rand(8, 12));
+    G.hearts = []; G.nextHeart = grand(18, 26);
+    orbsInit(grand(8, 12));
   },
   hurt(p, by) {
     if (p.out) return;
@@ -44,7 +45,7 @@ export const ModeZone = {
   canMove: () => true,
   speed: () => 1,
   canUseOrb: () => true,
-  onCrush(p) { this.hurt(p, null); if (!p.out) respawnAt(p, G.map.spawns[Math.floor(Math.random() * G.map.spawns.length)], 0.4); },
+  onCrush(p) { this.hurt(p, null); if (!p.out) respawnAt(p, G.map.spawns[gint(G.map.spawns.length)], 0.4); },
   update(dt) {
     const z = G.zone, alive = G.players.filter(p => !p.out);
     G.time -= dt;
@@ -82,9 +83,9 @@ export const ModeZone = {
     // cœurs : +1 vie (rare)
     if (G.elapsed >= G.nextHeart && G.hearts.length < 1) {
       const surf = G.map.solids.filter(s => s.kind === 'plat' && !s.crumble && s.w >= 0.8 * U && s.y > 2 * U);
-      const s = surf[Math.floor(Math.random() * surf.length)], h = { x: s.x + 20 + Math.random() * (s.w - 40), y: s.y - 24 };
+      const s = surf[gint(surf.length)], h = { x: s.x + 20 + grand(0, s.w - 40), y: s.y - 24 };
       if (!z.on || Math.hypot(h.x - z.cx, h.y - z.cy) < z.r * 0.8) G.hearts.push(h);
-      G.nextHeart = G.elapsed + rand(22, 32);
+      G.nextHeart = G.elapsed + grand(22, 32);
     }
     for (const p of alive) for (let k = G.hearts.length - 1; k >= 0; k--) { const h = G.hearts[k]; if (!p.travel && p.hp < ZONE_MAX && circleRect(h.x, h.y, 12, p)) { p.hp++; G.hearts.splice(k, 1); burst(h.x, h.y, ['#ff4d6d', '#fff']); } }
     orbsUpdate();

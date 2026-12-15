@@ -10,6 +10,7 @@ import { hexRgb } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
+import { seedGame } from '../core/rng.js';
 import { setupBots, updateBots } from '../bots/bots.js';
 import { updateCamera } from '../engine/camera.js';
 import { updateCrumbles, updateMovers } from '../engine/world.js';
@@ -43,6 +44,7 @@ export function startGame() {
   prepHide(m);
   setG({ map: m, solids: m.solids, movers: m.movers, rot: m.rot || null, players: [], parts: [], state: 'countdown', cd: 3.2, elapsed: 0, time: 0, trapOpen: false, banner: null, orb: null });
   if (G.rot) rotVerts(G.rot);
+  G.seed = seedGame(Number.isInteger(settings.seed) ? settings.seed : undefined);   // graine du hasard de la partie (affichée par F3)
   G.mode = MODES[settings.mode];
   G.mode.init();
   setupBots();

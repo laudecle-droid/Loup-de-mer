@@ -1,7 +1,7 @@
 import { G } from '../core/state.js';
 import { PEARL_TRAVEL, PH, PORTAL_R, PW } from '../core/config.js';
 import { circleRect } from './geometry.js';
-import { rand } from '../core/util.js';
+import { gint, grand } from '../core/rng.js';
 /* ---------- perles de téléportation (paires) ---------- */
 // une seule paire à la fois ; elle reste jusqu'à ce qu'on la prenne ;
 // la seconde perle disparaît quand le joueur y arrive ; puis une autre paire revient
@@ -11,7 +11,7 @@ export function orbsUpdate() {
   const pairs = G.map.orbPairs;
   if (!pairs.length) return;
   if (!G.orb && G.elapsed >= G.nextOrbAt) {
-    let idx = pairs.length > 1 ? (G.lastPair + 1 + Math.floor(Math.random() * (pairs.length - 1))) % pairs.length : 0;
+    let idx = pairs.length > 1 ? (G.lastPair + 1 + gint(pairs.length - 1)) % pairs.length : 0;
     const pr = pairs[idx];
     const near = s => G.players.some(p => !p.out && Math.hypot(p.x + PW / 2 - s.x, p.y + PH / 2 - (s.y - 26)) < 70);
     if (near(pr.a) || near(pr.b)) { G.nextOrbAt = G.elapsed + 1; return; }
@@ -21,7 +21,7 @@ export function orbsUpdate() {
   if (!o) return;
   if (o.used) {
     const tr = o.user.travel;
-    if (!tr) { G.orb = null; G.nextOrbAt = G.elapsed + rand(20, 30); return; }
+    if (!tr) { G.orb = null; G.nextOrbAt = G.elapsed + grand(20, 30); return; }
     o.fadeA = tr.t < 0.2 ? 1 : Math.max(0, 1 - (tr.t - 0.2) * 5);
     o.fadeB = tr.t < 0.62 ? 1 : Math.max(0, 1 - (tr.t - 0.62) * 6);
     return;

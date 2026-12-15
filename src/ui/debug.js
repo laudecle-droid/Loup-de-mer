@@ -25,7 +25,7 @@ export function drawDebug() {
   const now = performance.now(); if (now - lastDraw < 200) return; lastDraw = now;
   const lines = [`Loup de mer v${VERSION}`, `${fpsAvg.toFixed(0)} i/s · calcul ${perf.update.toFixed(2)} ms · dessin ${perf.render.toFixed(2)} ms · ${perf.steps} pas`];
   if (G) {
-    lines.push(`${G.mode && G.mode.id || ''} · carte ${G.map.id} · ${G.state} · ${(G.elapsed || 0).toFixed(1)} s`);
+    lines.push(`${G.mode && G.mode.id || ''} · carte ${G.map.id} · ${G.state} · ${(G.elapsed || 0).toFixed(1)} s · graine ${G.seed}`);
     for (const p of G.players) {
       const c = p.cmd || {}, b = p.bot;
       lines.push(`J${p.id} ${p.ctrl ? p.ctrl.kind : '?'} x${Math.round(p.x)} y${Math.round(p.y)} dir${c.dir || 0}${p.onGround ? ' sol' : ''}${b ? ` · bot ${b.lvl.label} ${b.why || ''}` : ''}`);

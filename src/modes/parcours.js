@@ -5,9 +5,10 @@ import { chipsBasic, respawnAt } from './common.js';
 import { circleRect, overlapP, rectTouch } from '../engine/geometry.js';
 import { clamp } from '../core/util.js';
 import { endGame } from '../game/game.js';
+import { gint } from '../core/rng.js';
 import { newPlayer } from '../engine/player.js';
 /* ---------------- PARCOURS ---------------- */
-export let parcoursMouse = Math.floor(Math.random() * 2);
+export let parcoursMouse = gint(2);
 
 export const ModeParcours = {
   // —— fiche du mode (menu, préparation) ——
