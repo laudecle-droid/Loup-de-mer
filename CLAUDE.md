@@ -1,0 +1,34 @@
+# Loup de mer — consignes pour Claude
+
+Jeu de plateforme 2D multijoueur local (2 à 4 joueurs, bots possibles), publié sur GitHub Pages depuis la branche `main`. L'auteur, Clément, écrit en français : répondre, commenter le code et rédiger les commits en français.
+
+## Avant de modifier
+
+- Lire `docs/ARCHITECTURE.md` (arborescence, boucle, comment ajouter un mode ou une carte).
+- Pas d'étape de compilation : des modules ES chargés tels quels. Tester avec un serveur local (`python3 -m http.server`), jamais en `file://`.
+
+## Après chaque modification
+
+1. `node tools/fix-imports.mjs` — recalcule les imports (ne pas les écrire à la main).
+2. `sh tools/check.sh` — lint, test de fumée de tous les modes, banc des bots. Doit être vert.
+3. Carte ou physique modifiée (saut, vitesse, gravité, plateformes) : `python3 tools/gennav.py` pour régénérer les graphes des bots.
+4. Monter `VERSION` dans `src/core/config.js` et ajouter une ligne dans `CHANGELOG.md`.
+5. Commit en français, sur une branche ; `main` = ce que les joueurs voient.
+
+## Règles fermes du jeu (demandées et répétées par Clément)
+
+- **Aucun boost** : ni vitesse, ni saut, ni projection, dans aucun mode, ni pour les chasseurs ni pour les évadés. Tout le monde (bots compris) a la même vitesse de pointe ; le curseur de sensibilité ne règle que la réactivité.
+- **Un saut par appui** : rester appuyé ne relance pas de saut. Le saut monte juste au-dessus d'un étage : on passe à ras des plateformes.
+- **Cartes sur une grille cohérente** : plateformes alignées, angles et pentes doux ; aucune plateforme ni élément de décor qui finit dans le vide ; une logique de parcours, pas un fouillis.
+- **Lisibilité** : le fond se distingue nettement des éléments jouables, sans être trop sombre ; visuel soigné, simple mais pas enfantin, pas trop géométrique.
+- **Pas de nom au-dessus des personnages** : les rôles se signalent par des flèches (loup, épervier…).
+- **Bots** : forts et spécialisés par mode ; niveaux Débutant, Intermédiaire, Avancé, Impossible ; il reste toujours au moins un humain dans une partie normale.
+- Interface en français, clavier AZERTY par défaut (les touches sont lues par position : `e.code`).
+
+## Conventions de code
+
+- Un mode = un fichier dans `src/modes/` ; une carte = un fichier dans `src/maps/` ; les déclarer dans le `index.js` du dossier.
+- La physique ne lit que `p.cmd` ; toute nouvelle entrée passe par `src/input/`.
+- Le hasard qui change le déroulement passe par `grand()` / `gint()` (`src/core/rng.js`) ; `Math.random` seulement pour le visuel.
+- Nouvelle donnée à garder entre deux visites : `src/core/storage.js` (augmenter sa VERSION et écrire la migration si le format change).
+- Commentaires courts, en français, qui disent le pourquoi.

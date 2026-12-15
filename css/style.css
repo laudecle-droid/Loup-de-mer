@@ -87,7 +87,7 @@ h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0
 #touchPad button.on{background:rgba(255,255,255,.42)}
 #touchPad .tp-l button:first-child{left:20px}
 #touchPad .tp-l button:last-child{left:122px}
-#touchPad .tp-j{right:24px;width:104px;height:104px}
+#touchPad .tp-j{right:24px;bottom:70px;width:104px;height:104px}
 body{touch-action:manipulation}
 
 /* panneau de débogage (F3) et bandeau d'erreur */
@@ -95,3 +95,9 @@ body{touch-action:manipulation}
 #errBox{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:95;max-width:min(680px,92vw);background:#3a0d12;color:#fff;border:2px solid #ff6b6b;border-radius:12px;padding:10px 14px;font:13px/1.4 system-ui,sans-serif}
 #errBox code{display:block;white-space:pre-wrap;font-size:12px;margin:6px 0;opacity:.9}
 #errBox button{background:#ff6b6b;border:0;border-radius:8px;padding:4px 12px;font-weight:700;cursor:pointer}
+
+/* téléphone tenu en hauteur : on invite à le tourner */
+#rotateHint{display:none;position:fixed;inset:0;z-index:80;background:rgba(4,18,24,.94);color:#dff;font:800 20px/1.4 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:30px}
+@media (orientation: portrait) and (pointer: coarse) { #rotateHint{display:flex} }
+/* numéro de version, discret, dans le menu */
+.ver{position:absolute;right:14px;bottom:8px;font-size:11px;opacity:.45;letter-spacing:.5px}

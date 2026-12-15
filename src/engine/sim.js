@@ -6,7 +6,7 @@ import { newPlayer, updatePlayer } from './player.js';
 export function sim(x, y, plan, mapId) {
   const saveG = G;
   const m = mapId && typeof mapId === 'object' ? mapId : (saveG ? saveG.map : MAP_BUILDERS[mapId || 'epave']());
-  setG({ map: m, solids: m.solids, movers: [], rot: null, players: [], parts: [], state: 'play', trapOpen: !!plan.trap, mode: { canMove: () => true, speed: () => 1, onCrush() {} } });
+  setG({ map: m, solids: m.solids, movers: [], rot: null, players: [], parts: [], state: 'play', trapOpen: !!plan.trap, mode: { canMove: () => true, onCrush() {} } });
   const p = newPlayer(PLAYER_DEFS[0], { x, y }); G.players.push(p);
   p.onGround = true; p.mvx = plan.v0 !== undefined ? plan.v0 : (plan.dir || 0) * RUN * 0.9;   // on arrive en courant (ou à l'arrêt)
   let t = 0, air = false, res = null;

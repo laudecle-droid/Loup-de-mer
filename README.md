@@ -1,0 +1,20 @@
+# Loup de mer
+
+Jeu de plateforme 2D à plusieurs sur le même écran : 2 à 4 joueurs au clavier, à la manette ou au doigt, avec des bots si on est seul.
+
+**Modes** : Loup (L'Épave, Les Favelas), Épervier, Drapeau, Parcours (chat et souris), Zone (Le Volcan), Dropper (La Fosse). Partie simple ou tournoi.
+
+**Contrôles**
+- Clavier : J1 ← ↑ →, J2 Q Z D (A W D en QWERTY), J3 J I L, J4 F T H. Échap pour la pause.
+- Manette : sur l'écran de préparation, A pour prendre la manette ; stick ou croix pour bouger, A pour sauter, Start pour lancer ou mettre en pause.
+- Tactile : sur l'écran de préparation, toucher l'appareil d'un joueur pour choisir « Tactile » ; flèches en bas à gauche, saut en bas à droite.
+- F3 : informations de débogage.
+
+## Pour développer
+
+Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (organisation du code, ajouter un mode ou une carte, outils) et [CHANGELOG.md](CHANGELOG.md).
+
+```sh
+python3 -m http.server 8000   # puis http://localhost:8000
+sh tools/check.sh             # vérifications avant de publier
+```

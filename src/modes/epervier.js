@@ -48,7 +48,6 @@ export const ModeEpervier = {
   },
   onStart() { G.banner = { text: G.ep.dir > 0 ? 'Volez jusqu’au trou à droite →' : '← Volez jusqu’à la colonne de gauche', t: 1.6 }; },
   canMove: () => true,
-  speed: () => 1,
   canUseOrb: p => !p.hawk,
   onCrush(p) { respawnAt(p, p.hawk ? G.map.hawkSpawn : (G.ep.dir > 0 ? G.map.pocketSpots : G.map.pocketSpotsR)[1]); },
   update(dt) {

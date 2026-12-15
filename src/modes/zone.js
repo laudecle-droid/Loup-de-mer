@@ -43,7 +43,6 @@ export const ModeZone = {
   },
   onStart() { G.banner = { text: 'Chacun pour soi !', t: 1 }; },
   canMove: () => true,
-  speed: () => 1,
   canUseOrb: () => true,
   onCrush(p) { this.hurt(p, null); if (!p.out) respawnAt(p, G.map.spawns[gint(G.map.spawns.length)], 0.4); },
   update(dt) {

@@ -1,6 +1,6 @@
 import { $, clamp } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
-import { FONT, PLAYER_DEFS } from '../core/config.js';
+import { FONT, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
@@ -182,6 +182,7 @@ export function padUiTick() {
 
 export function initMenu() {
   loadSettings();
+  $('scrMenu').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');
   $('cards').addEventListener('click', e => { const b = e.target.closest('.dev'); if (b) cycleDevice(+b.dataset.p); });

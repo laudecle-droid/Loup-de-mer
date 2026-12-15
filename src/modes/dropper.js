@@ -49,7 +49,6 @@ export const ModeDropper = {
   },
   onStart() { G.trapOpen = true; G.banner = { text: 'Plongez !', t: 1 }; },
   canMove: () => true,
-  speed: () => 1,
   canUseOrb: () => false,
   onCrush() {},
   respawn(p) {

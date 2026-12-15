@@ -9,9 +9,7 @@ import { newPlayer } from '../engine/player.js';
 import { orbsInit, orbsUpdate } from '../engine/orbs.js';
 import { overlapP } from '../engine/geometry.js';
 /* =========================================================
-   MODES DE JEU
-   Chaque mode fournit : init, onStart, update, canMove, speed,
-   canUseOrb, onCrush, chips (HUD), center (HUD), cdText, results
+   MODE LOUP — interface d'un mode : voir docs/ARCHITECTURE.md
    ========================================================= */
 export const FREEZE_TAG = 1.0, IMMUNE_TAG = 1.8, WOLF_START = 1.5;
 
@@ -33,7 +31,6 @@ export const ModeLoup = {
   },
   onStart() { G.wolf.frozenT = WOLF_START; G.wolf.frozenMax = WOLF_START; G.banner = { text: "C'est parti !", t: 1 }; },
   canMove: () => true,
-  speed: () => 1,   // le loup court à la même vitesse que les autres
   canUseOrb: () => true,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {

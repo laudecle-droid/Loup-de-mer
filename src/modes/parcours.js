@@ -33,7 +33,6 @@ export const ModeParcours = {
   canMove: () => true,
   canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.respawn, 0.8); },
-  speed: () => 1,
   update(dt) {
     const m = G.map;
     for (const b of m.balls) { b.x += b.v * dt; if (b.x < b.x0 + b.r || b.x > b.x1 - b.r) { b.v = -b.v; b.x = clamp(b.x, b.x0 + b.r, b.x1 - b.r); } }

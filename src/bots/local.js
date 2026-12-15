@@ -30,7 +30,7 @@ export function dynSim(p, sc0, maxT, onTick) {
   if (saveG.rot) { rot = Object.assign({}, saveG.rot); rot.verts = saveG.rot.verts.map(v => v.slice()); clones.set(saveG.rot, rot); }
   const md = saveG.mode;
   setG({ map: saveG.map, solids, movers, rot, players: [], parts: [], state: 'play', trapOpen: saveG.trapOpen, elapsed: saveG.elapsed, zone: saveG.zone,
-        mode: { canMove: () => true, speed: () => 1, onCrush() {}, maxFall: md.maxFall, canUseOrb: () => false } });
+        mode: { canMove: () => true, onCrush() {}, maxFall: md.maxFall, canUseOrb: () => false } });
   const q = newPlayer(PLAYER_DEFS[0], { x: p.x + PW / 2, y: p.y + PH });
   Object.assign(q, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, mvx: p.mvx, kbVx: p.kbVx, onGround: p.onGround, coyote: p.coyote, launchT: p.launchT, launchVx: p.launchVx, face: p.face, jumpBuf: 0 });
   if (p.ground) q.ground = p.ground.s ? { s: clones.get(p.ground.s) || p.ground.s } : p.ground.rot ? { rot } : Object.assign({}, p.ground);

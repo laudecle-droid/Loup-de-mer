@@ -62,7 +62,6 @@ export const ModeDrapeau = {
   },
   onStart() { G.banner = { text: 'Au drapeau !', t: 1 }; },
   canMove: () => true,
-  speed: () => 1,
   canUseOrb: () => false,
   onCrush(p) { if (G.flag.carrier === p) this.drop(); respawnAt(p, p.spawn, 1); },
   drop() { const f = G.flag; f.carrier = null; f.x = G.map.flagBase.x; f.y = G.map.flagBase.y; G.banner = { text: 'Drapeau remis au centre', t: 1 }; },
