@@ -1,0 +1,77 @@
+import { G, TOUR, held, setG, setTOUR, settings } from '../core/state.js';
+import { MAP_BUILDERS } from '../maps/index.js';
+import { MODES } from '../modes/index.js';
+import { buildResults, show } from '../ui/screens.js';
+import { carryRot, rotVerts } from '../engine/geometry.js';
+import { drawMapPicker } from '../ui/menu.js';
+import { hexRgb } from '../core/util.js';
+import { layersFor } from '../render/layers.js';
+import { mapIdFor } from '../modes/common.js';
+import { prepHide, setFlagRGB } from '../maps/kit.js';
+import { resetClock } from './loop.js';
+import { setupBots, updateBots } from '../bots/bots.js';
+import { updateCamera } from '../engine/camera.js';
+import { updateCrumbles, updateMovers } from '../engine/world.js';
+import { updatePlayer } from '../engine/player.js';
+/* =========================================================
+   BOUCLE
+   ========================================================= */
+export function stepGame(dt) {
+  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); } }
+  updateMovers(dt);
+  updateCrumbles(dt);
+  if (G.rot) {
+    const R = G.rot; R.dA = R.w * dt; R.ang += R.dA; rotVerts(R);
+    for (const p of G.players) if (!p.travel && p.ground && p.ground.rot) carryRot(p, R);
+  }
+  if (G.bots) updateBots(dt);
+  for (const p of G.players) updatePlayer(p, dt);
+  if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
+}
+
+/* =========================================================
+   PARTIE
+   ========================================================= */
+export function startGame() {
+  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.mode === 'parcours' ? 2 : settings.players, round: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0], over: false });
+  if (settings.format !== 'tournament') setTOUR(null);
+  const id = mapIdFor(settings);
+  if (settings.mode === 'parcours') settings.players = 2;
+  const m = MAP_BUILDERS[id]();
+  prepHide(m);
+  setG({ map: m, solids: m.solids, movers: m.movers, rot: m.rot || null, players: [], parts: [], state: 'countdown', cd: 3.2, elapsed: 0, time: 0, trapOpen: false, banner: null, orb: null });
+  if (G.rot) rotVerts(G.rot);
+  G.mode = MODES[settings.mode];
+  G.mode.init();
+  setupBots();
+  resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));
+  layersFor(m);
+  updateCamera(0, true);
+  show(null);
+}
+
+export function endGame(text) {
+  const g = G; if (g.state === 'over') return;
+  g.state = 'over'; g.banner = { text, t: 1.6 };
+  setTimeout(() => { if (G !== g) return; buildResults(); show('scrEnd'); }, 1500);
+}
+
+export const tourNeed = () => Math.floor(TOUR.bestOf / 2) + 1;
+
+export function tourDecided() { return TOUR.round >= TOUR.bestOf || TOUR.wins.some(w => w >= tourNeed()); }
+
+export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.wins[b] - TOUR.wins[a]) || (TOUR.pts[b] - TOUR.pts[a])); }
+
+export function tourRecord(r) {
+  if (!TOUR || G.counted) return; G.counted = true;
+  TOUR.round++;
+  for (const w of r.winners) TOUR.wins[w.id - 1]++;
+  const n = r.rows.length; r.rows.forEach((o, i) => TOUR.pts[o.p.id - 1] += n - 1 - i);
+  TOUR.lastWinners = r.winners.map(w => w.id - 1);
+}
+
+export function pause() { if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; for (const k in held) held[k] = false; show('scrPause'); }
+
+export function resume() { if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
+
+export function quitToMenu() { setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }
