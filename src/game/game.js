@@ -5,9 +5,9 @@ import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../inpu
 import { buildResults, show } from '../ui/screens.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
 import { drawMapPicker } from '../ui/menu.js';
+import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hexRgb } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
-import { mapIdFor } from '../modes/common.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
 import { setupBots, updateBots } from '../bots/bots.js';
@@ -35,10 +35,10 @@ export function stepGame(dt) {
    PARTIE
    ========================================================= */
 export function startGame() {
-  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.mode === 'parcours' ? 2 : settings.players, round: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0], over: false });
+  fitPlayers(settings);
+  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0], over: false });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
-  if (settings.mode === 'parcours') settings.players = 2;
   const m = MAP_BUILDERS[id]();
   prepHide(m);
   setG({ map: m, solids: m.solids, movers: m.movers, rot: m.rot || null, players: [], parts: [], state: 'countdown', cd: 3.2, elapsed: 0, time: 0, trapOpen: false, banner: null, orb: null });

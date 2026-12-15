@@ -16,6 +16,12 @@ export const FREEZE_TAG = 1.0, IMMUNE_TAG = 1.8, WOLF_START = 1.5;
 
 /* ---------------- LOUP ---------------- */
 export const ModeLoup = {
+  // —— fiche du mode (menu, préparation) ——
+  id: 'loup', name: 'Loup',
+  desc: "Le loup chasse les autres : un contact et c'est l'autre qui devient loup. À la fin du temps, celui qui a été loup le moins longtemps gagne. Les perles téléportent ; les plantes cachent.",
+  timed: true, maps: ['epave', 'favelas'], players: { min: 2, max: 4 }, time: 'duration',
+  rules: () => `Le <b>loup</b> porte une flèche rouge : touche un autre joueur pour lui passer le rôle. Le joueur touché est figé une seconde. Les <b>perles</b> vont par paire et te téléportent ; ${settings.map === 'epave' ? 'le <b>coffre</b> te propulse en haut de l’épave' : 'la <b>rivière</b> te propulse sur les toits'}. Le moins longtemps loup gagne.`,
+  // —— déroulement ——
   init() {
     const m = G.map, sp = shuffle(m.spawns);
     for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], sp[i]), { wolfTime: 0, tags: 0 }));

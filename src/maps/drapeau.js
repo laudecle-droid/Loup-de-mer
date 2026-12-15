@@ -98,3 +98,6 @@ export function decorDrapeau(m) {
   m.rotStyle = { fill: '#8d97a2', line: '#1f252c', bolt: '#3a424b' };
   return m;
 }
+
+// fiche de la carte : lue par le menu sans construire la carte (thumbY : partie montrée dans le sélecteur, 0 = haut, 1 = bas)
+export const MAP_DRAPEAU = { id: 'drapeau', name: 'Le Château', skin: 'knight', thumbY: 0, build: () => decorDrapeau(mapDrapeau()) };

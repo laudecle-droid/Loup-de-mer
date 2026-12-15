@@ -180,3 +180,6 @@ export function decorFavelas(m) {
   };
   return m;
 }
+
+// fiche de la carte : lue par le menu sans construire la carte (thumbY : partie montrée dans le sélecteur, 0 = haut, 1 = bas)
+export const MAP_FAVELAS = { id: 'favelas', name: 'Les Favelas', skin: 'kid', thumbY: 1, build: () => decorFavelas(mapFavelas()) };

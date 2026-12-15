@@ -142,3 +142,6 @@ export function decorZone(m) {
   };
   return m;
 }
+
+// fiche de la carte : lue par le menu sans construire la carte (thumbY : partie montrée dans le sélecteur, 0 = haut, 1 = bas)
+export const MAP_ZONE = { id: 'zone', name: 'Le Volcan', skin: 'golem', thumbY: 0, build: () => decorZone(mapZone()) };

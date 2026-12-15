@@ -29,6 +29,12 @@ export function zonePolys() {
 }
 
 export const ModeDrapeau = {
+  // —— fiche du mode (menu, préparation) ——
+  id: 'drapeau', name: 'Drapeau',
+  desc: "Chacun a sa zone (teintée de sa couleur). Attrapez le drapeau, volez-le en touchant celui qui le porte, et ramenez-le chez vous : 1 point par seconde tant que vous le gardez dans votre zone.",
+  timed: true, maps: ['drapeau'], players: { min: 2, max: 4 }, time: 'duration',
+  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. Attention au mur qui tombe et au carré qui tourne.`,
+  // —— déroulement ——
   init() {
     const m = G.map;
     const order = shuffle([...Array(settings.players).keys()]);

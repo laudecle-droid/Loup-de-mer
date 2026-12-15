@@ -1,7 +1,7 @@
 import { $ } from '../core/util.js';
 import { G, TOUR, settings } from '../core/state.js';
-import { MAP_BUILDERS } from '../maps/index.js';
-import { MODE_INFO } from '../modes/index.js';
+import { MAPS, MAP_BUILDERS } from '../maps/index.js';
+import { MODES, MODE_INFO } from '../modes/index.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
@@ -15,14 +15,14 @@ export function tourBoxHTML() {
 }
 
 export function showPodium() {
-  const ord = tourOrder(), skin = settings.mode === 'parcours' ? 'mouse' : MAP_BUILDERS[mapIdFor(settings)]().skin;
+  const ord = tourOrder(), skin = MAPS[mapIdFor(settings)].skin, skinFor = MODES[settings.mode].skinFor;
   const champ = ord[0], tie = ord.length > 1 && TOUR.wins[ord[0]] === TOUR.wins[ord[1]] && TOUR.pts[ord[0]] === TOUR.pts[ord[1]];
   $('podTitle').textContent = tie ? 'Égalité au sommet !' : `${PLAYER_DEFS[champ].name} remporte le tournoi !`;
   $('podTitle').style.color = tie ? '#fff' : PLAYER_DEFS[champ].color;
   $('podSub').textContent = `${MODE_INFO[settings.mode].name} · ${MAP_BUILDERS[mapIdFor(settings)]().name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
   const places = [1, 0, 2].filter(k => k < ord.length), H = [96, 70, 50];
   $('podium').innerHTML = places.map(k => { const i = ord[k], d = PLAYER_DEFS[i]; return `<div class="pod" style="--c:${d.color}"><canvas width="144" height="126" data-i="${i}"></canvas><div class="nm">${d.name}</div><div class="wn">${TOUR.wins[i]} victoire${TOUR.wins[i] > 1 ? 's' : ''}</div><div class="blk" style="height:${H[k]}px">${k + 1}</div></div>`; }).join('');
-  document.querySelectorAll('#podium canvas').forEach(cv2 => { const c = cv2.getContext('2d'), i = +cv2.dataset.i, d = PLAYER_DEFS[i]; c.scale(2, 2); c.translate(36, 58); drawSkin(c, skin, d.color, d.dark, 1, { sx: 2.2, sy: 2.2 }); });
+  document.querySelectorAll('#podium canvas').forEach(cv2 => { const c = cv2.getContext('2d'), i = +cv2.dataset.i, d = PLAYER_DEFS[i]; c.scale(2, 2); c.translate(36, 58); drawSkin(c, skinFor ? skinFor(i) : skin, d.color, d.dark, 1, { sx: 2.2, sy: 2.2 }); });
   $('podRanks').innerHTML = ord.map((i, k) => { const d = PLAYER_DEFS[i]; return `<div class="rk" style="--c:${d.color}"><b>${k + 1}</b><span class="n">${d.name}</span><span class="t">${TOUR.wins[i]} victoire${TOUR.wins[i] > 1 ? 's' : ''} · ${TOUR.pts[i]} pts de classement</span></div>`; }).join('');
   TOUR.over = true;
   show('scrPodium');

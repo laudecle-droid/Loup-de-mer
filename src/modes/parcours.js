@@ -10,6 +10,14 @@ import { newPlayer } from '../engine/player.js';
 export let parcoursMouse = Math.floor(Math.random() * 2);
 
 export const ModeParcours = {
+  // —— fiche du mode (menu, préparation) ——
+  id: 'parcours', name: 'Parcours',
+  desc: "Le chat et la souris, à 2. La souris doit atteindre la perle en haut à droite (levier, trappe, pics, boules) puis rentrer : si le chat la touche avant, il gagne.",
+  timed: false, maps: ['parcours'], players: { min: 2, max: 2 }, time: null,
+  roleName: i => i === parcoursMouse ? 'la souris' : 'le chat',
+  skinFor: i => i === parcoursMouse ? 'mouse' : 'cat',
+  rules: () => `La <b>souris</b> part en haut à gauche, le <b>chat</b> en bas avec 2 s de retard. La souris doit tirer le <b>levier</b> au fond du couloir : le chat est figé 3 s, la trappe entre les pics s’ouvre, le passage tout en bas du grand mur s’ouvre, et la passerelle du milieu tombe. Passe sous les pics (ou par la trappe), monte par les <b>hachures</b> (le chat passe au travers) et touche la <b>perle</b>.`,
+  // —— déroulement ——
   init() {
     const m = G.map;
     for (let i = 0; i < 2; i++) {

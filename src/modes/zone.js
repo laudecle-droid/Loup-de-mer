@@ -12,6 +12,12 @@ export const ZONE_HP = 5, ZONE_MAX = 6, ZONE_TICK = 2, ZONE_HOLD = 20, ZONE_HOLD
 
    // ralentit en fin de course, sans à-coup
 export const ModeZone = {
+  // —— fiche du mode (menu, préparation) ——
+  id: 'zone', name: 'Zone',
+  desc: "Chacun pour soi sur une carte trois fois plus grande : 5 vies chacun. Sauter sur la tête de quelqu'un lui retire une vie. Assez vite, la zone se referme lentement sur une croix tirée au hasard : 2 s dehors = une vie en moins. Les geysers soufflent par moments. Le dernier debout gagne.",
+  timed: true, maps: ['zone'], players: { min: 2, max: 4 }, time: 'duration',
+  rules: () => `<b>Chacun pour soi</b>, 5 vies (la barre au-dessus de chaque personnage). <b>Saute sur la tête</b> d’un adversaire : il perd une vie (se cogner de côté ne fait que repousser). Au bout de ${Math.round(Math.min(60, Math.max(15, settings.duration * 0.2)))} s, la <b>zone</b> se referme sur la <b>croix rouge</b> : elle s’arrête 20 s à 70 %, puis 10 s à 80 %, se ferme complètement, et il reste 10 s. <b>2 s dehors = une vie en moins</b>. Les <b>geysers</b> soufflent par moments et te portent vers le haut, la <b>roche ponce</b> s’effrite sous tes pieds, des <b>blocs de basalte</b> tombent sur le sommet. Un <b>cœur</b> rend une vie, ou en donne une sixième si tu es au maximum.`,
+  // —— déroulement ——
   hpBars: true,
   init() {
     const m = G.map, sp = shuffle(m.spawns);

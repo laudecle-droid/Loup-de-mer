@@ -35,6 +35,12 @@ export function hazardHits(sh, p, pad = 0) {
 }
 
 export const ModeDropper = {
+  // —— fiche du mode (menu, préparation) ——
+  id: 'dropper', name: 'Dropper',
+  desc: "Une course en chute libre dans la fosse : évite coraux, murènes, méduses et ancres. Si tu touches un obstacle, tu repars du dernier palier. Le premier arrivé au fond gagne. On peut pousser les autres.",
+  timed: false, maps: ['dropper'], players: { min: 2, max: 4 }, time: null,
+  rules: () => `À <b>« Plongez ! »</b> la trappe s’ouvre : c’est une <b>course en chute</b> jusqu’au fond de la fosse. Dirige-toi à gauche et à droite pour éviter les <b>coraux</b>, les <b>murènes</b> qui glissent, les <b>méduses</b> et les <b>ancres</b> qui tournent. Si tu en touches un, tu repars du dernier <b>palier</b> franchi. Tu peux <b>pousser</b> les autres en les cognant. Le <b>premier au fond</b> gagne ; dès qu’un joueur arrive, les autres ont 20 s.`,
+  // —— déroulement ——
   maxFall: DROP_FALL,
   init() {
     const m = G.map;
