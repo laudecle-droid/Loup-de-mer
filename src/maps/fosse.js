@@ -23,7 +23,7 @@ export function mapFosse() {
   const slide = (w, y, a, b, sp, ph = 0) => H.push({ type: 'slide', w: X(w), y: Y(y), h: Y(0.42), a: X(a), b: X(b), sp, ph });
   const jelly = (x, y, r, ax, ay, sp, ph = 0) => H.push({ type: 'jelly', x: X(x), y: Y(y), r: Y(r), ax: X(ax), ay: Y(ay), sp, ph });
   const spin = (x, y, len, sp, ph = 0) => H.push({ type: 'spin', x: X(x), y: Y(y), len: X(len), th: 18, sp, ph });
-  const gate = (y, gw, a, b, sp) => H.push({ type: 'gate', y: Y(y), h: Y(0.42), gw: X(gw), a: X(a), b: X(b), sp });
+  const _gate = (y, gw, a, b, sp) => H.push({ type: 'gate', y: Y(y), h: Y(0.42), gw: X(gw), a: X(a), b: X(b), sp });
   // 1. les coraux : passer d'un trou à l'autre
   bar(0.5, 4.5, 8); bar(5, 9.5, 11.5); bar(0.5, 3, 14); bar(6.5, 9.5, 14);
   // 2. les murènes qui glissent

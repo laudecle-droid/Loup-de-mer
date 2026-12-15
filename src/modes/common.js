@@ -8,7 +8,7 @@ export function mapIdFor(s) { const md = MODES[s.mode]; return md.maps.includes(
 export function fitPlayers(s) {
   const { min, max } = MODES[s.mode].players;
   s.players = Math.max(min, Math.min(max, s.players));
-  s.bots = Math.max(0, Math.min(s.players - 1, s.bots || 0));
+  s.bots = Math.max(0, Math.min(s.demo ? s.players : s.players - 1, s.bots || 0));   // demo : partie 100 % bots (tests, écran d'attente)
 }
 
 export function respawnAt(p, pt, frz = 0.6) { placeAt(p, pt.x, pt.y); p.frozenT = frz; p.frozenMax = Math.max(frz, 0.01); p.immuneT = 1.2; bubbleOrDust(pt.x, pt.y - 14); }

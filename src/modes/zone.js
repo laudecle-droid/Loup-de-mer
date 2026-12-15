@@ -71,12 +71,10 @@ export const ModeZone = {
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i], b = alive[j];
       if (a.out || b.out || a.travel || b.travel || a.fly || b.fly || !overlapP(a, b)) continue;
-      const sx = Math.sign((b.x - a.x) || 1);
       const stA = a.vy > 120 && a.y + PH - b.y < PH * 0.55, stB = b.vy > 120 && b.y + PH - a.y < PH * 0.55;
       let hit = null, vic = null;   // seul un saut sur la tête retire une vie
       if (stA && !stB) { hit = a; vic = b; } else if (stB && !stA) { hit = b; vic = a; }
       if (!hit) continue;   // simple contact : rien (ni poussée ni élan)
-      const d = Math.sign((vic.x - hit.x) || sx);
       if (vic.immuneT <= 0) { this.hurt(vic, hit); vic.immuneT = 1.3; }
       // pas de projection ni de rebond : ni élan pour la victime, ni saut gratuit pour celui qui saute
     }

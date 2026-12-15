@@ -250,7 +250,7 @@ export function drawModeWorld(c) {
   if (G.ep) { // l'arrivée clignote doucement, le départ est marqué
     const a = 0.22 + 0.18 * Math.sin(T * 4), L = m.L;
     const right = [[11 * U + WT, L(4), U - WT, U]], left = [[0, L(4), U - WT, U], [0, L(7), U - WT, U]];
-    const goal = G.ep.dir > 0 ? right : left, start = G.ep.dir > 0 ? left : right;
+    const goal = G.ep.dir > 0 ? right : left;
     c.fillStyle = `rgba(255,245,190,${a})`; for (const r of goal) c.fillRect(...r);
     c.font = `900 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = 'rgba(255,255,255,.75)';

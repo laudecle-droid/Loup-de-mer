@@ -24,7 +24,7 @@ export function mapZone() {
   const CR = (x1, x2, k) => addS(m, { x: x1 * U, y: L(k), w: (x2 - x1) * U, h: TH, kind: 'plat', mat: 'pumice', crumble: true, dyn: true, step: true });
   const RAMP = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'basalt', 20);
   const GX1 = 12.6, GX2 = 13.4;
-  const BR = k => addS(m, { x: GX1 * U, y: L(k), w: (GX2 - GX1) * U, h: TH, kind: 'plat', mat: 'gbridge', bridge: true, dyn: true });
+  const _BR = k => addS(m, { x: GX1 * U, y: L(k), w: (GX2 - GX1) * U, h: TH, kind: 'plat', mat: 'gbridge', bridge: true, dyn: true });
   // sol → étage 3 : escalier à gauche, rampe à droite (coupée en deux : on saute le trou)
   T(2.75, 4.25, 1); T(4.5, 5.75, 2); RAMP(15, 0, 17.5, 1.25); RAMP(18.5, 1.75, 21, 3);
   RAMP(0.75, 2.25, 2.25, 0.75);                                   // petite descente le long du geyser de gauche
