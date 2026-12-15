@@ -6,6 +6,7 @@ import { PLAYER_DEFS } from '../core/config.js';
 import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourNeed, tourOrder, tourRecord } from '../game/game.js';
+import { recordGame } from '../core/storage.js';
 export let current = 'scrMenu';
 export function tourBoxHTML() {
   const need = tourNeed();
@@ -39,6 +40,8 @@ export function stopOrMenu() {
 export function buildResults() {
   const r = G.mode.results();
   tourRecord(r);
+  // statistiques locales (base de la progression)
+  recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
   if (TOUR) {
     $('tourBox').style.display = 'flex'; $('tourBox').innerHTML = tourBoxHTML();
     const done = tourDecided();

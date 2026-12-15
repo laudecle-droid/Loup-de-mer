@@ -75,3 +75,23 @@ h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0
 .pod .blk{width:100%;border-radius:12px 12px 4px 4px;background:linear-gradient(180deg,var(--c),rgba(0,0,0,.35));display:flex;align-items:flex-start;justify-content:center;font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);padding-top:6px;border:2px solid rgba(255,255,255,.25)}
 .ranks.small{min-width:420px}.ranks.small .rk{padding:5px 12px;font-size:14px}
 .sub2{font-size:15px;opacity:.85;margin-top:-6px}
+
+/* appareil de contrôle sur la carte d'un joueur (clic pour changer) */
+.dev{background:none;border:0;color:inherit;font:inherit;padding:2px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.dev:hover{background:rgba(255,255,255,.06)}
+.dev span{font-size:10px;opacity:.8;letter-spacing:.5px}
+/* boutons tactiles (hors de la scène, taille fixe à l'écran) */
+#touchPad{position:fixed;inset:auto 0 0 0;height:0;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
+#touchPad.on{display:block}
+#touchPad button{position:absolute;bottom:22px;width:86px;height:86px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(10,30,40,.38);color:#fff;font-size:34px;font-weight:900;touch-action:none;-webkit-tap-highlight-color:transparent}
+#touchPad button.on{background:rgba(255,255,255,.42)}
+#touchPad .tp-l button:first-child{left:20px}
+#touchPad .tp-l button:last-child{left:122px}
+#touchPad .tp-j{right:24px;width:104px;height:104px}
+body{touch-action:manipulation}
+
+/* panneau de débogage (F3) et bandeau d'erreur */
+#debugPanel{display:none;position:fixed;left:8px;bottom:8px;z-index:90;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#bff;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;border-radius:8px;pointer-events:none;white-space:pre}
+#errBox{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:95;max-width:min(680px,92vw);background:#3a0d12;color:#fff;border:2px solid #ff6b6b;border-radius:12px;padding:10px 14px;font:13px/1.4 system-ui,sans-serif}
+#errBox code{display:block;white-space:pre-wrap;font-size:12px;margin:6px 0;opacity:.9}
+#errBox button{background:#ff6b6b;border:0;border-radius:8px;padding:4px 12px;font-weight:700;cursor:pointer}

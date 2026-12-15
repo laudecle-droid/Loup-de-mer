@@ -1,0 +1,58 @@
+import { settings } from './state.js';
+// Sauvegarde locale versionnée : une seule clé localStorage, un numéro de version, des migrations.
+// Contenu : réglages du menu, statistiques, historique des dernières parties (base de la progression).
+// Pour faire évoluer le format : augmenter VERSION et ajouter une étape dans migrate().
+
+const KEY = 'loupdemer', VERSION = 1, HISTORY_MAX = 60;
+// réglages retenus d'une visite à l'autre (et valeurs admises)
+const SAVED = {
+  mode: v => typeof v === 'string', map: v => typeof v === 'string', format: v => v === 'single' || v === 'tournament',
+  players: v => [2, 3, 4].includes(v), bots: v => [0, 1, 2, 3].includes(v), duration: v => v >= 30 && v <= 600,
+  epRound: v => v >= 15 && v <= 120, bestOf: v => [3, 5, 7].includes(v), sens: v => v >= 1 && v <= 10,
+  botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
+  devices: v => Array.isArray(v) && v.length === 4 && v.every(d => typeof d === 'string'),
+};
+let data = null, timer = 0;
+
+const blank = () => ({ v: VERSION, settings: {}, stats: { games: 0, seconds: 0, byMode: {} }, history: [] });
+function migrate(d) {
+  if (!d || typeof d !== 'object' || typeof d.v !== 'number') return blank();
+  // if (d.v < 2) { …transformer d…; d.v = 2; }
+  return Object.assign(blank(), d, { v: VERSION });
+}
+function legacy(d) {   // anciennes clés séparées (avant la refonte)
+  try {
+    const s = localStorage.getItem('ldm_sens'); if (s !== null) d.settings.sens = +s;
+    const k = localStorage.getItem('ldm_keys2'); if (k) d.settings.keys2 = k;
+  } catch (e) { /* stockage indisponible (navigation privée…) */ }
+  return d;
+}
+export function load() {
+  if (data) return data;
+  try { const raw = localStorage.getItem(KEY); data = raw ? migrate(JSON.parse(raw)) : legacy(blank()); }
+  catch (e) { data = blank(); }
+  return data;
+}
+function persist() {
+  clearTimeout(timer);
+  timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* plein ou interdit : tant pis */ } }, 150);
+}
+export function loadSettings() {
+  const s = load().settings;
+  for (const k in SAVED) if (k in s && SAVED[k](s[k])) settings[k] = Array.isArray(s[k]) ? s[k].slice() : s[k];
+}
+export function saveSettings() {
+  const d = load(); d.settings = {};
+  for (const k in SAVED) if (settings[k] !== undefined) d.settings[k] = settings[k];
+  persist();
+}
+// une partie terminée : { mode, map, seconds, players: [{ id, human, rank, score }] }
+export function recordGame(r) {
+  const d = load(), m = d.stats.byMode[r.mode] || (d.stats.byMode[r.mode] = { games: 0, wins: 0 });
+  d.stats.games++; d.stats.seconds += Math.round(r.seconds || 0); m.games++;
+  if (r.players.some(p => p.human && p.rank === 1)) m.wins++;
+  d.history.unshift(Object.assign({ at: Date.now() }, r)); d.history.length = Math.min(d.history.length, HISTORY_MAX);
+  persist();
+}
+export function stats() { return load().stats; }
+export function history() { return load().history; }

@@ -4,11 +4,15 @@ import { FONT, PLAYER_DEFS } from '../core/config.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODE_INFO } from '../modes/index.js';
+import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
+import { current, nextOrAgain, show, stopOrMenu } from './screens.js';
+import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
 import { drawSkin } from '../render/skins.js';
+import { isTouchDevice } from '../input/touch.js';
 import { layersFor } from '../render/layers.js';
+import { loadSettings, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
-import { nextOrAgain, show, stopOrMenu } from './screens.js';
 import { parcoursMouse } from '../modes/parcours.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
@@ -17,7 +21,7 @@ export function setupChoices(id, cb) {
   const el = $(id);
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    el.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); cb(b.dataset.v);
+    el.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); cb(b.dataset.v); saveSettings();
   });
 }
 
@@ -45,13 +49,13 @@ export function refreshMenu() {
   drawMapPicker();
 }
 
-export function setSens(v) { settings.sens = clamp(Math.round(+v) || 5, 1, 10); $('sens').value = settings.sens; $('sensVal').textContent = settings.sens; try { localStorage.setItem('ldm_sens', settings.sens); } catch (e) {} }
+export function setSens(v) { settings.sens = clamp(Math.round(+v) || 5, 1, 10); $('sens').value = settings.sens; $('sensVal').textContent = settings.sens; saveSettings(); }
 
 export function applyKeyLayout(v) {
   settings.keys2 = v; const d = PLAYER_DEFS[1];
   // les touches sont lues par leur position physique (e.code) : Q Z D en AZERTY = A W D en QWERTY
   d.labels.splice(0, 3, ...(v === 'qwerty' ? ['A', 'W', 'D'] : ['Q', 'Z', 'D']));
-  try { localStorage.setItem('ldm_keys2', v); } catch (e) {}
+  saveSettings();
   $('chKeys').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.v === v));
 }
 
@@ -112,19 +116,44 @@ export const RULES = {
 
 export let loadTimers = [];
 
-export function goPrep() {
-  if (settings.mode === 'parcours') settings.players = 2;
+// carte d'un joueur sur l'écran de préparation : personnage + appareil de contrôle (clic pour changer)
+function deviceHTML(i, d) {
+  if (i >= settings.players - (settings.bots || 0)) return `<div class="keys"><div class="kc"><div class="key" style="width:auto;padding:0 10px">BOT</div>${BOT_LVL[settings.botLevel].label}</div></div>`;
+  const dev = deviceOf(i);
+  if (dev.startsWith('pad')) return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">🎮 ${padName(+dev.slice(3))} ${+dev.slice(3) + 1}</div><span>Stick ou croix · A pour sauter</span></button>`;
+  if (dev === 'touch') return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">✋ Tactile</div><span>Flèches et saut à l'écran</span></button>`;
+  return `<button class="dev" data-p="${i}"><div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div></button>`;
+}
+// appareils proposés à un joueur : son clavier, chaque manette libre, le tactile
+function deviceChoices(i) {
+  const used = new Set(settings.devices.filter((d, j) => j !== i && j < settings.players));
+  const list = ['kb', ...connectedPads().map(n => 'pad' + n).filter(d => !used.has(d))];
+  if (isTouchDevice() && !used.has('touch')) list.push('touch');
+  return list;
+}
+export function cycleDevice(i) {
+  const list = deviceChoices(i), k = list.indexOf(deviceOf(i));
+  settings.devices[i] = list[(k + 1) % list.length]; saveSettings(); renderCards();
+}
+export function flashCard(i) { const c = document.querySelector(`#cards canvas[data-p="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
+export function renderCards() {
   const wrap = $('cards'); wrap.innerHTML = '';
   const id = mapIdFor(settings), skin = MAP_BUILDERS[id]().skin;
   for (let i = 0; i < settings.players; i++) {
     const d = PLAYER_DEFS[i], card = document.createElement('div');
     card.className = 'card'; card.style.setProperty('--c', d.color);
-    card.innerHTML = `<div class="nm">${d.name}</div><div class="role">${settings.mode === 'parcours' ? (i === parcoursMouse ? 'la souris' : 'le chat') : MODE_INFO[settings.mode].name}</div><canvas width="128" height="112" data-p="${i}"></canvas>${i >= settings.players - (settings.bots || 0) ? `<div class="keys"><div class="kc"><div class="key" style="width:auto;padding:0 10px">BOT</div>${BOT_LVL[settings.botLevel].label}</div></div>` : `<div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div>`}`;
+    card.innerHTML = `<div class="nm">${d.name}</div><div class="role">${settings.mode === 'parcours' ? (i === parcoursMouse ? 'la souris' : 'le chat') : MODE_INFO[settings.mode].name}</div><canvas width="128" height="112" data-p="${i}"></canvas>${deviceHTML(i, d)}`;
     wrap.appendChild(card);
     const c = card.querySelector('canvas').getContext('2d');
     c.scale(2, 2); c.translate(32, 50);
     drawSkin(c, settings.mode === 'parcours' ? (i === parcoursMouse ? 'mouse' : 'cat') : skin, d.color, d.dark, 1, { sx: 1.6, sy: 1.6 });
   }
+}
+export function goPrep() {
+  if (settings.mode === 'parcours') settings.players = 2;
+  saveSettings();
+  const id = mapIdFor(settings);
+  renderCards();
   $('prepTitle').textContent = `${settings.format === 'tournament' ? 'Tournoi · ' : ''}${MODE_INFO[settings.mode].name} · ${MAP_BUILDERS[id]().name}`;
   $('rules').innerHTML = RULES[settings.mode]();
   show('scrPrep');
@@ -135,19 +164,46 @@ export function goPrep() {
   txt.textContent = 'Préparation de la carte…';
   // on prépare les couches pendant la barre de chargement
   setTimeout(() => { const m = MAP_BUILDERS[id](); layersFor(m); }, 30);
-  loadTimers = [setTimeout(() => { btn.disabled = false; txt.textContent = 'Prêt ! Teste tes touches, puis Entrée'; }, 1250)];
+  loadTimers = [setTimeout(() => { btn.disabled = false; txt.textContent = connectedPads().length ? 'Prêt ! A pour prendre une manette, Start pour lancer' : 'Prêt ! Teste tes touches, puis Entrée'; }, 1250)];
+}
+
+// Manettes dans les menus : A choisit / prend la manette, Start lance ou met en pause.
+export function padUiTick() {
+  pollPads();
+  for (const i of connectedPads()) {
+    const a = takePad(i, 'a'), st = takePad(i, 'start');
+    if (G && (G.state === 'play' || G.state === 'countdown')) { if (st) pause(); continue; }   // en jeu, A sert à sauter
+    if (current === 'scrPause') { if (a || st) resume(); continue; }
+    if (current === 'scrMenu') { if (a || st) goPrep(); continue; }
+    if (current === 'scrEnd' || current === 'scrPodium') { if (a || st) nextOrAgain(); continue; }
+    if (current === 'scrPrep') {
+      const mine = settings.devices.indexOf('pad' + i);
+      if (a) {
+        if (mine >= 0 && mine < settings.players) flashCard(mine);
+        else {   // la manette rejoint le premier joueur humain encore au clavier
+          const humans = settings.players - (settings.bots || 0);
+          for (let j = 0; j < humans; j++) if (deviceOf(j) === 'kb') { settings.devices[j] = 'pad' + i; saveSettings(); renderCards(); flashCard(j); break; }
+        }
+      }
+      if (st && !$('btnStart').disabled) startGame();
+    }
+  }
 }
 
 export function initMenu() {
+  loadSettings();
+  $('cards').addEventListener('click', e => { const b = e.target.closest('.dev'); if (b) cycleDevice(+b.dataset.p); });
   setupChoices('chMode', v => { settings.mode = v; refreshMenu(); });
   setupChoices('chPlayers', v => { settings.players = +v; refreshMenu(); });
   setupChoices('chBots', v => { settings.bots = +v; refreshMenu(); });
   setupChoices('chLevel', v => settings.botLevel = v);
   setupChoices('chTime', v => { if (settings.mode === 'epervier') settings.epRound = +v; else settings.duration = +v; });
   $('sens').addEventListener('input', e => setSens(e.target.value));
-  try { const sv = localStorage.getItem('ldm_sens'); setSens(sv === null ? 5 : sv); } catch (e) { setSens(5); }
+  setSens(settings.sens);
   setupChoices('chKeys', v => { applyKeyLayout(v); refreshMenu(); });
-  try { applyKeyLayout(localStorage.getItem('ldm_keys2') === 'qwerty' ? 'qwerty' : 'azerty'); } catch (e) { applyKeyLayout('azerty'); }
+  applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
+  // boutons du menu alignés sur les réglages sauvegardés
+  for (const [id, k] of [['chMode', 'mode'], ['chPlayers', 'players'], ['chBots', 'bots'], ['chLevel', 'botLevel'], ['chFormat', 'format'], ['chBest', 'bestOf']]) selectBtn(id, settings[k]);
   setupChoices('chFormat', v => { settings.format = v; refreshMenu(); });
   setupChoices('chBest', v => settings.bestOf = +v);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');

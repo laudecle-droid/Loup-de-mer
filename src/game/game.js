@@ -1,6 +1,7 @@
-import { G, TOUR, held, setG, setTOUR, settings } from '../core/state.js';
+import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
+import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
 import { drawMapPicker } from '../ui/menu.js';
@@ -25,6 +26,7 @@ export function stepGame(dt) {
     for (const p of G.players) if (!p.travel && p.ground && p.ground.rot) carryRot(p, R);
   }
   if (G.bots) updateBots(dt);
+  sampleInputs(G.players);   // une commande par joueur et par pas : clavier, manette, tactile ou bot
   for (const p of G.players) updatePlayer(p, dt);
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
@@ -44,6 +46,7 @@ export function startGame() {
   G.mode = MODES[settings.mode];
   G.mode.init();
   setupBots();
+  attachControllers(G.players);
   resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));
   layersFor(m);
   updateCamera(0, true);
@@ -70,8 +73,8 @@ export function tourRecord(r) {
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 
-export function pause() { if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; for (const k in held) held[k] = false; show('scrPause'); }
+export function pause() { if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); show('scrPause'); }
 
 export function resume() { if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
 
-export function quitToMenu() { setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }
+export function quitToMenu() { hideTouch(); setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }

@@ -1,10 +1,19 @@
 import { $ } from '../core/util.js';
-import { BUFFER, PLAYER_DEFS } from '../core/config.js';
-import { G, held, setTOUR } from '../core/state.js';
+import { G, setTOUR } from '../core/state.js';
+import { PLAYER_DEFS } from '../core/config.js';
 import { current, nextOrAgain, show } from '../ui/screens.js';
-import { goPrep } from '../ui/menu.js';
+import { flashCard, goPrep } from '../ui/menu.js';
 import { pause, quitToMenu, resume, startGame } from '../game/game.js';
+// Clavier : état des touches et raccourcis des écrans.
+// Les sauts sont mémorisés à l'appui (un saut par appui) et consommés par la simulation.
+
+export const held = {};          // touches enfoncées (par code physique : e.code)
+const pressed = new Set();       // touches appuyées depuis le dernier pas de simulation
+
+export function takeKey(code) { if (!pressed.has(code)) return false; pressed.delete(code); return true; }
+export function resetKeyboard() { for (const k in held) held[k] = false; pressed.clear(); }
 export function keyEls(k) { return document.querySelectorAll(`.key[data-k="${k.replace(/"/g, '')}"]`); }
+const isEnter = k => k === 'Enter' || k === 'NumpadEnter';
 
 export function initKeyboard() {
   addEventListener('keydown', e => {
@@ -14,20 +23,20 @@ export function initKeyboard() {
     held[k] = true;
     if (current === 'scrPrep') {
       keyEls(k).forEach(el => el.classList.add('on'));
-      PLAYER_DEFS.forEach((d, i) => { if (d.keys.jump === k) { const c = document.querySelector(`#cards canvas[data-p="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } } });
-      if ((k === 'Enter' || k === 'NumpadEnter') && !$('btnStart').disabled) startGame();
+      PLAYER_DEFS.forEach((d, i) => { if (d.keys.jump === k) flashCard(i); });
+      if (isEnter(k) && !$('btnStart').disabled) startGame();
       else if (k === 'Escape') show('scrMenu');
       return;
     }
-    if (current === 'scrMenu') { if ((k === 'Enter' || k === 'NumpadEnter')) goPrep(); return; }
-    if (current === 'scrEnd') { if ((k === 'Enter' || k === 'NumpadEnter')) nextOrAgain(); else if (k === 'Escape') $('btnMenu').click(); return; }
-    if (current === 'scrPodium') { if ((k === 'Enter' || k === 'NumpadEnter')) { setTOUR(null); startGame(); } else if (k === 'Escape') quitToMenu(); return; }
-    if (current === 'scrPause') { if (k === 'Escape' || (k === 'Enter' || k === 'NumpadEnter')) resume(); return; }
+    if (current === 'scrMenu') { if (isEnter(k)) goPrep(); return; }
+    if (current === 'scrEnd') { if (isEnter(k)) nextOrAgain(); else if (k === 'Escape') $('btnMenu').click(); return; }
+    if (current === 'scrPodium') { if (isEnter(k)) { setTOUR(null); startGame(); } else if (k === 'Escape') quitToMenu(); return; }
+    if (current === 'scrPause') { if (k === 'Escape' || isEnter(k)) resume(); return; }
     if (G && (G.state === 'play' || G.state === 'countdown')) {
       if (k === 'Escape') { pause(); return; }
-      for (const p of G.players) if (k === p.keys.jump) p.jumpBuf = BUFFER;
+      pressed.add(k);
     }
   });
   addEventListener('keyup', e => { const k = e.code; held[k] = false; keyEls(k).forEach(el => el.classList.remove('on')); });
-  addEventListener('blur', () => { for (const k in held) held[k] = false; if (G && (G.state === 'play' || G.state === 'countdown')) pause(); });
+  addEventListener('blur', () => { resetKeyboard(); if (G && (G.state === 'play' || G.state === 'countdown')) pause(); });
 }

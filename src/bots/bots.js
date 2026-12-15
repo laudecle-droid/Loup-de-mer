@@ -1,5 +1,4 @@
 import { BOT_PLANS } from './plans.js';
-import { BUFFER, PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { G, settings } from '../core/state.js';
 import { ModeDrapeau, zoneOf } from '../modes/drapeau.js';
 import { ModeDropper } from '../modes/dropper.js';
@@ -7,6 +6,7 @@ import { ModeEpervier } from '../modes/epervier.js';
 import { ModeLoup } from '../modes/loup.js';
 import { ModeParcours } from '../modes/parcours.js';
 import { ModeZone, ZONE_MAX } from '../modes/zone.js';
+import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { botDropper } from './dropper.js';
 import { canSearch, dynSim, localSearch, scriptStep, startLocal } from './local.js';
 import { clamp } from '../core/util.js';
@@ -148,7 +148,7 @@ export function updateBots(dt) {
 
 export function botBan(b, e, secs) { if (!b.ban) b.ban = new Map(); b.ban.set(e, G.elapsed + secs); b.runup = false; b.ruN = 0; b.t = 0; }
 
-export function botJump(p, e, pl) { const b = p.bot; b.why = 'jump'; b.edge = e; b.ruN = 0; b.state = 'exec'; b.plan = pl; b.tau = 0; b.air = false; b.dir = pl[0]; if (pl[1]) p.jumpBuf = BUFFER; }
+export function botJump(p, e, pl) { const b = p.bot; b.why = 'jump'; b.edge = e; b.ruN = 0; b.state = 'exec'; b.plan = pl; b.tau = 0; b.air = false; b.dir = pl[0]; if (pl[1]) p.bot.jump = true; }
 
 export function botWalker(p, dt) {
   const b = p.bot, L = b.lvl;
@@ -158,7 +158,7 @@ export function botWalker(p, dt) {
   if (b.state === 'lexec') {
     const r = scriptStep(b.sc, p, dt); b.why = 'local';
     if (r.done) { b.state = 'walk'; b.t = Math.min(b.t, 0.04); b.dir = 0; }
-    else { b.dir = r.dir; if (r.jump) p.jumpBuf = BUFFER; return; }
+    else { b.dir = r.dir; if (r.jump) p.bot.jump = true; return; }
   }
   // exécution d'un saut du graphe
   if (b.state === 'exec') {

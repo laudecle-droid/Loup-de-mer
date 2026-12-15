@@ -1,4 +1,4 @@
-import { G, held } from '../core/state.js';
+import { G } from '../core/state.js';
 import { JUMP_V, PH, PW, U, ZIP_V } from '../core/config.js';
 import { T } from '../game/loop.js';
 import { blocks, free, hitR, stands } from './geometry.js';
@@ -38,7 +38,7 @@ export function grabZip(p) {
     if (t < 0.03 || t > 0.97) continue;
     const q = zipPoint(z, t);
     if (Math.hypot(hx - q.x, hy - q.y) < 12) {
-      const want = (held[p.keys.right] ? 1 : 0) - (held[p.keys.left] ? 1 : 0) || Math.sign(p.vx) || p.face || 1;
+      const want = (p.cmd ? p.cmd.dir : 0) || Math.sign(p.vx) || p.face || 1;
       const d = want * Math.sign(dx) > 0 ? 1 : -1;      // sens choisi : celui où l'on va
       p.zip = { z, t, l: Math.sqrt(l2), d }; p.vx = p.vy = 0; p.mvx = 0; p.kbVx = 0; p.onGround = false; p.ground = null; p.face = Math.sign(dx) * d; return;
     }

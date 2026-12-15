@@ -1,4 +1,7 @@
 import { clamp } from './util.js';
+// Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
+export const VERSION = '19.0';
+
                                 
 /* =========================================================
    CONSTANTES COMMUNES

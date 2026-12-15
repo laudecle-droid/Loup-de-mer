@@ -1,5 +1,5 @@
-import { BUFFER, PH, PLAYER_DEFS, PW, STEP } from '../core/config.js';
-import { G, held, setG } from '../core/state.js';
+import { G, setG } from '../core/state.js';
+import { PH, PLAYER_DEFS, PW, STEP } from '../core/config.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
 import { clamp } from '../core/util.js';
 import { isDyn } from './bots.js';
@@ -22,8 +22,7 @@ export function scriptStep(sc, q, dt) {   // même pilotage dans la simulation e
 }
 
 export function dynSim(p, sc0, maxT, onTick) {
-  const saveG = G, saveH = Object.assign({}, held);
-  for (const k in held) held[k] = false;
+  const saveG = G;
   const clones = new Map();
   const movers = (saveG.movers || []).map(o => { const c = Object.assign({}, o); clones.set(o, c); return c; });
   const solids = saveG.solids.map(s => clones.get(s) || s);
@@ -47,13 +46,13 @@ export function dynSim(p, sc0, maxT, onTick) {
       }
       const r = scriptStep(sc, q, STEP);
       if (r.done) { res = { land: true }; break; }
-      held[q.keys.left] = r.dir < 0; held[q.keys.right] = r.dir > 0; if (r.jump) q.jumpBuf = BUFFER;
+      q.cmd = { dir: r.dir || 0, jump: !!r.jump };
       updatePlayer(q, STEP); t += STEP;
       const v = onTick && onTick(q, t, sc);
       if (v !== undefined && v !== null) { res = { hit: v }; break; }
       if (q.y > saveG.map.H + 200) break;
     }
-  } finally { setG(saveG); for (const k in held) held[k] = !!saveH[k]; }
+  } finally { setG(saveG); }
   let sup = null;
   if (q.onGround && q.ground) { const o = q.ground.s || q.ground.rot || q.ground.sl; for (const [k, c] of clones) if (c === o) sup = k; if (!sup) sup = o; }
   return Object.assign(res || {}, { x: q.x + PW / 2, y: q.y + PH, t, sup, ground: q.onGround });

@@ -1,6 +1,5 @@
-import { COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, bounceV, handlingFor } from '../core/config.js';
-import { G, held, settings } from '../core/state.js';
-import { T } from '../game/loop.js';
+import { BUFFER, COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, bounceV, handlingFor } from '../core/config.js';
+import { G, settings } from '../core/state.js';
 import { bubbles } from './fx.js';
 import { grabZip, inGeyser, updateRide } from './world.js';
 import { moveX, moveY, resolvePolys, resolveRot, surfaceAt } from './geometry.js';
@@ -22,8 +21,9 @@ export function updatePlayer(p, dt) {
     }
     return;
   }
+  if (p.cmd && p.cmd.jump) { p.jumpBuf = BUFFER; p.cmd = { dir: p.cmd.dir, jump: false }; }   // un saut par appui
   if (p.out) return;
-  if (p.finished) { p.y = p.finY + Math.sin(T * 3 + p.id) * 3; p.vx = p.vy = 0; return; }
+  if (p.finished) { p.y = p.finY + Math.sin(G.elapsed * 3 + p.id) * 3; p.vx = p.vy = 0; return; }
   if (p.fly || p.zip) { updateRide(p, dt); return; }
   if (p.zipCD > 0) p.zipCD -= dt;
   if (G.state === 'play' && p.frozenT > 0) p.frozenT -= dt;
@@ -31,7 +31,7 @@ export function updatePlayer(p, dt) {
   p.jumpBuf -= dt;
   const can = G.state === 'play' && p.frozenT <= 0 && G.mode.canMove(p);
   let dir = 0;
-  if (can) { if (p.bot) dir = p.bot.dir; else { if (held[p.keys.left]) dir--; if (held[p.keys.right]) dir++; } }   // un bot pilote par ses propres commandes
+  if (can && p.cmd) dir = p.cmd.dir;   // la commande vient du contrôleur du joueur (clavier, manette, tactile, bot…)
   p.kbVx *= Math.exp(-dt * 7); if (Math.abs(p.kbVx) < 5) p.kbVx = 0;
   const H = handlingFor(settings.sens);   // bots et humains : exactement la même conduite
   const target = dir * RUN * H.run;   // aucun bonus ni malus de vitesse, pour personne, dans aucun mode
