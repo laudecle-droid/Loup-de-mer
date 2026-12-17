@@ -183,7 +183,7 @@ export function padUiTick() {
 export function initMenu() {
   loadSettings();
   // téléphone ou tablette sans souris : le joueur 1 joue au doigt (on peut changer sur sa carte)
-  if (isTouchDevice() && !matchMedia('(any-pointer: fine)').matches && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; saveSettings(); }
+  if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; saveSettings(); }
   $('scrMenu').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 19.4 — Tactile automatique
+- Les boutons tactiles apparaissent dès qu'un doigt touche l'écran pendant la partie, même si la carte du joueur est restée sur « Clavier » (certains téléphones, Samsung notamment, se déclarent « souris + tactile » et n'étaient pas reconnus).
+- Le joueur au tactile peut aussi utiliser ses touches de clavier ; sur tout appareil tactile, le joueur 1 démarre en « Tactile ».
+
 ## 19.3 — Téléphones et tablettes
 - Sur un téléphone ou une tablette sans souris, le joueur 1 joue au doigt par défaut (sa carte de préparation permet de changer).
 - L'écran est utilisé en entier : plus de marges, la vue s'élargit selon la forme de l'écran (fini les bandes noires) ; au-delà des bords de la carte, le fond est prolongé.

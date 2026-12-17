@@ -1,7 +1,9 @@
 // Écran tactile : deux flèches en bas à gauche, un bouton de saut en bas à droite.
 // Plusieurs doigts à la fois (pointer events) ; les boutons sont hors du canvas, à taille fixe en pixels d'écran.
 export const touch = { left: false, right: false };
-let jumpPending = false, el = null;
+let jumpPending = false, el = null, autoShow = false;
+// vrai dès qu'un doigt a touché l'écran (certains téléphones se disent « souris + tactile » : on se fie au geste réel)
+export let touchSeen = false;
 const zones = new Map();   // pointerId -> 'left' | 'right' | 'jump'
 
 export const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -18,6 +20,12 @@ function zoneAt(x, y) {
   return z && el.contains(z) ? z.dataset.z : null;
 }
 export function initTouch() {
+  // premier doigt posé : on retient le geste, et en partie les boutons apparaissent d'eux-mêmes
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    touchSeen = true;
+    if (autoShow && el && !el.classList.contains('on')) el.classList.add('on');
+  }, { capture: true, passive: true });
   el = document.createElement('div'); el.id = 'touchPad';
   el.innerHTML = '<div class="tp-l"><button data-z="left" aria-label="Gauche">◀</button><button data-z="right" aria-label="Droite">▶</button></div><button class="tp-j" data-z="jump" aria-label="Sauter">⤒</button>';
   document.body.appendChild(el);
@@ -31,4 +39,5 @@ export function initTouch() {
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, up);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-export function showTouchPad(on) { if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); }
+// on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
+export function showTouchPad(on, auto = false) { autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); }

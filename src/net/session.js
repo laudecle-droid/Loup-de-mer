@@ -5,7 +5,7 @@ import { addPart } from '../engine/fx.js';
 import { applyState, captureState, diffState, patchState } from './codec.js';
 import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
 import { held, takeKey } from '../input/keyboard.js';
-import { isTouchDevice, showTouchPad, takeTouchJump, touch } from '../input/touch.js';
+import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '../input/touch.js';
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rotVerts } from '../engine/geometry.js';
@@ -112,7 +112,7 @@ export function hostStart() {
     const l = NET.lobby[i];
     if (l) { p.name = l.name; p.peer = l.peer; p.ctrl = l.peer ? remoteController() : onlineController(); }
   });
-  showTouchPad(isTouchDevice());
+  showTouchPad(isTouchDevice() || touchSeen, true);
   lastSent = null; lastSendAt = 0; NET.fxOut = [];
   const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name) };
   NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
@@ -166,7 +166,7 @@ function clientStart(m) {
   NET.you = m.you;
   G.players.forEach((p, i) => { p.name = m.names[i] || p.name; p.ctrl = i === m.you ? onlineController() : null; p.cmd = NEUTRAL; p.bot = null; });
   G.bots = false;
-  showTouchPad(isTouchDevice());
+  showTouchPad(isTouchDevice() || touchSeen, true);
   mirror = null; snaps = []; clockOff = null; seq = 0; hist = []; pending = []; acc = 0;
 }
 function clientSnap(d) {
