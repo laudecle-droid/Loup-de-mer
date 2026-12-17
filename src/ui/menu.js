@@ -44,7 +44,7 @@ export function refreshMenu() {
     selectBtn('chTime', kind === 'round' ? settings.epRound : settings.duration);
   }
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
-  $('chBest').style.visibility = $('lblBest').style.visibility = settings.format === 'tournament' ? 'visible' : 'hidden';
+  $('chBest').style.display = $('lblBest').style.display = settings.format === 'tournament' ? '' : 'none';
   drawMapPicker();
 }
 

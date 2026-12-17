@@ -38,5 +38,5 @@ export function initKeyboard() {
     }
   });
   addEventListener('keyup', e => { const k = e.code; held[k] = false; keyEls(k).forEach(el => el.classList.remove('on')); });
-  addEventListener('blur', () => { resetKeyboard(); if (G && (G.state === 'play' || G.state === 'countdown')) pause(); });
+  addEventListener('blur', () => { resetKeyboard(); if (G && !G.net && (G.state === 'play' || G.state === 'countdown')) pause(); });   // en ligne, on ne fige pas la partie des autres
 }

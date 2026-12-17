@@ -1,5 +1,6 @@
 import { G } from '../core/state.js';
 import { STEP } from '../core/config.js';
+import { clientFrame, hostTick, isClient, withMyOffset } from '../net/session.js';
 import { drawDebug } from '../ui/debug.js';
 import { padUiTick } from '../ui/menu.js';
 import { render, renderIdle } from '../render/renderer.js';
@@ -40,16 +41,18 @@ export function frame(now) {
   padUiTick();
   const t0 = performance.now();
   let n = 0;
-  if (G && (G.state === 'countdown' || G.state === 'play')) {
+  if (isClient()) clientFrame(dt);   // invité en ligne : sa prédiction + l'état reçu de l'hôte
+  else if (G && (G.state === 'countdown' || G.state === 'play')) {
     acc += dt;
     while (acc >= STEP && n < MAX_STEPS) { snapshot(); stepGame(STEP); acc -= STEP; n++; if (G.state === 'over') break; }
     if (n >= MAX_STEPS) acc = 0;
   }
+  hostTick(now);   // hôte en ligne : instantané pour les invités
   const t1 = performance.now();
   if (G && G.state !== 'pause') updateFx(dt);
   if (G) {
-    const a = (G.state === 'countdown' || G.state === 'play') ? acc / STEP : 1;
-    withInterpolation(a, () => { if (G.state !== 'pause') updateCamera(dt, false); render(); });
+    const a = !isClient() && (G.state === 'countdown' || G.state === 'play') ? acc / STEP : 1;
+    withInterpolation(a, () => withMyOffset(() => { if (G.state !== 'pause') updateCamera(dt, false); render(); }));
   } else renderIdle();
   const t2 = performance.now();
   perf.update = perf.update * 0.9 + (t1 - t0) * 0.1; perf.render = perf.render * 0.9 + (t2 - t1) * 0.1; perf.steps = n;

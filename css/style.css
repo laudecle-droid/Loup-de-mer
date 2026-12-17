@@ -101,3 +101,33 @@ body{touch-action:manipulation}
 @media (orientation: portrait) and (pointer: coarse) { #rotateHint{display:flex} }
 /* numéro de version, discret, dans le menu */
 .ver{position:absolute;right:14px;bottom:8px;font-size:11px;opacity:.45;letter-spacing:.5px}
+
+/* écran « Jouer en ligne » */
+.onBox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:min(520px,90%)}
+.onBox input,.onBox select{font:inherit;font-weight:700;color:var(--ink,#06232b);background:#dffbfb;border:0;border-radius:10px;padding:8px 12px}
+.onName{display:flex;gap:10px;align-items:center;font-weight:700}
+#onCode{width:120px;text-align:center;letter-spacing:5px;text-transform:uppercase;font-size:20px}
+#onStart{display:flex;flex-direction:column;align-items:center;gap:10px}
+.onOr{opacity:.6;font-size:13px}
+.onCode{display:flex;align-items:center;gap:12px;font-weight:700}
+.onCode b{font-size:30px;letter-spacing:6px;color:#c9fbff}
+#onPlayers{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#onPlayers li{border:2px solid var(--c);border-radius:999px;padding:5px 14px;font-weight:700}
+#onPlayers li b{color:var(--c)}
+#onPlayers li span{font-size:11px;opacity:.7}
+#onPlayers li.bot{opacity:.7;border-style:dashed}
+.onCfg{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center}
+.onCfg label{display:flex;flex-direction:column;gap:4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--aqua)}
+.onCfg select:disabled{opacity:.5}
+.onSum{font-weight:700;font-size:17px}
+.onStatus{min-height:1.2em;font-size:14px;color:#ffe08a;text-align:center;margin:0}
+[hidden]{display:none !important}
+/* menu plus compact (6 modes et plus) ; si le contenu dépasse quand même, l'écran défile au lieu de couper le haut */
+.screen{overflow-y:auto;justify-content:safe center}
+#scrMenu{gap:8px}
+h1.title{font-size:42px;margin:0}
+h1.title small{font-size:21px}
+.choices button{padding:7px 12px;font-size:14px}
+.menuGo{margin-top:auto;justify-content:center;padding-top:10px}
+.mapPick{display:flex;flex-direction:column;align-items:center}
+.menuGo button{white-space:nowrap}.menuGo .big{padding:11px 24px}.menuGo .ghost{padding:10px 16px}

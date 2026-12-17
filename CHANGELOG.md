@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 19.1 — Jeu en ligne (décembre 2026)
+- Bouton « En ligne » : créer un salon (code de 5 lettres ou lien à partager) ou le rejoindre ; jusqu'à 4 joueurs, bots pour compléter.
+- Tous les modes et toutes les cartes se jouent en ligne ; chacun sur son appareil (clavier flèches ou ZQSD, manette, tactile).
+- L'hôte fait tourner la partie ; chaque invité voit son personnage répondre tout de suite (prédiction), recalé en douceur sur l'hôte.
+- Un joueur qui part est remplacé par un bot ; l'hôte relance ou ramène tout le monde au salon.
+- Outil : `tools/online_test.py` (hôte + invité dans deux onglets, retard réseau simulé).
+- Menu : boutons « En ligne » et « Suivant » sous la carte ; le menu tient en entier sur l’écran (il était coupé en haut et en bas).
+
 ## 19.0 — Refonte de la base (décembre 2026)
 - Code découpé en ~50 modules ES (`src/`), sans étape de compilation ; imports vérifiés automatiquement.
 - Entrées unifiées : clavier, **manettes** (A pour rejoindre, Start pour lancer/pause) et **écran tactile** ; choix de l'appareil sur la carte de chaque joueur.

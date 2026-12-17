@@ -17,7 +17,7 @@
     <div class="menuRow">
       <div class="panel">
         <h2>Mode</h2>
-        <div class="choices" id="chMode"><button data-v="loup" class="sel">Loup</button><button data-v="epervier">Épervier</button><button data-v="drapeau">Drapeau</button><button data-v="parcours">Parcours</button><button data-v="zone">Zone</button><button data-v="dropper">Dropper</button></div>
+        <div class="choices" id="chMode"></div>
         <h2>Joueurs</h2>
         <div class="choices" id="chPlayers"><button data-v="2" class="sel">2</button><button data-v="3">3</button><button data-v="4">4</button></div>
         <h2>Bots</h2>
@@ -39,9 +39,38 @@
       <div class="mapPick">
         <canvas id="mapCv" width="600" height="600"></canvas>
         <div class="mapLbl" id="mapLbl"></div>
+        <div class="row menuGo"><button class="ghost" id="btnOnline">🌐 En ligne</button><button class="big" id="btnNext">Suivant ›</button></div>
       </div>
     </div>
-    <button class="big" id="btnNext">Suivant ›</button>
+  </div>
+
+  <div class="screen" id="scrOnline">
+    <h2 class="head">Jouer en ligne</h2>
+    <div class="onBox">
+      <label class="onName">Ton pseudo <input id="onName" maxlength="12" placeholder="Pseudo" autocomplete="off"></label>
+      <div id="onStart">
+        <button class="big" id="btnHost">Créer un salon</button>
+        <div class="onOr">ou</div>
+        <div class="row"><input id="onCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="big" id="btnJoin">Rejoindre</button></div>
+        <p class="hint">Chacun joue sur son appareil : clavier (flèches ou ZQSD), manette ou écran tactile.</p>
+      </div>
+      <div id="onLobby" hidden>
+        <div class="onCode">Code du salon <b id="onCodeShow"></b> <button class="ghost" id="btnCopy">Copier le lien</button></div>
+        <ul id="onPlayers"></ul>
+        <div id="onHostCfg" class="onCfg">
+          <label>Mode <select id="onMode"></select></label>
+          <label>Carte <select id="onMap"></select></label>
+          <label>Durée <select id="onTime"></select></label>
+          <label>Bots <select id="onBots"></select></label>
+          <label>Niveau <select id="onLevel"></select></label>
+        </div>
+        <p id="onGuestCfg" class="onSum"></p>
+        <p id="onHint" class="hint"></p>
+        <div class="row"><button class="ghost" id="btnLeave">Quitter le salon</button><button class="big" id="btnGo">Lancer la partie</button></div>
+      </div>
+      <p id="onStatus" class="onStatus"></p>
+    </div>
+    <button class="ghost" id="btnOnBack">‹ Menu</button>
   </div>
 
   <div class="screen" id="scrPrep">

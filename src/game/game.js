@@ -1,6 +1,7 @@
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
+import { NET, hostEnd, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
@@ -35,7 +36,13 @@ export function stepGame(dt) {
 /* =========================================================
    PARTIE
    ========================================================= */
+// partie : en ligne, c'est l'hôte qui lance (et l'invité attend son signal)
 export function startGame() {
+  if (NET.role === 'host') { hostStart(); return; }
+  if (NET.role === 'client') return;
+  startLocalGame();
+}
+export function startLocalGame() {
   fitPlayers(settings);
   if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0], over: false });
   if (settings.format !== 'tournament') setTOUR(null);
@@ -55,8 +62,9 @@ export function startGame() {
   show(null);
 }
 
-export function endGame(text) {
-  const g = G; if (g.state === 'over') return;
+export function endGame(text, force) {
+  const g = G; if (g.state === 'over' && !force) return;
+  hostEnd(text);
   g.state = 'over'; g.banner = { text, t: 1.6 };
   setTimeout(() => { if (G !== g) return; buildResults(); show('scrEnd'); }, 1500);
 }
@@ -75,8 +83,12 @@ export function tourRecord(r) {
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 
-export function pause() { if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); show('scrPause'); }
+export function pause() {
+  if (isClient()) { resetInputs(); show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
+  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); show('scrPause'); }
 
-export function resume() { if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
+export function resume() {
+  if (isClient()) { show(null); return; }
+  if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
 
-export function quitToMenu() { hideTouch(); setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }
+export function quitToMenu() { if (NET.role) leave(); hideTouch(); setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }

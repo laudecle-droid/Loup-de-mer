@@ -10,6 +10,7 @@ import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { botDropper } from './dropper.js';
 import { canSearch, dynSim, localSearch, scriptStep, startLocal } from './local.js';
 import { clamp } from '../core/util.js';
+import { makeController } from '../input/index.js';
 import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.js';
    // graphes de navigation précalculés (surfaces S, sauts E)
 export const BOT_LVL = {
@@ -22,8 +23,11 @@ export const BOT_LVL = {
 export function setupBots() {
   const n = settings.bots || 0; G.bots = n > 0;
   const lvl = BOT_LVL[settings.botLevel] || BOT_LVL.intermediaire;
-  for (let i = G.players.length - n; i < G.players.length; i++) if (i >= 0) G.players[i].bot = { dir: 0, lvl, state: 'walk', t: 0, plan: null, goal: null, aimDx: 0, lastX: 0, stuckT: 0, hesT: 0, lsT: 0 };
+  for (let i = G.players.length - n; i < G.players.length; i++) if (i >= 0) G.players[i].bot = newBot(lvl);
 }
+const newBot = lvl => ({ dir: 0, lvl, state: 'walk', t: 0, plan: null, goal: null, aimDx: 0, lastX: 0, stuckT: 0, hesT: 0, lsT: 0 });
+// un joueur devient un bot en pleine partie (joueur en ligne parti)
+export function makeBot(p) { p.bot = newBot(BOT_LVL[settings.botLevel] || BOT_LVL.intermediaire); p.ctrl = makeController('bot', p); G.bots = true; }
 
 export function nearestOther(p, filter) {
   let best = null, bd = 1e9;

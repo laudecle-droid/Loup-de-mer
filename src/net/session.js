@@ -1,0 +1,242 @@
+import { G, settings } from '../core/state.js';
+import { NEUTRAL } from '../input/index.js';
+import { PLAYER_DEFS, STEP, VERSION } from '../core/config.js';
+import { addPart } from '../engine/fx.js';
+import { applyState, captureState, diffState, patchState } from './codec.js';
+import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
+import { held, takeKey } from '../input/keyboard.js';
+import { isTouchDevice, showTouchPad, takeTouchJump, touch } from '../input/touch.js';
+import { makeBot } from '../bots/bots.js';
+import { newRoomCode, openClient, openHost } from './transport.js';
+import { rotVerts } from '../engine/geometry.js';
+import { updatePlayer } from '../engine/player.js';
+// Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
+// les autres envoient leurs commandes et reçoivent l'état ~30 fois par seconde.
+// Pour que chacun sente sa propre réponse sans attendre le réseau, son personnage est simulé chez lui
+// tout de suite (prédiction), puis recalé en douceur sur ce que dit l'hôte (réconciliation).
+
+export const NET = {
+  role: null,        // null (hors ligne), 'host' ou 'client'
+  code: '', name: '', link: null,
+  lobby: [],         // [{ peer, name }] — l'hôte en premier (peer null)
+  you: 0,            // indice de mon joueur dans la partie
+  status: '',        // message pour l'écran du salon
+  ping: 0,           // aller-retour mesuré (ms), côté client
+  onChange: () => {}, // l'interface se redessine
+  mute: false,       // pas d'effets pendant la prédiction (l'hôte les envoie)
+  fxOut: [],         // effets à transmettre (hôte)
+};
+const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.1, MAX_PLAYERS = 4;
+let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
+let mirror = null, snaps = [], clockOff = null, seq = 0, hist = [], pending = [], acc = 0, pingAt = 0;
+let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
+export function setNetHooks(h) { Object.assign(hooks, h); }
+
+/* ---------- contrôleurs ---------- */
+// sur sa propre machine en ligne : tous les appareils pilotent le même personnage
+export function onlineController() {
+  return {
+    kind: 'online',
+    sample() {
+      pollPads();
+      const k0 = PLAYER_DEFS[0].keys, k1 = PLAYER_DEFS[1].keys;
+      let dir = (held[k0.right] || held[k1.right] ? 1 : 0) - (held[k0.left] || held[k1.left] ? 1 : 0);
+      for (const i of connectedPads()) dir = dir || padDir(i);
+      dir = dir || ((touch.right ? 1 : 0) - (touch.left ? 1 : 0));
+      let jump = takeKey(k0.jump) | takeKey(k1.jump) | takeTouchJump();
+      for (const i of connectedPads()) jump |= takePad(i, 'jump');
+      return { dir: Math.sign(dir), jump: !!jump };
+    },
+  };
+}
+// chez l'hôte : un joueur distant joue les commandes reçues, une par pas de simulation
+function remoteController() {
+  return {
+    kind: 'net', q: [], last: NEUTRAL, ack: 0,
+    sample() {
+      let c = this.q.shift();
+      if (!c) return { dir: this.last.dir, jump: false };   // commande en retard : on garde la direction
+      while (this.q.length > 8) { const n = this.q.shift(); c = { seq: n.seq, dir: n.dir, jump: c.jump || n.jump }; }   // trop d'avance : on rattrape sans perdre de saut
+      this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump };
+    },
+  };
+}
+
+/* ---------- HÔTE ---------- */
+export async function hostRoom(name) {
+  await leave(true);
+  NET.name = name; NET.status = 'Création du salon…'; NET.onChange();
+  for (let tries = 0; tries < 4; tries++) {
+    const code = newRoomCode();
+    try {
+      NET.link = await openHost(code, { onPeer: () => {}, onData: hostData, onLeave: hostLeave, onError: t => { NET.status = t; NET.onChange(); } });
+      NET.role = 'host'; NET.code = code; NET.lobby = [{ peer: null, name }]; NET.status = 'Salon ouvert : envoie le code à tes amis. Garde cet onglet ouvert et visible : la partie tourne chez toi.';
+      NET.onChange(); return true;
+    } catch (e) { NET.status = e.message; if (!/pris/.test(e.message)) break; }
+  }
+  NET.onChange(); return false;
+}
+function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => l.name), settings: pickSettings(), code: NET.code }; }
+export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel } = settings; return { mode, map, duration, epRound, bots, botLevel }; }
+export function hostBroadcastLobby() { if (NET.role === 'host') { NET.link.broadcast(lobbyMsg()); NET.onChange(); } }
+function hostData(peer, m) {
+  if (m.t === 'hello') {
+    const inGame = G && G.net && G.state !== 'over';
+    const why = m.v !== VERSION ? `Versions différentes (salon v${VERSION}, toi v${m.v}) : recharge la page.` : NET.lobby.length >= MAX_PLAYERS ? 'Le salon est complet.' : inGame ? 'Une partie est en cours, réessaie à la fin.' : null;
+    if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
+    NET.lobby.push({ peer, name: String(m.name || 'Joueur').slice(0, 12) });
+    NET.link.send(peer, { t: 'welcome', code: NET.code });
+    hostBroadcastLobby(); return;
+  }
+  if (m.t === 'in' && G && G.net) { const p = G.players.find(q => q.peer === peer); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!j }); return; }
+  if (m.t === 'ping') { NET.link.send(peer, { t: 'pong', c: m.c }); return; }
+}
+function hostLeave(peer) {
+  const i = NET.lobby.findIndex(l => l.peer === peer); if (i < 0) return;
+  const who = NET.lobby[i].name; NET.lobby.splice(i, 1);
+  if (G && G.net) {   // en pleine partie, un bot reprend sa place
+    const p = G.players.find(q => q.peer === peer);
+    if (p) { makeBot(p); G.banner = { text: `${who} est parti : un bot le remplace`, t: 2 }; }
+  }
+  hostBroadcastLobby();
+}
+// lance la partie : l'hôte est J1, les invités suivent, les bots complètent
+export function hostStart() {
+  if (NET.role !== 'host') return;
+  const humans = NET.lobby.length;
+  settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0));
+  settings.bots = settings.players - humans; settings.format = 'single'; settings.seed = undefined;
+  hooks.startLocal();
+  G.net = { role: 'host' };
+  G.players.forEach((p, i) => {
+    const l = NET.lobby[i];
+    if (l) { p.name = l.name; p.peer = l.peer; p.ctrl = l.peer ? remoteController() : onlineController(); }
+  });
+  showTouchPad(isTouchDevice());
+  lastSent = null; lastSendAt = 0; NET.fxOut = [];
+  const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name) };
+  NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
+}
+// appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
+export function hostTick(now) {
+  if (NET.role !== 'host' || !G || !G.net || now - lastSendAt < 1000 / SNAP_HZ) return;
+  lastSendAt = now;
+  if (now - lastKeyAt > KEYFRAME_EVERY * 1000) { lastSent = null; lastKeyAt = now; }   // image complète de temps en temps
+  const A = {}; G.players.forEach((p, i) => { if (p.ctrl && p.ctrl.kind === 'net') A[i] = p.ctrl.ack; });
+  const cur = captureState({ ck: +(now / 1000).toFixed(3), A });
+  const d = diffState(lastSent, cur); lastSent = cur;
+  if (NET.fxOut.length) { d.F = NET.fxOut; NET.fxOut = []; }
+  NET.link.broadcast({ t: 'snap', d });
+}
+export function hostEnd(text) { if (NET.role === 'host' && G && G.net) { hostTick(Infinity); NET.link.broadcast({ t: 'end', text }); } }
+export function hostToLobby() { if (NET.role === 'host') { NET.link.broadcast({ t: 'tolobby' }); hostBroadcastLobby(); } }
+// effets visuels créés chez l'hôte : recopiés chez les invités
+export function recordFx(o) {
+  if (NET.role !== 'host' || !G || !G.net || NET.fxOut.length > 60) return;
+  const c = {}; for (const k in o) c[k] = typeof o[k] === 'number' ? Math.round(o[k] * 100) / 100 : o[k];
+  NET.fxOut.push(c);
+}
+
+/* ---------- INVITÉ ---------- */
+export async function joinRoom(code, name) {
+  await leave(true);
+  code = code.trim().toUpperCase(); NET.name = name; NET.status = 'Connexion au salon ' + code + '…'; NET.onChange();
+  try {
+    NET.link = await openClient(code, { onData: clientData, onLeave: () => { if (NET.role === 'client') { NET.status = "L'hôte a fermé le salon."; NET.role = null; NET.link = null; hooks.toMenu && hooks.toMenu(NET.status); } }, onError: t => { NET.status = t; NET.onChange(); } });
+  } catch (e) { NET.status = e.message; NET.onChange(); return false; }
+  NET.role = 'client'; NET.code = code;
+  NET.link.send({ t: 'hello', name, v: VERSION });
+  return true;
+}
+function clientData(_, m) {
+  if (m.t === 'refuse') { NET.status = m.why; leave(true); NET.onChange(); return; }
+  if (m.t === 'welcome') { NET.status = "Connecté : en attente du lancement par l'hôte."; NET.onChange(); return; }
+  if (m.t === 'lobby') { NET.lobby = m.players.map(n => ({ name: n })); NET.remoteSettings = m.settings; NET.onChange(); return; }
+  if (m.t === 'start') { clientStart(m); return; }
+  if (m.t === 'snap') { clientSnap(m.d); return; }
+  if (m.t === 'end') { if (G && G.net) hooks.endLocal(m.text); return; }
+  if (m.t === 'tolobby') { hooks.toLobby && hooks.toLobby(); return; }
+  if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
+}
+function clientStart(m) {
+  Object.assign(settings, m.settings); settings.format = 'single'; settings.seed = m.seed;
+  hooks.startLocal();
+  settings.seed = undefined;
+  G.net = { role: 'client' };
+  NET.you = m.you;
+  G.players.forEach((p, i) => { p.name = m.names[i] || p.name; p.ctrl = i === m.you ? onlineController() : null; p.cmd = NEUTRAL; p.bot = null; });
+  G.bots = false;
+  showTouchPad(isTouchDevice());
+  mirror = null; snaps = []; clockOff = null; seq = 0; hist = []; pending = []; acc = 0;
+}
+function clientSnap(d) {
+  if (!G || !G.net) return;
+  mirror = patchState(mirror, d);
+  const now = performance.now() / 1000, off = mirror.ck - now;
+  clockOff = clockOff === null ? off : Math.min(off, clockOff + 0.002);   // l'écart le plus favorable, qui dérive doucement
+  snaps.push({ ck: mirror.ck, s: mirror }); if (snaps.length > 30) snaps.shift();
+  if (d.F) for (const o of d.F) addPart(Object.assign({}, o));
+  // ma position : celle de l'hôte, puis on rejoue mes commandes qu'il n'a pas encore reçues
+  const me = G.players[NET.you];
+  if (!me) return;
+  const ack = mirror.A && mirror.A[NET.you] !== undefined ? mirror.A[NET.you] : 0;
+  const ox = me.x, oy = me.y;
+  applyState(mirror, null);   // l'état le plus récent (y compris le mien, recalé)
+  if (G.rot) rotVerts(G.rot);
+  hist = hist.filter(h => h.seq > ack);
+  if (G.state === 'play' || G.state === 'countdown') {
+    NET.mute = true;
+    for (const h of hist) { me.cmd = { dir: h.dir, jump: h.jump }; updatePlayer(me, STEP); }
+    NET.mute = false;
+  }
+  const dx = ox - me.x, dy = oy - me.y;   // écart avec ce que j'affichais : rattrapé en douceur
+  if (Math.abs(dx) < 48 && Math.abs(dy) < 48) { me.vox = (me.vox || 0) + dx; me.voy = (me.voy || 0) + dy; } else me.vox = me.voy = 0;
+}
+// à chaque image chez l'invité, à la place de la simulation complète
+export function clientFrame(dt) {
+  if (!G || !G.net || !NET.link) return;
+  const me = G.players[NET.you];
+  acc += dt;
+  let n = 0;
+  while (acc >= STEP && n < 12) {
+    acc -= STEP; n++;
+    if (G.state !== 'play' && G.state !== 'countdown') continue;
+    const c = me.ctrl.sample(me); seq++;
+    hist.push({ seq, dir: c.dir, jump: c.jump }); pending.push([seq, c.dir, c.jump ? 1 : 0]);
+    me.cmd = c; NET.mute = true; updatePlayer(me, STEP); NET.mute = false;
+  }
+  if (n >= 12) acc = 0;
+  if (pending.length) { NET.link.send({ t: 'in', s: pending }); pending = []; }
+  if (hist.length > 600) hist.splice(0, hist.length - 600);
+  // les autres : affichés un peu dans le passé, entre deux instantanés (mouvement régulier)
+  if (snaps.length >= 2 && clockOff !== null) {
+    const rt = performance.now() / 1000 + clockOff - INTERP;
+    let i = snaps.length - 1; while (i > 0 && snaps[i - 1].ck > rt) i--;
+    const a = snaps[Math.max(0, i - 1)], b = snaps[i], k = b.ck > a.ck ? Math.max(0, Math.min(1, (rt - a.ck) / (b.ck - a.ck))) : 1;
+    G.players.forEach((p, j) => {
+      if (p === me) return;
+      const pa = a.s.P[j], pb = b.s.P[j]; if (!pa || !pb) return;
+      if (Math.abs(pb.x - pa.x) > 60 || Math.abs(pb.y - pa.y) > 60) { p.x = pb.x; p.y = pb.y; }
+      else { p.x = pa.x + (pb.x - pa.x) * k; p.y = pa.y + (pb.y - pa.y) * k; }
+    });
+  }
+  const f = Math.exp(-dt * 14); if (me) { me.vox = (me.vox || 0) * f; me.voy = (me.voy || 0) * f; }
+  if (G.state === 'pause') G.banner = { text: "Pause (l'hôte)", t: 0.2 };
+  const now = performance.now(); if (now - pingAt > 2000) { pingAt = now; NET.link.send({ t: 'ping', c: now }); }
+}
+// à l'affichage : mon personnage décalé du reste de rattrapage
+export function withMyOffset(draw) {
+  const me = G && G.net && G.net.role === 'client' ? G.players[NET.you] : null;
+  if (!me || (!me.vox && !me.voy)) return draw();
+  me.x += me.vox; me.y += me.voy;
+  try { draw(); } finally { me.x -= me.vox; me.y -= me.voy; }
+}
+
+/* ---------- commun ---------- */
+export async function leave(silent) {
+  const l = NET.link; NET.link = null; NET.role = null; NET.lobby = []; NET.code = '';
+  if (l) try { l.close(); } catch (e) { /* déjà fermé */ }
+  if (!silent) NET.onChange();
+}
+export const online = () => !!(G && G.net);
+export const isClient = () => !!(G && G.net && G.net.role === 'client');

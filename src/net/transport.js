@@ -1,0 +1,106 @@
+// Transport réseau : relie les navigateurs des joueurs.
+//  - « peer » (par défaut) : WebRTC pair à pair grâce à PeerJS. La mise en relation passe par le serveur
+//    public et gratuit de PeerJS ; ensuite les données vont directement d'un navigateur à l'autre.
+//  - « local » (?net=local dans l'adresse) : deux onglets du même navigateur, sans Internet. Sert aux tests ;
+//    ?lag=80 ajoute 80 ms de retard dans chaque sens pour imiter une vraie connexion.
+// Interface commune :
+//   openHost(code, h)   -> { send(peerId, msg), broadcast(msg), drop(peerId), close() }
+//   openClient(code, h) -> { send(msg), close() }
+//   h = { onPeer(peerId), onData(peerId, msg), onLeave(peerId), onError(text) }  (côté client : peerId = 'host')
+const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm';
+const PREFIX = 'loupdemer-v1-';
+const params = new URLSearchParams(location.search);
+export const NET_KIND = params.get('net') === 'local' ? 'local' : 'peer';
+const LAG = Math.max(0, Math.min(500, +params.get('lag') || 0));
+
+/* ---------- PeerJS ---------- */
+let PeerClass = null;
+async function loadPeer() {
+  if (PeerClass) return PeerClass;
+  const mod = await import(PEERJS_URL);
+  PeerClass = mod.Peer || mod.default;
+  return PeerClass;
+}
+const peerError = e => ({
+  'peer-unavailable': 'Aucun salon avec ce code.',
+  'unavailable-id': 'Ce code est déjà pris.',
+  'network': 'Impossible de joindre le serveur de mise en relation.',
+  'server-error': 'Le serveur de mise en relation ne répond pas.',
+  'browser-incompatible': 'Ce navigateur ne gère pas le jeu en ligne.',
+  'webrtc': 'La connexion directe a échoué (réseau trop protégé ?).',
+}[e && e.type] || `Erreur réseau (${(e && (e.type || e.message)) || e}).`);
+
+async function peerHost(code, h) {
+  const Peer = await loadPeer();
+  const peer = new Peer(PREFIX + code, { debug: 1 });
+  const conns = new Map();
+  await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
+  peer.on('error', e => h.onError(peerError(e)));
+  peer.on('connection', conn => {
+    conn.on('open', () => { conns.set(conn.peer, conn); h.onPeer(conn.peer); });
+    conn.on('data', d => { try { h.onData(conn.peer, typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
+    const gone = () => { if (conns.delete(conn.peer)) h.onLeave(conn.peer); };
+    conn.on('close', gone); conn.on('error', gone);
+  });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { /* déjà détruit */ } });   // perte du serveur de mise en relation : les parties en cours continuent
+  return {
+    send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(JSON.stringify(msg)); },
+    broadcast(msg) { const s = JSON.stringify(msg); for (const c of conns.values()) if (c.open) c.send(s); },
+    drop(id) { const c = conns.get(id); if (c) c.close(); },
+    close() { for (const c of conns.values()) c.close(); peer.destroy(); },
+  };
+}
+async function peerClient(code, h) {
+  const Peer = await loadPeer();
+  const peer = new Peer({ debug: 1 });
+  await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
+  const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
+  await new Promise((ok, ko) => {
+    const t = setTimeout(() => ko(new Error('Le salon ne répond pas.')), 12000);
+    conn.on('open', () => { clearTimeout(t); ok(); });
+    peer.on('error', e => { clearTimeout(t); ko(new Error(peerError(e))); });
+  });
+  conn.on('data', d => { try { h.onData('host', typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
+  conn.on('close', () => h.onLeave('host'));
+  peer.on('error', e => h.onError(peerError(e)));
+  return { send(msg) { if (conn.open) conn.send(JSON.stringify(msg)); }, close() { conn.close(); peer.destroy(); } };
+}
+
+/* ---------- local (tests) ---------- */
+function localChannel(code, me, onMsg) {
+  const bc = new BroadcastChannel('ldm-' + code);
+  bc.onmessage = e => { const m = e.data; if (m.to === me) onMsg(m); };
+  let closed = false;
+  const post = m => { if (!closed) bc.postMessage(JSON.parse(JSON.stringify(m))); };
+  return { post: m => LAG && m.kind !== 'bye' ? setTimeout(() => post(m), LAG) : post(m), close: () => { setTimeout(() => { closed = true; bc.close(); }, LAG + 50); } };
+}
+async function localHost(code, h) {
+  const peers = new Set();
+  const ch = localChannel(code, 'host', m => {
+    if (m.kind === 'hello') { peers.add(m.from); ch.post({ to: m.from, from: 'host', kind: 'welcome' }); h.onPeer(m.from); }
+    else if (m.kind === 'data' && peers.has(m.from)) h.onData(m.from, m.msg);
+    else if (m.kind === 'bye' && peers.delete(m.from)) h.onLeave(m.from);
+  });
+  return {
+    send(id, msg) { ch.post({ to: id, from: 'host', kind: 'data', msg }); },
+    broadcast(msg) { for (const id of peers) ch.post({ to: id, from: 'host', kind: 'data', msg }); },
+    drop(id) { if (peers.delete(id)) { ch.post({ to: id, from: 'host', kind: 'bye' }); h.onLeave(id); } },
+    close() { for (const id of peers) ch.post({ to: id, from: 'host', kind: 'bye' }); ch.close(); },
+  };
+}
+async function localClient(code, h) {
+  const me = 'p' + Math.random().toString(36).slice(2, 8);
+  let welcomed;
+  const ch = localChannel(code, me, m => {
+    if (m.kind === 'welcome') welcomed();
+    else if (m.kind === 'data') h.onData('host', m.msg);
+    else if (m.kind === 'bye') h.onLeave('host');
+  });
+  await new Promise((ok, ko) => { welcomed = ok; setTimeout(() => ko(new Error('Aucun salon avec ce code.')), 2500); ch.post({ to: 'host', from: me, kind: 'hello' }); });
+  return { send(msg) { ch.post({ to: 'host', from: me, kind: 'data', msg }); }, close() { ch.post({ to: 'host', from: me, kind: 'bye' }); ch.close(); } };
+}
+
+export const openHost = (code, h) => NET_KIND === 'local' ? localHost(code, h) : peerHost(code, h);
+export const openClient = (code, h) => NET_KIND === 'local' ? localClient(code, h) : peerClient(code, h);
+// code de salon : 5 lettres sans ambiguïté (pas de O/0, I/1…)
+export function newRoomCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }

@@ -5,6 +5,7 @@ import { JUMP_V, PH, PLAYER_DEFS, PW } from './core/config.js';
 import { MAP_BUILDERS, registerMaps } from './maps/index.js';
 import { MODES, registerModes } from './modes/index.js';
 import { NAV } from './bots/nav-data.js';
+import { NET } from './net/session.js';
 import { botDropper } from './bots/dropper.js';
 import { endGame, startGame, stepGame } from './game/game.js';
 import { fpsAvg, frame, perf } from './game/loop.js';
@@ -13,6 +14,7 @@ import { hazardHits, hazardShape } from './modes/dropper.js';
 import { held, initKeyboard } from './input/keyboard.js';
 import { initDebug } from './ui/debug.js';
 import { initMenu, refreshMenu } from './ui/menu.js';
+import { initOnline } from './ui/online.js';
 import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
 import { render } from './render/renderer.js';
@@ -23,7 +25,7 @@ export function boot() {
   resize();
   refreshMenu();
   requestAnimationFrame(frame);
-  window.__ldm = { get G() { return G; }, settings, startGame, endGame, held, get perf() { return perf; }, MAP_BUILDERS, sim, cam, step: dt => stepGame(dt), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
+  window.__ldm = { get G() { return G; }, settings, startGame, endGame, held, get perf() { return perf; }, get NET() { return NET; }, MAP_BUILDERS, sim, cam, step: dt => stepGame(dt), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
     freeAt(m, x, y) { const sG = G; setG({ map: m, solids: m.solids, players: [], mode: { canMove: () => true } }); const q = newPlayer(PLAYER_DEFS[0], { x: x + PW / 2, y: y + PH }); const r = free(q, x, y); setG(sG); return r; } };
 }
 
@@ -34,4 +36,5 @@ registerModes();
 initMenu();
 initKeyboard();
 initTouch();
+initOnline();
 boot();

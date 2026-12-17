@@ -1,7 +1,8 @@
 import { G } from '../core/state.js';
+import { NET, recordFx } from '../net/session.js';
 import { rand } from '../core/util.js';
 /* ---------- particules ---------- */
-export function addPart(o) { if (G && G.parts.length < 160) G.parts.push(o); }
+export function addPart(o) { if (!G || NET.mute) return; if (G.parts.length < 160) G.parts.push(o); recordFx(o); }   // en ligne : l'hôte transmet ses effets
 
 export function bubbles(x, y, n) { for (let i = 0; i < n; i++) addPart({ kind: 'bub', x: x + rand(-6, 6), y: y - rand(0, 6), vx: rand(-15, 15), vy: -rand(30, 70), life: 0, max: rand(.5, .9), r: rand(1.5, 3.2) }); }
 

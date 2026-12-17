@@ -10,6 +10,8 @@ Jeu de plateforme 2D à plusieurs sur le même écran : 2 à 4 joueurs au clavie
 - Tactile : sur l'écran de préparation, toucher l'appareil d'un joueur pour choisir « Tactile » ; flèches en bas à gauche, saut en bas à droite.
 - F3 : informations de débogage.
 
+**En ligne** : bouton « 🌐 En ligne » du menu. Un joueur crée un salon et partage le code (ou le lien) ; les autres le rejoignent depuis leur ordinateur, téléphone ou tablette. L'hôte choisit le mode, la carte et les bots, puis lance.
+
 ## Pour développer
 
 Voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (organisation du code, ajouter un mode ou une carte, outils) et [CHANGELOG.md](CHANGELOG.md).

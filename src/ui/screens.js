@@ -2,11 +2,13 @@ import { $ } from '../core/util.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_INFO } from '../modes/index.js';
+import { NET, hostToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourNeed, tourOrder, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
+import { showLobby } from './online.js';
 export let current = 'scrMenu';
 export function tourBoxHTML() {
   const need = tourNeed();
@@ -29,15 +31,19 @@ export function showPodium() {
 }
 
 export function nextOrAgain() {
+  if (NET.role === 'client') return;   // en ligne, seul l'hôte relance
   if (!TOUR) { startGame(); return; }
   if (tourDecided()) showPodium(); else startGame();
 }
 
 export function stopOrMenu() {
+  if (NET.role) { hostToLobby(); showLobby(); return; }   // en ligne : retour au salon
   if (TOUR && TOUR.round > 0 && !TOUR.over) showPodium(); else quitToMenu();
 }
 
 export function buildResults() {
+  $('btnAgain').style.display = NET.role === 'client' ? 'none' : '';
+  $('btnMenu').textContent = NET.role ? 'Salon' : 'Menu';
   const r = G.mode.results();
   tourRecord(r);
   // statistiques locales (base de la progression)

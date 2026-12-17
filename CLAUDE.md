@@ -10,7 +10,7 @@ Jeu de plateforme 2D multijoueur local (2 à 4 joueurs, bots possibles), publié
 ## Après chaque modification
 
 1. `node tools/fix-imports.mjs` — recalcule les imports (ne pas les écrire à la main).
-2. `sh tools/check.sh` — lint, test de fumée de tous les modes, banc des bots. Doit être vert.
+2. `sh tools/check.sh` — lint, test de fumée de tous les modes, banc des bots, jeu en ligne. Doit être vert.
 3. Carte ou physique modifiée (saut, vitesse, gravité, plateformes) : `python3 tools/gennav.py` pour régénérer les graphes des bots.
 4. Monter `VERSION` dans `src/core/config.js` et ajouter une ligne dans `CHANGELOG.md`.
 5. Commit en français, sur une branche ; `main` = ce que les joueurs voient.
@@ -30,5 +30,6 @@ Jeu de plateforme 2D multijoueur local (2 à 4 joueurs, bots possibles), publié
 - Un mode = un fichier dans `src/modes/` ; une carte = un fichier dans `src/maps/` ; les déclarer dans le `index.js` du dossier.
 - La physique ne lit que `p.cmd` ; toute nouvelle entrée passe par `src/input/`.
 - Le hasard qui change le déroulement passe par `grand()` / `gint()` (`src/core/rng.js`) ; `Math.random` seulement pour le visuel.
+- Jeu en ligne : l'état d'un mode vit dans `G` et sur les joueurs, en données simples (pas de fonctions, pas de canvas) : il est alors transmis tout seul. Tester avec `python3 tools/online_test.py`.
 - Nouvelle donnée à garder entre deux visites : `src/core/storage.js` (augmenter sa VERSION et écrire la migration si le format change).
 - Commentaires courts, en français, qui disent le pourquoi.

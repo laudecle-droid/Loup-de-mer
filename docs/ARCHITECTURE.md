@@ -47,7 +47,8 @@ src/
   modes/            un mode par fichier + registre (index.js) + utilitaires (common.js)
   bots/             IA des bots (graphes de navigation, planification locale, Dropper)
   game/             partie (game.js : début, pas de simulation, fin, tournoi) et boucle (loop.js)
-  ui/               menu, écrans, débogage (F3 + bandeau d'erreur)
+  net/              jeu en ligne (transport, instantanés, hôte et invités)
+  ui/               menu, écrans, jeu en ligne, débogage (F3 + bandeau d'erreur)
 tools/              vérifications et générateurs (voir plus bas)
 docs/               cette documentation
 ```
@@ -119,10 +120,14 @@ export const ModeMonMode = {
 
 Le socle (`core/`, `input/`, `ui/`, `game/loop.js`) ne dépend pas du moteur de plateforme. Un nouveau genre aura son propre moteur (`src/<genre>/` : physique + dessin) et ses modes déclareront ce moteur. La séparation à faire le moment venu : `stepGame` et `render` appellent aujourd'hui directement le moteur de plateforme ; ils passeront par `G.engine.step()` / `G.engine.render()`.
 
-## Jeu en ligne : ce qui est prêt, ce qui reste
+## Jeu en ligne (`src/net/`)
 
-Prêt : simulation à pas fixe ; commandes par joueur et par pas (`p.cmd`) ; hasard de partie à graine (`core/rng.js`, affichée par F3).
-Reste : un contrôleur réseau dans `input/index.js` ; un serveur de mise en relation (WebRTC, GitHub Pages ne peut pas l'héberger) ; des bots déterministes (ils utilisent `Math.random` et un budget de temps de calcul : en ligne, seul l'hôte les ferait tourner).
+- **Transport** (`transport.js`) : WebRTC pair à pair avec PeerJS (chargé depuis jsDelivr au premier usage). La mise en relation passe par le serveur public gratuit de PeerJS ; ensuite les données vont d'un navigateur à l'autre. Avec `?net=local` dans l'adresse, deux onglets du même navigateur se parlent sans Internet (tests) ; `&lag=80` simule 80 ms de retard.
+- **Hôte** : son navigateur fait tourner la vraie partie (règles, bots). Les joueurs distants ont un contrôleur `net` qui joue leurs commandes reçues, une par pas. ~30 fois par seconde, il envoie un instantané.
+- **Instantanés** (`codec.js`) : génériques. Tout ce qu'un mode range dans `G` ou sur les joueurs (nombres, textes, tableaux, objets simples, références à un joueur ou à une plateforme) est transmis automatiquement ; seuls les champs modifiés partent. **Conséquence pour un nouveau mode** : garder son état dans `G` / les joueurs en données simples, et il fonctionne en ligne sans rien ajouter. Les effets visuels (`addPart`) sont recopiés chez les invités.
+- **Invité** : il simule son propre personnage tout de suite avec ses commandes (prédiction), et quand l'hôte confirme, il repart de la position de l'hôte et rejoue les commandes pas encore confirmées (réconciliation, l'écart est lissé). Les autres joueurs sont affichés 100 ms dans le passé, entre deux instantanés.
+- Messages : `hello`/`welcome`/`refuse`, `lobby`, `start`, `in` (commandes), `snap`, `end`, `tolobby`, `ping`/`pong`. Hôte et invités doivent avoir la même `VERSION`.
+- Limites : l'onglet de l'hôte doit rester visible (un onglet caché est ralenti par le navigateur) ; certains réseaux très fermés (4G de certains opérateurs, réseaux d'entreprise) empêchent la connexion directe et demanderaient un relais TURN.
 
 ## Éditeur de cartes : la piste
 
@@ -138,6 +143,7 @@ Les cartes sont aujourd'hui du code. L'éditeur produira des cartes en **donnée
 | `python3 tools/smoke.py [--shots]` | lance chaque mode depuis le menu jusqu'à l'écran de fin |
 | `python3 tools/bench_bots.py` | parties 100 % bots, signale les bots figés |
 | `python3 tools/gennav.py [carte]` | régénère les graphes de navigation des bots |
+| `python3 tools/online_test.py [retard]` | partie en ligne hôte + invité dans deux onglets, tous les modes |
 
 Les outils Python demandent Playwright et Chrome ; les outils Node utilisent eslint et acorn.
 
