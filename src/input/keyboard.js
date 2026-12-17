@@ -1,6 +1,7 @@
 import { $ } from '../core/util.js';
 import { G, setTOUR } from '../core/state.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { closeModal, modalOpen } from '../ui/modal.js';
 import { current, nextOrAgain, show } from '../ui/screens.js';
 import { flashCard, goPrep } from '../ui/menu.js';
 import { pause, quitToMenu, resume, startGame } from '../game/game.js';
@@ -18,6 +19,7 @@ const isEnter = k => k === 'Enter' || k === 'NumpadEnter';
 export function initKeyboard() {
   addEventListener('keydown', e => {
     const k = e.code;
+    if (modalOpen()) { if (k === 'Escape') closeModal(); return; }   // une fenêtre est ouverte : pas de raccourcis du jeu
     if (k.startsWith('Arrow') || k === 'Space' || PLAYER_DEFS.some(d => Object.values(d.keys).includes(k))) e.preventDefault();
     if (e.repeat) return;
     held[k] = true;

@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%9F%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loup de mer">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,6 +19,7 @@
   <canvas id="cv"></canvas>
 
   <div class="screen on" id="scrMenu">
+    <div class="menuTools"><button class="ghost" id="btnInstall" title="Ajouter à l’écran d’accueil">📲 Installer</button><button class="ghost" id="btnQr" title="QR code du site">▦ QR code</button></div>
     <h1 class="title" id="title"></h1>
     <div class="menuRow">
       <div class="panel">
@@ -55,7 +62,7 @@
         <p class="hint">Chacun joue sur son appareil : clavier (flèches ou ZQSD), manette ou écran tactile.</p>
       </div>
       <div id="onLobby" hidden>
-        <div class="onCode">Code du salon <b id="onCodeShow"></b> <button class="ghost" id="btnCopy">Copier le lien</button></div>
+        <div class="onCode">Code du salon <b id="onCodeShow"></b> <button class="ghost" id="btnCopy">Copier le lien</button><button class="ghost" id="btnRoomQr">QR code</button></div>
         <ul id="onPlayers"></ul>
         <div id="onHostCfg" class="onCfg">
           <label>Mode <select id="onMode"></select></label>
@@ -107,6 +114,7 @@
     <p class="hint">Entrée pour rejouer</p>
   </div>
 </div></div>
+<div id="installBar" hidden><span>📲 Installer le jeu ?</span><button id="installAdd">Ajouter</button><button id="installLater">Plus tard</button></div>
 <div id="rotateHint">↻ Tourne l’appareil à l’horizontale pour jouer</div>
 <script type="module" src="src/main.js"></script>
 </body>

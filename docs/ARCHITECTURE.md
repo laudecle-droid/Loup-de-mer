@@ -15,6 +15,7 @@ python3 -m http.server 8000      # puis ouvrir http://localhost:8000
 ```
 index.html          page unique : écrans (menu, préparation, fin…) + canvas
 css/style.css       tout le style
+manifest.webmanifest, sw.js, icons/   installation sur l'écran d'accueil (sw.js : réseau d'abord, copie locale hors connexion)
 src/
   main.js           démarrage : registres, menu, entrées, boucle ; outils de test (window.__ldm)
   core/             socle commun à tout genre de jeu

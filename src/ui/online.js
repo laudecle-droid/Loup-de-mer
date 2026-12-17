@@ -9,6 +9,7 @@ import { PLAYER_DEFS } from '../core/config.js';
 import { endGame, startLocalGame } from '../game/game.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hideTouch } from '../input/index.js';
+import { qrModal } from './install.js';
 import { saveSettings } from '../core/storage.js';
 import { show } from './screens.js';
 // Écran « Jouer en ligne » : créer un salon ou en rejoindre un avec un code, puis lancer la partie.
@@ -78,8 +79,10 @@ export function initOnline() {
   $('btnLeave').onclick = async () => { await leave(); NET.status = ''; renderOnline(); };
   $('btnOnBack').onclick = async () => { await leave(true); NET.status = ''; show('scrMenu'); };
   $('btnGo').onclick = () => hostStart();
+  const inviteUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?salon=${NET.code}${NET_KIND === 'local' ? '&net=local' : ''}`;
+  $('btnRoomQr').onclick = () => qrModal(inviteUrl(), `Rejoindre le salon ${NET.code}`, 'Scanne-le avec un téléphone pour rejoindre la partie directement.', `qr-salon-${NET.code}.png`);
   $('btnCopy').onclick = async () => {
-    const url = `${location.origin}${location.pathname}?salon=${NET.code}${NET_KIND === 'local' ? '&net=local' : ''}`;
+    const url = inviteUrl();
     try { await navigator.clipboard.writeText(url); $('btnCopy').textContent = 'Lien copié !'; } catch (e) { $('btnCopy').textContent = url; }
     setTimeout(() => { $('btnCopy').textContent = 'Copier le lien'; }, 2500);
   };

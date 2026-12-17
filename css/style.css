@@ -131,3 +131,27 @@ h1.title small{font-size:21px}
 .menuGo{margin-top:auto;justify-content:center;padding-top:10px}
 .mapPick{display:flex;flex-direction:column;align-items:center}
 .menuGo button{white-space:nowrap}.menuGo .big{padding:11px 24px}.menuGo .ghost{padding:10px 16px}
+
+/* boutons « Installer » et « QR code » du menu */
+.menuTools{position:absolute;top:12px;right:14px;display:flex;gap:8px;z-index:2}
+.menuTools .ghost{padding:6px 12px;font-size:13px}
+/* bandeau d'installation (téléphones, tablettes) */
+#installBar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;background:rgba(6,34,42,.96);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;font:700 14px system-ui,sans-serif;color:var(--foam);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#installBar button{border:0;border-radius:999px;padding:6px 12px;font-weight:800;cursor:pointer}
+#installAdd{background:var(--aqua);color:var(--ink)}
+#installLater{background:transparent;color:var(--foam);opacity:.75}
+/* fenêtre (QR code, aide) */
+#modal{position:fixed;inset:0;z-index:85;background:rgba(2,12,16,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#modal.on{display:flex}
+.mBox{position:relative;background:#0b2a33;border:1px solid var(--line);border-radius:18px;padding:20px 24px;max-width:min(460px,94vw);max-height:92vh;overflow:auto;color:var(--foam);text-align:center}
+.mBox h2{margin:0 0 6px;font-size:22px}
+.mX{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--foam);font-size:20px;cursor:pointer}
+.mSub{margin:0 0 10px;opacity:.85;font-size:14px}
+.mStep{text-align:left;margin:0 0 12px;opacity:.8;font-size:14px;line-height:1.45}
+.mStep.first{opacity:1}
+.qrBox{background:#fff;border-radius:12px;padding:8px;width:min(260px,70vw);margin:0 auto}
+.qrBox svg{display:block;width:100%;height:auto}
+.mUrl{word-break:break-all;font-size:13px;opacity:.8;margin:8px 0 2px}
+.mMsg{min-height:1.3em;color:#9ff0b5;font-size:13px;margin:2px 0}
+.mActs{justify-content:center;flex-wrap:wrap;margin-top:6px}
+#installBar{left:10px;transform:none;white-space:nowrap;font-size:13px}

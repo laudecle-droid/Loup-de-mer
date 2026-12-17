@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 19.2 — Écran d'accueil et QR codes
+- « 📲 Installer » (menu) : ajoute le jeu à l'écran d'accueil — vraie installation sur Android et ordinateur, explication pas à pas sur iPhone ; bandeau discret sur téléphone (« Plus tard » le cache 30 jours). Le jeu s'ouvre en plein écran, à l'horizontale, et se relance sans connexion.
+- « ▦ QR code » (menu) : QR code du site, à télécharger en image, copier ou partager.
+- Salon en ligne : bouton « QR code » pour rejoindre la partie en scannant le téléphone.
+
 ## 19.1 — Jeu en ligne (décembre 2026)
 - Bouton « En ligne » : créer un salon (code de 5 lettres ou lien à partager) ou le rejoindre ; jusqu'à 4 joueurs, bots pour compléter.
 - Tous les modes et toutes les cartes se jouent en ligne ; chacun sur son appareil (clavier flèches ou ZQSD, manette, tactile).
