@@ -1,7 +1,7 @@
 // Écran tactile : deux flèches en bas à gauche, un bouton de saut en bas à droite.
 // Plusieurs doigts à la fois (pointer events) ; les boutons sont hors du canvas, à taille fixe en pixels d'écran.
 export const touch = { left: false, right: false };
-let jumpPending = false, el = null, autoShow = false;
+let jumpPending = false, el = null, autoShow = false, inGame = false;
 // vrai dès qu'un doigt a touché l'écran (certains téléphones se disent « souris + tactile » : on se fie au geste réel)
 export let touchSeen = false;
 const zones = new Map();   // pointerId -> 'left' | 'right' | 'jump'
@@ -24,8 +24,11 @@ export function initTouch() {
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return;
     touchSeen = true;
-    if (autoShow && el && !el.classList.contains('on')) el.classList.add('on');
+    if (autoShow && el && !el.classList.contains('on')) { el.classList.add('on'); refreshTouchBtn(); }
   }, { capture: true, passive: true });
+  const b = document.getElementById('btnTouch');
+  b.innerHTML = '✋ Jouer au doigt';
+  b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
   el = document.createElement('div'); el.id = 'touchPad';
   el.innerHTML = '<div class="tp-l"><button data-z="left" aria-label="Gauche">◀</button><button data-z="right" aria-label="Droite">▶</button></div><button class="tp-j" data-z="jump" aria-label="Sauter">⤒</button>';
   document.body.appendChild(el);
@@ -40,4 +43,12 @@ export function initTouch() {
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
-export function showTouchPad(on, auto = false) { autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); }
+export function showTouchPad(on, auto = false) { autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn(); }
+// bouton « Jouer au doigt » en partie, tant que les commandes tactiles sont cachées : un secours qui marche sur tous
+// les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile
+const desktopOnly = () => navigator.maxTouchPoints === 0 && !touchSeen && matchMedia('(hover: hover) and (pointer: fine)').matches;
+export function setInGame(on) { inGame = on; refreshTouchBtn(); }
+function refreshTouchBtn() {
+  const b = document.getElementById('btnTouch'); if (!b) return;
+  b.style.display = inGame && autoShow && el && !el.classList.contains('on') && !desktopOnly() ? 'flex' : 'none';
+}

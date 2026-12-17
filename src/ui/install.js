@@ -1,4 +1,5 @@
 import { $ } from '../core/util.js';
+import { G } from '../core/state.js';
 import { openModal } from './modal.js';
 import { qrPng, qrSvg } from './qr.js';
 // Installation sur l'écran d'accueil et QR codes (le site, ou un salon en ligne).
@@ -46,7 +47,12 @@ export function qrModal(url, title, sub, file) {
 export function initInstall() {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e; refreshInstall(); });
   addEventListener('appinstalled', () => { DIP = null; refreshInstall(); });
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    // une nouvelle version vient de prendre la main : on recharge si l'on n'est pas en pleine partie
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !G) location.reload(); });
+  }
   $('btnInstall').onclick = installApp;
   $('btnQr').onclick = () => qrModal(siteUrl(), 'QR code du site', 'Scanne-le avec l’appareil photo d’un téléphone pour ouvrir Loup de mer.', 'qr-loup-de-mer.png');
   $('installAdd').onclick = installApp;

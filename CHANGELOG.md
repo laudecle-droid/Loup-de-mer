@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 19.5 — Bouton « Jouer au doigt »
+- En partie, sur téléphone et tablette, un bouton « ✋ Jouer au doigt » sous le chrono affiche les commandes tactiles, quel que soit le téléphone (caché sur un ordinateur sans écran tactile).
+- Mise à jour plus fiable : le jeu redemande toujours ses fichiers au serveur (le cache de GitHub Pages pouvait garder l'ancienne version 10 minutes) et se recharge quand une nouvelle version arrive au menu.
+
 ## 19.4 — Tactile automatique
 - Les boutons tactiles apparaissent dès qu'un doigt touche l'écran pendant la partie, même si la carte du joueur est restée sur « Clavier » (certains téléphones, Samsung notamment, se déclarent « souris + tactile » et n'étaient pas reconnus).
 - Le joueur au tactile peut aussi utiliser ses touches de clavier ; sur tout appareil tactile, le joueur 1 démarre en « Tactile ».
