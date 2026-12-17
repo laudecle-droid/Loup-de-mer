@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 19.7 — Drapeau rééquilibré, carré qui accélère
+- Le carré du Château tourne lentement au départ puis de plus en plus vite selon la durée de la partie (environ 4 fois plus vite à la fin, sans s'affoler).
+- Cercle neutre autour du socle du drapeau : on n'y marque pour personne (la zone qui contenait le socle marquait dès qu'elle ramassait le drapeau).
+- Limites des zones réglées par des centaines de parties entre bots de même niveau (carte inchangée) : à 4 joueurs, 21 / 21 / 29 / 29 % des points au lieu de 18 / 12 / 30 / 40 % ; à 3, 29 / 37 / 35 % au lieu de 22 / 30 / 47 %.
+- Bots : un bot qui prend le drapeau loin de chez lui rentre dans sa zone par le plus court (avant, il restait planté) ; aucun bot n'est moins fort.
+
 ## 19.6 — Choix de la manière de jouer
 - Sur l'écran de préparation, chaque joueur choisit lui-même : ⌨️ Clavier, 🎮 Manette ou ✋ Tactile (un seul joueur au tactile ; Tactile grisé sur un ordinateur sans écran tactile).
 - Le choix est respecté en partie : plus de boutons tactiles qui s'affichent d'eux-mêmes ; une manette choisie mais pas encore branchée est prise dès qu'elle apparaît (« branche-la et appuie sur A »), jamais remplacée par le clavier.

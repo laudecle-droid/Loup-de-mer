@@ -1,6 +1,6 @@
 import { BOT_PLANS } from './plans.js';
 import { G, settings } from '../core/state.js';
-import { ModeDrapeau, zoneOf } from '../modes/drapeau.js';
+import { ModeDrapeau, scoresAt } from '../modes/drapeau.js';
 import { ModeDropper } from '../modes/dropper.js';
 import { ModeEpervier } from '../modes/epervier.js';
 import { ModeLoup } from '../modes/loup.js';
@@ -116,13 +116,16 @@ export function pickGoalSurface(p, g, cur, goal, extra) {   // fuite / garder le
   const foe = goal.flee || goal.avoid;
   let foeD = null;
   if (foe) { const fs = feetSurf(g, foe); if (fs >= 0) foeD = navPlan(g, fs, foe.x + PW / 2, undefined, 0, { extra }).dist; }
+  // drapeau pris hors de sa zone : on rentre chez soi par le plus court (avant, si la zone était loin, le bot restait planté)
+  const home = goal.keepAway && !scoresAt(p.zone, p.x + PW / 2, p.y + PH / 2);
   let best = -1, bs = -1e9;
   for (let i = 0; i < g.S.length; i++) {
-    if (mine[i] > 5) continue;
+    if (mine[i] > (home ? 60 : 5)) continue;
     const s = g.S[i], cx = (s[1] + s[3]) / 2, cy = surfY(s, cx);
-    if (goal.keepAway && zoneOf(cx, cy - 14) !== p.zone) continue;
+    if (goal.keepAway && !scoresAt(p.zone, cx, cy - 14)) continue;
     const fd = foeD ? Math.min(foeD[i], 6) : 3, eu = foe ? Math.hypot(cx - foe.x, cy - foe.y) : 0;
-    let sc = (fd - mine[i]) * 1.2 + Math.min(fd, 4) * 0.35 + Math.min(eu, 700) / 900 + Math.min(g.open[i], 6) * 0.12;
+    let sc = home ? -mine[i] * 1.5 + clamp(fd - mine[i], -2, 2) * 0.7 + Math.min(g.open[i], 6) * 0.05
+      : (fd - mine[i]) * 1.2 + Math.min(fd, 4) * 0.35 + Math.min(eu, 700) / 900 + Math.min(g.open[i], 6) * 0.12;
     if (i === cur && foe && Math.hypot(p.x - foe.x, p.y - foe.y) < 160) sc -= 1.5;   // trop près : on bouge
     sc += (Math.random() - 0.5) * 0.15;
     if (sc > bs) { bs = sc; best = i; }

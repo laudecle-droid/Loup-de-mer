@@ -41,7 +41,8 @@ export function mapDrapeau() {
   Wv(m, 11.25, 1, 3, 'steelwall', 'L'); P(m, 11.25, 12.5, 3, 'steel'); P(m, 11.25, 13.25, 1, 'steel'); P(m, 12.25, 13.75, 2, 'steel');   // crochet de droite (fermé en bas)
   addS(m, { x: 4.25 * U, y: L(0) - 16, w: 0.75 * U, h: 16, kind: 'bounce', mat: 'spring', power: 3.6 * U, dyn: true });   // tremplin
   addS(m, thwompMover({ x: 12.55 * U, y: 6, w: 0.8 * U, h: 0.75 * U, kind: 'plat', mat: 'thwomp', dyn: true }, L(4)));     // mur qui tombe
-  m.rot = { cx: 7 * U, cy: L(7), half: 0.8 * U, w: 0.5, ang: Math.PI / 4 };
+  // le carré tourne lentement au départ puis de plus en plus vite jusqu'à la fin de la partie (w0 → w1 rad/s)
+  m.rot = { cx: 7 * U, cy: L(7), half: 0.8 * U, w: 0.3, w0: 0.3, w1: 1.25, ang: Math.PI / 4 };
   m.flagBase = { x: 7 * U, y: L(4) };
   m.paintFar = g => {
     const gr = g.createLinearGradient(0, 0, 0, m.H); gr.addColorStop(0, '#8fc4ee'); gr.addColorStop(1, '#e6f3fb');

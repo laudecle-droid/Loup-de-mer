@@ -5,9 +5,9 @@ import { NET, hostEnd, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
+import { clamp, hexRgb } from '../core/util.js';
 import { drawMapPicker } from '../ui/menu.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
-import { hexRgb } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
@@ -24,7 +24,12 @@ export function stepGame(dt) {
   updateMovers(dt);
   updateCrumbles(dt);
   if (G.rot) {
-    const R = G.rot; R.dA = R.w * dt; R.ang += R.dA; rotVerts(R);
+    const R = G.rot;
+    if (R.w1 !== undefined) {   // accélération progressive, selon la durée de la partie (rapide à la fin, sans s'affoler)
+      const k = clamp(G.elapsed / Math.max(10, settings.duration || 120), 0, 1);
+      R.w = R.w0 + (R.w1 - R.w0) * Math.pow(k, 1.4);
+    }
+    R.dA = R.w * dt; R.ang += R.dA; rotVerts(R);
     for (const p of G.players) if (!p.travel && p.ground && p.ground.rot) carryRot(p, R);
   }
   if (G.bots) updateBots(dt);

@@ -1,3 +1,4 @@
+import { FLAG_NEUTRAL } from '../modes/drapeau.js';
 import { FONT, MARGIN, PORTAL_R, PW, SKIN_SCALE, U, VH, VW, WT } from '../core/config.js';
 import { G, cam } from '../core/state.js';
 import { PAL } from '../maps/kit.js';
@@ -222,7 +223,11 @@ export function drawParts(c) {
 
 export function drawModeWorld(c) {
   const m = G.map;
-  if (G.zonePolys) G.players.forEach(p => { const [r, g2, b] = hexRgb(p.color); c.fillStyle = `rgba(${r},${g2},${b},.17)`; poly(c, G.zonePolys[p.zone]); c.fill(); });
+  if (G.zonePolys) {
+    G.players.forEach(p => { const [r, g2, b] = hexRgb(p.color); c.fillStyle = `rgba(${r},${g2},${b},.17)`; poly(c, G.zonePolys[p.zone]); c.fill(); });
+    const fb = G.map.flagBase;   // cercle neutre du socle : teinte neutre, bord en pointillés
+    if (fb) { c.save(); c.beginPath(); c.arc(fb.x, fb.y + FLAG_NEUTRAL.dy, FLAG_NEUTRAL.r, 0, Math.PI * 2); c.fillStyle = 'rgba(225,230,236,.16)'; c.fill(); c.setLineDash([10, 8]); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.5)'; c.stroke(); c.restore(); }
+  }
   if (G.flag && !G.flag.carrier) {
     const f = G.flag; c.fillStyle = '#3a2e22'; c.fillRect(f.x - 1, f.y - 50, 3, 50);
     c.fillStyle = '#5a5246'; c.fillRect(f.x - 7, f.y - 4, 15, 4);
