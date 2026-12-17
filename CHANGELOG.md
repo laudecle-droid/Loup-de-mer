@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 19.6 — Choix de la manière de jouer
+- Sur l'écran de préparation, chaque joueur choisit lui-même : ⌨️ Clavier, 🎮 Manette ou ✋ Tactile (un seul joueur au tactile ; Tactile grisé sur un ordinateur sans écran tactile).
+- Le choix est respecté en partie : plus de boutons tactiles qui s'affichent d'eux-mêmes ; une manette choisie mais pas encore branchée est prise dès qu'elle apparaît (« branche-la et appuie sur A »), jamais remplacée par le clavier.
+
 ## 19.5 — Bouton « Jouer au doigt »
 - En partie, sur téléphone et tablette, un bouton « ✋ Jouer au doigt » sous le chrono affiche les commandes tactiles, quel que soit le téléphone (caché sur un ordinateur sans écran tactile).
 - Mise à jour plus fiable : le jeu redemande toujours ses fichiers au serveur (le cache de GitHub Pages pouvait garder l'ancienne version 10 minutes) et se recharge quand une nouvelle version arrive au menu.

@@ -78,6 +78,15 @@ h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0
 .sub2{font-size:15px;opacity:.85;margin-top:-6px}
 
 /* appareil de contrôle sur la carte d'un joueur (clic pour changer) */
+.devPick{display:flex;gap:2px;background:rgba(0,0,0,.28);border-radius:11px;padding:3px;width:100%}
+.devPick button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;border-radius:8px;background:none;color:var(--foam);font-size:10.5px;font-weight:800;opacity:.75;-webkit-tap-highlight-color:transparent}
+.devPick button b{font-size:16px;line-height:1.1}
+.devPick button:hover:not(:disabled){background:rgba(255,255,255,.08);opacity:1}
+.devPick button.on,.devPick button.on:hover{background:var(--c);color:#06161b;opacity:1}
+.devPick button:disabled{opacity:.25;cursor:default}
+.devInfo{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;justify-content:center}
+.devInfo span{font-size:10px;opacity:.8;letter-spacing:.3px;text-align:center}
+.devInfo .warn{color:#ffd27a;opacity:1}
 .dev{background:none;border:0;color:inherit;font:inherit;padding:2px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .dev:hover{background:rgba(255,255,255,.06)}
 .dev span{font-size:10px;opacity:.8;letter-spacing:.5px}

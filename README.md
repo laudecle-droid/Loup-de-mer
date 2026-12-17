@@ -7,7 +7,7 @@ Jeu de plateforme 2D à plusieurs sur le même écran : 2 à 4 joueurs au clavie
 **Contrôles**
 - Clavier : J1 ← ↑ →, J2 Q Z D (A W D en QWERTY), J3 J I L, J4 F T H. Échap pour la pause.
 - Manette : sur l'écran de préparation, A pour prendre la manette ; stick ou croix pour bouger, A pour sauter, Start pour lancer ou mettre en pause.
-- Tactile : sur l'écran de préparation, toucher l'appareil d'un joueur pour choisir « Tactile » ; flèches en bas à gauche, saut en bas à droite.
+- Tactile : sur l'écran de préparation, chaque joueur choisit Clavier, Manette ou Tactile sur sa carte ; flèches en bas à gauche, saut en bas à droite.
 - F3 : informations de débogage.
 
 **Sur l'écran d'accueil** : bouton « 📲 Installer » du menu (et « ▦ QR code » pour ouvrir le site sur un téléphone).

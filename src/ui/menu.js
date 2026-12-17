@@ -6,11 +6,11 @@ import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
 import { current, nextOrAgain, show, stopOrMenu } from './screens.js';
+import { desktopOnly, isTouchDevice } from '../input/touch.js';
 import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
 import { drawSkin } from '../render/skins.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
-import { isTouchDevice } from '../input/touch.js';
 import { layersFor } from '../render/layers.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
@@ -106,24 +106,34 @@ export function drawMapPicker() {
 
 export let loadTimers = [];
 
-// carte d'un joueur sur l'écran de préparation : personnage + appareil de contrôle (clic pour changer)
+// carte d'un joueur sur l'écran de préparation : personnage + choix de la manière de jouer (Clavier, Manette, Tactile)
+const DEV_TABS = [['kb', '⌨️', 'Clavier'], ['pad', '🎮', 'Manette'], ['touch', '✋', 'Tactile']];
 function deviceHTML(i, d) {
   if (i >= settings.players - (settings.bots || 0)) return `<div class="keys"><div class="kc"><div class="key" style="width:auto;padding:0 10px">BOT</div>${BOT_LVL[settings.botLevel].label}</div></div>`;
-  const dev = deviceOf(i);
-  if (dev.startsWith('pad')) return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">🎮 ${padName(+dev.slice(3))} ${+dev.slice(3) + 1}</div><span>Stick ou croix · A pour sauter</span></button>`;
-  if (dev === 'touch') return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">✋ Tactile</div><span>Flèches et saut à l'écran · touche pour changer</span></button>`;
-  return `<button class="dev" data-p="${i}"><div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div>${isTouchDevice() ? '<span>Touche ici pour jouer au doigt</span>' : ''}</button>`;
+  const dev = deviceOf(i), kind = dev.startsWith('pad') ? 'pad' : dev;
+  const tabs = DEV_TABS.map(([id, ic, lb]) => `<button data-p="${i}" data-d="${id}" class="${id === kind ? 'on' : ''}"${id === 'touch' && desktopOnly() ? ' disabled title="Pas d\'écran tactile sur cet appareil"' : ''}><b>${ic}</b>${lb}</button>`).join('');
+  let info;
+  if (dev === 'pad') info = `<span class="warn">Aucune manette détectée : branche-la et appuie sur A</span>`;
+  else if (kind === 'pad') info = `<div class="key" style="width:auto;padding:0 10px">🎮 ${padName(+dev.slice(3))} ${+dev.slice(3) + 1}</div><span>Stick ou croix · A pour sauter${connectedPads().length > 1 ? ' · retouche « Manette » pour changer' : ''}</span>`;
+  else if (dev === 'touch') info = `<span>Flèches et saut affichés à l'écran</span>`;
+  else info = `<div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div>`;
+  return `<div class="devPick">${tabs}</div><div class="devInfo">${info}</div>`;
 }
-// appareils proposés à un joueur : son clavier, chaque manette libre, le tactile
-function deviceChoices(i) {
-  const used = new Set(settings.devices.filter((d, j) => j !== i && j < settings.players));
-  const list = ['kb', ...connectedPads().map(n => 'pad' + n).filter(d => !used.has(d))];
-  if (isTouchDevice() && !used.has('touch')) list.push('touch');
-  return list;
-}
-export function cycleDevice(i) {
-  const list = deviceChoices(i), k = list.indexOf(deviceOf(i));
-  settings.devices[i] = list[(k + 1) % list.length]; saveSettings(); renderCards();
+// choix manuel : un seul joueur au tactile (un seul jeu de boutons à l'écran), une manette par joueur
+export function chooseDevice(i, kind) {
+  const devs = settings.devices, cur = deviceOf(i);
+  if (kind === 'kb') devs[i] = 'kb';
+  else if (kind === 'touch') { devs.forEach((d, j) => { if (j !== i && d === 'touch') devs[j] = 'kb'; }); devs[i] = 'touch'; }
+  else {
+    const mine = cur.startsWith('pad') && cur !== 'pad' ? +cur.slice(3) : -1;
+    const others = new Set(); for (let j = 0; j < settings.players; j++) if (j !== i) { const o = deviceOf(j); if (/^pad\d$/.test(o)) others.add(+o.slice(3)); }
+    const free = connectedPads().filter(k => !others.has(k) || k === mine);
+    // déjà sur une manette : on passe à la manette libre suivante ; sinon la première libre (ou « en attente »)
+    const next = mine >= 0 ? free[(free.indexOf(mine) + 1) % free.length] : free[0];
+    devs[i] = next === undefined ? 'pad' : 'pad' + next;
+    if (next !== undefined) devs.forEach((d, j) => { if (j !== i && d === devs[i]) devs[j] = 'pad'; });
+  }
+  saveSettings(); renderCards();
 }
 export function flashCard(i) { const c = document.querySelector(`#cards canvas[data-p="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
 export function renderCards() {
@@ -158,8 +168,11 @@ export function goPrep() {
 }
 
 // Manettes dans les menus : A choisit / prend la manette, Start lance ou met en pause.
+let padsSeen = '';
 export function padUiTick() {
   pollPads();
+  const now = connectedPads().join();   // une manette branchée ou débranchée : les cartes se mettent à jour
+  if (now !== padsSeen) { padsSeen = now; if (current === 'scrPrep') renderCards(); }
   for (const i of connectedPads()) {
     const a = takePad(i, 'a'), st = takePad(i, 'start');
     if (G && (G.state === 'play' || G.state === 'countdown')) { if (st) pause(); continue; }   // en jeu, A sert à sauter
@@ -167,11 +180,11 @@ export function padUiTick() {
     if (current === 'scrMenu') { if (a || st) goPrep(); continue; }
     if (current === 'scrEnd' || current === 'scrPodium') { if (a || st) nextOrAgain(); continue; }
     if (current === 'scrPrep') {
-      const mine = settings.devices.indexOf('pad' + i);
+      const humans = settings.players - (settings.bots || 0);
+      let mine = -1; for (let j = 0; j < humans; j++) if (deviceOf(j) === 'pad' + i) mine = j;
       if (a) {
-        if (mine >= 0 && mine < settings.players) flashCard(mine);
-        else {   // la manette rejoint le premier joueur humain encore au clavier
-          const humans = settings.players - (settings.bots || 0);
+        if (mine >= 0) flashCard(mine);
+        else {   // manette sans joueur : elle rejoint le premier joueur encore au clavier (jamais un joueur au tactile)
           for (let j = 0; j < humans; j++) if (deviceOf(j) === 'kb') { settings.devices[j] = 'pad' + i; saveSettings(); renderCards(); flashCard(j); break; }
         }
       }
@@ -187,7 +200,7 @@ export function initMenu() {
   $('scrMenu').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');
-  $('cards').addEventListener('click', e => { const b = e.target.closest('.dev'); if (b) cycleDevice(+b.dataset.p); });
+  $('cards').addEventListener('click', e => { const b = e.target.closest('.devPick button'); if (b && !b.disabled) chooseDevice(+b.dataset.p, b.dataset.d); });
   setupChoices('chMode', v => { settings.mode = v; refreshMenu(); });
   setupChoices('chPlayers', v => { settings.players = +v; refreshMenu(); });
   setupChoices('chBots', v => { settings.bots = +v; refreshMenu(); });
