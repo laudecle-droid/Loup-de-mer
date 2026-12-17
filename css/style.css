@@ -3,7 +3,7 @@
 html,body{height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#123f45,#030f12 75%);color:var(--foam);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 #stage{position:relative;width:1000px;height:560px;flex:none}
-#cv{position:absolute;inset:0;width:1000px;height:560px;border-radius:16px;box-shadow:0 0 0 4px #10343b,0 0 0 8px #071c21,0 0 0 9px #2b6f73,0 30px 80px rgba(0,0,0,.55)}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;box-shadow:0 0 0 4px #10343b,0 0 0 8px #071c21,0 0 0 9px #2b6f73,0 30px 80px rgba(0,0,0,.55)}
 .screen{position:absolute;inset:0;border-radius:16px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,rgba(6,40,50,.62),rgba(3,20,26,.9))}
 .screen.on{display:flex;animation:fade .25s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}

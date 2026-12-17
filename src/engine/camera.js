@@ -1,5 +1,6 @@
 import { G, cam } from '../core/state.js';
 import { PH, PW, VH, VW, Z_MAX } from '../core/config.js';
+import { VIEW_BOOST } from '../render/canvas.js';
 import { clamp } from '../core/util.js';
 /* =========================================================
    CAMÉRA
@@ -18,8 +19,8 @@ export function updateCamera(dt, snap) {
       const x = p.travel ? p.travel.to.x : p.x + PW / 2, y = p.travel ? p.travel.to.y - PH / 2 : p.y + PH / 2;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
-    const bw = (x1 - x0) + 2 * 300, bh = (y1 - y0) + 2 * 220;
-    tz = clamp(Math.min(VW / bw, VH / bh), zMin(m), Z_MAX);
+    const b = VIEW_BOOST, bw = (x1 - x0) + 2 * 300 / b, bh = (y1 - y0) + 2 * 220 / b;   // petit écran : marges réduites, on voit mieux
+    tz = clamp(Math.min(VW / bw, VH / bh), zMin(m), Z_MAX * b);
     tx = (x0 + x1) / 2; ty = (y0 + y1) / 2;
   }
   cam.z += (tz - cam.z) * (snap ? 1 : 1 - Math.exp(-dt * 3));

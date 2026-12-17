@@ -1,15 +1,23 @@
 import { $, clamp } from '../core/util.js';
-import { VH, VW, Z_MAX } from '../core/config.js';
+import { VH, VW, Z_MAX, setViewWidth } from '../core/config.js';
 export let RES = 0, FS = 1;
+export let VIEW_BOOST = 1;   // zoom de lisibilité sur les petits écrans (téléphones)
 /* ---------- état global ---------- */
 export const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false }), stage = $('stage');
 
 export function resize() {
-  const s = Math.max(0.3, Math.min((innerWidth - 24) / VW, (innerHeight - 24) / VH));
+  // petit écran : on prend tout l'écran (pas de marge) ; la largeur de la vue suit la forme de l'écran
+  const small = innerHeight < 620 || matchMedia('(pointer: coarse)').matches, pad = small ? 0 : 24;
+  const aw = Math.max(200, innerWidth - pad), ah = Math.max(200, innerHeight - pad);
+  const w = Math.round(clamp(VH * aw / ah, 1000, 1320));
+  const changed = w !== VW; setViewWidth(w); stage.style.width = w + 'px';
+  const s = Math.max(0.3, Math.min(aw / VW, ah / VH));
   stage.style.transform = `scale(${s})`;
+  // sur un téléphone le monde paraît minuscule : la caméra peut zoomer davantage quand les joueurs sont proches
+  VIEW_BOOST = clamp(0.9 / s, 1, 1.45);
   const r = clamp(s * (devicePixelRatio || 1), 1, 1.5);
-  if (Math.abs(r - RES) > 0.05) {
-    RES = r; FS = Math.min(1.5, RES * Z_MAX * 1.1);
+  if (Math.abs(r - RES) > 0.05 || changed) {
+    RES = r; FS = Math.min(1.6, RES * Z_MAX * VIEW_BOOST * 1.1);
     cv.width = Math.round(VW * RES); cv.height = Math.round(VH * RES);
   }
 }

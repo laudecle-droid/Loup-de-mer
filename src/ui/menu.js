@@ -111,8 +111,8 @@ function deviceHTML(i, d) {
   if (i >= settings.players - (settings.bots || 0)) return `<div class="keys"><div class="kc"><div class="key" style="width:auto;padding:0 10px">BOT</div>${BOT_LVL[settings.botLevel].label}</div></div>`;
   const dev = deviceOf(i);
   if (dev.startsWith('pad')) return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">🎮 ${padName(+dev.slice(3))} ${+dev.slice(3) + 1}</div><span>Stick ou croix · A pour sauter</span></button>`;
-  if (dev === 'touch') return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">✋ Tactile</div><span>Flèches et saut à l'écran</span></button>`;
-  return `<button class="dev" data-p="${i}"><div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div></button>`;
+  if (dev === 'touch') return `<button class="dev" data-p="${i}"><div class="key" style="width:auto;padding:0 10px">✋ Tactile</div><span>Flèches et saut à l'écran · touche pour changer</span></button>`;
+  return `<button class="dev" data-p="${i}"><div class="keys">${['left', 'jump', 'right'].map((k, j) => `<div class="kc"><div class="key" data-k="${d.keys[k]}">${d.labels[j]}</div>${['Gauche', 'Sauter', 'Droite'][j]}</div>`).join('')}</div>${isTouchDevice() ? '<span>Touche ici pour jouer au doigt</span>' : ''}</button>`;
 }
 // appareils proposés à un joueur : son clavier, chaque manette libre, le tactile
 function deviceChoices(i) {
@@ -154,7 +154,7 @@ export function goPrep() {
   txt.textContent = 'Préparation de la carte…';
   // on prépare les couches pendant la barre de chargement
   setTimeout(() => { const m = MAP_BUILDERS[id](); layersFor(m); }, 30);
-  loadTimers = [setTimeout(() => { btn.disabled = false; txt.textContent = connectedPads().length ? 'Prêt ! A pour prendre une manette, Start pour lancer' : 'Prêt ! Teste tes touches, puis Entrée'; }, 1250)];
+  loadTimers = [setTimeout(() => { btn.disabled = false; txt.textContent = connectedPads().length ? 'Prêt ! A pour prendre une manette, Start pour lancer' : isTouchDevice() ? 'Prêt ! Touche « Lancer la partie »' : 'Prêt ! Teste tes touches, puis Entrée'; }, 1250)];
 }
 
 // Manettes dans les menus : A choisit / prend la manette, Start lance ou met en pause.
@@ -182,6 +182,8 @@ export function padUiTick() {
 
 export function initMenu() {
   loadSettings();
+  // téléphone ou tablette sans souris : le joueur 1 joue au doigt (on peut changer sur sa carte)
+  if (isTouchDevice() && !matchMedia('(any-pointer: fine)').matches && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; saveSettings(); }
   $('scrMenu').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');

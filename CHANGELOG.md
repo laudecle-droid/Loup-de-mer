@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 19.3 — Téléphones et tablettes
+- Sur un téléphone ou une tablette sans souris, le joueur 1 joue au doigt par défaut (sa carte de préparation permet de changer).
+- L'écran est utilisé en entier : plus de marges, la vue s'élargit selon la forme de l'écran (fini les bandes noires) ; au-delà des bords de la carte, le fond est prolongé.
+- Sur petit écran, la caméra zoome davantage quand les joueurs sont proches : personnages et plateformes plus lisibles.
+
 ## 19.2 — Écran d'accueil et QR codes
 - « 📲 Installer » (menu) : ajoute le jeu à l'écran d'accueil — vraie installation sur Android et ordinateur, explication pas à pas sur iPhone ; bandeau discret sur téléphone (« Plus tard » le cache 30 jours). Le jeu s'ouvre en plein écran, à l'horizontale, et se relance sans connexion.
 - « ▦ QR code » (menu) : QR code du site, à télécharger en image, copier ou partager.

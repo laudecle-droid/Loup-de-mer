@@ -1,4 +1,4 @@
-import { FONT, VH, VW } from '../core/config.js';
+import { FONT, MARGIN, VH, VW } from '../core/config.js';
 import { G, TOUR, cam } from '../core/state.js';
 import { RES, ctx, cv } from './canvas.js';
 import { T } from '../game/loop.js';
@@ -33,9 +33,26 @@ export function render() {
   drawHUD();
 }
 
+// au-delà des bords de la carte (écrans larges, téléphones) : on prolonge les couleurs du fond, assombries, plutôt que du noir
+function outsideBands(m, img, z, vx, vy) {
+  const x0 = cam.x - vx / z, x1 = cam.x + (VW - vx) / z, y0 = cam.y - vy / z, y1 = cam.y + (VH - vy) / z;
+  if (x0 >= 0 && x1 <= m.W && y0 >= 0 && y1 <= m.H) return;
+  const k = img.width / (m.W + 2 * MARGIN), ky = img.height / (m.H + 2 * MARGIN);
+  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z));
+  const top = Math.max(y0, -MARGIN), h = Math.min(y1, m.H + MARGIN) - top;   // partie du fond qui existe (avec sa marge)
+  const sy = (top + MARGIN) * ky, sh = Math.min(img.height - sy, h * ky);
+  if (x0 < 0) ctx.drawImage(img, Math.floor(MARGIN * k), sy, 1, sh, x0, top, -x0 + 1, h);
+  if (x1 > m.W) ctx.drawImage(img, Math.min(img.width - 1, Math.floor((m.W + MARGIN) * k)), sy, 1, sh, m.W - 1, top, x1 - m.W + 1, h);
+  ctx.fillStyle = 'rgba(3,14,18,.4)';
+  if (x0 < 0) ctx.fillRect(x0, y0, -x0, y1 - y0);
+  if (x1 > m.W) ctx.fillRect(m.W, y0, x1 - m.W, y1 - y0);
+  ctx.restore();
+}
+
 export function renderWorld(v) {
   const m = G.map, L = layersFor(m), z = cam.z, vx = VIEW ? VIEW.sx : VW / 2, vy = VIEW ? VIEW.sy : VH / 2;
-  // tout est découpé aux limites de la carte : au-delà, bord noir
+  outsideBands(m, L.far, z, vx, vy);
+  // tout est découpé aux limites de la carte
   ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z)); ctx.beginPath(); ctx.rect(0, 0, m.W, m.H); ctx.restore(); ctx.save(); ctx.clip();
   const px = m.parallax || 0.86;
   blit(L.far, m, m.W / 2 + (cam.x - m.W / 2) * px, m.H / 2 + (cam.y - m.H / 2) * px, z);

@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 // Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
-export const VERSION = '19.2';
+export const VERSION = '19.3';
 
                                 
 /* =========================================================
@@ -9,7 +9,11 @@ export const VERSION = '19.2';
    Les plateformes sont posées sur les lignes d'unité, et deux étages
    successifs sont toujours séparés d'une unité. Un saut monte de 1,35 unité.
    ========================================================= */
-export const VW = 1000, VH = 560;
+// Taille de la vue en pixels « de jeu » : la hauteur est fixe, la largeur suit la forme de l'écran
+// (1000 sur un écran 16/9, jusqu'à 1320 sur un téléphone en paysage) pour ne pas laisser de bandes noires.
+export const VH = 560;
+export let VW = 1000;
+export function setViewWidth(w) { VW = w; }
 
 export const U = 100, LV = U;
 

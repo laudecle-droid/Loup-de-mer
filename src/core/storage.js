@@ -12,6 +12,7 @@ const SAVED = {
   botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
   devices: v => Array.isArray(v) && v.length === 4 && v.every(d => typeof d === 'string'),
   netName: v => typeof v === 'string' && v.length <= 12,
+  touchInit: v => typeof v === 'boolean',
 };
 let data = null, timer = 0;
 
