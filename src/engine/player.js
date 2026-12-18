@@ -33,7 +33,7 @@ export function updatePlayer(p, dt) {
   let dir = 0;
   if (can && p.cmd) dir = p.cmd.dir;   // la commande vient du contrôleur du joueur (clavier, manette, tactile, bot…)
   p.kbVx *= Math.exp(-dt * 7); if (Math.abs(p.kbVx) < 5) p.kbVx = 0;
-  const H = handlingFor(settings.sens);   // bots et humains : exactement la même conduite
+  const H = handlingFor(G.net && G.netSens ? G.netSens : settings.sens);   // bots et humains : exactement la même conduite (en ligne : celle de l'hôte)
   const target = dir * RUN * H.run;   // aucun bonus ni malus de vitesse, pour personne, dans aucun mode
   if (p.mvx === undefined) p.mvx = 0;
   if (p.launchT <= 0 && Math.abs(p.mvx) > RUN * 1.35) p.mvx = Math.sign(p.mvx) * RUN * 1.35;   // fin de propulsion

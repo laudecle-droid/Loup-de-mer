@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 20.3 — En ligne : saut fiable avec une connexion faible
+- Quand les commandes d'un invité arrivent en retard, l'hôte le fait avancer en devinant, puis, dès qu'elles arrivent, le remet où il était et rejoue ses vraies commandes : un saut fait au bord d'une plateforme n'est plus perdu.
+- Pendant ce temps, l'invité repart de sa vraie position (et non de celle devinée par l'hôte) : moins de recalages.
+- L'hôte ne rattrape plus deux pas d'un coup tant qu'il attend des commandes (le retard s'emballait).
+- En ligne, tout le monde utilise la sensibilité de l'hôte (des réglages différents faisaient recaler l'invité sans arrêt).
+- Test local (?jit) : message copié à l'envoi, comme une vraie connexion.
+
 ## 20.2 — Grandes zones tactiles
 - Plus de petites flèches : la moitié gauche de l'écran sert à se déplacer (sa partie gauche pour aller à gauche, le reste pour aller à droite), la moitié droite à sauter. Le haut (scores) reste libre, le bouton pause aussi.
 - Les zones sont signalées discrètement les 6 premières secondes, puis s'éclairent seulement sous le doigt.

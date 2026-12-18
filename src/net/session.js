@@ -2,7 +2,7 @@ import { G, settings } from '../core/state.js';
 import { MAX_PLAYERS, PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { NEUTRAL } from '../input/index.js';
 import { addPart } from '../engine/fx.js';
-import { applyState, captureState, diffState, patchState } from './codec.js';
+import { applyState, captureState, dec, diffState, enc, patchState } from './codec.js';
 import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
 import { held, takeKey } from '../input/keyboard.js';
 import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '../input/touch.js';
@@ -54,19 +54,34 @@ export function onlineController() {
 // chez l'hôte : un joueur distant joue les commandes reçues, une par pas de simulation
 function remoteController() {
   return {
-    kind: 'net', q: [], last: NEUTRAL, ack: 0, debt: 0, jumpCarry: false, rtt: 0.1,
-    sample() {
-      // commandes arrivées en retard : l'hôte a déjà avancé le joueur à sa place, on les saute (en gardant un saut)
-      // pour que le nombre de pas reste celui de l'invité
-      while (this.debt > 0 && this.q.length) { const d = this.q.shift(); this.debt--; this.ack = d.seq; this.last = d; this.jumpCarry = this.jumpCarry || d.jump; }
-      const c = this.q.shift();
-      if (!c) {   // commande pas encore arrivée : on continue dans la même direction (jamais figé en l'air)
-        NET.stats.starve++; if (this.debt < 36) this.debt++;
+    kind: 'net', q: [], last: NEUTRAL, ack: 0, debt: 0, saved: null, rtt: 0.1,
+    sample(p) {
+      // les commandes en retard sont toutes arrivées : on remet le joueur où il était avant d'avoir été deviné
+      // et on rejoue ses vraies commandes (un saut fait juste au bord d'une plateforme n'est plus perdu)
+      if (this.debt > 0 && this.q.length >= this.debt) {
+        if (this.saved && !p.travel && !this.saved.travel) {
+          // touché pendant les pas devinés (gel ou protection remis à neuf) : on garde ce nouvel état
+          const fr = p.frozenT, im = p.immuneT, fresh = fr > this.saved.frozenT - this.debt * STEP + 0.02 || im > this.saved.immuneT - this.debt * STEP + 0.02;
+          Object.assign(p, this.saved); if (fresh) { p.frozenT = fr; p.immuneT = im; }
+          NET.mute = true;
+          for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); p.cmd = { dir: d.dir, jump: d.jump }; updatePlayer(p, STEP); this.ack = d.seq; this.last = d; }
+          NET.mute = false; NET.stats.replay = (NET.stats.replay || 0) + 1;
+        } else {   // trop ancien ou téléporté entre-temps : on saute ces commandes en gardant un éventuel saut
+          NET.stats.skip = (NET.stats.skip || 0) + 1;
+          let jump = false; for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); this.ack = d.seq; this.last = d; jump = jump || d.jump; }
+          if (jump) this.q.unshift(Object.assign({}, this.q.shift() || this.last, { jump: true }));
+        }
+        this.debt = 0; this.saved = null;
+      }
+      const c = this.debt > 0 ? null : this.q.shift();
+      if (!c) {   // commande pas encore arrivée : on devine (même direction, jamais figé en l'air) et on retient l'état d'avant
+        NET.stats.starve++;
+        if (this.debt === 0) this.saved = savePhys(p);
+        if (this.debt < 36) this.debt++; else this.saved = null;
         return { dir: this.last.dir, jump: false };
       }
       if (this.q.length > 360) { NET.stats.merge += this.q.length; this.q.splice(0, this.q.length - 12); }   // 3 s de retard : on lâche le passé
-      const jump = c.jump || this.jumpCarry; this.jumpCarry = false;
-      this.ack = c.seq; this.last = c; return { dir: c.dir, jump };
+      this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump };
     },
   };
 }
@@ -87,6 +102,7 @@ export async function hostRoom(name) {
 }
 function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => l.name), settings: pickSettings(), code: NET.code }; }
 export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel } = settings; return { mode, map, duration, epRound, bots, botLevel }; }
+// en ligne, tout le monde roule avec la sensibilité de l'hôte : sinon l'invité prédit ses déplacements autrement et il est recalé sans cesse
 export function hostBroadcastLobby() { if (NET.role === 'host') { NET.link.broadcast(lobbyMsg()); NET.onChange(); } }
 function hostData(peer, m) {
   if (m.t === 'hello') {
@@ -129,7 +145,8 @@ export function hostStart() {
   showTouchPad(isTouchDevice() || touchSeen, true);
   hostContacts(true);
   lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
-  const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name) };
+  G.netSens = settings.sens;
+  const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name), sens: settings.sens };
   NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
 }
 // appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
@@ -142,7 +159,11 @@ export function hostTick(now) {
   const cur = captureState({ ck: +(G.simT || 0).toFixed(4), A });
   const d = diffState(lastSent, cur); lastSent = cur;
   if (NET.fxOut.length) { d.F = NET.fxOut; NET.fxOut = []; }
-  NET.link.broadcast({ t: 'snap', d });
+  // invité dont les commandes sont en retard : sa vraie position (avant les pas devinés par l'hôte), pour sa prédiction
+  const B = {}; let anyB = false;
+  G.players.forEach((p, i) => { const c = p.ctrl; if (c && c.kind === 'net' && c.debt > 0 && c.saved) { const o = {}; for (const k of PHYS) o[k] = enc(c.saved[k]); B[i] = o; anyB = true; } });
+  const msg = { t: 'snap', d }; if (anyB) msg.B = B;
+  NET.link.broadcast(msg);
 }
 export function hostEnd(text) { if (NET.role === 'host' && G && G.net) { hostTick(Infinity); NET.link.broadcast({ t: 'end', text }); } }
 export function hostToLobby() { if (NET.role === 'host') { NET.link.broadcast({ t: 'tolobby' }); hostBroadcastLobby(); } }
@@ -169,7 +190,7 @@ function clientData(_, m) {
   if (m.t === 'welcome') { NET.status = "Connecté : en attente du lancement par l'hôte."; NET.onChange(); return; }
   if (m.t === 'lobby') { NET.lobby = m.players.map(n => ({ name: n })); NET.remoteSettings = m.settings; NET.onChange(); return; }
   if (m.t === 'start') { clientStart(m); return; }
-  if (m.t === 'snap') { clientSnap(m.d); return; }
+  if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
   if (m.t === 'end') { if (G && G.net) hooks.endLocal(m.text); return; }
   if (m.t === 'tolobby') { hooks.toLobby && hooks.toLobby(); return; }
   if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
@@ -179,6 +200,7 @@ function clientStart(m) {
   hooks.startLocal();
   settings.seed = undefined;
   G.net = { role: 'client' };
+  G.netSens = m.sens;
   NET.you = m.you;
   G.players.forEach((p, i) => { p.name = m.names[i] || p.name; p.ctrl = i === m.you ? onlineController() : null; p.cmd = NEUTRAL; p.bot = null; });
   G.bots = false;
@@ -186,7 +208,7 @@ function clientStart(m) {
   mirror = null; snaps = []; clockOff = null; seq = 0; hist = []; pending = []; acc = 0;
   NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
 }
-function clientSnap(d) {
+function clientSnap(d, B) {
   if (!G || !G.net) return;
   if (!mirror && !d.full) return;   // instantané partiel avant la première image complète (partie précédente, paquet en avance) : on attend
   mirror = patchState(mirror, d);
@@ -201,6 +223,8 @@ function clientSnap(d) {
   const ack = mirror.A && mirror.A[NET.you] !== undefined ? mirror.A[NET.you] : 0;
   const ox = me.x, oy = me.y;
   applyState(mirror, null);   // l'état le plus récent (y compris le mien, recalé)
+  // l'hôte attend encore certaines de mes commandes et m'a fait avancer en devinant : je repars de ma vraie position
+  if (B && B[NET.you]) { const o = B[NET.you]; for (const k in o) me[k] = dec(o[k]); }
   if (G.rot) rotVerts(G.rot);
   hist = hist.filter(h => h.seq > ack);
   if (G.state === 'play' || G.state === 'countdown') {
@@ -272,6 +296,10 @@ export function withMyOffset(draw) {
   me.x += me.vox; me.y += me.voy;
   try { draw(); } finally { me.x -= me.vox; me.y -= me.voy; }
 }
+
+// état physique d'un joueur (pour le rejouer quand ses commandes arrivent en retard)
+const PHYS = ['x', 'y', 'vx', 'vy', 'mvx', 'kbVx', 'onGround', 'ground', 'coyote', 'jumpBuf', 'launchT', 'launchVx', 'face', 'walkT', 'squash', 'zipCD', 'travel', 'hidden', 'frozenT', 'immuneT'];
+function savePhys(p) { const o = {}; for (const k of PHYS) o[k] = p[k]; return o; }
 
 /* ---------- contacts compensés (hôte) ----------
  * Un invité voit les autres avec un retard (aller-retour + interpolation) : il touche un joueur à l'écran,

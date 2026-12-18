@@ -75,7 +75,8 @@ function localChannel(code, me, onMsg) {
   bc.onmessage = e => { const m = e.data; if (m.to === me) onMsg(m); };
   let closed = false;
   const post = m => { if (!closed) bc.postMessage(JSON.parse(JSON.stringify(m))); };
-  const later = m => { const now = performance.now(); nextAt = Math.max(nextAt, now + LAG + Math.random() * JIT); setTimeout(() => post(m), nextAt - now); };
+  // copie faite à l'envoi (comme une vraie connexion) : un objet modifié ensuite ne doit pas changer le message en route
+  const later = m => { const c = JSON.parse(JSON.stringify(m)), now = performance.now(); nextAt = Math.max(nextAt, now + LAG + Math.random() * JIT); setTimeout(() => post(c), nextAt - now); };
   return { post: m => (LAG || JIT) && m.kind !== 'bye' ? later(m) : post(m), close: () => { setTimeout(() => { closed = true; bc.close(); }, LAG + 50); } };
 }
 async function localHost(code, h) {

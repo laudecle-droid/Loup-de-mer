@@ -11,7 +11,7 @@ const SKIP_M = new Set(['w', 'h', 'kind', 'mat', 'update', 'px', 'py']);
 const SOLID_KEYS = ['state', 't', 'off', 'openK', 'shake'];   // plateformes qui s'effritent, ponts
 const round = v => Math.round(v * 1000) / 1000;
 
-function enc(v, depth = 0) {
+export function enc(v, depth = 0) {
   if (v === null || typeof v === 'boolean' || typeof v === 'string') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? round(v) : null;
   if (typeof v !== 'object' || depth > 5) return undefined;

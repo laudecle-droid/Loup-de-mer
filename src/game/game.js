@@ -30,7 +30,8 @@ export function stepGame(dt) {
   for (const p of G.players) updatePlayer(p, dt);
   if (G.net && G.net.role === 'host') hostRecord();   // positions récentes : contacts compensés du retard des invités
   // en ligne, chez l'hôte : un invité en avance (ses commandes s'accumulent) joue deux pas d'un coup pour rattraper
-  if (G.net) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
+  // (jamais pendant qu'on devine ses commandes manquantes : elles doivent d'abord toutes arriver)
+  if (G.net) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && !p.ctrl.debt && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
 
