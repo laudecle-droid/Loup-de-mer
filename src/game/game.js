@@ -1,7 +1,7 @@
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
-import { NET, hostEnd, hostStart, isClient, leave } from '../net/session.js';
+import { NET, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
 import { drawMapPicker } from '../ui/menu.js';
@@ -27,7 +27,8 @@ export function stepGame(dt) {
   stepRot(dt);
   if (G.bots) updateBots(dt);
   sampleInputs(G.players);   // une commande par joueur et par pas : clavier, manette, tactile ou bot
-  for (const p of G.players) if (!p.netWait) updatePlayer(p, dt);
+  for (const p of G.players) updatePlayer(p, dt);
+  if (G.net && G.net.role === 'host') hostRecord();   // positions récentes : contacts compensés du retard des invités
   // en ligne, chez l'hôte : un invité en avance (ses commandes s'accumulent) joue deux pas d'un coup pour rattraper
   if (G.net) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }

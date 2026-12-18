@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 20.1 — En ligne : contacts justes, plus de joueurs qui flottent
+- Contacts compensés : l'hôte garde 0,5 s de positions et, quand un invité touche quelqu'un, il compare aussi avec la position que cet invité avait à l'écran (retard de sa connexion compris). Les touches « vues » à l'écran comptent.
+- Plus de joueurs figés en l'air : si les commandes d'un invité arrivent en retard, l'hôte le fait continuer dans sa direction puis saute les commandes rattrapées (v19.9 le faisait attendre, il flottait chez les autres).
+- Autres joueurs affichés avec moins de retard (60 ms au lieu de 100) ; un instantané en retard prolonge le mouvement au lieu de figer puis sauter ; une téléportation n'est plus confondue avec un long déplacement.
+- L'invité envoie son aller-retour à l'hôte chaque seconde ; instantané partiel reçu avant le premier complet ignoré.
+- Outil de test : ?jit=60 ajoute un retard variable (gigue) au jeu en ligne local.
+
 ## 20.0 — Jusqu'à 6 joueurs
 - 2 à 6 joueurs dans tous les modes sauf Parcours (toujours à 2), en local comme en ligne, avec jusqu'à 5 bots.
 - Joueur 5 (vert) : pavé numérique 4 / 8 / 6 ; Joueur 6 (rose) : V / B / N. Manettes et tactile comme les autres.

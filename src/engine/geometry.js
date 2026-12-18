@@ -209,7 +209,10 @@ export function carryRot(p, R) {
   if (free(p, tx, ty)) { p.x = tx; p.y = ty; }
 }
 
-export const overlapP = (a, b) => a.x < b.x + PW && a.x + PW > b.x && a.y < b.y + PH && a.y + PH > b.y;
+// contact entre deux joueurs ; en ligne, l'hôte ajoute une vérification qui tient compte du retard des invités
+let contactHook = null;
+export function setContactHook(f) { contactHook = f; }
+export const overlapP = (a, b) => (a.x < b.x + PW && a.x + PW > b.x && a.y < b.y + PH && a.y + PH > b.y) || (contactHook !== null && contactHook(a, b));
 
 export function circleRect(cx, cy, r, p) { const nx = clamp(cx, p.x, p.x + PW), ny = clamp(cy, p.y, p.y + PH); return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r; }
 

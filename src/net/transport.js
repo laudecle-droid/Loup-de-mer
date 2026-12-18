@@ -12,6 +12,9 @@ const PREFIX = 'loupdemer-v1-';
 const params = new URLSearchParams(location.search);
 export const NET_KIND = params.get('net') === 'local' ? 'local' : 'peer';
 const LAG = Math.max(0, Math.min(500, +params.get('lag') || 0));
+// ?jit=60 : retard variable en plus (0 à 60 ms), dans l'ordre comme une vraie connexion fiable (un paquet lent retient les suivants)
+const JIT = Math.max(0, Math.min(500, +params.get('jit') || 0));
+let nextAt = 0;
 
 /* ---------- PeerJS ---------- */
 let PeerClass = null;
@@ -72,7 +75,8 @@ function localChannel(code, me, onMsg) {
   bc.onmessage = e => { const m = e.data; if (m.to === me) onMsg(m); };
   let closed = false;
   const post = m => { if (!closed) bc.postMessage(JSON.parse(JSON.stringify(m))); };
-  return { post: m => LAG && m.kind !== 'bye' ? setTimeout(() => post(m), LAG) : post(m), close: () => { setTimeout(() => { closed = true; bc.close(); }, LAG + 50); } };
+  const later = m => { const now = performance.now(); nextAt = Math.max(nextAt, now + LAG + Math.random() * JIT); setTimeout(() => post(m), nextAt - now); };
+  return { post: m => (LAG || JIT) && m.kind !== 'bye' ? later(m) : post(m), close: () => { setTimeout(() => { closed = true; bc.close(); }, LAG + 50); } };
 }
 async function localHost(code, h) {
   const peers = new Set();

@@ -8,7 +8,7 @@ import { held, takeKey } from '../input/keyboard.js';
 import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '../input/touch.js';
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
-import { rotVerts } from '../engine/geometry.js';
+import { rotVerts, setContactHook } from '../engine/geometry.js';
 import { stepRot, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
@@ -28,7 +28,7 @@ export const NET = {
   fxOut: [],         // effets à transmettre (hôte)
   stats: { corr: [], hard: 0, starve: 0, merge: 0 },   // mesures (panneau F3, tests) : écarts de prédiction, commandes en retard
 };
-const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.1;
+const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.06;
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
 let mirror = null, snaps = [], clockOff = null, seq = 0, hist = [], pending = [], acc = 0, pingAt = 0;
 let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
@@ -54,17 +54,19 @@ export function onlineController() {
 // chez l'hôte : un joueur distant joue les commandes reçues, une par pas de simulation
 function remoteController() {
   return {
-    kind: 'net', q: [], last: NEUTRAL, ack: 0, wait: 0,
+    kind: 'net', q: [], last: NEUTRAL, ack: 0, debt: 0, jumpCarry: false, rtt: 0.1,
     sample() {
+      // commandes arrivées en retard : l'hôte a déjà avancé le joueur à sa place, on les saute (en gardant un saut)
+      // pour que le nombre de pas reste celui de l'invité
+      while (this.debt > 0 && this.q.length) { const d = this.q.shift(); this.debt--; this.ack = d.seq; this.last = d; this.jumpCarry = this.jumpCarry || d.jump; }
       const c = this.q.shift();
-      if (!c) {   // commande en retard : le joueur attend un instant (null), puis, si rien n'arrive, continue tout droit
-        NET.stats.starve++;
-        if (++this.wait <= 36) return null;
+      if (!c) {   // commande pas encore arrivée : on continue dans la même direction (jamais figé en l'air)
+        NET.stats.starve++; if (this.debt < 36) this.debt++;
         return { dir: this.last.dir, jump: false };
       }
-      this.wait = 0;
       if (this.q.length > 360) { NET.stats.merge += this.q.length; this.q.splice(0, this.q.length - 12); }   // 3 s de retard : on lâche le passé
-      this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump };
+      const jump = c.jump || this.jumpCarry; this.jumpCarry = false;
+      this.ack = c.seq; this.last = c; return { dir: c.dir, jump };
     },
   };
 }
@@ -96,7 +98,12 @@ function hostData(peer, m) {
     hostBroadcastLobby(); return;
   }
   if (m.t === 'in' && G && G.net) { const p = G.players.find(q => q.peer === peer); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!j }); return; }
-  if (m.t === 'ping') { NET.link.send(peer, { t: 'pong', c: m.c }); return; }
+  if (m.t === 'ping') {
+    NET.link.send(peer, { t: 'pong', c: m.c });
+    const p = G && G.net ? G.players.find(q => q.peer === peer) : null;
+    if (p && p.ctrl && p.ctrl.kind === 'net' && m.r > 0) p.ctrl.rtt = Math.min(0.5, m.r / 1000);
+    return;
+  }
 }
 function hostLeave(peer) {
   const i = NET.lobby.findIndex(l => l.peer === peer); if (i < 0) return;
@@ -120,6 +127,7 @@ export function hostStart() {
     if (l) { p.name = l.name; p.peer = l.peer; p.ctrl = l.peer ? remoteController() : onlineController(); }
   });
   showTouchPad(isTouchDevice() || touchSeen, true);
+  hostContacts(true);
   lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
   const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name) };
   NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
@@ -180,7 +188,9 @@ function clientStart(m) {
 }
 function clientSnap(d) {
   if (!G || !G.net) return;
+  if (!mirror && !d.full) return;   // instantané partiel avant la première image complète (partie précédente, paquet en avance) : on attend
   mirror = patchState(mirror, d);
+  if (!mirror.P) { mirror = null; return; }
   const now = performance.now() / 1000, off = mirror.ck - now;
   clockOff = clockOff === null ? off : Math.min(off, clockOff + 0.002);   // l'écart le plus favorable, qui dérive doucement
   snaps.push({ ck: mirror.ck, s: mirror }); if (snaps.length > 30) snaps.shift();
@@ -241,17 +251,19 @@ export function clientFrame(dt) {
   if (snaps.length >= 2 && clockOff !== null) {
     const rt = performance.now() / 1000 + clockOff - INTERP;
     let i = snaps.length - 1; while (i > 0 && snaps[i - 1].ck > rt) i--;
-    const a = snaps[Math.max(0, i - 1)], b = snaps[i], k = b.ck > a.ck ? Math.max(0, Math.min(1, (rt - a.ck) / (b.ck - a.ck))) : 1;
+    // au-delà du dernier instantané (paquet en retard), on prolonge le mouvement au plus 50 ms au lieu de figer puis sauter
+    const a = snaps[Math.max(0, i - 1)], b = snaps[i], gap = b.ck - a.ck, k = gap > 0 ? Math.max(0, Math.min(1 + Math.min(0.05, Math.max(0, rt - b.ck)) / gap, (rt - a.ck) / gap)) : 1;
+    const jump = 1500 * Math.max(gap, 0.033) + 24;   // plus loin que ce qu'on parcourt dans l'intervalle : téléportation
     G.players.forEach((p, j) => {
       if (p === me) return;
       const pa = a.s.P[j], pb = b.s.P[j]; if (!pa || !pb) return;
-      if (Math.abs(pb.x - pa.x) > 60 || Math.abs(pb.y - pa.y) > 60) { p.x = pb.x; p.y = pb.y; }
+      if (Math.abs(pb.x - pa.x) > jump || Math.abs(pb.y - pa.y) > jump || pb.travel || pa.travel) { p.x = pb.x; p.y = pb.y; }
       else { p.x = pa.x + (pb.x - pa.x) * k; p.y = pa.y + (pb.y - pa.y) * k; onSupport(p, pa, pb, k, a, b); }
     });
   }
   const f = Math.exp(-dt * 14); if (me) { me.vox = (me.vox || 0) * f; me.voy = (me.voy || 0) * f; }
   if (G.state === 'pause') G.banner = { text: "Pause (l'hôte)", t: 0.2 };
-  const now = performance.now(); if (now - pingAt > 2000) { pingAt = now; NET.link.send({ t: 'ping', c: now }); }
+  const now = performance.now(); if (now - pingAt > 1000) { pingAt = now; NET.link.send({ t: 'ping', c: now, r: NET.ping || 0 }); }
 }
 // à l'affichage : mon personnage décalé du reste de rattrapage
 export function withMyOffset(draw) {
@@ -260,6 +272,26 @@ export function withMyOffset(draw) {
   me.x += me.vox; me.y += me.voy;
   try { draw(); } finally { me.x -= me.vox; me.y -= me.voy; }
 }
+
+/* ---------- contacts compensés (hôte) ----------
+ * Un invité voit les autres avec un retard (aller-retour + interpolation) : il touche un joueur à l'écran,
+ * mais chez l'hôte ce joueur est déjà plus loin. On garde 0,5 s de positions et, pour un contact qui
+ * concerne un invité, on compare aussi avec la position que cet invité avait sous les yeux. */
+const HIST = 60, trail = new Map();
+export function hostRecord() {
+  for (const p of G.players) { let t = trail.get(p); if (!t) trail.set(p, t = []); t.push(p.x, p.y); if (t.length > HIST * 2) t.splice(0, 2); }
+}
+function seenBy(viewer, other) {   // position de other telle que viewer la voyait
+  const t = trail.get(other); if (!t || !viewer.ctrl || viewer.ctrl.kind !== 'net') return null;
+  const back = Math.min(HIST - 1, Math.round((viewer.ctrl.rtt + INTERP + 0.02) / STEP)), i = t.length / 2 - 1 - back;
+  return i >= 0 ? [t[i * 2], t[i * 2 + 1]] : null;
+}
+const boxHit = (ax, ay, bx, by) => ax < bx + PW && ax + PW > bx && ay < by + PH && ay + PH > by;
+function lagContact(a, b) {
+  const sb = seenBy(a, b); if (sb && boxHit(a.x, a.y, sb[0], sb[1])) return true;
+  const sa = seenBy(b, a); return !!(sa && boxHit(sa[0], sa[1], b.x, b.y));
+}
+export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact : null); }
 
 /* ---------- commun ---------- */
 export async function leave(silent) {
