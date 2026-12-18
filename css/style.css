@@ -95,11 +95,16 @@ h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0
 /* boutons tactiles (hors de la scène, taille fixe à l'écran) */
 #touchPad{position:fixed;inset:auto 0 0 0;height:0;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
 #touchPad.on{display:block}
-#touchPad button{position:absolute;bottom:22px;width:86px;height:86px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(10,30,40,.38);color:#fff;font-size:34px;font-weight:900;touch-action:none;-webkit-tap-highlight-color:transparent}
+#touchPad button{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(10,30,40,.38);color:#fff;font-size:34px;font-weight:900;touch-action:none;-webkit-tap-highlight-color:transparent}
 #touchPad button.on{background:rgba(255,255,255,.42)}
-#touchPad .tp-l button:first-child{left:20px}
-#touchPad .tp-l button:last-child{left:122px}
-#touchPad .tp-j{right:24px;bottom:70px;width:104px;height:104px}
+#touchPad .tp-j{right:24px;bottom:70px;width:104px;height:104px;pointer-events:none}
+/* zones de déplacement : 16 % du haut laissés aux scores, 0-22 % gauche, 22-46 % droite (comme dans touch.js) */
+#touchPad .tp-z{position:fixed;top:16vh;bottom:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:26px;pointer-events:none;transition:background .12s,opacity .4s;opacity:0}
+#touchPad .tp-zl{left:0;width:22vw;border-right:2px dashed rgba(255,255,255,.35)}
+#touchPad .tp-zr{left:22vw;width:24vw}
+#touchPad .tp-z span{font-size:30px;color:rgba(255,255,255,.75);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#touchPad.hint .tp-z{opacity:1;background:rgba(255,255,255,.05)}
+#touchPad .tp-z.on{opacity:1;background:rgba(255,255,255,.12)}
 body{touch-action:manipulation}
 
 /* panneau de débogage (F3) et bandeau d'erreur */

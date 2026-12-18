@@ -12,15 +12,16 @@ export const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || na
 export function takeTouchJump() { const j = jumpPending; jumpPending = false; return j; }
 export function resetTouch() { touch.left = touch.right = false; jumpPending = false; starts.clear(); mouseZone = null; paint(); }
 
-// bouton visé : celui qui contient le doigt, ou le plus proche à moins de 22 px (zones de toucher un peu plus larges que les dessins)
+// zones de toucher (plus de petites flèches) : moitié gauche de l'écran pour se déplacer — sa partie gauche
+// va à gauche, sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
+export const ZONES_TACTILES = { haut: 0.16, gauche: 0.46, coupure: 0.22, saut: 0.56 };
 function zoneAt(x, y) {
   if (!el) return null;
-  let best = null, bd = 22;
-  for (const b of el.querySelectorAll('[data-z]')) {
-    const r = b.getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy);
-    if (d < bd) { bd = d; best = b.dataset.z; }
-  }
-  return best;
+  const W = innerWidth, H = innerHeight, Z = ZONES_TACTILES;
+  if (y < H * Z.haut) return null;
+  if (x < W * Z.gauche) return x < W * Z.coupure ? 'left' : 'right';
+  if (x > W * Z.saut) return 'jump';
+  return null;
 }
 function paint() {
   if (!el) return;
@@ -53,7 +54,8 @@ export function initTouch() {
   b.innerHTML = '✋ Jouer au doigt';
   b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
   el = document.createElement('div'); el.id = 'touchPad';
-  el.innerHTML = '<div class="tp-l"><button data-z="left" aria-label="Gauche">◀</button><button data-z="right" aria-label="Droite">▶</button></div><button class="tp-j" data-z="jump" aria-label="Sauter">⤒</button>';
+  // deux grandes zones à peine dessinées (elles s'éclairent sous le doigt) et le bouton de saut, repère de la moitié droite
+  el.innerHTML = '<div class="tp-z tp-zl" data-z="left"><span>◀</span></div><div class="tp-z tp-zr" data-z="right"><span>▶</span></div><button class="tp-j" data-z="jump" aria-label="Sauter">⤒</button>';
   document.body.appendChild(el);
   const on = () => el.classList.contains('on');
   // doigts : écoutés sur tout le document, pour ne rien perdre quand un doigt glisse hors d'un bouton
@@ -85,7 +87,10 @@ export function initTouch() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
 }
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
-export function showTouchPad(on, auto = false) { autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn(); }
+export function showTouchPad(on, auto = false) {
+  autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn();
+  if (on && el) { el.classList.add('hint'); clearTimeout(showTouchPad.t); showTouchPad.t = setTimeout(() => el.classList.remove('hint'), 6000); }   // repères visibles au début
+}
 // bouton « Jouer au doigt » en partie, tant que les commandes tactiles sont cachées : un secours qui marche sur tous
 // les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile
 export const desktopOnly = () => navigator.maxTouchPoints === 0 && !touchSeen && matchMedia('(hover: hover) and (pointer: fine)').matches;

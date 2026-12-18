@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 20.2 — Grandes zones tactiles
+- Plus de petites flèches : la moitié gauche de l'écran sert à se déplacer (sa partie gauche pour aller à gauche, le reste pour aller à droite), la moitié droite à sauter. Le haut (scores) reste libre, le bouton pause aussi.
+- Les zones sont signalées discrètement les 6 premières secondes, puis s'éclairent seulement sous le doigt.
+
 ## 20.1 — En ligne : contacts justes, plus de joueurs qui flottent
 - Contacts compensés : l'hôte garde 0,5 s de positions et, quand un invité touche quelqu'un, il compare aussi avec la position que cet invité avait à l'écran (retard de sa connexion compris). Les touches « vues » à l'écran comptent.
 - Plus de joueurs figés en l'air : si les commandes d'un invité arrivent en retard, l'hôte le fait continuer dans sa direction puis saute les commandes rattrapées (v19.9 le faisait attendre, il flottait chez les autres).
