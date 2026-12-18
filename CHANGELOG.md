@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 19.8 — Installation sur tous les téléphones
+- Quand le téléphone ne propose pas l'installation (Xiaomi, Redmi, POCO, navigateurs intégrés, Firefox…), « Installer » explique la manipulation propre au navigateur utilisé : Chrome, Samsung Internet, Firefox, Edge, Opera, Safari.
+- Xiaomi, Redmi, POCO (et Oppo, Realme, Vivo, Huawei) : rappel de l'autorisation « Raccourcis sur l'écran d'accueil » à donner à Chrome, sans laquelle l'icône n'apparaît pas.
+- Navigateur Xiaomi ou navigateur d'une appli (Instagram, Snapchat…) : invitation à ouvrir le jeu dans Chrome, avec un bouton pour copier le lien.
+
 ## 19.7 — Drapeau rééquilibré, carré qui accélère
 - Le carré du Château tourne lentement au départ puis de plus en plus vite selon la durée de la partie (environ 4 fois plus vite à la fin, sans s'affoler).
 - Cercle neutre autour du socle du drapeau : on n'y marque pour personne (la zone qui contenait le socle marquait dès qu'elle ramassait le drapeau).

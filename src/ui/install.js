@@ -22,17 +22,63 @@ export function refreshInstall() {
 }
 export async function installApp() {
   if (standalone()) return;
-  if (DIP) { const d = DIP; DIP = null; try { d.prompt(); await d.userChoice; } catch (e) { /* refusé */ } refreshInstall(); return; }
+  if (DIP) {
+    const d = DIP; DIP = null; let ok = false;
+    try { d.prompt(); ok = (await d.userChoice).outcome === 'accepted'; } catch (e) { /* refusé */ }
+    refreshInstall();
+    if (ok && isXiaomi()) setTimeout(() => openModal(`<h2>C’est installé</h2><p class="mStep first">Si l’icône n’apparaît pas sur l’écran d’accueil : <b>Paramètres → Applications → Gérer les applications → Chrome → Autorisations</b>, autorise « <b>Raccourcis sur l’écran d’accueil</b> », puis réinstalle depuis le menu ⋮ de Chrome.</p><div class="row mActs"><button class="big" data-close>Compris</button></div>`), 1500);
+    return;
+  }
   installHelp();
 }
+// Le navigateur ne propose pas toujours l'installation lui-même (Xiaomi/Redmi/POCO, navigateurs intégrés, Firefox…) :
+// on explique alors la manipulation propre au navigateur utilisé, et le réglage des téléphones qui bloquent les raccourcis.
+const UA = navigator.userAgent;
+function browserName() {
+  if (/; wv\)|Instagram|FBAN|FBAV|Snapchat|Line\/|TikTok|musical_ly/i.test(UA)) return 'inapp';
+  if (/MiuiBrowser|XiaoMi\//i.test(UA)) return 'mi';
+  if (/SamsungBrowser/i.test(UA)) return 'samsung';
+  if (/Firefox|FxiOS/i.test(UA)) return 'firefox';
+  if (/EdgA|EdgiOS|Edg\//i.test(UA)) return 'edge';
+  if (/OPR|Opera/i.test(UA)) return 'opera';
+  if (/CriOS|Chrome/i.test(UA)) return 'chrome';
+  return isIOS ? 'safari' : 'autre';
+}
+// marque du téléphone : Chrome ne la met plus dans son identifiant, on la demande à part quand c'est possible
+let MODEL = UA;
+if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['model']).then(v => { MODEL = (v.model || '') + ' ' + UA; }).catch(() => {});
+const isXiaomi = () => /redmi|poco|xiaomi|miui|hyperos|\bmi \d|\bM2\d{3}[A-Z]|\b2\d{4,}[A-Z]{2,}/i.test(MODEL);
+const ANDROID_STEPS = {
+  chrome: 'Touche le menu <b>⋮</b> en haut à droite, puis « <b>Ajouter à l’écran d’accueil</b> » (ou « Installer l’application »), puis « Installer ».',
+  samsung: 'Touche le menu <b>≡</b> en bas à droite, puis « <b>Ajouter la page à</b> », puis « <b>Écran d’accueil</b> ».',
+  firefox: 'Touche le menu <b>⋮</b>, puis « <b>Installer</b> » (ou « Ajouter à l’écran d’accueil »).',
+  edge: 'Touche le menu <b>···</b> en bas, puis « <b>Ajouter au téléphone</b> ».',
+  opera: 'Touche le menu <b>⋮</b>, puis « <b>Écran d’accueil</b> ».',
+};
 function installHelp() {
-  const L = [
-    ['iPhone et iPad (Safari)', 'Touche le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l’écran d’accueil », puis « Ajouter ».'],
-    ['Android (Chrome)', 'Touche le menu ⋮ en haut à droite, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'],
-    ['Ordinateur (Chrome ou Edge)', 'Clique sur l’icône d’installation à droite de la barre d’adresse, ou ouvre le menu puis « Installer Loup de mer ».'],
-  ];
-  const first = isIOS ? 0 : isAndroid ? 1 : 2, order = [first, ...[0, 1, 2].filter(i => i !== first)];
-  openModal(`<h2>Ajouter à l’écran d’accueil</h2>${order.map((i, k) => `<p class="mStep${k ? '' : ' first'}"><b>${L[i][0]}</b><br>${L[i][1]}</p>`).join('')}<div class="row mActs"><button class="big" data-close>Compris</button></div>`);
+  const b = browserName(), copy = '<div class="row mActs"><button class="ghost" id="instCopy">Copier le lien du jeu</button></div><p class="mMsg" id="instMsg"></p>';
+  let html = '<h2>Ajouter à l’écran d’accueil</h2>';
+  if (isIOS) {
+    html += `<p class="mStep first"><b>iPhone et iPad</b><br>${b === 'safari' || b === 'chrome' || b === 'edge'
+      ? 'Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut), puis « <b>Sur l’écran d’accueil</b> », puis « Ajouter ».'
+      : 'Ouvre le jeu dans <b>Safari</b>, touche <b>Partager</b>, puis « <b>Sur l’écran d’accueil</b> ».'}</p>`;
+    if (b === 'inapp') html += `<p class="mStep">Tu es dans le navigateur d’une appli (Instagram, Snapchat…) : il ne sait pas installer. Copie le lien et ouvre-le dans Safari.</p>${copy}`;
+  } else if (isAndroid) {
+    if (b === 'inapp' || b === 'mi' || b === 'autre') {
+      html += `<p class="mStep first"><b>Ouvre le jeu dans Chrome</b><br>${b === 'mi' ? 'Le navigateur Xiaomi (Mi Browser) n’installe pas les jeux.' : b === 'inapp' ? 'Tu es dans le navigateur d’une appli (Instagram, Snapchat…) : il ne sait pas installer.' : 'Ce navigateur ne sait peut-être pas installer.'} Copie le lien, colle-le dans <b>Chrome</b>, puis touche ⋮ → « Ajouter à l’écran d’accueil ».</p>${copy}`;
+    } else html += `<p class="mStep first"><b>${{ chrome: 'Chrome', samsung: 'Samsung Internet', firefox: 'Firefox', edge: 'Edge', opera: 'Opera' }[b]}</b><br>${ANDROID_STEPS[b]}</p>`;
+    // certains téléphones bloquent les raccourcis tant qu'on n'a pas donné l'autorisation au navigateur (pas Samsung)
+    if (b !== 'samsung' || isXiaomi()) html += `<p class="mStep${isXiaomi() ? ' first' : ''}"><b>${isXiaomi() ? 'Xiaomi, Redmi, POCO : une autorisation à donner' : 'L’icône n’apparaît pas ?'}</b><br>`
+      + `Va dans <b>Paramètres → Applications → Gérer les applications → ${b === 'samsung' ? 'Samsung Internet' : 'Chrome'} → Autorisations</b> (ou « Autres autorisations ») et autorise « <b>Raccourcis sur l’écran d’accueil</b> ». Recommence ensuite l’ajout.`
+      + `${isXiaomi() ? '' : ' (Réglage présent surtout sur Xiaomi, Redmi, POCO, Oppo, Realme, Vivo et Huawei.)'}</p>`;
+  } else {
+    html += '<p class="mStep first"><b>Ordinateur (Chrome ou Edge)</b><br>Clique sur l’icône d’installation à droite de la barre d’adresse, ou ouvre le menu puis « Installer Loup de mer ».</p>'
+      + '<p class="mStep"><b>Téléphone</b><br>Ouvre le jeu sur le téléphone (bouton « QR code »), puis touche « Installer » dans le menu.</p>';
+  }
+  openModal(html + '<div class="row mActs"><button class="big" data-close>Compris</button></div>', box => {
+    const c = box.querySelector('#instCopy');
+    if (c) c.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(siteUrl()) : Promise.reject()).then(() => { box.querySelector('#instMsg').textContent = 'Lien copié.'; }, () => { box.querySelector('#instMsg').textContent = siteUrl(); });
+  });
 }
 // fenêtre QR code : afficher, télécharger l'image, copier ou partager le lien
 export function qrModal(url, title, sub, file) {
