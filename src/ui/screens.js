@@ -8,7 +8,7 @@ import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourNeed, tourOrder, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
-import { refreshInstall } from './install.js';
+import { refreshInstall, reloadIfIdle } from './install.js';
 import { setInGame } from '../input/touch.js';
 import { showLobby } from './online.js';
 export let current = 'scrMenu';
@@ -65,4 +65,4 @@ export function buildResults() {
 /* =========================================================
    MENU : choix du mode et de la carte
    ========================================================= */
-export function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); }
+export function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrMenu') reloadIfIdle(); }

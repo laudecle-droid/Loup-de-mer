@@ -12,6 +12,9 @@ export function buildLayer(m, paint, sc) {
   const g = c.getContext('2d');
   g.setTransform(sc, 0, 0, sc, MARGIN * sc, MARGIN * sc);
   paint(g);
+  c.g = g;
+  // Android peut vider un canvas quand l'appli passe en arrière-plan (la carte devenait noire) : on le refait
+  c.addEventListener('contextrestored', () => { for (const k in layerCache) delete layerCache[k]; });
   return c;
 }
 
@@ -20,8 +23,12 @@ const lowMem = (navigator.deviceMemory && navigator.deviceMemory < 4) || matchMe
 const LAYER_PX = lowMem ? 5e6 : 11e6;
 const KEEP = 2;   // cartes gardées en cache (la partie en cours + celle préparée) : au-delà on libère la mémoire
 
+const lost = L => ['far', 'back', 'fore'].some(k => L[k].g && L[k].g.isContextLost && L[k].g.isContextLost());
+// retour au premier plan : par prudence, tous les calques sont redessinés (quelques dixièmes de seconde)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const k in layerCache) delete layerCache[k]; });
 export function layersFor(m) {
   const key = m.id + '@' + FS.toFixed(2);
+  if (layerCache[key] && lost(layerCache[key])) delete layerCache[key];
   if (!layerCache[key]) {
     for (const k in layerCache) if (k.startsWith(m.id + '@')) delete layerCache[k];
     const keys = Object.keys(layerCache).sort((a, b) => layerCache[a].used - layerCache[b].used);

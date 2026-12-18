@@ -1,5 +1,8 @@
 import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
+import { NET } from '../net/session.js';
+import { VERSION } from '../core/config.js';
+import { current } from './screens.js';
 import { openModal } from './modal.js';
 import { qrPng, qrSvg } from './qr.js';
 // Installation sur l'écran d'accueil et QR codes (le site, ou un salon en ligne).
@@ -93,7 +96,28 @@ export function qrModal(url, title, sub, file) {
     const sh = box.querySelector('#qrShare'); if (sh) sh.onclick = () => { navigator.share({ title: 'Loup de mer', text: title, url }).catch(() => {}); };
   });
 }
+// Une appli installée reste ouverte des jours en arrière-plan sans jamais recharger : à chaque retour au premier plan
+// (et toutes les 5 min), on regarde si une nouvelle version est en ligne ; on recharge au menu, sinon on prévient.
+let newer = null;
+async function checkUpdate() {
+  if (location.protocol === 'file:' || document.hidden) return;
+  try {
+    const t = await (await fetch('src/core/config.js', { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
+    if (!v || v === VERSION) return;
+    newer = v;
+    reloadIfIdle();
+  } catch (e) { /* hors ligne : on réessaiera */ }
+}
+// on ne recharge qu'au menu ou à la préparation, hors salon en ligne (jamais en pleine partie)
+export function reloadIfIdle() {
+  if (!newer || NET.role || (current !== 'scrMenu' && current !== 'scrPrep')) return;
+  if (sessionStorage.getItem('ldm-reload') === newer) return;   // une seule tentative par version
+  sessionStorage.setItem('ldm-reload', newer); location.reload();
+}
 export function initInstall() {
+  document.addEventListener('visibilitychange', checkUpdate);
+  setInterval(checkUpdate, 5 * 60 * 1000);
+  setTimeout(checkUpdate, 4000);
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e; refreshInstall(); });
   addEventListener('appinstalled', () => { DIP = null; refreshInstall(); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

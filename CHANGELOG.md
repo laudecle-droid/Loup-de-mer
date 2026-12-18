@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 20.4 — Carte noire et anciennes versions
+- Carte noire au retour dans l'appli : Android vide les images de la carte quand l'appli passe en arrière-plan ; elles sont maintenant redessinées au retour (et dès qu'une perte est détectée).
+- Mise à jour automatique : l'appli installée restait ouverte des jours sur une ancienne version. À chaque retour au premier plan (et toutes les 5 min), elle vérifie la version en ligne et se recharge au menu (jamais en pleine partie ni dans un salon en ligne).
+
 ## 20.3 — En ligne : saut fiable avec une connexion faible
 - Quand les commandes d'un invité arrivent en retard, l'hôte le fait avancer en devinant, puis, dès qu'elles arrivent, le remet où il était et rejoue ses vraies commandes : un saut fait au bord d'une plateforme n'est plus perdu.
 - Pendant ce temps, l'invité repart de sa vraie position (et non de celle devinée par l'hôte) : moins de recalages.
