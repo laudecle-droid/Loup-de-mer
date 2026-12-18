@@ -5,7 +5,7 @@ import { ModeDropper } from '../modes/dropper.js';
 import { ModeEpervier } from '../modes/epervier.js';
 import { ModeLoup } from '../modes/loup.js';
 import { ModeParcours } from '../modes/parcours.js';
-import { ModeZone, ZONE_MAX } from '../modes/zone.js';
+import { ModeZone, ZONE_MAX, zoneRadius } from '../modes/zone.js';
 import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { botDropper } from './dropper.js';
 import { canSearch, dynSim, localSearch, scriptStep, startLocal } from './local.js';
@@ -103,10 +103,27 @@ export function botGoal(p) {
     return { x: obj.x, y: obj.y, avoid: G.cat };
   }
   if (md === ModeZone) {
-    const z = G.zone;
-    if (G.hearts && G.hearts.length && p.hp < ZONE_MAX) { const h = G.hearts[0]; if (Math.hypot(h.x - p.x, h.y - p.y) < 6 * U) return { x: h.x, y: h.y + 24 }; }
-    if (z.on && Math.hypot(p.x + PW / 2 - z.cx, p.y + PH / 2 - z.cy) > z.r * 0.75) return { x: z.cx, y: z.cy + 40 };
-    const q = nearestOther(p); return q ? Object.assign(pt(q), { stomp: true }) : null;
+    // un survivant : rester dans la zone de dans quelques secondes, ramasser les cœurs, n'attaquer que
+    // quand le combat est favorable, et fuir quand il ne reste qu'une ou deux vies
+    const z = G.zone, safeR = Math.min(z.r, zoneRadius(z, G.elapsed + 7));
+    const inR = (x, y, k) => Math.hypot(x - z.cx, y - z.cy) < safeR * k;
+    if (!inR(p.x + PW / 2, p.y + PH / 2, 0.72)) return { x: z.cx, y: z.cy + 40 };
+    if (G.hearts && G.hearts.length && p.hp < ZONE_MAX) {
+      const h = G.hearts[0]; if (inR(h.x, h.y, 0.9) && Math.hypot(h.x - p.x, h.y - p.y) < (p.hp <= 2 ? 16 : 7) * U) return { x: h.x, y: h.y + 24 };
+    }
+    const foes = G.players.filter(q => q !== p && !q.out && !q.travel);
+    if (!foes.length) return null;
+    const d = q => Math.hypot(q.x - p.x, q.y - p.y);
+    const threat = foes.reduce((a, q) => d(q) < d(a) ? q : a);
+    // proie : la plus proche et la plus affaiblie ; on ne l'attaque que si l'on a au moins autant de vies (ou qu'elle n'en a plus qu'une)
+    let prey = null, ps = 1e9;
+    for (const q of foes) { if (q.hp > p.hp && q.hp > 1) continue; const sc = d(q) / U + q.hp * 1.5; if (sc < ps) { ps = sc; prey = q; } }
+    const careful = p.hp <= 1 || (p.hp <= 2 && threat.hp > p.hp) || p.immuneT > 0.2;
+    if (careful && d(threat) < 6 * U && !(prey === threat && threat.hp === 1 && p.hp >= 1 && d(threat) < 1.5 * U))
+      return { flee: threat, avoid: threat, zoneR: safeR };
+    if (prey && (!careful || prey.hp === 1)) return Object.assign(pt(prey), { stomp: true });
+    if (d(threat) < 4 * U) return { flee: threat, avoid: threat, zoneR: safeR };
+    return null;   // personne à attaquer sans risque : on attend à l'abri, dans la zone
   }
   return null;
 }
@@ -123,6 +140,7 @@ export function pickGoalSurface(p, g, cur, goal, extra) {   // fuite / garder le
     if (mine[i] > (home ? 60 : 5)) continue;
     const s = g.S[i], cx = (s[1] + s[3]) / 2, cy = surfY(s, cx);
     if (goal.keepAway && !scoresAt(p.zone, cx, cy - 14)) continue;
+    if (goal.zoneR && Math.hypot(cx - G.zone.cx, cy - 14 - G.zone.cy) > goal.zoneR * 0.75) continue;   // fuir, mais pas hors de la zone
     const fd = foeD ? Math.min(foeD[i], 6) : 3, eu = foe ? Math.hypot(cx - foe.x, cy - foe.y) : 0;
     let sc = home ? -mine[i] * 1.5 + clamp(fd - mine[i], -2, 2) * 0.7 + Math.min(g.open[i], 6) * 0.05
       : (fd - mine[i]) * 1.2 + Math.min(fd, 4) * 0.35 + Math.min(eu, 700) / 900 + Math.min(g.open[i], 6) * 0.12;

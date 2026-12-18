@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 20.6 — Zone : zone plus lente, bots qui survivent
+- La zone arrive plus tard (à 30 % de la partie au lieu de 20 %) et se resserre plus doucement (55 %, pause, 30 %, pause), jusqu'à un petit cercle autour de la croix pour les 10 dernières secondes. Elle ne se ferme plus complètement (tout le monde mourait à la fin).
+- Bots : ils anticipent la zone (où elle sera dans 7 s), fuient quand il leur reste une ou deux vies ou qu'ils viennent d'être touchés, vont chercher les cœurs de plus loin quand ils sont affaiblis, et n'attaquent que quand le combat est favorable (au moins autant de vies que la cible, ou cible à une vie). Ils fuient sans sortir de la zone.
+- Favelas : un des départs ajoutés en v20.0 était à l'intérieur du toit d'une maison (le joueur restait coincé, même à 2) ; il est déplacé sur le toit de la tour de gauche.
+- Entre bots Impossible, à 4 sur 2 minutes : parties de 85 s en moyenne au lieu de 41 s ; vies perdues dans la zone : 6 au lieu de 14.
+
 ## 20.5 — Commandes tactiles invisibles
 - Plus aucun dessin pour le tactile : ni bouton de saut, ni repères. Les zones restent les mêmes, invisibles : partie gauche de l'écran pour se déplacer (gauche / droite), partie droite pour sauter.
 
