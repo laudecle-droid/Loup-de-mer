@@ -10,10 +10,10 @@ let mouseZone = null;       // souris (essais sur ordinateur)
 
 export const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 export function takeTouchJump() { const j = jumpPending; jumpPending = false; return j; }
-export function resetTouch() { touch.left = touch.right = false; jumpPending = false; starts.clear(); mouseZone = null; paint(); }
+export function resetTouch() { touch.left = touch.right = false; jumpPending = false; starts.clear(); mouseZone = null; }
 
-// zones de toucher (plus de petites flèches) : moitié gauche de l'écran pour se déplacer — sa partie gauche
-// va à gauche, sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
+// zones de toucher invisibles : moitié gauche de l'écran pour se déplacer — sa partie gauche va à gauche,
+// sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
 export const ZONES_TACTILES = { haut: 0.16, gauche: 0.46, coupure: 0.22, saut: 0.56 };
 function zoneAt(x, y) {
   if (!el) return null;
@@ -22,10 +22,6 @@ function zoneAt(x, y) {
   if (x < W * Z.gauche) return x < W * Z.coupure ? 'left' : 'right';
   if (x > W * Z.saut) return 'jump';
   return null;
-}
-function paint() {
-  if (!el) return;
-  for (const b of el.querySelectorAll('[data-z]')) b.classList.toggle('on', b.dataset.z === 'jump' ? false : !!touch[b.dataset.z]);
 }
 // relit tous les doigts posés : une flèche est tenue tant qu'un doigt (qui n'a pas commencé sur le saut) est dessus,
 // même s'il a glissé d'une flèche à l'autre
@@ -40,9 +36,7 @@ function sync(list) {
   }
   for (const id of [...starts.keys()]) if (!alive.has(id)) starts.delete(id);
   if (mouseZone === 'left' || mouseZone === 'right') touch[mouseZone] = true;
-  paint();
 }
-function jumpFlash() { const j = el && el.querySelector('[data-z=jump]'); if (!j) return; j.classList.add('on'); clearTimeout(jumpFlash.t); jumpFlash.t = setTimeout(() => j.classList.remove('on'), 140); }
 export function initTouch() {
   // premier doigt posé : on retient le geste, et en partie les boutons apparaissent d'eux-mêmes
   addEventListener('pointerdown', e => {
@@ -54,8 +48,7 @@ export function initTouch() {
   b.innerHTML = '✋ Jouer au doigt';
   b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
   el = document.createElement('div'); el.id = 'touchPad';
-  // deux grandes zones à peine dessinées (elles s'éclairent sous le doigt) et le bouton de saut, repère de la moitié droite
-  el.innerHTML = '<div class="tp-z tp-zl" data-z="left"><span>◀</span></div><div class="tp-z tp-zr" data-z="right"><span>▶</span></div><button class="tp-j" data-z="jump" aria-label="Sauter">⤒</button>';
+  // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles
   document.body.appendChild(el);
   const on = () => el.classList.contains('on');
   // doigts : écoutés sur tout le document, pour ne rien perdre quand un doigt glisse hors d'un bouton
@@ -67,7 +60,7 @@ export function initTouch() {
       if (tb && !el.contains(tb)) continue;   // un vrai bouton de l'écran (pause, menu…) reste cliquable
       const z = zoneAt(t.clientX, t.clientY); if (!z) continue;
       mine = true; starts.set(t.identifier, z);
-      if (z === 'jump') { jumpPending = true; jumpFlash(); }
+      if (z === 'jump') jumpPending = true;
     }
     if (mine && e.cancelable) e.preventDefault();   // pas d'appui long, de zoom, de sélection ni de clic simulé
     sync(e.touches);
@@ -78,7 +71,7 @@ export function initTouch() {
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch') return;
     const z = zoneAt(e.clientX, e.clientY); if (!z) return; e.preventDefault();
-    if (z === 'jump') { jumpPending = true; jumpFlash(); } else { mouseZone = z; sync([]); }
+    if (z === 'jump') jumpPending = true; else { mouseZone = z; sync([]); }
   });
   addEventListener('pointerup', e => { if (e.pointerType !== 'touch' && mouseZone) { mouseZone = null; sync([]); } });
   el.addEventListener('contextmenu', e => e.preventDefault());
@@ -89,7 +82,6 @@ export function initTouch() {
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
 export function showTouchPad(on, auto = false) {
   autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn();
-  if (on && el) { el.classList.add('hint'); clearTimeout(showTouchPad.t); showTouchPad.t = setTimeout(() => el.classList.remove('hint'), 6000); }   // repères visibles au début
 }
 // bouton « Jouer au doigt » en partie, tant que les commandes tactiles sont cachées : un secours qui marche sur tous
 // les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile

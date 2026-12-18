@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 20.5 — Commandes tactiles invisibles
+- Plus aucun dessin pour le tactile : ni bouton de saut, ni repères. Les zones restent les mêmes, invisibles : partie gauche de l'écran pour se déplacer (gauche / droite), partie droite pour sauter.
+
 ## 20.4 — Carte noire et anciennes versions
 - Carte noire au retour dans l'appli : Android vide les images de la carte quand l'appli passe en arrière-plan ; elles sont maintenant redessinées au retour (et dès qu'une perte est détectée).
 - Mise à jour automatique : l'appli installée restait ouverte des jours sur une ancienne version. À chaque retour au premier plan (et toutes les 5 min), elle vérifie la version en ligne et se recharge au menu (jamais en pleine partie ni dans un salon en ligne).
