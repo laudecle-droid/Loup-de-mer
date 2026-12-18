@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 // Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
-export const VERSION = '19.9';
+export const VERSION = '20.0';
 
                                 
 /* =========================================================
@@ -46,7 +46,10 @@ export const PLAYER_DEFS = [
   { id: 2, name: 'Joueur 2', color: '#ffd60a', dark: '#93760a', keys: { left: 'KeyA', jump: 'KeyW', right: 'KeyD' }, labels: ['Q', 'Z', 'D'] },
   { id: 3, name: 'Joueur 3', color: '#a46bff', dark: '#552aa8', keys: { left: 'KeyJ', jump: 'KeyI', right: 'KeyL' }, labels: ['J', 'I', 'L'] },
   { id: 4, name: 'Joueur 4', color: '#f4f4f4', dark: '#6f6f6f', keys: { left: 'KeyF', jump: 'KeyT', right: 'KeyH' }, labels: ['F', 'T', 'H'] },
+  { id: 5, name: 'Joueur 5', color: '#34c759', dark: '#17702c', keys: { left: 'Numpad4', jump: 'Numpad8', right: 'Numpad6' }, labels: ['4', '8', '6'] },
+  { id: 6, name: 'Joueur 6', color: '#ff5fae', dark: '#a1286a', keys: { left: 'KeyV', jump: 'KeyB', right: 'KeyN' }, labels: ['V', 'B', 'N'] },
 ];
+export const MAX_PLAYERS = PLAYER_DEFS.length;   // 6 : au clavier (pavé numérique pour J5), aux manettes, au tactile ou en ligne
 
 /* ---------- geysers (courants ascendants), plateformes qui s'effritent ---------- */
 export const GEY_V = 470, GEY_ACC = 3600;

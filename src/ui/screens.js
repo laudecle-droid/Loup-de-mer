@@ -58,6 +58,7 @@ export function buildResults() {
   } else { $('tourBox').style.display = 'none'; $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = 'Menu'; }
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
+  $('ranks').classList.toggle('many', r.rows.length > 4);
   $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${o.p.color}"><b>${i + 1}</b><span class="n">${o.p.name}</span>${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<span class="t">${o.txt}</span></div>`).join('');
 }
 

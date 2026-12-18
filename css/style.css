@@ -40,6 +40,8 @@ button{font:inherit;cursor:pointer;border:none}
 .hint{font-size:12px;opacity:.65;letter-spacing:.5px}
 h2.head{font-size:32px;font-weight:900;letter-spacing:1px;text-shadow:0 4px 0 #0a5470}
 .cards{display:flex;gap:12px}
+.cards.many{gap:7px}.cards.many .card{width:152px;padding:8px 6px;gap:5px}.cards.many .card .nm{font-size:15px}.cards.many .devPick button{font-size:9.5px}.cards.many .key{width:30px;height:30px;font-size:14px}
+.ranks.many .rk{padding:5px 12px;font-size:14px}
 .card{width:190px;background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:7px}
 .card .nm{font-weight:900;font-size:17px;color:var(--c)}
 .card .role{font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.8;margin-top:-4px}

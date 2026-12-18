@@ -137,7 +137,7 @@ export function chooseDevice(i, kind) {
 }
 export function flashCard(i) { const c = document.querySelector(`#cards canvas[data-p="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
 export function renderCards() {
-  const wrap = $('cards'); wrap.innerHTML = '';
+  const wrap = $('cards'); wrap.innerHTML = ''; wrap.classList.toggle('many', settings.players > 4);
   const md = MODES[settings.mode], skin = MAPS[mapIdFor(settings)].skin;
   for (let i = 0; i < settings.players; i++) {
     const d = PLAYER_DEFS[i], card = document.createElement('div');

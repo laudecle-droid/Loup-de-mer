@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 20.0 — Jusqu'à 6 joueurs
+- 2 à 6 joueurs dans tous les modes sauf Parcours (toujours à 2), en local comme en ligne, avec jusqu'à 5 bots.
+- Joueur 5 (vert) : pavé numérique 4 / 8 / 6 ; Joueur 6 (rose) : V / B / N. Manettes et tactile comme les autres.
+- Deux départs de plus sur chaque carte, choisis sur des plateformes existantes (cartes inchangées).
+- Drapeau à 5 et 6 : zones réglées par des parties entre bots (à 6, les zones du haut restent un peu plus dures à tenir).
+- Dropper : au-delà de 3 joueurs, l'écran partagé passe sur deux rangées.
+- Bandeau du haut, cartes de préparation et classement resserrés à partir de 5 joueurs.
+
 ## 19.9 — Tactile fiable, jeu en ligne plus fluide
 - Tactile : les boutons ne se bloquent plus. À chaque geste, le jeu relit tous les doigts posés (avant, un événement perdu laissait une flèche enfoncée ou inactive) ; zones de toucher un peu plus larges ; appui long, zoom et menus du navigateur bloqués sur les boutons ; tout se relâche si l'appli passe en arrière-plan.
 - En ligne : l'hôte rejoue exactement les commandes de chaque invité (avant, en cas de retard, il en fusionnait plusieurs et l'invité était recalé en arrière) ; il rattrape jusqu'à 0,25 s si son appareil hoquette.

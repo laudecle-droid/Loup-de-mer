@@ -14,17 +14,20 @@ export function render() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
   const views = G.mode.views ? G.mode.views() : null;
   if (!views) renderWorld(null);
-  else {   // écran partagé : une colonne par joueur
+  else {   // écran partagé : une case par joueur
     const keep = { x: cam.x, y: cam.y, z: cam.z };
     for (const v of views) {
       cam.x = v.cam.x; cam.y = v.cam.y; cam.z = v.cam.z;
-      VIEW = { sx: v.x + v.w / 2, sy: VH / 2 };
-      ctx.save(); ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.beginPath(); ctx.rect(v.x, 0, v.w, VH); ctx.clip();
+      const vy = v.y || 0, vh = v.h || VH;
+      VIEW = { sx: v.x + v.w / 2, sy: vy + vh / 2 };
+      ctx.save(); ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.beginPath(); ctx.rect(v.x, vy, v.w, vh); ctx.clip();
       renderWorld(v);
       ctx.restore();
       ctx.setTransform(RES, 0, 0, RES, 0, 0);
-      if (v.p) { ctx.fillStyle = v.p.color; ctx.fillRect(v.x, VH - 5, v.w, 5); }
-      if (v.x > 0) { ctx.fillStyle = 'rgba(0,0,0,.85)'; ctx.fillRect(v.x - 2, 0, 4, VH); }
+      if (v.p) { ctx.fillStyle = v.p.color; ctx.fillRect(v.x, vy + vh - 5, v.w, 5); }
+      ctx.fillStyle = 'rgba(0,0,0,.85)';
+      if (v.x > 0) ctx.fillRect(v.x - 2, vy, 4, vh);
+      if (vy > 0) ctx.fillRect(v.x, vy - 2, v.w, 4);
     }
     VIEW = null; cam.x = keep.x; cam.y = keep.y; cam.z = keep.z;
   }
@@ -86,18 +89,19 @@ export function drawHUD() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ce.low ? (Math.floor(T * 4) % 2 ? '#ff6b6b' : '#fff') : '#fff';
   ctx.fillText(ce.text, VW / 2, 23);
-  md.chips().forEach((ch, i) => {
-    const p = ch.p, x = [10, VW - 136, 144, VW - 270][i];
-    rr(ctx, x, 6, 126, 32, 16); ctx.fillStyle = ch.hot ? (ch.flag ? 'rgba(40,40,40,.75)' : 'rgba(110,15,25,.75)') : 'rgba(8,22,30,.62)'; ctx.fill();
+  const chips = md.chips(), CW = chips.length > 4 ? 112 : 126, chipX = i => [10, VW - 10 - CW, 18 + CW, VW - 18 - 2 * CW, 26 + 2 * CW, VW - 26 - 3 * CW][i];
+  chips.forEach((ch, i) => {
+    const p = ch.p, x = chipX(i);
+    rr(ctx, x, 6, CW, 32, 16); ctx.fillStyle = ch.hot ? (ch.flag ? 'rgba(40,40,40,.75)' : 'rgba(110,15,25,.75)') : 'rgba(8,22,30,.62)'; ctx.fill();
     if (ch.hot) { ctx.strokeStyle = ch.flag ? p.color : '#ff4b4b'; ctx.lineWidth = 2.5; ctx.stroke(); }
     ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 17, 22, 8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = p.dark; ctx.lineWidth = 2; ctx.stroke();
     ctx.textAlign = 'left'; ctx.font = `900 14px ${FONT}`; ctx.fillStyle = p.color; ctx.fillText('J' + p.id, x + 30, 23);
     if (ch.hot && !ch.flag) { ctx.fillStyle = '#ff3d3d'; ctx.beginPath(); ctx.moveTo(x + 53, 18); ctx.lineTo(x + 63, 18); ctx.lineTo(x + 58, 26); ctx.closePath(); ctx.fill(); }
     if (ch.hot && ch.flag) { ctx.fillStyle = p.color; ctx.fillRect(x + 53, 15, 2, 14); ctx.fillRect(x + 55, 15, 9, 6); }
-    ctx.textAlign = 'right'; ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(ch.val, x + 116, 23);
+    ctx.textAlign = 'right'; ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(ch.val, x + CW - 10, 23);
   });
   if (TOUR) { ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}/${TOUR.bestOf}`, VW / 2, 50);
-    md.chips().forEach((ch, i) => { const x = [10, VW - 136, 144, VW - 270][i], w = TOUR.wins[ch.p.id - 1]; for (let k = 0; k < tourNeed(); k++) { ctx.fillStyle = k < w ? '#ffd60a' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x + 20 + k * 11, 45, 3.5, 0, Math.PI * 2); ctx.fill(); } }); }
+    chips.forEach((ch, i) => { const x = chipX(i), w = TOUR.wins[ch.p.id - 1]; for (let k = 0; k < tourNeed(); k++) { ctx.fillStyle = k < w ? '#ffd60a' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x + 20 + k * 11, 45, 3.5, 0, Math.PI * 2); ctx.fill(); } }); }
   if (G.state === 'countdown') {
     const n = Math.ceil(G.cd), s = 1 + (G.cd - Math.floor(G.cd)) * 0.25;
     ctx.save(); ctx.globalAlpha = 0.8; ctx.translate(VW / 2, 120); ctx.scale(s, s); outlinedText(String(n), 0, 0, 72, '#fff'); ctx.restore();

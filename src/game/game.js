@@ -44,7 +44,7 @@ export function startGame() {
 }
 export function startLocalGame() {
   fitPlayers(settings);
-  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: [0, 0, 0, 0], pts: [0, 0, 0, 0], over: false });
+  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
   const m = MAP_BUILDERS[id]();

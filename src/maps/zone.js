@@ -58,7 +58,7 @@ export function mapZone() {
     { a: { x: 24 * U, y: L(12) }, b: { x: 2.4 * U, y: L(3) }, style: 'ring' },
     { a: { x: 10 * U, y: L(6) }, b: { x: 16 * U, y: L(9) }, style: 'full' },
     { a: { x: 16 * U, y: L(3) }, b: { x: 10 * U, y: L(9) }, style: 'full' });
-  m.spawns = [{ x: 2 * U, y: L(0) }, { x: 24 * U, y: L(0) }, { x: 9 * U, y: L(3) }, { x: 17 * U, y: L(6) }];
+  m.spawns = [{ x: 2 * U, y: L(0) }, { x: 24 * U, y: L(0) }, { x: 9 * U, y: L(3) }, { x: 17 * U, y: L(6) }, { x: 3 * U, y: L(6) }, { x: 22.5 * U, y: L(3) }];
   m.paintFar = g => {};
   m.paintBack = g => {};
   m.paintFore = g => { paintSolids(g, m, mulberry32(12)); };

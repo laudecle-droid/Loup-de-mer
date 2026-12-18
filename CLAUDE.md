@@ -1,6 +1,6 @@
 # Loup de mer — consignes pour Claude
 
-Jeu de plateforme 2D multijoueur local (2 à 4 joueurs, bots possibles), publié sur GitHub Pages depuis la branche `main`. L'auteur, Clément, écrit en français : répondre, commenter le code et rédiger les commits en français.
+Jeu de plateforme 2D multijoueur local (2 à 6 joueurs, bots possibles, jeu en ligne), publié sur GitHub Pages depuis la branche `main`. L'auteur, Clément, écrit en français : répondre, commenter le code et rédiger les commits en français.
 
 ## Avant de modifier
 

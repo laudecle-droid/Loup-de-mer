@@ -29,7 +29,7 @@ export function mapEpave() {
   addS(m, { x: 12.9 * U, y: L(0) - 24, w: 0.7 * U, h: 24, kind: 'bounce', mat: 'chest', power: 5.3 * U, dyn: true });  // coffre = tremplin
   m.hide.push({ x1: 0.25 * U, x2: 1.5 * U, y: L(0), type: 'weed' }, { x1: 10.75 * U, x2: 11.75 * U, y: L(0), type: 'weed' }, { x1: 3.5 * U, x2: 4.5 * U, y: L(5), type: 'weed' }, { x1: 9.25 * U, x2: 10 * U, y: L(2), type: 'weed' });
   m.orbPairs.push({ a: { x: 6.62 * U, y: L(7) }, b: { x: 11.75 * U, y: L(5) }, style: 'full' }, { a: { x: 3.05 * U, y: L(5) }, b: { x: 12.4 * U, y: L(0) }, style: 'ring' });
-  m.spawns = [{ x: 1.9 * U, y: L(0) }, { x: 12.3 * U, y: L(0) }, { x: 7.25 * U, y: L(5) }, { x: 11.2 * U, y: L(5) }];
+  m.spawns = [{ x: 1.9 * U, y: L(0) }, { x: 12.3 * U, y: L(0) }, { x: 7.25 * U, y: L(5) }, { x: 11.2 * U, y: L(5) }, { x: 5.25 * U, y: L(4) }, { x: 9.4 * U, y: L(2) }];
   m.flag = { x: 8.12 * U, base: L(7), top: L(7) - 92 };
   m.schools = [mkSchool(-100, 1.6 * U, 24, 11), mkSchool(1500, 5.4 * U, -18, 8)];
   m.paintFar = g => {

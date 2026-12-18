@@ -1,6 +1,6 @@
 # Loup de mer
 
-Jeu de plateforme 2D à plusieurs sur le même écran : 2 à 4 joueurs au clavier, à la manette ou au doigt, avec des bots si on est seul.
+Jeu de plateforme 2D à plusieurs sur le même écran : 2 à 6 joueurs au clavier, à la manette, au doigt ou en ligne, avec des bots si on est seul.
 
 **Modes** : Loup (L'Épave, Les Favelas), Épervier, Drapeau, Parcours (chat et souris), Zone (Le Volcan), Dropper (La Fosse). Partie simple ou tournoi.
 

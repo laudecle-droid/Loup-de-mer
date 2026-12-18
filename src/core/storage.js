@@ -7,10 +7,10 @@ const KEY = 'loupdemer', VERSION = 1, HISTORY_MAX = 60;
 // réglages retenus d'une visite à l'autre (et valeurs admises)
 const SAVED = {
   mode: v => typeof v === 'string', map: v => typeof v === 'string', format: v => v === 'single' || v === 'tournament',
-  players: v => [2, 3, 4].includes(v), bots: v => [0, 1, 2, 3].includes(v), duration: v => v >= 30 && v <= 600,
+  players: v => [2, 3, 4, 5, 6].includes(v), bots: v => [0, 1, 2, 3, 4, 5].includes(v), duration: v => v >= 30 && v <= 600,
   epRound: v => v >= 15 && v <= 120, bestOf: v => [3, 5, 7].includes(v), sens: v => v >= 1 && v <= 10,
   botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
-  devices: v => Array.isArray(v) && v.length === 4 && v.every(d => typeof d === 'string'),
+  devices: v => Array.isArray(v) && v.length >= 4 && v.length <= 6 && v.every(d => typeof d === 'string'),
   netName: v => typeof v === 'string' && v.length <= 12,
   touchInit: v => typeof v === 'boolean',
 };
@@ -42,6 +42,7 @@ function persist() {
 export function loadSettings() {
   const s = load().settings;
   for (const k in SAVED) if (k in s && SAVED[k](s[k])) settings[k] = Array.isArray(s[k]) ? s[k].slice() : s[k];
+  while (settings.devices.length < 6) settings.devices.push('kb');   // réglages d'avant les 6 joueurs
 }
 export function saveSettings() {
   const d = load(); d.settings = {};

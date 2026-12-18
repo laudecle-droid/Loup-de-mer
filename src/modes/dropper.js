@@ -38,7 +38,7 @@ export const ModeDropper = {
   // —— fiche du mode (menu, préparation) ——
   id: 'dropper', name: 'Dropper',
   desc: "Une course en chute libre dans la fosse : évite coraux, murènes, méduses et ancres. Si tu touches un obstacle, tu repars du dernier palier. Le premier arrivé au fond gagne. On peut pousser les autres.",
-  timed: false, maps: ['dropper'], players: { min: 2, max: 4 }, time: null,
+  timed: false, maps: ['dropper'], players: { min: 2, max: 6 }, time: null,
   rules: () => `À <b>« Plongez ! »</b> la trappe s’ouvre : c’est une <b>course en chute</b> jusqu’au fond de la fosse. Dirige-toi à gauche et à droite pour éviter les <b>coraux</b>, les <b>murènes</b> qui glissent, les <b>méduses</b> et les <b>ancres</b> qui tournent. Si tu en touches un, tu repars du dernier <b>palier</b> franchi. Tu peux <b>pousser</b> les autres en les cognant. Le <b>premier au fond</b> gagne ; dès qu’un joueur arrive, les autres ont 20 s.`,
   // —— déroulement ——
   maxFall: DROP_FALL,
@@ -53,7 +53,7 @@ export const ModeDropper = {
   onCrush() {},
   respawn(p) {
     const m = G.map, y = m.checkpoints[p.cp], xs = m.cpX[p.cp];
-    placeAt(p, xs[(p.id - 1) % 4] * U, y + PH); p.immuneT = 0.6; p.falls++;
+    placeAt(p, xs[(p.id - 1) % xs.length] * U, y + PH); p.immuneT = 0.6; p.falls++;
   },
   update(dt) {
     const m = G.map, t = G.elapsed;
@@ -91,20 +91,20 @@ export const ModeDropper = {
     const zMax = Math.min(Z_MAX, VW / m.W), tz = clamp((VH - 60) / (y1 - y0 + 420), 0.42, zMax);   // on dézoome pour garder tout le monde, jusqu'à un certain point
     return { x: m.W / 2, y: (y0 + y1) / 2 + VH * 0.14 / tz, z: tz };
   },
-  views() {   // trop d'écart : l'écran se partage, une colonne par joueur encore en course
+  views() {   // trop d'écart : l'écran se partage, une case par joueur encore en course (deux rangées au-delà de 3)
     const m = G.map, act = G.players.filter(p => !p.finished);
     if (act.length < 2) { G.split = false; return null; }
     let y0 = 1e9, y1 = -1e9; for (const p of act) { const y = p.y + PH / 2; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const fit = (VH - 60) / (y1 - y0 + 420);
     if (!G.split && fit < 0.5) G.split = true; else if (G.split && fit > 0.62) G.split = false;
     if (!G.split) return null;
-    const n = act.length, w = VW / n, zz = clamp(w / m.W, 0.45, Math.min(Z_MAX, VW / m.W));
+    const n = act.length, rows = n > 3 ? 2 : 1, cols = Math.ceil(n / rows), w = VW / cols, h = VH / rows, zz = clamp(w / m.W, 0.45, Math.min(Z_MAX, VW / m.W));
     G.vcams = G.vcams || {};
     return act.map((p, i) => {
-      const half = w / 2 / zz, tx = half * 2 >= m.W ? m.W / 2 : clamp(p.x + PW / 2, half, m.W - half), ty = p.y + PH / 2 + VH * 0.14 / zz;
+      const half = w / 2 / zz, tx = half * 2 >= m.W ? m.W / 2 : clamp(p.x + PW / 2, half, m.W - half), ty = p.y + PH / 2 + h * 0.14 / zz;
       let c = G.vcams[p.id]; if (!c) c = G.vcams[p.id] = { x: tx, y: ty, z: zz };
       c.x += (tx - c.x) * 0.2; c.y += (ty - c.y) * 0.2; c.z += (zz - c.z) * 0.2;
-      return { x: i * w, w, cam: c, p };
+      return { x: (i % cols) * w, y: Math.floor(i / cols) * h, w, h, cam: c, p };
     });
   },
   drawWorld(c) {

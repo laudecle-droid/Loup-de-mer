@@ -14,7 +14,7 @@ export function mapFosse() {
   m.solids.push({ x: 0, y: Y(73), w: m.W, h: Y(1), kind: 'plat', mat: 'sand' });
   m.solids.push({ x: X(0.5), y: 0, w: X(9), h: Y(0.4), kind: 'wall', mat: 'reef' });
   m.solids.push({ x: X(0.5), y: Y(3), w: X(9), h: TH, kind: 'trap', mat: 'trap', dyn: true });   // la trappe de départ
-  m.spawns = [{ x: X(5.3), y: Y(3) }, { x: X(6.4), y: Y(3) }, { x: X(7.5), y: Y(3) }, { x: X(8.6), y: Y(3) }];   // tous au-dessus du premier passage
+  m.spawns = [{ x: X(5.3), y: Y(3) }, { x: X(6.4), y: Y(3) }, { x: X(7.5), y: Y(3) }, { x: X(8.6), y: Y(3) }, { x: X(4.2), y: Y(3) }, { x: X(3.1), y: Y(3) }];   // tous au-dessus du premier passage
   m.checkpoints = [3.6, 16, 30, 43, 56].map(u => Y(u));
   m.cpX = [[5.3, 6.4, 7.5, 8.6], [3.6, 4.4, 5.2, 6], [5.6, 6.2, 6.8, 7.4], [6.5, 7.2, 7.9, 8.6], [1.6, 2.4, 7.6, 8.4]];   // reprises à l'abri, au-dessus d'un passage
   m.finishY = Y(68.5);

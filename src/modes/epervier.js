@@ -16,7 +16,7 @@ export const ModeEpervier = {
   // —— fiche du mode (menu, préparation) ——
   id: 'epervier', name: 'Épervier',
   desc: "Un épervier au centre, les oiseaux dans la niche de gauche. Au signal, traversez jusqu'au trou d'en face sans vous faire toucher : chaque oiseau touché devient épervier à son tour. Le dernier oiseau libre gagne.",
-  timed: false, maps: ['epervier'], players: { min: 2, max: 4 }, time: 'round',
+  timed: false, maps: ['epervier'], players: { min: 2, max: 6 }, time: 'round',
   rules: () => `L’<b>épervier</b> part du nid au centre. Les oiseaux attendent dans la colonne de gauche, qui a deux sorties (en bas, et en haut à gauche où apparaît parfois une <b>perle</b>). Il faut atteindre le <b>trou à droite</b> : là, on est à l’abri. Un oiseau touché devient épervier. Chaque manche dure 30 s : qui n’est pas arrivé est pris. Les oiseaux à l’abri repartent de la niche à la manche suivante.`,
   // —— déroulement ——
   init() {

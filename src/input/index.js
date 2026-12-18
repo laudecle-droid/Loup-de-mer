@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../core/config.js';
 import { connectedPads, padConnected, padDir, pollPads, resetPads, takePad } from './gamepad.js';
 import { held, resetKeyboard, takeKey } from './keyboard.js';
 import { resetTouch, showTouchPad, takeTouchJump, touch } from './touch.js';
@@ -12,7 +13,7 @@ export const NEUTRAL = Object.freeze({ dir: 0, jump: false });
 // 'pad' (« une manette », la première libre ; en attente tant qu'aucune n'est branchée), 'bot'
 // Le choix du joueur est respecté : une manette débranchée est remplacée par une autre manette libre, jamais par le clavier.
 function resolveDevices() {
-  const n = Math.min(4, settings.players || 0), raw = i => (settings.devices && settings.devices[i]) || 'kb', out = [], taken = new Set();
+  const n = Math.min(MAX_PLAYERS, settings.players || 0), raw = i => (settings.devices && settings.devices[i]) || 'kb', out = [], taken = new Set();
   for (let i = 0; i < n; i++) { const d = raw(i), k = +d.slice(3); if (/^pad\d$/.test(d) && padConnected(k) && !taken.has(k)) { out[i] = d; taken.add(k); } }
   for (let i = 0; i < n; i++) {
     if (out[i]) continue;

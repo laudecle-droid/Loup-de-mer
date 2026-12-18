@@ -1,6 +1,6 @@
 import { G, settings } from '../core/state.js';
+import { MAX_PLAYERS, PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { NEUTRAL } from '../input/index.js';
-import { PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { addPart } from '../engine/fx.js';
 import { applyState, captureState, diffState, patchState } from './codec.js';
 import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
@@ -28,7 +28,7 @@ export const NET = {
   fxOut: [],         // effets à transmettre (hôte)
   stats: { corr: [], hard: 0, starve: 0, merge: 0 },   // mesures (panneau F3, tests) : écarts de prédiction, commandes en retard
 };
-const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.1, MAX_PLAYERS = 4;
+const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.1;
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
 let mirror = null, snaps = [], clockOff = null, seq = 0, hist = [], pending = [], acc = 0, pingAt = 0;
 let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
