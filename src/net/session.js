@@ -1,6 +1,6 @@
 import { G, settings } from '../core/state.js';
 import { NEUTRAL } from '../input/index.js';
-import { PLAYER_DEFS, STEP, VERSION } from '../core/config.js';
+import { PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { addPart } from '../engine/fx.js';
 import { applyState, captureState, diffState, patchState } from './codec.js';
 import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
@@ -9,6 +9,7 @@ import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '..
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rotVerts } from '../engine/geometry.js';
+import { stepRot, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
 // les autres envoient leurs commandes et reçoivent l'état ~30 fois par seconde.
@@ -25,6 +26,7 @@ export const NET = {
   onChange: () => {}, // l'interface se redessine
   mute: false,       // pas d'effets pendant la prédiction (l'hôte les envoie)
   fxOut: [],         // effets à transmettre (hôte)
+  stats: { corr: [], hard: 0, starve: 0, merge: 0 },   // mesures (panneau F3, tests) : écarts de prédiction, commandes en retard
 };
 const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.1, MAX_PLAYERS = 4;
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
@@ -52,11 +54,16 @@ export function onlineController() {
 // chez l'hôte : un joueur distant joue les commandes reçues, une par pas de simulation
 function remoteController() {
   return {
-    kind: 'net', q: [], last: NEUTRAL, ack: 0,
+    kind: 'net', q: [], last: NEUTRAL, ack: 0, wait: 0,
     sample() {
-      let c = this.q.shift();
-      if (!c) return { dir: this.last.dir, jump: false };   // commande en retard : on garde la direction
-      while (this.q.length > 8) { const n = this.q.shift(); c = { seq: n.seq, dir: n.dir, jump: c.jump || n.jump }; }   // trop d'avance : on rattrape sans perdre de saut
+      const c = this.q.shift();
+      if (!c) {   // commande en retard : le joueur attend un instant (null), puis, si rien n'arrive, continue tout droit
+        NET.stats.starve++;
+        if (++this.wait <= 36) return null;
+        return { dir: this.last.dir, jump: false };
+      }
+      this.wait = 0;
+      if (this.q.length > 360) { NET.stats.merge += this.q.length; this.q.splice(0, this.q.length - 12); }   // 3 s de retard : on lâche le passé
       this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump };
     },
   };
@@ -113,7 +120,7 @@ export function hostStart() {
     if (l) { p.name = l.name; p.peer = l.peer; p.ctrl = l.peer ? remoteController() : onlineController(); }
   });
   showTouchPad(isTouchDevice() || touchSeen, true);
-  lastSent = null; lastSendAt = 0; NET.fxOut = [];
+  lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
   const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name) };
   NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
 }
@@ -123,7 +130,8 @@ export function hostTick(now) {
   lastSendAt = now;
   if (now - lastKeyAt > KEYFRAME_EVERY * 1000) { lastSent = null; lastKeyAt = now; }   // image complète de temps en temps
   const A = {}; G.players.forEach((p, i) => { if (p.ctrl && p.ctrl.kind === 'net') A[i] = p.ctrl.ack; });
-  const cur = captureState({ ck: +(now / 1000).toFixed(3), A });
+  // datés sur l'horloge de la simulation (et non de l'écran) : les autres joueurs restent fluides chez les invités même si l'hôte hoquette
+  const cur = captureState({ ck: +(G.simT || 0).toFixed(4), A });
   const d = diffState(lastSent, cur); lastSent = cur;
   if (NET.fxOut.length) { d.F = NET.fxOut; NET.fxOut = []; }
   NET.link.broadcast({ t: 'snap', d });
@@ -168,6 +176,7 @@ function clientStart(m) {
   G.bots = false;
   showTouchPad(isTouchDevice() || touchSeen, true);
   mirror = null; snaps = []; clockOff = null; seq = 0; hist = []; pending = []; acc = 0;
+  NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
 }
 function clientSnap(d) {
   if (!G || !G.net) return;
@@ -186,11 +195,31 @@ function clientSnap(d) {
   hist = hist.filter(h => h.seq > ack);
   if (G.state === 'play' || G.state === 'countdown') {
     NET.mute = true;
-    for (const h of hist) { me.cmd = { dir: h.dir, jump: h.jump }; updatePlayer(me, STEP); }
+    for (const h of hist) { me.cmd = { dir: h.dir, jump: h.jump }; clientWorld(me); updatePlayer(me, STEP); }
     NET.mute = false;
   }
   const dx = ox - me.x, dy = oy - me.y;   // écart avec ce que j'affichais : rattrapé en douceur
+  const st = NET.stats; st.corr.push(Math.round(Math.hypot(dx, dy) * 10) / 10); if (st.corr.length > 300) st.corr.shift(); if (!(Math.abs(dx) < 48 && Math.abs(dy) < 48)) st.hard++;
   if (Math.abs(dx) < 48 && Math.abs(dy) < 48) { me.vox = (me.vox || 0) + dx; me.voy = (me.voy || 0) + dy; } else me.vox = me.voy = 0;
+}
+// chez l'invité : plateformes mobiles et carré tournant avancent aussi chez lui, au rythme de sa prédiction,
+// et portent son personnage comme chez l'hôte (sinon il glissait puis était recalé à chaque instantané)
+function clientWorld(me) {
+  if (G.movers && G.movers.length) updateMovers(STEP, [me], false);
+  if (G.rot) stepRot(STEP, [me]);
+}
+// les autres sont affichés un peu dans le passé : s'ils se tiennent sur une plateforme mobile ou sur le carré,
+// on les recale sur la position actuelle de ce support, pour qu'ils ne flottent pas à côté
+function onSupport(p, pa, pb, k, a, b) {
+  const g = pb.ground; if (!g) return;
+  if (g.rot && G.rot && a.s.R !== undefined && b.s.R !== undefined) {
+    const R = G.rot, ang = a.s.R + (b.s.R - a.s.R) * k, d = R.ang - ang, c = Math.cos(d), s = Math.sin(d);
+    const fx = p.x + PW / 2 - R.cx, fy = p.y + PH - R.cy; p.x = R.cx + fx * c - fy * s - PW / 2; p.y = R.cy + fx * s + fy * c - PH; return;
+  }
+  const so = g.s && g.s.$s !== undefined ? G.solids[g.s.$s] : null, mi = so && G.movers ? G.movers.indexOf(so) : -1;
+  if (mi < 0) return;
+  const ma = a.s.M[mi], mb = b.s.M[mi]; if (!ma || !mb) return;
+  p.x += so.x - (ma.x + (mb.x - ma.x) * k); p.y += so.y - (ma.y + (mb.y - ma.y) * k);
 }
 // à chaque image chez l'invité, à la place de la simulation complète
 export function clientFrame(dt) {
@@ -203,7 +232,7 @@ export function clientFrame(dt) {
     if (G.state !== 'play' && G.state !== 'countdown') continue;
     const c = me.ctrl.sample(me); seq++;
     hist.push({ seq, dir: c.dir, jump: c.jump }); pending.push([seq, c.dir, c.jump ? 1 : 0]);
-    me.cmd = c; NET.mute = true; updatePlayer(me, STEP); NET.mute = false;
+    me.cmd = c; NET.mute = true; clientWorld(me); updatePlayer(me, STEP); NET.mute = false;
   }
   if (n >= 12) acc = 0;
   if (pending.length) { NET.link.send({ t: 'in', s: pending }); pending = []; }
@@ -217,7 +246,7 @@ export function clientFrame(dt) {
       if (p === me) return;
       const pa = a.s.P[j], pb = b.s.P[j]; if (!pa || !pb) return;
       if (Math.abs(pb.x - pa.x) > 60 || Math.abs(pb.y - pa.y) > 60) { p.x = pb.x; p.y = pb.y; }
-      else { p.x = pa.x + (pb.x - pa.x) * k; p.y = pa.y + (pb.y - pa.y) * k; }
+      else { p.x = pa.x + (pb.x - pa.x) * k; p.y = pa.y + (pb.y - pa.y) * k; onSupport(p, pa, pb, k, a, b); }
     });
   }
   const f = Math.exp(-dt * 14); if (me) { me.vox = (me.vox || 0) * f; me.voy = (me.voy || 0) * f; }

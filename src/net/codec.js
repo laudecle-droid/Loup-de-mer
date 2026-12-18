@@ -5,8 +5,8 @@ import { G } from '../core/state.js';
 // Seuls les champs qui ont changé depuis l'envoi précédent partent (le canal est fiable et ordonné).
 
 // champs jamais transmis : décor fixe, objets propres à chaque machine, cache des bots
-const SKIP_G = new Set(['map', 'solids', 'movers', 'rot', 'players', 'parts', 'mode', 'bots', 'dropAt', 'lsAt', 'zonePolys', 'prev', 'counted', 'net']);
-const SKIP_P = new Set(['keys', 'labels', 'name', 'color', 'dark', 'ctrl', 'cmd', 'bot', 'px', 'py', 'navY', 'airT', 'vox', 'voy', 'pred']);
+const SKIP_G = new Set(['map', 'solids', 'movers', 'rot', 'players', 'parts', 'mode', 'bots', 'dropAt', 'lsAt', 'zonePolys', 'prev', 'counted', 'net', 'simT']);
+const SKIP_P = new Set(['keys', 'labels', 'name', 'color', 'dark', 'ctrl', 'cmd', 'bot', 'px', 'py', 'navY', 'airT', 'vox', 'voy', 'pred', 'netWait']);
 const SKIP_M = new Set(['w', 'h', 'kind', 'mat', 'update', 'px', 'py']);
 const SOLID_KEYS = ['state', 't', 'off', 'openK', 'shake'];   // plateformes qui s'effritent, ponts
 const round = v => Math.round(v * 1000) / 1000;

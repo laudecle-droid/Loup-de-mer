@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 19.9 — Tactile fiable, jeu en ligne plus fluide
+- Tactile : les boutons ne se bloquent plus. À chaque geste, le jeu relit tous les doigts posés (avant, un événement perdu laissait une flèche enfoncée ou inactive) ; zones de toucher un peu plus larges ; appui long, zoom et menus du navigateur bloqués sur les boutons ; tout se relâche si l'appli passe en arrière-plan.
+- En ligne : l'hôte rejoue exactement les commandes de chaque invité (avant, en cas de retard, il en fusionnait plusieurs et l'invité était recalé en arrière) ; il rattrape jusqu'à 0,25 s si son appareil hoquette.
+- En ligne : plateformes mobiles et carré tournant avancent aussi chez l'invité et le portent (fini les glissades suivies d'un recalage) ; les autres joueurs debout sur une plateforme mobile restent dessus à l'écran.
+- En ligne : instantanés datés sur l'horloge de la partie, autres joueurs plus réguliers.
+- Installation : marche à suivre pour Mi Browser (favori → écran d'accueil), Chrome restant conseillé.
+
 ## 19.8 — Installation sur tous les téléphones
 - Quand le téléphone ne propose pas l'installation (Xiaomi, Redmi, POCO, navigateurs intégrés, Firefox…), « Installer » explique la manipulation propre au navigateur utilisé : Chrome, Samsung Internet, Firefox, Edge, Opera, Safari.
 - Xiaomi, Redmi, POCO (et Oppo, Realme, Vivo, Huawei) : rappel de l'autorisation « Raccourcis sur l'écran d'accueil » à donner à Chrome, sans laquelle l'icône n'apparaît pas.

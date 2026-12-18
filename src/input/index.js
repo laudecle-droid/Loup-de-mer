@@ -50,7 +50,9 @@ export function attachControllers(players) {
 // appelé une fois par pas de simulation, après les bots et avant la physique
 export function sampleInputs(players) {
   pollPads();
-  for (const p of players) p.cmd = p.ctrl ? p.ctrl.sample(p) : NEUTRAL;
+  // un joueur en ligne dont la commande n'est pas encore arrivée attend (netWait) : l'hôte rejoue ainsi exactement
+  // la suite de commandes que l'invité a simulée chez lui, et sa prédiction tombe juste
+  for (const p of players) { const c = p.ctrl ? p.ctrl.sample(p) : NEUTRAL; p.netWait = c === null; p.cmd = c || NEUTRAL; }
 }
 export function resetInputs() { resetKeyboard(); resetPads(); resetTouch(); }
 export function hideTouch() { showTouchPad(false); }

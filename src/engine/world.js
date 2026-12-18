@@ -1,7 +1,7 @@
-import { G } from '../core/state.js';
+import { G, settings } from '../core/state.js';
 import { JUMP_V, PH, PW, U, ZIP_V } from '../core/config.js';
 import { T } from '../game/loop.js';
-import { blocks, free, hitR, stands } from './geometry.js';
+import { blocks, carryRot, free, hitR, rotVerts, stands } from './geometry.js';
 import { clamp, lerp } from '../core/util.js';
 import { dust } from './fx.js';
 import { grand } from '../core/rng.js';
@@ -75,13 +75,26 @@ export function updateRide(p, dt) {
 }
 
 /* ---------- plateformes mobiles, mur qui tombe ---------- */
-export function updateMovers(dt) {
+// carré tournant : vitesse qui monte avec le temps de jeu, et ceux qui sont dessus tournent avec lui
+// (aussi appelé chez l'invité en ligne pour son propre personnage : players = [moi])
+export function stepRot(dt, players = G.players) {
+  const R = G.rot; if (!R) return;
+  if (R.w1 !== undefined) {   // accélération progressive, selon la durée de la partie (rapide à la fin, sans s'affoler)
+    const k = clamp(G.elapsed / Math.max(10, settings.duration || 120), 0, 1);
+    R.w = R.w0 + (R.w1 - R.w0) * Math.pow(k, 1.4);
+  }
+  R.dA = R.w * dt; R.ang += R.dA; rotVerts(R);
+  for (const p of players) if (!p.travel && p.ground && p.ground.rot) carryRot(p, R);
+}
+
+// plateformes mobiles ; chez l'invité en ligne, players = [moi] et crush = false (c'est l'hôte qui décide des écrasements)
+export function updateMovers(dt, players = G.players, crush = true) {
   for (const m of G.movers) {
     const ox = m.x, oy = m.y;
     m.update(m, dt);
     const dx = m.x - ox, dy = m.y - oy;
     if (!dx && !dy) continue;
-    for (const p of G.players) {
+    for (const p of players) {
       if (p.travel || p.out) continue;
       if (p.ground && p.ground.s === m) {
         if (dy < 0 && p.y + dy < 2) { slideOff(p, m); continue; }   // le bloc remonte jusqu'au plafond : on glisse sur le côté
@@ -96,7 +109,7 @@ export function updateMovers(dt) {
       else p.y = m.y - PH;
       let crushed = p.x < 0 || p.x + PW > G.map.W;
       for (const s of G.solids) if (s !== m && blocks(p, s) && hitR(p.x, p.y, s)) { crushed = true; break; }
-      if (crushed) G.mode.onCrush(p);
+      if (crushed && crush) G.mode.onCrush(p);
     }
   }
 }

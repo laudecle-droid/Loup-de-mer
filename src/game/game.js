@@ -4,37 +4,32 @@ import { MODES } from '../modes/index.js';
 import { NET, hostEnd, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
-import { carryRot, rotVerts } from '../engine/geometry.js';
-import { clamp, hexRgb } from '../core/util.js';
 import { drawMapPicker } from '../ui/menu.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
+import { hexRgb } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
+import { rotVerts } from '../engine/geometry.js';
 import { seedGame } from '../core/rng.js';
 import { setupBots, updateBots } from '../bots/bots.js';
+import { stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
 import { updateCamera } from '../engine/camera.js';
-import { updateCrumbles, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
 /* =========================================================
    BOUCLE
    ========================================================= */
 export function stepGame(dt) {
+  G.simT = (G.simT || 0) + dt;   // horloge de la simulation (en ligne : datation des instantanés)
   if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); } }
   updateMovers(dt);
   updateCrumbles(dt);
-  if (G.rot) {
-    const R = G.rot;
-    if (R.w1 !== undefined) {   // accélération progressive, selon la durée de la partie (rapide à la fin, sans s'affoler)
-      const k = clamp(G.elapsed / Math.max(10, settings.duration || 120), 0, 1);
-      R.w = R.w0 + (R.w1 - R.w0) * Math.pow(k, 1.4);
-    }
-    R.dA = R.w * dt; R.ang += R.dA; rotVerts(R);
-    for (const p of G.players) if (!p.travel && p.ground && p.ground.rot) carryRot(p, R);
-  }
+  stepRot(dt);
   if (G.bots) updateBots(dt);
   sampleInputs(G.players);   // une commande par joueur et par pas : clavier, manette, tactile ou bot
-  for (const p of G.players) updatePlayer(p, dt);
+  for (const p of G.players) if (!p.netWait) updatePlayer(p, dt);
+  // en ligne, chez l'hôte : un invité en avance (ses commandes s'accumulent) joue deux pas d'un coup pour rattraper
+  if (G.net) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
 

@@ -64,12 +64,15 @@ function installHelp() {
       : 'Ouvre le jeu dans <b>Safari</b>, touche <b>Partager</b>, puis « <b>Sur l’écran d’accueil</b> ».'}</p>`;
     if (b === 'inapp') html += `<p class="mStep">Tu es dans le navigateur d’une appli (Instagram, Snapchat…) : il ne sait pas installer. Copie le lien et ouvre-le dans Safari.</p>${copy}`;
   } else if (isAndroid) {
-    if (b === 'inapp' || b === 'mi' || b === 'autre') {
-      html += `<p class="mStep first"><b>Ouvre le jeu dans Chrome</b><br>${b === 'mi' ? 'Le navigateur Xiaomi (Mi Browser) n’installe pas les jeux.' : b === 'inapp' ? 'Tu es dans le navigateur d’une appli (Instagram, Snapchat…) : il ne sait pas installer.' : 'Ce navigateur ne sait peut-être pas installer.'} Copie le lien, colle-le dans <b>Chrome</b>, puis touche ⋮ → « Ajouter à l’écran d’accueil ».</p>${copy}`;
+    if (b === 'mi') {   // navigateur Xiaomi : pas d'installation, mais un raccourci par les favoris (Chrome reste conseillé)
+      html += `<p class="mStep first"><b>Le mieux : ouvrir le jeu dans Chrome</b><br>Le navigateur Xiaomi (Mi Browser) n’installe pas les jeux : copie le lien, colle-le dans <b>Chrome</b>, puis ⋮ → « Ajouter à l’écran d’accueil ». Le jeu s’ouvrira alors en plein écran.</p>${copy}`
+        + '<p class="mStep"><b>Ou rester dans Mi Browser</b><br>Menu <b>≡</b> en bas → « <b>Ajouter aux favoris</b> ». Ouvre ensuite les favoris, modifie celui du jeu, choisis « <b>Écran d’accueil</b> » et valide. (Simple raccourci : les barres du navigateur restent affichées.)</p>';
+    } else if (b === 'inapp' || b === 'autre') {
+      html += `<p class="mStep first"><b>Ouvre le jeu dans Chrome</b><br>${b === 'inapp' ? 'Tu es dans le navigateur d’une appli (Instagram, Snapchat…) : il ne sait pas installer.' : 'Ce navigateur ne sait peut-être pas installer.'} Copie le lien, colle-le dans <b>Chrome</b>, puis touche ⋮ → « Ajouter à l’écran d’accueil ».</p>${copy}`;
     } else html += `<p class="mStep first"><b>${{ chrome: 'Chrome', samsung: 'Samsung Internet', firefox: 'Firefox', edge: 'Edge', opera: 'Opera' }[b]}</b><br>${ANDROID_STEPS[b]}</p>`;
     // certains téléphones bloquent les raccourcis tant qu'on n'a pas donné l'autorisation au navigateur (pas Samsung)
     if (b !== 'samsung' || isXiaomi()) html += `<p class="mStep${isXiaomi() ? ' first' : ''}"><b>${isXiaomi() ? 'Xiaomi, Redmi, POCO : une autorisation à donner' : 'L’icône n’apparaît pas ?'}</b><br>`
-      + `Va dans <b>Paramètres → Applications → Gérer les applications → ${b === 'samsung' ? 'Samsung Internet' : 'Chrome'} → Autorisations</b> (ou « Autres autorisations ») et autorise « <b>Raccourcis sur l’écran d’accueil</b> ». Recommence ensuite l’ajout.`
+      + `Va dans <b>Paramètres → Applications → Gérer les applications → ${b === 'samsung' ? 'Samsung Internet' : b === 'mi' ? 'Chrome (ou Navigateur)' : 'Chrome'} → Autorisations</b> (ou « Autres autorisations ») et autorise « <b>Raccourcis sur l’écran d’accueil</b> ». Recommence ensuite l’ajout.`
       + `${isXiaomi() ? '' : ' (Réglage présent surtout sur Xiaomi, Redmi, POCO, Oppo, Realme, Vivo et Huawei.)'}</p>`;
   } else {
     html += '<p class="mStep first"><b>Ordinateur (Chrome ou Edge)</b><br>Clique sur l’icône d’installation à droite de la barre d’adresse, ou ouvre le menu puis « Installer Loup de mer ».</p>'

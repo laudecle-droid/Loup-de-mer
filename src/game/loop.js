@@ -35,7 +35,10 @@ function withInterpolation(a, draw) {
 
 export function frame(now) {
   let dt = (now - last) / 1000; last = now;
-  if (dt > 0.1) dt = 0.1;
+  // hôte en ligne : il rattrape jusqu'à 0,25 s d'un coup (téléphone qui hoquette), sinon la partie
+  // prend du retard sur les invités et leurs commandes s'accumulent
+  const hosting = G && G.net && G.net.role === 'host';
+  if (dt > (hosting ? 0.25 : 0.1)) dt = hosting ? 0.25 : 0.1;
   fpsAvg = fpsAvg * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
   T += dt;
   padUiTick();
@@ -44,8 +47,9 @@ export function frame(now) {
   if (isClient()) clientFrame(dt);   // invité en ligne : sa prédiction + l'état reçu de l'hôte
   else if (G && (G.state === 'countdown' || G.state === 'play')) {
     acc += dt;
-    while (acc >= STEP && n < MAX_STEPS) { snapshot(); stepGame(STEP); acc -= STEP; n++; if (G.state === 'over') break; }
-    if (n >= MAX_STEPS) acc = 0;
+    const maxSteps = hosting ? 30 : MAX_STEPS;
+    while (acc >= STEP && n < maxSteps) { snapshot(); stepGame(STEP); acc -= STEP; n++; if (G.state === 'over') break; }
+    if (n >= maxSteps) acc = 0;
   }
   hostTick(now);   // hôte en ligne : instantané pour les invités
   const t1 = performance.now();
