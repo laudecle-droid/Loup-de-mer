@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 20.9 — Épervier à 6
+- Cinq places de départ distinctes de chaque côté (au sol et sur les marches de la colonne) : à 6 joueurs, deux oiseaux partaient du même point, faisaient exactement le même trajet et semblaient n'en faire qu'un (et se faisaient prendre ensemble).
+- Oiseaux bots : départs échelonnés et deux chemins (sortie du bas ou du haut, vers la perle) ; point d'arrivée bien à l'intérieur du trou.
+- Éperviers bots : chacun chasse un oiseau différent ; sans oiseau à lui, il garde un poste (sortie, milieu, arrivée) au lieu de suivre les autres éperviers en tas.
+- Entre bots Impossible à 6 : parties de 2 à 7 manches au lieu de 1 ou 2.
+
 ## 20.8 — Zone : les sauts sur la tête comptent de nouveau
 - En ligne : un saut sur la tête est jugé aussi d'après ce que l'invité voyait à l'écran (les autres y sont affichés avec un léger retard). Avant, le contact était reconnu mais pas « par le dessus », et un bot qui bougeait ne perdait pas de vie.
 - Bots en forme : ils ne fuient plus qu'à 2,6 cases (au lieu de 4,5), ils restent attrapables ; affaiblis, ils gardent 5 cases.

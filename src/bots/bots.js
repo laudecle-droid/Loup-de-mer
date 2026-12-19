@@ -63,21 +63,36 @@ export function botGoal(p) {
     return { flee: G.wolf, avoid: G.wolf };
   }
   if (md === ModeEpervier) {
+    const hawks = G.players.filter(q => q.hawk && !q.travel), rank = G.players.filter(q => q.hawk).indexOf(p);
     if (p.hawk) {
-      const q = nearestOther(p, q => !q.hawk && !q.safe && q.leftPocket);
-      if (!q) {   // personne dehors : on garde la sortie de la poche
-        const s = G.ep.dir > 0 ? m.pocketSpots[1] : m.pocketSpotsR[1];
-        return { x: L.lead ? s.x + G.ep.dir * 3 * U : m.W / 2, y: m.L(3) };
-      }
+      // plusieurs éperviers : chacun prend un oiseau différent (le plus proche qui n'est pas déjà chassé par
+      // un épervier plus proche que lui) ; sans oiseau à lui, il garde une zone différente du terrain
+      const prey = G.players.filter(q => !q.hawk && !q.safe && q.leftPocket && !q.travel);
+      const dist = (h, q) => Math.hypot(h.x - q.x, h.y - q.y);
+      let q = null, best = 1e9;
+      for (const r of prey) { const mine = dist(p, r); if (hawks.some(h => h !== p && h.frozenT <= 0 && dist(h, r) < mine - 30)) continue; if (mine < best) { best = mine; q = r; } }
+      if (!q && prey.length && rank === 0) q = nearestOther(p, r => prey.includes(r));
       const dest = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
+      if (!q) {   // personne pour lui : on garde la sortie de la poche, le milieu ou l'arrivée, selon son rang
+        const s = G.ep.dir > 0 ? m.pocketSpots[1] : m.pocketSpotsR[1];
+        const posts = [{ x: L.lead ? s.x + G.ep.dir * 3 * U : m.W / 2, y: m.L(3) }, { x: m.W / 2, y: m.L(1) }, { x: dest.x - G.ep.dir * 2.5 * U, y: m.L(3) }, { x: m.W / 2 + G.ep.dir * 2 * U, y: m.L(5) }, { x: m.W / 2 - G.ep.dir * 2 * U, y: m.L(1) }];
+        return posts[Math.max(0, rank) % posts.length];
+      }
       return Object.assign(pt(q), { dest });
     }
     if (p.safe) return null;
-    const s = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
+    const spots = G.ep.dir > 0 ? m.pocketSpotsR : m.pocketSpots, s = spots[p.id % 3];
     const hawk = nearestOther(p, q => q.hawk);
-    if (!p.leftPocket && L.wait && hawk && G.ep.time > 7) {   // l'épervier guette la sortie : on attend son départ
-      const exitX = G.ep.dir > 0 ? 1.6 * U : m.W - 1.6 * U;
-      if (Math.abs(hawk.x + PW / 2 - exitX) < 3.2 * U && Math.abs(hawk.y - p.y) < 4 * U) return { wait: true };
+    if (!p.leftPocket) {
+      // départs échelonnés (un oiseau tous les 0,3 s environ) et deux chemins à gauche : la sortie du bas
+      // ou celle du haut, vers la plateforme de la perle
+      const runners = G.players.filter(q => !q.hawk), k = runners.indexOf(p), since = settings.epRound - G.ep.time;
+      if (since < k * 0.3) return { wait: true };
+      if (L.wait && hawk && G.ep.time > 7) {   // l'épervier guette la sortie : on attend son départ
+        const exitX = G.ep.dir > 0 ? 1.6 * U : m.W - 1.6 * U;
+        if (Math.abs(hawk.x + PW / 2 - exitX) < 3.2 * U && Math.abs(hawk.y - p.y) < 4 * U) return { wait: true };
+      }
+      if (G.ep.dir > 0 && k % 2 === 1) return { x: 2 * U, y: m.L(6), avoid: hawk };
     }
     return { x: s.x, y: s.y, avoid: hawk };
   }

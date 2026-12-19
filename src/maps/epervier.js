@@ -42,8 +42,10 @@ export function mapEpervier() {
   P(m, 1.5, 2.25, 3, 'stone');   // chemin du haut à gauche
   m.orbPairs.push({ a: { x: 1.8 * U, y: L(6) }, b: { x: 10.6 * U, y: L(1) }, style: 'ring' });
   m.hawkSpawn = { x: 6.15 * U, y: L(3) };
-  m.pocketSpots = [0.22, 0.5, 0.78].map(x => ({ x: x * U, y: L(3) }));
-  m.pocketSpotsR = [11.3, 11.55, 11.81].map(x => ({ x: x * U, y: L(3) }));
+  // places de départ (jusqu'à 5 oiseaux à 6 joueurs) : à gauche, au sol et sur les marches de la colonne
+  // (sinon deux oiseaux partaient du même point, faisaient le même trajet et semblaient n'en faire qu'un)
+  m.pocketSpots = [{ x: 0.22 * U, y: L(3) }, { x: 0.78 * U, y: L(3) }, { x: 0.75 * U, y: L(4) }, { x: 0.25 * U, y: L(5) }, { x: 0.5 * U, y: L(3) }];
+  m.pocketSpotsR = [11.4, 11.85, 11.6, 11.75, 11.5].map(x => ({ x: x * U, y: L(3) }));
   m.spawns = m.pocketSpots;
   m.paintFar = g => {
     const gr = g.createLinearGradient(0, 0, 0, m.H);
