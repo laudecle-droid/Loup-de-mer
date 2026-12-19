@@ -11,16 +11,16 @@ import { orbsInit, orbsUpdate } from '../engine/orbs.js';
 /* ---------------- ZONE (bataille royale) ---------------- */
 export const ZONE_HP = 5, ZONE_MAX = 6, ZONE_TICK = 2, ZONE_LAST = 10;
 // rayon de la zone à l'instant e (aussi utilisé par les bots pour anticiper) :
-// arrive à 30 % de la partie, se resserre doucement à 55 %, pause, puis 30 %, pause, puis jusqu'à un petit cercle
-// où l'on peut encore se battre (jamais fermée complètement : avant, tout le monde mourait dans les 10 dernières secondes)
+// arrive à 30 % de la partie, se resserre doucement à 55 %, pause, puis 30 %, pause, puis se ferme complètement :
+// les 10 dernières secondes, plus aucun abri (il faut avoir gardé des vies d'avance)
 export function zoneRadius(z, e) {
   if (e < z.appear) return Infinity;
   if (e < z.t1) return z.r0 * (1 - 0.45 * easeOut((e - z.appear) / (z.t1 - z.appear)));
   if (e < z.t2) return z.r0 * 0.55;
   if (e < z.t3) return z.r0 * (0.55 - 0.25 * easeOut((e - z.t2) / (z.t3 - z.t2)));
   if (e < z.t4) return z.r0 * 0.3;
-  if (e < z.closeEnd) return z.rEnd + (z.r0 * 0.3 - z.rEnd) * (1 - easeOut((e - z.t4) / (z.closeEnd - z.t4)));
-  return z.rEnd;
+  if (e < z.closeEnd) return z.r0 * 0.3 * (1 - easeOut((e - z.t4) / (z.closeEnd - z.t4)));
+  return 0;
 }
 
    // ralentit en fin de course, sans à-coup
@@ -29,7 +29,7 @@ export const ModeZone = {
   id: 'zone', name: 'Zone',
   desc: "Chacun pour soi sur une carte trois fois plus grande : 5 vies chacun. Sauter sur la tête de quelqu'un lui retire une vie. Au bout d'un moment, la zone se referme lentement sur une croix tirée au hasard : 2 s dehors = une vie en moins. Les geysers soufflent par moments. Le dernier debout gagne.",
   timed: true, maps: ['zone'], players: { min: 2, max: 6 }, time: 'duration',
-  rules: () => `<b>Chacun pour soi</b>, 5 vies (la barre au-dessus de chaque personnage). <b>Saute sur la tête</b> d’un adversaire : il perd une vie (se cogner de côté ne fait que repousser). Au bout de ${Math.round(Math.min(75, Math.max(20, settings.duration * 0.3)))} s, la <b>zone</b> se referme lentement sur la <b>croix rouge</b>, avec deux pauses, jusqu’à un petit cercle autour de la croix pour les 10 dernières secondes. <b>2 s dehors = une vie en moins</b>. Les <b>geysers</b> soufflent par moments et te portent vers le haut, la <b>roche ponce</b> s’effrite sous tes pieds, des <b>blocs de basalte</b> tombent sur le sommet. Un <b>cœur</b> rend une vie, ou en donne une sixième si tu es au maximum.`,
+  rules: () => `<b>Chacun pour soi</b>, 5 vies (la barre au-dessus de chaque personnage). <b>Saute sur la tête</b> d’un adversaire : il perd une vie (se cogner de côté ne fait que repousser). Au bout de ${Math.round(Math.min(75, Math.max(20, settings.duration * 0.3)))} s, la <b>zone</b> se referme lentement sur la <b>croix rouge</b>, avec deux pauses, puis se ferme complètement pour les 10 dernières secondes. <b>2 s dehors = une vie en moins</b>. Les <b>geysers</b> soufflent par moments et te portent vers le haut, la <b>roche ponce</b> s’effrite sous tes pieds, des <b>blocs de basalte</b> tombent sur le sommet. Un <b>cœur</b> rend une vie, ou en donne une sixième si tu es au maximum.`,
   // —— déroulement ——
   hpBars: true,
   init() {
@@ -42,7 +42,7 @@ export const ModeZone = {
     const cx = s.x + 20 + grand(0, s.w - 40), cy = s.y - 40, D = settings.duration;
     const rCover = Math.max(...[[0, 0], [m.W, 0], [0, m.H], [m.W, m.H]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
     const closeEnd = D - ZONE_LAST, S = Math.max(10, closeEnd - appear), t1 = appear + S * 0.32, t2 = t1 + S * 0.2, t3 = t2 + S * 0.2, t4 = t3 + S * 0.12;
-    G.zone = { cx, cy, r0: rCover, rEnd: 1.6 * U, r: Infinity, appear, t1, t2, t3, t4, closeEnd, on: false, warned: false, phase: 0 };
+    G.zone = { cx, cy, r0: rCover, r: Infinity, appear, t1, t2, t3, t4, closeEnd, on: false, warned: false, phase: 0 };
     G.hearts = []; G.nextHeart = grand(18, 26);
     orbsInit(grand(8, 12));
   },
@@ -67,8 +67,8 @@ export const ModeZone = {
       if (!z.on) { z.on = true; G.banner = { text: 'La zone se referme !', t: 1.4 }; }
       const e = G.elapsed; z.r = zoneRadius(z, e);
       const say = (k, text) => { if (z.phase < k) { z.phase = k; G.banner = { text, t: 1.4 }; } };
-      if (e >= z.closeEnd) say(5, 'Dernier cercle : 10 s !');
-      else if (e >= z.t4) say(4, 'Elle se resserre une dernière fois !');
+      if (e >= z.closeEnd) say(5, 'Zone fermée : 10 s !');
+      else if (e >= z.t4) say(4, 'Elle se ferme !');
       else if (e >= z.t3) say(3, `Pause : ${Math.round(z.t4 - z.t3)} s`);
       else if (e >= z.t2) say(2, 'Elle se referme encore !');
       else if (e >= z.t1) say(1, `La zone se stabilise ${Math.round(z.t2 - z.t1)} s`);

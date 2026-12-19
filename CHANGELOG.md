@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 20.7 — Zone : bots stratèges, fermeture complète rétablie
+- La zone se ferme de nouveau complètement pour les 10 dernières secondes (elle garde son arrivée plus tardive et ses pauses).
+- Bots : ils temporisent. Ils gardent leurs distances, restent dans la zone de dans 7 s, ramassent les cœurs, et ne se battent qu'avec un avantage net (plus de vies que la cible, ou cible à une seule vie) ou sur une occasion franche (adversaire juste en dessous). Tôt dans la partie, ils ne traversent plus la carte pour un combat ; en fin de partie, celui qui est en retard de vies attaque le meneur.
+- Entre bots Impossible, à 4 : 3 touches avant l'arrivée de la zone sur 6 parties (au lieu de la plupart des vies perdues dans les 30 premières secondes) ; les parties vont jusqu'à la fermeture.
+
 ## 20.6 — Zone : zone plus lente, bots qui survivent
 - La zone arrive plus tard (à 30 % de la partie au lieu de 20 %) et se resserre plus doucement (55 %, pause, 30 %, pause), jusqu'à un petit cercle autour de la croix pour les 10 dernières secondes. Elle ne se ferme plus complètement (tout le monde mourait à la fin).
 - Bots : ils anticipent la zone (où elle sera dans 7 s), fuient quand il leur reste une ou deux vies ou qu'ils viennent d'être touchés, vont chercher les cœurs de plus loin quand ils sont affaiblis, et n'attaquent que quand le combat est favorable (au moins autant de vies que la cible, ou cible à une vie). Ils fuient sans sortir de la zone.

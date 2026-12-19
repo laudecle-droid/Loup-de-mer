@@ -103,27 +103,33 @@ export function botGoal(p) {
     return { x: obj.x, y: obj.y, avoid: G.cat };
   }
   if (md === ModeZone) {
-    // un survivant : rester dans la zone de dans quelques secondes, ramasser les cœurs, n'attaquer que
-    // quand le combat est favorable, et fuir quand il ne reste qu'une ou deux vies
+    // jeu de survie : temporiser, garder ses distances, rester dans la zone de dans quelques secondes, ramasser
+    // les cœurs, et ne se battre qu'avec un avantage net (plus de vies que la cible, ou cible à une vie),
+    // ou sur une occasion franche (adversaire juste en dessous). En fin de partie, celui qui est en retard de vies attaque.
     const z = G.zone, safeR = Math.min(z.r, zoneRadius(z, G.elapsed + 7));
     const inR = (x, y, k) => Math.hypot(x - z.cx, y - z.cy) < safeR * k;
     if (!inR(p.x + PW / 2, p.y + PH / 2, 0.72)) return { x: z.cx, y: z.cy + 40 };
     if (G.hearts && G.hearts.length && p.hp < ZONE_MAX) {
-      const h = G.hearts[0]; if (inR(h.x, h.y, 0.9) && Math.hypot(h.x - p.x, h.y - p.y) < (p.hp <= 2 ? 16 : 7) * U) return { x: h.x, y: h.y + 24 };
+      const h = G.hearts[0]; if (inR(h.x, h.y, 0.9) && Math.hypot(h.x - p.x, h.y - p.y) < (p.hp <= 2 ? 16 : 9) * U) return { x: h.x, y: h.y + 24 };
     }
     const foes = G.players.filter(q => q !== p && !q.out && !q.travel);
     if (!foes.length) return null;
     const d = q => Math.hypot(q.x - p.x, q.y - p.y);
-    const threat = foes.reduce((a, q) => d(q) < d(a) ? q : a);
-    // proie : la plus proche et la plus affaiblie ; on ne l'attaque que si l'on a au moins autant de vies (ou qu'elle n'en a plus qu'une)
+    const threat = foes.reduce((a, q) => d(q) < d(a) ? q : a), top = Math.max(...foes.map(q => q.hp));
+    const late = G.time < 30 || (z.on && G.elapsed >= z.t4), behind = p.hp < top;
+    // occasion franche : un adversaire juste en dessous, pas plus fort que nous
+    const opp = foes.find(q => q.hp <= p.hp && q.immuneT <= 0 && Math.abs(q.x - p.x) < 1.3 * U && q.y - p.y > 20 && q.y - p.y < 170);
+    if (opp) return Object.assign(pt(opp), { stomp: true });
     let prey = null, ps = 1e9;
-    for (const q of foes) { if (q.hp > p.hp && q.hp > 1) continue; const sc = d(q) / U + q.hp * 1.5; if (sc < ps) { ps = sc; prey = q; } }
-    const careful = p.hp <= 1 || (p.hp <= 2 && threat.hp > p.hp) || p.immuneT > 0.2;
-    if (careful && d(threat) < 6 * U && !(prey === threat && threat.hp === 1 && p.hp >= 1 && d(threat) < 1.5 * U))
-      return { flee: threat, avoid: threat, zoneR: safeR };
-    if (prey && (!careful || prey.hp === 1)) return Object.assign(pt(prey), { stomp: true });
-    if (d(threat) < 4 * U) return { flee: threat, avoid: threat, zoneR: safeR };
-    return null;   // personne à attaquer sans risque : on attend à l'abri, dans la zone
+    for (const q of foes) {
+      const ok = p.hp > q.hp || (q.hp === 1 && p.hp >= 2) || (late && behind && q.hp === top);
+      if (!ok || d(q) > (late ? 30 : 8) * U) continue;   // tôt dans la partie, on ne traverse pas la carte pour un combat
+      const sc = d(q) / U + q.hp * 1.5; if (sc < ps) { ps = sc; prey = q; }
+    }
+    if (prey && p.immuneT <= 0.2) return Object.assign(pt(prey), { stomp: true });
+    // sinon on temporise : à distance de l'adversaire le plus proche (plus loin quand on est affaibli)
+    if (d(threat) < (p.hp <= 2 ? 6.5 : 4.5) * U) return { flee: threat, avoid: threat, zoneR: safeR };
+    return null;   // on attend à l'abri, dans la zone
   }
   return null;
 }
