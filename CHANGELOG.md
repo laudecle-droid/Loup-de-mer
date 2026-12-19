@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 20.8 — Zone : les sauts sur la tête comptent de nouveau
+- En ligne : un saut sur la tête est jugé aussi d'après ce que l'invité voyait à l'écran (les autres y sont affichés avec un léger retard). Avant, le contact était reconnu mais pas « par le dessus », et un bot qui bougeait ne perdait pas de vie.
+- Bots en forme : ils ne fuient plus qu'à 2,6 cases (au lieu de 4,5), ils restent attrapables ; affaiblis, ils gardent 5 cases.
+
 ## 20.7 — Zone : bots stratèges, fermeture complète rétablie
 - La zone se ferme de nouveau complètement pour les 10 dernières secondes (elle garde son arrivée plus tardive et ses pauses).
 - Bots : ils temporisent. Ils gardent leurs distances, restent dans la zone de dans 7 s, ramassent les cœurs, et ne se battent qu'avec un avantage net (plus de vies que la cible, ou cible à une seule vie) ou sur une occasion franche (adversaire juste en dessous). Tôt dans la partie, ils ne traversent plus la carte pour un combat ; en fin de partie, celui qui est en retard de vies attaque le meneur.

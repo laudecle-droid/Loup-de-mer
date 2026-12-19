@@ -2,7 +2,7 @@ import { G, settings } from '../core/state.js';
 import { PH, PLAYER_DEFS, PW, U } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
-import { circleRect, overlapP } from '../engine/geometry.js';
+import { circleRect, overlapP, seenPos } from '../engine/geometry.js';
 import { clamp, easeOut, fmtCeil, fmtFloor, shuffle } from '../core/util.js';
 import { endGame } from '../game/game.js';
 import { gint, grand } from '../core/rng.js';
@@ -81,7 +81,9 @@ export const ModeZone = {
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i], b = alive[j];
       if (a.out || b.out || a.travel || b.travel || a.fly || b.fly || !overlapP(a, b)) continue;
-      const stA = a.vy > 120 && a.y + PH - b.y < PH * 0.55, stB = b.vy > 120 && b.y + PH - a.y < PH * 0.55;
+      // « par le dessus » jugé aussi d'après ce que chacun voyait à l'écran (en ligne, les autres sont affichés avec un léger retard)
+      const above = (t, v) => { const s = seenPos(t, v); return t.y + PH - v.y < PH * 0.55 || (s !== v && t.y + PH - s.y < PH * 0.55 && Math.abs(t.x - s.x) < PW); };
+      const stA = a.vy > 120 && above(a, b), stB = b.vy > 120 && above(b, a);
       let hit = null, vic = null;   // seul un saut sur la tête retire une vie
       if (stA && !stB) { hit = a; vic = b; } else if (stB && !stA) { hit = b; vic = a; }
       if (!hit) continue;   // simple contact : rien (ni poussée ni élan)

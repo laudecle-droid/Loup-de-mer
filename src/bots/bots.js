@@ -128,7 +128,8 @@ export function botGoal(p) {
     }
     if (prey && p.immuneT <= 0.2) return Object.assign(pt(prey), { stomp: true });
     // sinon on temporise : à distance de l'adversaire le plus proche (plus loin quand on est affaibli)
-    if (d(threat) < (p.hp <= 2 ? 6.5 : 4.5) * U) return { flee: threat, avoid: threat, zoneR: safeR };
+    // (seulement de près quand on est en forme : on reste attrapable, on ne fuit pas tout le monde à l'avance)
+    if (d(threat) < (p.hp <= 2 ? 5 : 2.6) * U) return { flee: threat, avoid: threat, zoneR: safeR };
     return null;   // on attend à l'abri, dans la zone
   }
   return null;

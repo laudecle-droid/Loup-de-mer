@@ -319,7 +319,7 @@ function lagContact(a, b) {
   const sb = seenBy(a, b); if (sb && boxHit(a.x, a.y, sb[0], sb[1])) return true;
   const sa = seenBy(b, a); return !!(sa && boxHit(sa[0], sa[1], b.x, b.y));
 }
-export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact : null); }
+export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact : null, on ? seenBy : null); }
 
 /* ---------- commun ---------- */
 export async function leave(silent) {

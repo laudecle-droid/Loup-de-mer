@@ -211,7 +211,10 @@ export function carryRot(p, R) {
 
 // contact entre deux joueurs ; en ligne, l'hôte ajoute une vérification qui tient compte du retard des invités
 let contactHook = null;
-export function setContactHook(f) { contactHook = f; }
+let seenHook = null;
+export function setContactHook(f, seen = null) { contactHook = f; seenHook = seen; }
+// position de other telle que viewer l'avait à l'écran (en ligne, chez l'hôte) ; sinon sa position actuelle
+export function seenPos(viewer, other) { const s = seenHook && seenHook(viewer, other); return s ? { x: s[0], y: s[1] } : other; }
 export const overlapP = (a, b) => (a.x < b.x + PW && a.x + PW > b.x && a.y < b.y + PH && a.y + PH > b.y) || (contactHook !== null && contactHook(a, b));
 
 export function circleRect(cx, cy, r, p) { const nx = clamp(cx, p.x, p.x + PW), ny = clamp(cy, p.y, p.y + PH); return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r; }
