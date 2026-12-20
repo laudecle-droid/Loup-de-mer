@@ -1,5 +1,5 @@
 import { G, settings } from '../core/state.js';
-import { PH, PLAYER_DEFS, PW, U } from '../core/config.js';
+import { PH, PLAYER_DEFS, PW } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { endGame } from '../game/game.js';
@@ -7,24 +7,18 @@ import { fmtCeil, lerp, shuffle } from '../core/util.js';
 import { free, overlapP, rectTouch } from '../engine/geometry.js';
 import { newPlayer } from '../engine/player.js';
 /* ---------------- DRAPEAU ---------------- */
-// zones : à 2, une verticale ; à 4, 5 et 6, une horizontale puis des verticales dans chaque moitié
-// (top : coupures de la moitié haute, bot : de la moitié basse ; numérotées en haut d'abord, de gauche à droite) ;
-// à 3, deux diagonales qui partent d'un point proche du drapeau vers les coins du bas.
-// Les limites ne sont pas au milieu exact : elles ont été réglées par des centaines de parties entre bots
-// de même niveau pour que chaque zone ait autant de chances (la carte n'est pas symétrique, le drapeau est bas).
+// zones droites, au milieu exact (choix de Clément) : à 2, une verticale ; à 4, 5 et 6, une horizontale au milieu
+// puis des verticales qui coupent chaque moitié en parts égales (numérotées en haut d'abord, de gauche à droite) ;
+// à 3, deux diagonales qui partent d'un point au-dessus du centre vers les coins du bas (trois zones de même surface).
 // x : fraction de la largeur ; y : fraction de la hauteur jusqu'au sol
 export const ZONES = {
-  2: { x: 0.5 },                              // 48 à 64 parties : environ 45 % / 55 % (le milieu reste le plus juste)
-  3: { ax: 0.62, ay: 0.6 },                   // avant (milieu, 1/3) : 22 / 30 / 47 % ; après : 29 / 37 / 35 %
-  4: { y: 0.65, top: [0.65], bot: [0.47] },   // avant (milieux) : 18 / 12 / 30 / 40 % ; après : 21 / 21 / 29 / 29 %
-  5: { y: 0.58, top: [0.55], bot: [0.4, 0.72] },          // 16 / 23 / 22 / 18 / 21 %
-  6: { y: 0.58, top: [0.3, 0.72], bot: [0.33, 0.72] },    // 13 / 10 / 17 / 20 / 21 / 18 % (le haut reste un peu plus dur à tenir)
+  2: { x: 0.5 },
+  3: { ax: 0.5, ay: 1 / 3 },
+  4: { y: 0.5, top: [0.5], bot: [0.5] },
+  5: { y: 0.5, top: [0.5], bot: [1 / 3, 2 / 3] },
+  6: { y: 0.5, top: [1 / 3, 2 / 3], bot: [1 / 3, 2 / 3] },
 };
-// cercle neutre autour du socle du drapeau : on n'y marque pour personne (sinon la zone qui contient le socle
-// marque dès qu'elle ramasse le drapeau, et c'est elle qui gagnait le plus souvent)
-export const FLAG_NEUTRAL = { r: 1.3 * U, dy: -0.4 * U };
-export function neutralAt(x, y) { const fb = G.map.flagBase; return Math.hypot(x - fb.x, y - (fb.y + FLAG_NEUTRAL.dy)) < FLAG_NEUTRAL.r; }
-export function scoresAt(z, x, y) { return zoneOf(x, y) === z && !neutralAt(x, y); }
+export function scoresAt(z, x, y) { return zoneOf(x, y) === z; }
 export function zoneOf(x, y) {
   const n = settings.players, W = G.map.W, F = G.map.FLOOR, Z = ZONES[n] || ZONES[2];
   if (Z.top) {
@@ -55,7 +49,7 @@ export const ModeDrapeau = {
   id: 'drapeau', name: 'Drapeau',
   desc: "Chacun a sa zone (teintée de sa couleur). Attrapez le drapeau, volez-le en touchant celui qui le porte, et ramenez-le chez vous : 1 point par seconde tant que vous le gardez dans votre zone.",
   timed: true, maps: ['drapeau'], players: { min: 2, max: 6 }, time: 'duration',
-  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre (son cercle ne compte pour personne), touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. Attention au mur qui tombe et au carré qui tourne.`,
+  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. Attention au mur qui tombe et au carré qui tourne.`,
   // —— déroulement ——
   init() {
     const m = G.map;

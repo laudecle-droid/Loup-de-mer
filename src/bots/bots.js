@@ -76,7 +76,9 @@ export function botGoal(p) {
       if (!q) {   // personne pour lui : on garde la sortie de la poche, le milieu ou l'arrivée, selon son rang
         const s = G.ep.dir > 0 ? m.pocketSpots[1] : m.pocketSpotsR[1];
         const posts = [{ x: L.lead ? s.x + G.ep.dir * 3 * U : m.W / 2, y: m.L(3) }, { x: m.W / 2, y: m.L(1) }, { x: dest.x - G.ep.dir * 2.5 * U, y: m.L(3) }, { x: m.W / 2 + G.ep.dir * 2 * U, y: m.L(5) }, { x: m.W / 2 - G.ep.dir * 2 * U, y: m.L(1) }];
-        return posts[Math.max(0, rank) % posts.length];
+        // il patrouille autour de son poste (un épervier planté sur place avait l'air bloqué)
+        const post = posts[Math.max(0, rank) % posts.length];
+        return { x: post.x + Math.sin(G.elapsed * 0.7 + rank * 1.7) * 1.4 * U, y: post.y };
       }
       return Object.assign(pt(q), { dest });
     }
@@ -121,7 +123,8 @@ export function botGoal(p) {
     // jeu de survie : temporiser, garder ses distances, rester dans la zone de dans quelques secondes, ramasser
     // les cœurs, et ne se battre qu'avec un avantage net (plus de vies que la cible, ou cible à une vie),
     // ou sur une occasion franche (adversaire juste en dessous). En fin de partie, celui qui est en retard de vies attaque.
-    const z = G.zone, safeR = Math.min(z.r, zoneRadius(z, G.elapsed + 7));
+    // zone presque fermée : plus d'abri, on reste autour de la croix (sur 2,5 cases) et on se bat au lieu de s'empiler
+    const z = G.zone, safeR = Math.max(Math.min(z.r, zoneRadius(z, G.elapsed + 7)), z.on ? 2.5 * U / 0.72 : 0), endgame = z.on && z.r < 3 * U;
     const inR = (x, y, k) => Math.hypot(x - z.cx, y - z.cy) < safeR * k;
     if (!inR(p.x + PW / 2, p.y + PH / 2, 0.72)) return { x: z.cx, y: z.cy + 40 };
     if (G.hearts && G.hearts.length && p.hp < ZONE_MAX) {
@@ -131,13 +134,13 @@ export function botGoal(p) {
     if (!foes.length) return null;
     const d = q => Math.hypot(q.x - p.x, q.y - p.y);
     const threat = foes.reduce((a, q) => d(q) < d(a) ? q : a), top = Math.max(...foes.map(q => q.hp));
-    const late = G.time < 30 || (z.on && G.elapsed >= z.t4), behind = p.hp < top;
+    const late = G.time < 30 || (z.on && G.elapsed >= z.t4), behind = p.hp < top || (endgame && p.hp === top);
     // occasion franche : un adversaire juste en dessous, pas plus fort que nous
     const opp = foes.find(q => q.hp <= p.hp && q.immuneT <= 0 && Math.abs(q.x - p.x) < 1.3 * U && q.y - p.y > 20 && q.y - p.y < 170);
     if (opp) return Object.assign(pt(opp), { stomp: true });
     let prey = null, ps = 1e9;
     for (const q of foes) {
-      const ok = p.hp > q.hp || (q.hp === 1 && p.hp >= 2) || (late && behind && q.hp === top);
+      const ok = p.hp > q.hp || (q.hp === 1 && p.hp >= 2) || (late && behind && q.hp >= top) || endgame;
       if (!ok || d(q) > (late ? 30 : 8) * U) continue;   // tôt dans la partie, on ne traverse pas la carte pour un combat
       const sc = d(q) / U + q.hp * 1.5; if (sc < ps) { ps = sc; prey = q; }
     }

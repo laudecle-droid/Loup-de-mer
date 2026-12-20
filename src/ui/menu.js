@@ -82,13 +82,19 @@ export function drawMapPicker() {
   c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'top';
   const label = (txt, y, on) => { c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(txt, 20, y); c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(txt, 20, y); };
   if (ids.length > 1) {
-    const bh = 600 / ids.length;
+    // une carte par case, séparées, chaque carte vue en entier (proportions gardées), titre sous l'image
+    const n = ids.length, GAP = 22, bh = (600 - GAP * (n - 1)) / n;
     ids.forEach((id, k) => {
-      const t = thumbFor(id), y0 = k * bh, sy = Math.max(0, (t.height - bh) * MAPS[id].thumbY);
-      c.drawImage(t, 0, sy, 600, Math.min(bh, t.height), 0, y0, 600, Math.min(bh, t.height));
-      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.55)'; c.fillRect(0, y0, 600, bh); }
-      else { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.strokeRect(3, y0 + 3, 594, bh - 6); }
-      label(MAPS[id].name, y0 + 16, id === sel);
+      const t = thumbFor(id), y0 = k * (bh + GAP), lh = 44, sc = Math.min(600 / t.width, (bh - lh) / t.height), w = t.width * sc, h = t.height * sc, x = (600 - w) / 2;
+      c.save(); c.beginPath(); c.roundRect(0, y0, 600, bh, 16); c.clip();
+      c.fillStyle = id === sel ? '#0e3a44' : '#0a2a31'; c.fillRect(0, y0, 600, bh);
+      c.drawImage(t, x, y0 + 6, w, h);
+      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.5)'; c.fillRect(0, y0, 600, bh); }
+      c.restore();
+      if (id === sel) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.beginPath(); c.roundRect(3, y0 + 3, 594, bh - 6, 14); c.stroke(); }
+      c.font = `900 30px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(MAPS[id].name, 300, y0 + bh - lh / 2 + 2);
+      c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
     });
     $('mapLbl').textContent = 'Clique sur une carte pour la choisir';
   } else {
@@ -218,7 +224,7 @@ export function initMenu() {
   $('mapCv').addEventListener('click', e => {
     const ids = MODES[settings.mode].maps; if (ids.length < 2) return;
     const r = e.currentTarget.getBoundingClientRect();
-    settings.map = ids[Math.min(ids.length - 1, Math.floor((e.clientY - r.top) / r.height * ids.length))];
+    settings.map = ids[Math.max(0, Math.min(ids.length - 1, Math.floor((e.clientY - r.top) / r.height * ids.length)))];
     saveSettings(); drawMapPicker();
   });
   $('btnNext').onclick = goPrep;

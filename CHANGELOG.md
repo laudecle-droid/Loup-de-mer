@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 20.11 — Zones droites, cartes lisibles, bots débloqués
+- Drapeau : retour aux zones droites d'origine (lignes au milieu exact, parts égales à 5 et 6 joueurs), sans cercle neutre autour du drapeau.
+- Menu : quand un mode a deux cartes (Loup : L'Épave et Les Favelas), chacune a sa case, séparée de l'autre, avec la carte vue en entier et son nom dessous (avant, les deux images recadrées étaient collées).
+- Zone : quand la zone se ferme, les bots ne s'empilent plus immobiles sur la croix ; ils restent autour et se battent jusqu'au bout.
+- Épervier : les éperviers bots qui gardent un poste patrouillent au lieu de rester plantés.
+
 ## 20.10 — Rejoindre un salon : plus fiable, erreurs expliquées
 - Plus de serveurs pour aider deux appareils à se joindre (STUN de Google et de Cloudflare, en plus des relais de PeerJS) ; emplacement prévu pour un relais TURN à soi (src/net/ice.js), indispensable quand la 4G/5G bloque la connexion directe.
 - Rejoindre : deux essais au lieu d'un, 20 s d'attente au lieu de 12.
