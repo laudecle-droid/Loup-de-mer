@@ -1,3 +1,4 @@
+import { iceServers } from './ice.js';
 // Transport réseau : relie les navigateurs des joueurs.
 //  - « peer » (par défaut) : WebRTC pair à pair grâce à PeerJS. La mise en relation passe par le serveur
 //    public et gratuit de PeerJS ; ensuite les données vont directement d'un navigateur à l'autre.
@@ -30,12 +31,12 @@ const peerError = e => ({
   'network': 'Impossible de joindre le serveur de mise en relation.',
   'server-error': 'Le serveur de mise en relation ne répond pas.',
   'browser-incompatible': 'Ce navigateur ne gère pas le jeu en ligne.',
-  'webrtc': 'La connexion directe a échoué (réseau trop protégé ?).',
+  'webrtc': 'Connexion impossible entre vos deux appareils.',
 }[e && e.type] || `Erreur réseau (${(e && (e.type || e.message)) || e}).`);
 
 async function peerHost(code, h) {
   const Peer = await loadPeer();
-  const peer = new Peer(PREFIX + code, { debug: 1 });
+  const peer = new Peer(PREFIX + code, { debug: 1, config: { iceServers: iceServers() } });
   const conns = new Map();
   await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
   peer.on('error', e => h.onError(peerError(e)));
@@ -53,16 +54,30 @@ async function peerHost(code, h) {
     close() { for (const c of conns.values()) c.close(); peer.destroy(); },
   };
 }
+// conseil affiché quand les deux appareils ne parviennent pas à se joindre
+const LINK_HELP = ' Souvent en 4G/5G : essayez tous les deux en Wi-Fi, ou connectez-vous au partage de connexion de l’hôte. Le bouton « Tester mon réseau » aide à voir qui bloque.';
 async function peerClient(code, h) {
   const Peer = await loadPeer();
-  const peer = new Peer({ debug: 1 });
+  const peer = new Peer({ debug: 1, config: { iceServers: iceServers() } });
   await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
-  const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
-  await new Promise((ok, ko) => {
-    const t = setTimeout(() => ko(new Error('Le salon ne répond pas.')), 12000);
-    conn.on('open', () => { clearTimeout(t); ok(); });
-    peer.on('error', e => { clearTimeout(t); ko(new Error(peerError(e))); });
-  });
+  // deux essais : une première négociation ratée (réseau mobile qui change d'adresse, relais lent) passe souvent au second
+  let conn = null, lastErr = null;
+  for (let attempt = 0; attempt < 2 && !conn; attempt++) {
+    const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
+    try {
+      await new Promise((ok, ko) => {
+        const t = setTimeout(() => ko(Object.assign(new Error('Le salon ne répond pas.'), { link: true })), 20000);
+        c.on('open', () => { clearTimeout(t); ok(); });
+        c.on('error', () => { clearTimeout(t); ko(Object.assign(new Error(peerError({ type: 'webrtc' })), { link: true })); });
+        peer.on('error', e => { clearTimeout(t); ko(Object.assign(new Error(peerError(e)), { link: e && e.type === 'webrtc' })); });
+      });
+      conn = c;
+    } catch (e) {
+      lastErr = e; try { c.close(); } catch (x) { /* déjà fermée */ }
+      if (!e.link) break;   // code inconnu, serveur injoignable… : inutile de réessayer
+    }
+  }
+  if (!conn) { peer.destroy(); throw new Error(lastErr.message + (lastErr.link ? LINK_HELP : '')); }
   conn.on('data', d => { try { h.onData('host', typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
   conn.on('close', () => h.onLeave('host'));
   peer.on('error', e => h.onError(peerError(e)));

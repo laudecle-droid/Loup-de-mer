@@ -12,6 +12,7 @@ import { hideTouch } from '../input/index.js';
 import { qrModal } from './install.js';
 import { saveSettings } from '../core/storage.js';
 import { show } from './screens.js';
+import { testNetwork } from '../net/ice.js';
 // Écran « Jouer en ligne » : créer un salon ou en rejoindre un avec un code, puis lancer la partie.
 // L'hôte choisit le mode, la carte, la durée et les bots ; les invités voient ces choix en direct.
 
@@ -73,6 +74,11 @@ export function initOnline() {
   $('btnJoin').onclick = async () => {
     const code = $('onCode').value.trim().toUpperCase(); if (code.length < 4) { NET.status = 'Entre le code du salon.'; renderOnline(); return; }
     $('btnJoin').disabled = true; await joinRoom(code, name()); $('btnJoin').disabled = false; renderOnline();
+  };
+  $('btnNetTest').onclick = async () => {
+    $('btnNetTest').disabled = true; $('onNetTest').textContent = 'Test en cours…';
+    try { const r = await testNetwork(); $('onNetTest').textContent = r.text + (r.types ? ` (${r.types.join(', ') || 'rien'})` : ''); } catch (e) { $('onNetTest').textContent = 'Test impossible : ' + e.message; }
+    $('btnNetTest').disabled = false;
   };
   $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); e.stopPropagation(); });
   $('onName').addEventListener('keydown', e => e.stopPropagation());

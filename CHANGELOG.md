@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 20.10 — Rejoindre un salon : plus fiable, erreurs expliquées
+- Plus de serveurs pour aider deux appareils à se joindre (STUN de Google et de Cloudflare, en plus des relais de PeerJS) ; emplacement prévu pour un relais TURN à soi (src/net/ice.js), indispensable quand la 4G/5G bloque la connexion directe.
+- Rejoindre : deux essais au lieu d'un, 20 s d'attente au lieu de 12.
+- Message clair quand les deux appareils ne parviennent pas à se joindre, avec les solutions (même Wi-Fi, partage de connexion de l'hôte).
+- Bouton « Tester mon réseau » dans l'écran en ligne : dit si la connexion directe et le relais sont possibles depuis cet appareil.
+
 ## 20.9 — Épervier à 6
 - Cinq places de départ distinctes de chaque côté (au sol et sur les marches de la colonne) : à 6 joueurs, deux oiseaux partaient du même point, faisaient exactement le même trajet et semblaient n'en faire qu'un (et se faisaient prendre ensemble).
 - Oiseaux bots : départs échelonnés et deux chemins (sortie du bas ou du haut, vers la perle) ; point d'arrivée bien à l'intérieur du trou.
