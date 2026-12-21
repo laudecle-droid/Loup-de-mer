@@ -18,8 +18,8 @@ export const ModeLoup = {
   // —— fiche du mode (menu, préparation) ——
   id: 'loup', name: 'Loup',
   desc: "Le loup chasse les autres : un contact et c'est l'autre qui devient loup. À la fin du temps, celui qui a été loup le moins longtemps gagne. Les perles téléportent ; les plantes cachent.",
-  // sélecteur : Favelas en haut à gauche, Neige en haut à droite, Épave en bas à droite
-  timed: true, maps: ['favelas', 'neige', 'epave'], mapGrid: { favelas: [0, 0], neige: [1, 0], epave: [1, 1] }, players: { min: 2, max: 6 }, time: 'duration',
+  // sélecteur : Neige en haut à gauche, Favelas en haut à droite, Épave en bas à droite (sous les Favelas : la plage les relie)
+  timed: true, maps: ['favelas', 'neige', 'epave'], mapGrid: { neige: [0, 0], favelas: [1, 0], epave: [1, 1] }, players: { min: 2, max: 6 }, time: 'duration',
   rules: () => `Le <b>loup</b> porte une flèche rouge : touche un autre joueur pour lui passer le rôle. Le joueur touché est figé une seconde. Les <b>perles</b> vont par paire et te téléportent ; ${{ epave: 'le <b>coffre</b> te propulse en haut de l’épave', neige: 'le <b>sapin</b> te fait rebondir ; la <b>courbe de glace</b> te lance, l’eau du lac te ralentit, le <b>canon</b> te bouscule et l’<b>étoile</b> tourne', favelas: 'la <b>rivière</b> te propulse sur les toits' }[mapIdFor(settings)]}. Le moins longtemps loup gagne.`,
   // —— déroulement ——
   init() {

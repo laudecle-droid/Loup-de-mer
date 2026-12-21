@@ -25,7 +25,7 @@ export function updateCrumbles(dt) {
     if (!s.state) s.state = 'ok';
     if (s.state === 'ok') { if (G.players.some(p => !p.out && p.onGround && p.ground && p.ground.s === s)) { s.state = 'shake'; s.t = 0.6; } }
     else if (s.state === 'shake') { s.t -= dt; s.shake = Math.sin(T * 70) * 1.5; if (s.t <= 0) { s.state = 'gone'; s.off = true; s.shake = 0; s.t = 4; dust(s.x + s.w / 2, s.y + s.h); for (const p of G.players) if (p.ground && p.ground.s === s) { p.onGround = false; p.ground = null; } } }
-    else if (s.state === 'gone') { s.t -= dt; if (s.t <= 0 && !G.players.some(p => !p.out && hitR(p.x, p.y, s))) { s.state = 'ok'; s.off = false; } }
+    else if (s.state === 'gone') { if (s.once) continue; s.t -= dt; if (s.t <= 0 && !G.players.some(p => !p.out && hitR(p.x, p.y, s))) { s.state = 'ok'; s.off = false; } }
   }
 }
 
@@ -155,6 +155,7 @@ export function stepCannon(dt) {
     for (const p of G.players) {
       if (p.out || p.travel || !circleRect(b.x, b.y, k.r, p)) continue;
       p.kbVx = Math.sign(b.vx) * k.push; p.mvx *= 0.5;
+      if (k.freeze && p.frozenT < k.freeze) { p.frozenT = k.freeze; p.frozenMax = k.freeze; }   // la boule fige un instant
       if (p.onGround) { p.vy = -k.hop; p.onGround = false; p.ground = null; }
       b.dead = true; snowPuff(b.x, b.y, 12); break;
     }

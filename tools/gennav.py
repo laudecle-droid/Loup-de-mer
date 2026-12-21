@@ -50,10 +50,14 @@ JS = r"""([mapId, variant])=>{
  for(let i=0;i<surf.length;i++){ const [t,x1,y1,x2,y2]=surf[i]; const pts=[];
    if(t===1){ for(let x=x1+6;x<=x2-6;x+=18) pts.push([x,y1+(x-x1)*(y2-y1)/(x2-x1)]); }
    else { const a=x1+PW/2, b=x2-PW/2; if(b<a) pts.push([(x1+x2)/2,y1]); else { for(let x=a;x<=b;x+=18) pts.push([x,y1]); if((b-a)%18) pts.push([b,y1]); } }
-   for(const [x,y] of pts) for(let k=0;k<PL.length;k++) for(const run of [0,1]){ const pl=PL[k]; if(run && !pl[0]) continue;
+   // sous l'eau (carte Neige) on n'atteint jamais la vitesse de course : pas de saut avec élan
+   const wet=(x,y)=>!!(m.water && m.water.some(w=>y>w.y1 && x>w.x1 && x<w.x2));
+   // depuis le fond de l'eau, on suppose la glace du lac déjà cassée (c'est là qu'on y tombe) : on cherche les sorties sans elle
+   const ice=(on)=>m.solids.forEach(b=>{ if(b.once) b.off=!on; });
+   for(const [x,y] of pts) { if(wet(x,y)) ice(false); for(let k=0;k<PL.length;k++) for(const run of [0,1]){ const pl=PL[k]; if(run && !pl[0]) continue; if(run && wet(x,y)) continue;
      const r=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,v0:run?pl[0]*RUNX:0},m);
      if(r.timeout) continue; const j=find(r.x,r.y); if(j<0||j===i) continue;
-     const key=i+'>'+j+'>'+run; const e=[i,Math.round(x),k,j,Math.round(r.x),+(r.time||0).toFixed(2)]; if(run) e.push(1); (best[key]=best[key]||[]).push(e); } }
+     const key=i+'>'+j+'>'+run; const e=[i,Math.round(x),k,j,Math.round(r.x),+(r.time||0).toFixed(2)]; if(run) e.push(1); (best[key]=best[key]||[]).push(e); } ice(true); } }
  const E=[];
  // passages à pied : le bout d'une surface touche une autre surface (marche, pente qui continue)
  const ends=s=>[[s[1],s[2],-2],[s[3],s[4],-1]];

@@ -42,9 +42,9 @@ export const feetSurf = (g, q) => surfAt(g, q.x + PW / 2, q.onGround || q.navY =
 
 export function supportOf(q) { const gr = q.onGround && q.ground; return gr ? (gr.s || gr.rot || gr.sl || null) : null; }
 
-export const isDyn = o => !!o && (!!o.update || o.half !== undefined);
+export const isDyn = o => !!o && (!!o.update || o.half !== undefined || o.rOut !== undefined);
 
-export const isRide = o => !!o && ((!!o.update && o.state === undefined) || o.half !== undefined);
+export const isRide = o => !!o && ((!!o.update && o.state === undefined) || o.half !== undefined || o.rOut !== undefined);   // carré ou étoile qui tourne
 
    // plateforme mobile ou carré tournant (pas les blocs qui tombent)
 
@@ -170,6 +170,7 @@ export function pickGoalSurface(p, g, cur, goal, extra) {   // fuite / garder le
     let sc = home ? -mine[i] * 1.5 + clamp(fd - mine[i], -2, 2) * 0.7 + Math.min(g.open[i], 6) * 0.05
       : (fd - mine[i]) * 1.2 + Math.min(fd, 4) * 0.35 + Math.min(eu, 700) / 900 + Math.min(g.open[i], 6) * 0.12;
     if (i === cur && foe && Math.hypot(p.x - foe.x, p.y - foe.y) < 160) sc -= 1.5;   // trop près : on bouge
+    if (g.wet[i]) sc -= 3;   // l'eau ralentit : ce n'est pas une cachette
     sc += (Math.random() - 0.5) * 0.15;
     if (sc > bs) { bs = sc; best = i; }
   }
@@ -282,7 +283,7 @@ export function botWalker(p, dt) {
         b.exitN = (b.exitN || 0) + 1;
       }
       if ((b.exitN || 0) >= 3) {   // aucun saut trouvé : on se laisse tomber par le bord
-        const o = mySup, cx = o.half !== undefined ? o.cx : o.x + o.w / 2, tx = goal.x !== undefined ? goal.x : G.map.W / 2;
+        const o = mySup, cx = o.cx !== undefined ? o.cx : o.x + o.w / 2, tx = goal.x !== undefined ? goal.x : G.map.W / 2;
         b.dir = Math.sign(tx - cx) || 1; b.why = 'dropoff'; return;
       }
       b.dir = 0; b.why = 'ride'; return;

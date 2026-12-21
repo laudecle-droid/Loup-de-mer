@@ -9,7 +9,9 @@ export function navGraph(name) {
   const out = g.S.map(() => []), inn = g.S.map(() => []);
   for (const e of g.E) { out[e[0]].push(e); inn[e[3]].push(e); }
   const open = out.map(l => new Set(l.map(e => e[3])).size);   // nombre de sorties : on évite les culs-de-sac
-  return navCache[name] = { S: g.S, E: g.E, out, inn, open };
+  // surfaces sous l'eau (carte Neige) : on y avance lentement, on n'y va pas pour se cacher
+  const wet = g.S.map(s => !!(G && G.map && G.map.water && G.map.water.some(w => surfY(s, (s[1] + s[3]) / 2) > w.y1 && s[1] < w.x2 && s[3] > w.x1)));
+  return navCache[name] = { S: g.S, E: g.E, out, inn, open, wet, ice: wet.some(Boolean) };
 }
 
 export function navNameFor(p) {
@@ -41,7 +43,8 @@ export function navPlan(g, from, x, goal, gx, o = {}) {
     if (u < 0) break; done[u] = true;
     const relax = e => {
       if ((o.noRun && e[6]) || (o.ban && o.ban.has(e) && o.ban.get(e) > G.elapsed)) return;
-      const c = dist[u] + Math.abs(px[u] - e[1]) / 220 + e[5] + (e[2] < 0 ? 0 : e[6] ? 0.08 : 0.3) + (o.pen ? o.pen[e[3]] : 0);
+      if (g.ice && iceBlocks(g, e)) return;
+      const c = dist[u] + Math.abs(px[u] - e[1]) / (g.wet[u] ? 120 : 220) + e[5] + (e[2] < 0 ? 0 : e[6] ? 0.08 : 0.3) + (o.pen ? o.pen[e[3]] : 0) + (g.wet[e[3]] ? 0.8 : 0);
       if (c < dist[e[3]]) { dist[e[3]] = c; px[e[3]] = e[4]; first[e[3]] = u === from ? e : first[u]; }
     };
     for (const e of g.out[u]) relax(e);
@@ -58,4 +61,15 @@ export function navDistTo(g, to) {   // temps pour rejoindre « to » depuis cha
     for (const e of g.inn[u]) { const c = dist[u] + e[5] + 0.25; if (c < dist[e[0]]) dist[e[0]] = c; }
   }
   return dist;
+}
+
+// glace du lac (carte Neige) : sous une plaque encore intacte, pas de sortie de l'eau ; une plaque cassée n'est plus un sol
+export function iceBlocks(g, e) {
+  const S = g.S[e[3]];
+  for (const s of G.solids) {
+    if (!s.once) continue;
+    if (!s.off && g.wet[e[0]] && e[1] + 13 > s.x && e[1] - 13 < s.x + s.w) return true;
+    if (s.off && S[0] === 0 && Math.abs(s.y - S[2]) < 2 && S[1] < s.x + s.w - 4 && S[3] > s.x + 4) return true;
+  }
+  return false;
 }

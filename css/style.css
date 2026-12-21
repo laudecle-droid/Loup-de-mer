@@ -182,3 +182,9 @@ h1.title small{font-size:21px}
 .panel{gap:6px 14px;padding:12px 18px}
 .panel .choices button{padding:6px 11px;font-size:13.5px}
 .panel .grp{margin-top:3px}
+
+/* fenêtre Paramètres */
+.cfgBox{display:grid;grid-template-columns:auto auto;gap:14px 16px;align-items:center;margin:12px 0 16px;text-align:left}
+.cfgBox h2{font-size:13px;text-transform:uppercase;letter-spacing:3px;color:var(--aqua);text-align:right;margin:0}
+.mActs{justify-content:center}
+.panel{align-content:center}

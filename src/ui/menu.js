@@ -13,6 +13,7 @@ import { drawSkin } from '../render/skins.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { layersFor } from '../render/layers.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
+import { openModal } from './modal.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
@@ -78,15 +79,25 @@ export function thumbFor(id) {
   return thumbs[id] = c;
 }
 
-// cases du sélecteur (coordonnées du canvas 600 × 600) : grille du mode (mapGrid : id -> [colonne, ligne]) ou bandes
+// cases du sélecteur (coordonnées du canvas 600 × 600) : les vignettes sont collées, sans espace, comme un plan
+// (choix de Clément). Grille du mode (mapGrid : id -> [colonne, ligne]) : la colonne de droite a une largeur fixe,
+// chaque ligne prend la hauteur de sa vignette de droite, les autres vignettes de la ligne s'y alignent ; sans grille,
+// les vignettes sont empilées. L'ensemble est agrandi au maximum puis centré.
 export function mapCells(md) {
-  const ids = md.maps, GAP = 22;
+  const ids = md.maps, asp = id => { const t = thumbFor(id); return t.width / t.height; };
+  let cells;
   if (md.mapGrid) {
-    const rows = Math.max(...ids.map(id => md.mapGrid[id][1])) + 1, cw = (600 - GAP) / 2, ch = (600 - GAP * (rows - 1)) / rows;
-    return ids.map(id => { const [cx, cy] = md.mapGrid[id]; return { id, x: cx * (cw + GAP), y: cy * (ch + GAP), w: cw, h: ch }; });
+    const cols = Math.max(...ids.map(id => md.mapGrid[id][0])) + 1, rows = Math.max(...ids.map(id => md.mapGrid[id][1])) + 1;
+    const rowH = Array.from({ length: rows }, (_, r) => { const id = ids.filter(i => md.mapGrid[i][1] === r).sort((a, b) => md.mapGrid[b][0] - md.mapGrid[a][0])[0]; return id ? 1 / asp(id) : 0; });
+    const colW = Array(cols).fill(0);
+    for (const id of ids) { const [c, r] = md.mapGrid[id]; colW[c] = Math.max(colW[c], rowH[r] * asp(id)); }
+    const x0 = c => colW.slice(0, c).reduce((a, b) => a + b, 0), y0 = r => rowH.slice(0, r).reduce((a, b) => a + b, 0);
+    cells = ids.map(id => { const [c, r] = md.mapGrid[id], w = rowH[r] * asp(id); return { id, x: c < cols - 1 ? x0(c) + colW[c] - w : x0(c), y: y0(r), w, h: rowH[r] }; });   // collées sur la couture du milieu
+  } else {
+    let y = 0; cells = ids.map(id => { const h = 1 / asp(id), q = { id, x: 0, y, w: 1, h }; y += h; return q; });
   }
-  const bh = (600 - GAP * (ids.length - 1)) / ids.length;
-  return ids.map((id, k) => ({ id, x: 0, y: k * (bh + GAP), w: 600, h: bh }));
+  const W = Math.max(...cells.map(q => q.x + q.w)), H = Math.max(...cells.map(q => q.y + q.h)), k = Math.min(600 / W, 600 / H), ox = (600 - W * k) / 2, oy = (600 - H * k) / 2;
+  return cells.map(q => ({ id: q.id, x: ox + q.x * k, y: oy + q.y * k, w: q.w * k, h: q.h * k }));
 }
 
 // sélecteur de carte : une case par carte jouable dans le mode (clic pour choisir)
@@ -98,19 +109,18 @@ export function drawMapPicker() {
   if (ids.length > 1) {
     // une carte par case, séparées, chaque carte vue en entier (proportions gardées), titre sous l'image ;
     // en grille de deux colonnes si le mode le demande (cases choisies par Clément), sinon l'une sous l'autre
-    mapCells(md).forEach(({ id, x: x0, y: y0, w: bw, h: bh }) => {
-      const t = thumbFor(id), lh = bw < 400 ? 36 : 44, sc = Math.min((bw - 12) / t.width, (bh - lh - 6) / t.height), w = t.width * sc, h = t.height * sc, x = x0 + (bw - w) / 2;
-      const iy = y0 + Math.max(6, (bh - h - lh) / 2);   // image et titre centrés dans la case
-      c.save(); c.beginPath(); c.roundRect(x0, y0, bw, bh, 16); c.clip();
-      c.fillStyle = id === sel ? '#0e3a44' : '#0a2a31'; c.fillRect(x0, y0, bw, bh);
-      c.drawImage(t, x, iy, w, h);
-      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.5)'; c.fillRect(x0, y0, bw, bh); }
-      c.restore();
-      if (id === sel) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.beginPath(); c.roundRect(x0 + 3, y0 + 3, bw - 6, bh - 6, 14); c.stroke(); }
-      c.font = `900 ${bw < 400 ? 26 : 30}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(MAPS[id].name, x0 + bw / 2, iy + h + lh / 2 + 2);
-      c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
-    });
+    const cells = mapCells(md);
+    for (const { id, x, y, w, h } of cells) {
+      c.drawImage(thumbFor(id), x, y, w, h);
+      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.45)'; c.fillRect(x, y, w, h); }
+      // nom de la carte, dans l'image, en bas
+      const fs = Math.max(18, Math.min(28, w / 11)); c.font = `900 ${fs}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+      c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(MAPS[id].name, x + w / 2, y + h - 8);
+      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.75)'; c.fillText(MAPS[id].name, x + w / 2, y + h - 8);
+    }
+    const q = cells.find(q => q.id === sel);
+    if (q) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.strokeRect(q.x + 3, q.y + 3, q.w - 6, q.h - 6); }
+    c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
     $('mapLbl').textContent = 'Clique sur une carte pour la choisir';
   } else {
     const t = thumbFor(sel), h = Math.min(600, t.height);
@@ -245,6 +255,8 @@ export function initMenu() {
     saveSettings(); drawMapPicker();
   });
   $('btnNext').onclick = goPrep;
+  // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
+  $('btnCfg').onclick = () => { const box = $('cfgBox'); openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="big" data-close>OK</button></div>', b => b.querySelector('.cfgSlot').appendChild(box), () => $('cfgHold').appendChild(box)); };
   $('btnBack').onclick = () => show('scrMenu');
   $('btnStart').onclick = startGame;
   $('btnResume').onclick = resume;

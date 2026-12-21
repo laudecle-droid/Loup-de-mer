@@ -2,8 +2,8 @@ import { FONT, MARGIN, PORTAL_R, PW, SKIN_SCALE, U, VH, VW, WT } from '../core/c
 import { G, cam } from '../core/state.js';
 import { PAL } from '../maps/kit.js';
 import { T } from '../game/loop.js';
+import { drawBreakIce, drawXmasTree } from '../maps/neige.js';
 import { drawPlayerAt } from './skins.js';
-import { drawXmasTree } from '../maps/neige.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
 import { poly, rotVerts } from '../engine/geometry.js';
 import { texClean } from './textures.js';
@@ -41,6 +41,7 @@ export function drawDyn(c, s) {
     }
     case 'wood': texClean(c, s, PAL.wood); break;
     case 'xmastree': drawXmasTree(c, s); break;
+    case 'breakice': drawBreakIce(c, s); break;
     case 'hazard': { c.save(); rr(c, x, y, w, h, 2); c.clip(); c.fillStyle = '#e0b52a'; c.fillRect(x, y, w, h); c.fillStyle = '#26221c'; for (let xx = x - h; xx < x + w; xx += 18) { c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + 9, y + h); c.lineTo(xx + 9 + h, y); c.lineTo(xx + h, y); c.closePath(); c.fill(); } c.restore(); c.strokeStyle = '#1f1a12'; c.lineWidth = 1.6; rr(c, x + .8, y + .8, w - 1.6, h - 1.6, 2); c.stroke(); break; }
     case 'spring': {
       const a = s.anim || 0, cy = y + a * 5;

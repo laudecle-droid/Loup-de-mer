@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 21.1 — La Neige retouchée
+- Lac : plus de bande sous la glace. L'eau est sous la glace, au ras de l'étage 1 côté château, et monte sous la rampe et sous le bonhomme de neige (comme une nappe) ; la plateforme dans l'eau du croquis est revenue.
+- Glace du lac : elle se fend quand on marche dessus puis casse pour la partie (à gauche et à droite) ; éclats et morceaux qui flottent ; cascade gelée là où la nappe monte. En dessous, on nage (brasse plus forte qu'avant, pour pouvoir remonter).
+- Château : créneaux à la place du chemin de ronde, rebord contre le mur gauche pour monter au couloir du canon, demi-étage prolongé au-dessus du bout du couloir ; plus beau (pierres taillées, porte à herse, bannières, pilotis).
+- Courbe de glace : elle projette plus loin ; la petite pente à sa droite est raccourcie (elle ne gêne plus).
+- Bonhomme de neige : la tête repose sur les épaules, quatre bois en zigzag que l'on grimpe ; l'étoile est descendue juste au-dessus du bois en haut à droite : on saute dessus, elle monte et dépose près du sommet.
+- Boules de neige : elles figent un instant en plus de bousculer.
+- Menu : vignettes collées (La Neige en haut à gauche, Les Favelas en haut à droite, L'Épave dessous) ; la sensibilité et les touches de J2 passent dans « Paramètres », en haut à droite.
+- Bots : ils évitent de rester dans l'eau et savent en ressortir là où la glace a cassé.
+
 ## 21.0 — La Neige
 - Nouvelle carte **La Neige** (d'après le croquis de Clément), jouable en Loup et en Drapeau : château à gauche, bonhomme de neige à bois de renne à droite, sapin-tremplin, sucres d'orge, guirlandes qui clignotent, flocons qui tombent en arrière-plan, aurore et lune.
 - Les plateformes sont des blocs de glace couverts de neige ; on soulève de la neige en courant et en atterrissant. Toutes les pentes ont la même inclinaison (1 étage pour 1,5 unité).

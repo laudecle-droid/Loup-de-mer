@@ -1,4 +1,4 @@
-import { BUFFER, COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, ICE_ACC, ICE_AIR, ICE_DRAG, ICE_KEEP, ICE_KEEPV, ICE_MAX, ICE_TURN, ICE_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, WATER_FALL, WATER_G, WATER_JUMP, WATER_RUN, bounceV, handlingFor } from '../core/config.js';
+import { BUFFER, COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, ICE_ACC, ICE_AIR, ICE_DRAG, ICE_KEEP, ICE_KEEPV, ICE_LIFT, ICE_MAX, ICE_TURN, ICE_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, WATER_FALL, WATER_G, WATER_JUMP, WATER_RUN, bounceV, handlingFor } from '../core/config.js';
 import { G, settings } from '../core/state.js';
 import { bubbles, splash } from './fx.js';
 import { clamp } from '../core/util.js';
@@ -85,7 +85,7 @@ export function updatePlayer(p, dt) {
       if (sup) { p.y = sup.y - PH; p.vy = 0; p.ground = sup.g; }
       else {
         const sl = p.ground && p.ground.sl;   // bout d'une pente de glace pris en montant : on décolle dans son prolongement
-        if (sl && sl.ice) { const up = p.vx * (sl.y2 - sl.y1) / (sl.x2 - sl.x1); if (up < 0) p.vy = up * 0.9; }
+        if (sl && sl.ice) { const up = p.vx * (sl.y2 - sl.y1) / (sl.x2 - sl.x1); if (up < 0) p.vy = up * ICE_LIFT; }
         p.onGround = false; p.ground = null;
       }
     } else {
