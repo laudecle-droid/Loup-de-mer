@@ -6,7 +6,6 @@ import { blit, layersFor } from './layers.js';
 import { drawDyn, drawModeWorld, drawParts, drawPearl, drawRides, drawRot, drawTravel, drawZone } from './world-draw.js';
 import { drawMarkers, drawPlayers } from './skins.js';
 import { rr } from '../core/util.js';
-import { tourNeed } from '../game/game.js';
 export let VIEW = null;
 export function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -101,7 +100,8 @@ export function drawHUD() {
     ctx.textAlign = 'right'; ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(ch.val, x + CW - 10, 23);
   });
   if (TOUR) { ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}/${TOUR.bestOf}`, VW / 2, 50);
-    chips.forEach((ch, i) => { const x = chipX(i), w = TOUR.wins[ch.p.id - 1]; for (let k = 0; k < tourNeed(); k++) { ctx.fillStyle = k < w ? '#ffd60a' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x + 20 + k * 11, 45, 3.5, 0, Math.PI * 2); ctx.fill(); } }); }
+    ctx.textAlign = 'left';
+    chips.forEach((ch, i) => { const x = chipX(i), k = ch.p.id - 1; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${TOUR.pts[k]} pts cumulés · ${TOUR.wins[k]}★`, x + 12, 50); }); }
   if (G.state === 'countdown') {
     const n = Math.ceil(G.cd), s = 1 + (G.cd - Math.floor(G.cd)) * 0.25;
     ctx.save(); ctx.globalAlpha = 0.8; ctx.translate(VW / 2, 120); ctx.scale(s, s); outlinedText(String(n), 0, 0, 72, '#fff'); ctx.restore();

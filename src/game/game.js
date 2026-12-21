@@ -6,7 +6,7 @@ import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../inpu
 import { buildResults, show } from '../ui/screens.js';
 import { drawMapPicker } from '../ui/menu.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
-import { hexRgb } from '../core/util.js';
+import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
@@ -46,7 +46,7 @@ export function startGame() {
 }
 export function startLocalGame() {
   fitPlayers(settings);
-  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false });
+  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, zones: shuffle([...Array(settings.players).keys()]) });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
   const m = MAP_BUILDERS[id]();
@@ -71,17 +71,18 @@ export function endGame(text, force) {
   setTimeout(() => { if (G !== g) return; buildResults(); show('scrEnd'); }, 1500);
 }
 
-export const tourNeed = () => Math.floor(TOUR.bestOf / 2) + 1;
+// Tournoi : toutes les manches sont jouées ; le classement se fait au cumul des points de toutes les manches
+// (les vrais points du mode quand il en a — Drapeau —, sinon des points de place : dernier 0, avant-dernier 1…),
+// puis au nombre de victoires en cas d'égalité.
+export function tourDecided() { return TOUR.round >= TOUR.bestOf; }
 
-export function tourDecided() { return TOUR.round >= TOUR.bestOf || TOUR.wins.some(w => w >= tourNeed()); }
-
-export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.wins[b] - TOUR.wins[a]) || (TOUR.pts[b] - TOUR.pts[a])); }
+export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.pts[b] - TOUR.pts[a]) || (TOUR.wins[b] - TOUR.wins[a])); }
 
 export function tourRecord(r) {
   if (!TOUR || G.counted) return; G.counted = true;
   TOUR.round++;
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
-  const n = r.rows.length; r.rows.forEach((o, i) => TOUR.pts[o.p.id - 1] += n - 1 - i);
+  const n = r.rows.length; r.rows.forEach((o, i) => TOUR.pts[o.p.id - 1] += typeof o.pts === 'number' ? o.pts : n - 1 - i);
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 

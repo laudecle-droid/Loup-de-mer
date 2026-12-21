@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 20.12 — Tournoi aux points cumulés
+- Tournoi : toutes les manches sont jouées et le classement se fait au cumul des points de toutes les manches (vrais points en Drapeau, points de place dans les autres modes) ; le nombre de manches gagnées est affiché et départage les égalités.
+- Tournoi de Drapeau : chacun change de zone à chaque manche (jamais la même deux manches de suite, chacun passe par toutes les zones).
+- En partie, sous chaque pastille : points cumulés et manches gagnées.
+- Menu du Loup : Les Favelas en haut, L'Épave en bas.
+
 ## 20.11 — Zones droites, cartes lisibles, bots débloqués
 - Drapeau : retour aux zones droites d'origine (lignes au milieu exact, parts égales à 5 et 6 joueurs), sans cercle neutre autour du drapeau.
 - Menu : quand un mode a deux cartes (Loup : L'Épave et Les Favelas), chacune a sa case, séparée de l'autre, avec la carte vue en entier et son nom dessous (avant, les deux images recadrées étaient collées).

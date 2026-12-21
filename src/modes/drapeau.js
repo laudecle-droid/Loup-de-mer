@@ -1,4 +1,4 @@
-import { G, settings } from '../core/state.js';
+import { G, TOUR, settings } from '../core/state.js';
 import { PH, PLAYER_DEFS, PW } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
@@ -53,7 +53,9 @@ export const ModeDrapeau = {
   // —— déroulement ——
   init() {
     const m = G.map;
-    const order = shuffle([...Array(settings.players).keys()]);
+    // en tournoi, chacun change de zone à chaque manche (décalage d'une zone par manche) : on ne garde jamais
+    // la même zone deux manches de suite, et chacun passe par toutes les zones
+    const n = settings.players, order = TOUR && TOUR.zones && TOUR.zones.length === n ? TOUR.zones.map(z => (z + TOUR.round) % n) : shuffle([...Array(n).keys()]);
     G.zonePolys = zonePolys();
     for (let i = 0; i < settings.players; i++) {
       const z = order[i], sp = this.spawnFor(z);
@@ -106,6 +108,6 @@ export const ModeDrapeau = {
     const arr = [...G.players].sort((a, b) => b.hold - a.hold);
     const tie = arr.length > 1 && arr[0].score === arr[1].score;
     return { winners: tie ? [] : [arr[0]], title: tie ? 'Égalité !' : `${arr[0].name} gagne !`, color: tie ? '#fff' : arr[0].color, sub: '1 point par seconde de drapeau gardé chez soi',
-      rows: arr.map(p => ({ p, tag: G.flag.carrier === p ? 'DRAPEAU' : '', txt: `${p.score} point${p.score > 1 ? 's' : ''}` })) };
+      rows: arr.map(p => ({ p, pts: p.score, tag: G.flag.carrier === p ? 'DRAPEAU' : '', txt: `${p.score} point${p.score > 1 ? 's' : ''}` })) };
   },
 };
