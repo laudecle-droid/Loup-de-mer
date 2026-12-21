@@ -1,7 +1,7 @@
 import { G, TOUR, settings } from '../core/state.js';
 import { PH, PLAYER_DEFS, PW } from '../core/config.js';
 import { burst } from '../engine/fx.js';
-import { chipsBasic, respawnAt } from './common.js';
+import { chipsBasic, mapIdFor, respawnAt } from './common.js';
 import { endGame } from '../game/game.js';
 import { fmtCeil, lerp, shuffle } from '../core/util.js';
 import { free, overlapP, rectTouch } from '../engine/geometry.js';
@@ -48,8 +48,8 @@ export const ModeDrapeau = {
   // —— fiche du mode (menu, préparation) ——
   id: 'drapeau', name: 'Drapeau',
   desc: "Chacun a sa zone (teintée de sa couleur). Attrapez le drapeau, volez-le en touchant celui qui le porte, et ramenez-le chez vous : 1 point par seconde tant que vous le gardez dans votre zone.",
-  timed: true, maps: ['drapeau'], players: { min: 2, max: 6 }, time: 'duration',
-  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. Attention au mur qui tombe et au carré qui tourne.`,
+  timed: true, maps: ['neige', 'drapeau'], players: { min: 2, max: 6 }, time: 'duration',
+  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. ${mapIdFor(settings) === 'neige' ? 'Le drapeau attend au fond de la <b>courbe de glace</b> : on y glisse et on est projeté. Gare au canon à boules de neige ; l’eau du lac ralentit.' : 'Attention au mur qui tombe et au carré qui tourne.'}`,
   // —— déroulement ——
   init() {
     const m = G.map;
@@ -68,7 +68,7 @@ export const ModeDrapeau = {
     const fb = G.map.flagBase, dummy = {};
     let best = null, bd = -1;
     for (const s of G.map.solids) {
-      if (s.dyn || s.kind !== 'plat') continue;
+      if (s.dyn || s.kind !== 'plat' || s.noSpawn) continue;
       for (let x = s.x + 16; x <= s.x + s.w - 16; x += 16) {
         if (zoneOf(x, s.y - 14) !== z || zoneOf(x, s.y - 70) !== z || zoneOf(x - 50, s.y - 14) !== z || zoneOf(x + 50, s.y - 14) !== z || !free(dummy, x - PW / 2, s.y - PH)
           || G.map.solids.some(w => w !== s && w.kind === 'wall' && Math.abs(w.y - s.y) < 3 && w.x < x + PW / 2 + 4 && w.x + w.w > x - PW / 2 - 4)) continue;   // pas posé à cheval sur le haut d'un mur

@@ -27,9 +27,16 @@ async def main():
         code = await H.inner_text('#onCodeShow')
         await C.click('#btnOnline'); await C.fill('#onName', 'Invité'); await C.fill('#onCode', code); await C.click('#btnJoin'); await C.wait_for_timeout(600)
         modes = await H.evaluate("[...document.querySelectorAll('#onMode option')].map(o => o.value)")
-        for mode in modes:
+        combos = []
+        for mode in modes:   # chaque carte de chaque mode
+            await H.select_option('#onMode', mode); await H.wait_for_timeout(100)
+            mps = await H.evaluate("[...document.querySelectorAll('#onMap option')].map(o => o.value)")
+            combos += [(mode, mp) for mp in mps] if len(mps) > 1 else [(mode, None)]
+        for mode, mp in combos:
             errs.clear()
-            await H.select_option('#onMode', mode); await H.select_option('#onBots', '0'); await H.wait_for_timeout(200)
+            await H.select_option('#onMode', mode); await H.wait_for_timeout(100)
+            if mp: await H.select_option('#onMap', mp)
+            await H.select_option('#onBots', '0'); await H.wait_for_timeout(200)
             await H.click('#btnGo'); await C.wait_for_timeout(400)
             await H.evaluate("__ldm.G.cd = 0.05"); await C.wait_for_timeout(1200)
             await H.evaluate("__ldm.G.players.forEach(p => p.frozenT = 0)")
@@ -42,7 +49,7 @@ async def main():
             scr = await C.evaluate("document.querySelector('.screen.on') ? document.querySelector('.screen.on').id : null")
             ok = abs(hx - cx) < 2 and scr == 'scrEnd' and not errs
             bad += not ok
-            print(f"{'OK ' if ok else 'ERR'} {mode:9s} écart invité/hôte {abs(hx - cx):.1f} px · écran invité {scr} · ping {await C.evaluate('__ldm.NET.ping')} ms")
+            print(f"{'OK ' if ok else 'ERR'} {mode:9s} {mp or '':9s} écart invité/hôte {abs(hx - cx):.1f} px · écran invité {scr} · ping {await C.evaluate('__ldm.NET.ping')} ms")
             for e in errs[:4]: print('    ' + e)
             await H.click('#btnMenu'); await H.wait_for_timeout(400)
         await b.close()

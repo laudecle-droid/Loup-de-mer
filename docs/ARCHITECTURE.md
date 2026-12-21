@@ -115,6 +115,7 @@ export const ModeMonMode = {
    - `decorMaCarte(m)` fournit `paintFar`, `paintBack`, `paintFore` (dessinés une seule fois dans les calques) et `dynBack`, `dynFront` (animés).
    - Exporter la fiche : `export const MAP_MACARTE = { id, name, skin, thumbY, build: () => decorMaCarte(mapMaCarte()) };`
 2. L'ajouter dans `src/maps/index.js`, et son id dans `maps` du ou des modes concernés.
+   - Éléments optionnels (voir `maps/neige.js`) : `ice: true` sur une plateforme ou une pente (glisse, élan sur les pentes de glace, projection au bout) ; plusieurs pentes qui forment une courbe partagent `sl.chain` (tableau des pentes) pour qu'on y reste collé ; `m.water` (rectangles d'eau : ralenti, brasse) ; `m.rot` en étoile (`shape: 'star'`, découpée en pièces convexes) ; `m.cannon` (boules de neige, état dans `G.snow`).
 3. Si des bots « marcheurs » y jouent : l'ajouter à `GRAPHS` dans `tools/gennav.py` puis `python3 tools/gennav.py macarte`.
 
 ## Ajouter un autre genre de jeu (vue de dessus, course…)

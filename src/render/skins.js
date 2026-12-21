@@ -17,10 +17,14 @@ export function drawSkin(c, skin, col, dark, face, o) {
     c.fillStyle = 'rgba(255,255,255,.3)'; rr(c, -3, -9, 12, 6, 3); c.fill();
     if (!wolf) { c.fillStyle = dark; c.beginPath(); c.moveTo(-3, -23.5); c.quadraticCurveTo(1, -30, 6, -23.5); c.closePath(); c.fill(); }
     eye(c, 5, -15, 5);
-  } else if (skin === 'kid' || skin === 'knight') {
+  } else if (skin === 'kid' || skin === 'knight' || skin === 'elf') {
     c.fillStyle = dark; rr(c, -6, -4, 5, 4, 2); c.fill(); rr(c, 3, -4, 5, 4, 2); c.fill();
     rr(c, -8, -24, 18, 21, 8); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = dark; c.stroke();
     if (skin === 'kid' && !wolf) { c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -19); c.quadraticCurveTo(1, -30, 11, -19); c.lineTo(15, -18); c.lineTo(11, -16); c.lineTo(-9, -16); c.closePath(); c.fill(); }
+    if (skin === 'elf' && !wolf) {   // bonnet de laine à pompon (carte Neige)
+      c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -18); c.quadraticCurveTo(-6, -31, 4, -30); c.quadraticCurveTo(11, -29, 12, -22 + wg * .3); c.lineTo(11, -18); c.closePath(); c.fill();
+      c.fillStyle = '#f4f8ff'; rr(c, -10, -20, 22, 5, 2.5); c.fill(); c.beginPath(); c.arc(12.5, -22 + wg * .3, 3.6, 0, Math.PI * 2); c.fill();
+    }
     if (skin === 'knight') { c.fillStyle = '#2b2b2b'; c.fillRect(-8, -20, 18, 4); c.beginPath(); c.moveTo(-8, -18); c.lineTo(-14, -15 + wg * .5); c.lineTo(-12, -20); c.closePath(); c.fill(); }
     eye(c, 4, -12, 4);
   } else if (skin === 'golem') {   // petit golem de lave : corps de la couleur du joueur, carapace de basalte, fissures qui brillent
@@ -59,7 +63,7 @@ export function drawSkin(c, skin, col, dark, face, o) {
     c.fillStyle = col; c.fillRect(-6, -3, 13, 2.5);
     eye(c, 5, -11, 3, 1);
   }
-  if (wolf && (skin === 'fish' || skin === 'kid' || skin === 'knight')) {
+  if (wolf && (skin === 'fish' || skin === 'kid' || skin === 'knight' || skin === 'elf')) {
     const top = skin === 'fish' ? -23 : -22;
     c.fillStyle = '#4b5361';
     c.beginPath(); c.moveTo(-4, top + 1); c.lineTo(-1, top - 9); c.lineTo(3, top); c.closePath(); c.fill();

@@ -3,6 +3,7 @@ import { G, cam } from '../core/state.js';
 import { PAL } from '../maps/kit.js';
 import { T } from '../game/loop.js';
 import { drawPlayerAt } from './skins.js';
+import { drawXmasTree } from '../maps/neige.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
 import { poly, rotVerts } from '../engine/geometry.js';
 import { texClean } from './textures.js';
@@ -39,6 +40,7 @@ export function drawDyn(c, s) {
       break;
     }
     case 'wood': texClean(c, s, PAL.wood); break;
+    case 'xmastree': drawXmasTree(c, s); break;
     case 'hazard': { c.save(); rr(c, x, y, w, h, 2); c.clip(); c.fillStyle = '#e0b52a'; c.fillRect(x, y, w, h); c.fillStyle = '#26221c'; for (let xx = x - h; xx < x + w; xx += 18) { c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + 9, y + h); c.lineTo(xx + 9 + h, y); c.lineTo(xx + h, y); c.closePath(); c.fill(); } c.restore(); c.strokeStyle = '#1f1a12'; c.lineWidth = 1.6; rr(c, x + .8, y + .8, w - 1.6, h - 1.6, 2); c.stroke(); break; }
     case 'spring': {
       const a = s.anim || 0, cy = y + a * 5;
@@ -148,6 +150,7 @@ export function drawDyn(c, s) {
 
 export function drawRot(c, R) {
   if (!R.verts) rotVerts(R);
+  if (R.shape === 'star') { drawStar(c, R); return; }
   const v = R.verts, st = (G && G.map && G.map.rotStyle) || { fill: '#b8ad97', line: '#4a4236', bolt: '#5a5246' };
   c.fillStyle = st.fill; poly(c, v); c.fill();
   c.strokeStyle = st.line; c.lineWidth = 2.5; c.stroke();
@@ -157,6 +160,30 @@ export function drawRot(c, R) {
   c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-hh + 3, -hh + 3, hh * 2 - 6, 3);
   c.fillStyle = '#5a5246'; c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fill();
   c.restore();
+}
+
+// étoile de Noël qui tourne (carte Neige) : dorée, bouts aplatis, petites ampoules qui clignotent
+export function drawStar(c, R) {
+  const v = R.verts;
+  c.save();
+  c.shadowColor = 'rgba(255,214,90,.65)'; c.shadowBlur = 22;
+  const gr = c.createRadialGradient(R.cx, R.cy, 4, R.cx, R.cy, R.rOut);
+  gr.addColorStop(0, '#fff6c4'); gr.addColorStop(.45, '#ffd34a'); gr.addColorStop(1, '#e79a1c');
+  c.fillStyle = gr; poly(c, v); c.fill();
+  c.restore();
+  c.lineJoin = 'round'; c.strokeStyle = '#7a4a0c'; c.lineWidth = 3; poly(c, v); c.stroke();
+  // arêtes en relief : du centre vers chaque bout
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2;
+  for (let i = 0; i < R.n; i++) { const a = v[i * 3], b = v[i * 3 + 1]; c.beginPath(); c.moveTo(R.cx, R.cy); c.lineTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); c.stroke(); }
+  // bouts aplatis (les crans où l'on se tient) : liseré de neige
+  c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round';
+  for (let i = 0; i < R.n; i++) { const a = v[i * 3], b = v[i * 3 + 1]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+  for (let i = 0; i < R.n; i++) {
+    const q = v[i * 3 + 2], on = (Math.floor(T * 2.5) + i) % 2;
+    c.fillStyle = on ? '#ff5252' : '#5ee08a'; c.beginPath(); c.arc(R.cx + (q[0] - R.cx) * 0.62, R.cy + (q[1] - R.cy) * 0.62, 4.5, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = '#b5700f'; c.beginPath(); c.arc(R.cx, R.cy, 9, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(R.cx - 2, R.cy - 2, 3.5, 0, Math.PI * 2); c.fill();
 }
 
 export function drawPearl(c, pt, k, style, col) {

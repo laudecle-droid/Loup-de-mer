@@ -19,3 +19,7 @@ export function updateFx(dt) {
   if (G.banner) { G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
   for (const s of G.solids) if (s.anim) s.anim = Math.max(0, s.anim - dt * 3);
 }
+
+export function snowPuff(x, y, n) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = rand(30, 130); addPart({ kind: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0, max: rand(.35, .7), r: rand(2, 4.2), col: 'rgba(250,253,255,.95)' }); } }
+
+export function splash(x, y, n) { for (let i = 0; i < n; i++) addPart({ kind: 'spark', x: x + rand(-10, 10), y, vx: rand(-90, 90), vy: -rand(90, 260), life: 0, max: rand(.4, .75), r: rand(1.8, 3.6), col: i % 3 ? 'rgba(200,238,255,.95)' : 'rgba(255,255,255,.95)' }); }

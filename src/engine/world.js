@@ -1,9 +1,9 @@
 import { G, settings } from '../core/state.js';
 import { JUMP_V, PH, PW, U, ZIP_V } from '../core/config.js';
 import { T } from '../game/loop.js';
-import { blocks, carryRot, free, hitR, rotVerts, stands } from './geometry.js';
+import { blocks, carryRot, circleRect, free, hitR, rotVerts, slopeY, stands } from './geometry.js';
 import { clamp, lerp } from '../core/util.js';
-import { dust } from './fx.js';
+import { dust, snowPuff } from './fx.js';
 import { grand } from '../core/rng.js';
 import { placeAt } from './player.js';
 export function geyserOn(gy) { if (gy.always) return true; const t = ((G.elapsed || 0) + gy.phase) % gy.period; return t < gy.on; }
@@ -140,4 +140,29 @@ export function thwompMover(s, groundY) {
     else if (m.state === 'rise') { m.y -= 70 * dt; if (m.y <= m.topY) { m.y = m.topY; m.state = 'up'; m.t = grand(2.5, 4.5); } }
   };
   return s;
+}
+
+/* ---------- canon à boules de neige (carte Neige) ----------
+   Tire à intervalle régulier ; une boule qui touche un joueur le bouscule un peu (sans le figer) puis éclate.
+   L'état vit dans G.snow (données simples) : en ligne, l'hôte le calcule et les invités le reçoivent. */
+export function stepCannon(dt) {
+  const k = G.map.cannon; if (!k) return;
+  const S = G.snow || (G.snow = { t: k.first, balls: [], fire: 0 });
+  S.fire = Math.max(0, S.fire - dt * 3);
+  if (G.state === 'play') { S.t -= dt; if (S.t <= 0) { S.t = k.period; S.fire = 1; S.balls.push({ x: k.x + k.dir * 30, y: k.y, vx: k.dir * k.speed }); } }
+  for (const b of S.balls) {
+    b.x += b.vx * dt;
+    for (const p of G.players) {
+      if (p.out || p.travel || !circleRect(b.x, b.y, k.r, p)) continue;
+      p.kbVx = Math.sign(b.vx) * k.push; p.mvx *= 0.5;
+      if (p.onGround) { p.vy = -k.hop; p.onGround = false; p.ground = null; }
+      b.dead = true; snowPuff(b.x, b.y, 12); break;
+    }
+    if (b.dead) continue;
+    if (b.x < 0 || b.x > G.map.W) { b.dead = true; continue; }
+    const hit = G.solids.some(s => !s.off && s.kind !== 'oneway' && b.x > s.x && b.x < s.x + s.w && b.y > s.y && b.y < s.y + s.h)
+      || G.map.slopes.some(sl => b.x > sl.x1 && b.x < sl.x2 && Math.abs(b.y - slopeY(sl, b.x) - sl.t / 2) < sl.t / 2 + k.r * 0.6);
+    if (hit) { b.dead = true; snowPuff(b.x, b.y, 10); }
+  }
+  S.balls = S.balls.filter(b => !b.dead);
 }

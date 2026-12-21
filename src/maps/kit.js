@@ -1,7 +1,7 @@
 import { G } from '../core/state.js';
 import { T } from '../game/loop.js';
 import { TH, U, WT } from '../core/config.js';
-import { hexRgb, mulberry32, rr } from '../core/util.js';
+import { hexRgb, lerp, mulberry32, rr } from '../core/util.js';
 import { poly, slopeY } from '../engine/geometry.js';
 import { texBlock, texClean, texDeck, texRockLedge, texSpar, texWoodSlope } from '../render/textures.js';
               // épaisseur d'un mur (trait vertical)
@@ -139,6 +139,19 @@ export function drawHide(c, m) {
       const cols = ['#e85d5d', '#f2d14b', '#5aa0e0', '#f4f4f4', '#7ac36a', '#f09a3e'];
       const n = Math.max(3, Math.round(w / 22)), ww = w / n;
       for (let i = 0; i < n; i++) { const x = z.x1 + i * ww + 2, sw = Math.sin(T * 2 + i) * 2 + z.rustle * Math.sin(T * 18 + i) * 3; c.fillStyle = cols[i % 6]; c.beginPath(); c.moveTo(x, z.y - 57); c.lineTo(x + ww - 4, z.y - 57); c.lineTo(x + ww - 4 + sw, z.y - 12); c.lineTo(x + sw, z.y - 14); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#8a7a6a'; c.fillRect(x + 3, z.y - 60, 3, 6); }
+    } else if (z.type === 'xmas') {   // buisson de Noël enneigé, avec sa guirlande (carte Neige)
+      const s = z.rustle * Math.sin(T * 20) * 2, y = z.y;
+      for (const b of z.blades) {
+        const sway = Math.sin(T * 1.3 + b.ph) * 1.5 + s;
+        c.fillStyle = ['#1f6b45', '#258050', '#1a5a3b', '#2c9058'][Math.floor(b.k * 4)];
+        c.beginPath(); c.ellipse(b.x + sway, y - b.h * .42, 12, b.h * .44, (b.x - cx) / w * 0.7, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = '#fbfdff';
+      for (const b of z.blades) if (b.k > .35) { c.beginPath(); c.ellipse(b.x + s, y - b.h * .8, 8, 3.5, 0, 0, Math.PI * 2); c.fill(); }
+      c.strokeStyle = '#7a1f2a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(z.x1 + 4, y - 30); c.quadraticCurveTo(cx, y - 14, z.x2 - 4, y - 34); c.stroke();
+      const cols = ['#ff5252', '#ffd34a', '#6ec8ff', '#ff8ad8'];
+      for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, xx = lerp(z.x1 + 4, z.x2 - 4, t), yy = lerp(y - 30, y - 34, t) + Math.sin(Math.PI * t) * 8 + 2; c.globalAlpha = (Math.floor(T * 2.5) + i) % 2 ? 1 : .45; c.fillStyle = cols[i % 4]; c.beginPath(); c.arc(xx + s, yy, 3, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1;
     } else if (z.type === 'plant' || z.type === 'pot' || z.type === 'bush') {
       if (z.type !== 'bush') { c.fillStyle = '#b5552f'; c.beginPath(); c.moveTo(cx - w * .3, z.y - 20); c.lineTo(cx + w * .3, z.y - 20); c.lineTo(cx + w * .22, z.y); c.lineTo(cx - w * .22, z.y); c.closePath(); c.fill(); c.strokeStyle = '#6b2e14'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#9c4524'; c.fillRect(cx - w * .32, z.y - 22, w * .64, 5); }
       const base = z.type === 'bush' ? z.y + 2 : z.y - 18;

@@ -1,12 +1,16 @@
-import { BUFFER, COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, bounceV, handlingFor } from '../core/config.js';
+import { BUFFER, COYOTE, GEY_ACC, GEY_V, GRAV_DOWN, GRAV_UP, ICE_ACC, ICE_AIR, ICE_DRAG, ICE_KEEP, ICE_KEEPV, ICE_MAX, ICE_TURN, ICE_UP, JUMP_V, MAX_FALL, PH, PW, RUN, SNAP_DOWN, STEP_UP, WATER_FALL, WATER_G, WATER_JUMP, WATER_RUN, bounceV, handlingFor } from '../core/config.js';
 import { G, settings } from '../core/state.js';
-import { bubbles } from './fx.js';
+import { bubbles, splash } from './fx.js';
+import { clamp } from '../core/util.js';
 import { grabZip, inGeyser, updateRide } from './world.js';
 import { moveX, moveY, resolvePolys, resolveRot, surfaceAt } from './geometry.js';
 /* ---------- joueur ---------- */
 export function newPlayer(d, s) {
   return { ...d, x: s.x - PW / 2, y: s.y - PH, vx: 0, vy: 0, kbVx: 0, face: s.x < (G ? G.map.W / 2 : 800) ? 1 : -1, onGround: false, ground: null, coyote: 0, jumpBuf: 0, frozenT: 0, frozenMax: 1, immuneT: 0, walkT: 0, squash: 0, hidden: false, travel: null, launchT: 0, launchVx: 0, bonks: 0, score: 0, out: false };
 }
+
+// dans l'eau (carte Neige) : le centre du joueur est dans un des bassins
+export function inWater(p) { const cx = p.x + PW / 2, cy = p.y + PH / 2; for (const w of G.map.water) if (cx > w.x1 && cx < w.x2 && cy > w.y1 && cy < w.y2) return w; return null; }
 
 export function placeAt(p, x, y) { p.x = x - PW / 2; p.y = y - PH; p.vx = p.vy = p.kbVx = 0; p.mvx = 0; p.onGround = false; p.ground = null; p.launchT = 0; p.travel = null; }
 
@@ -34,12 +38,25 @@ export function updatePlayer(p, dt) {
   if (can && p.cmd) dir = p.cmd.dir;   // la commande vient du contrôleur du joueur (clavier, manette, tactile, bot…)
   p.kbVx *= Math.exp(-dt * 7); if (Math.abs(p.kbVx) < 5) p.kbVx = 0;
   const H = handlingFor(G.net && G.netSens ? G.netSens : settings.sens);   // bots et humains : exactement la même conduite (en ligne : celle de l'hôte)
-  const target = dir * RUN * H.run;   // aucun bonus ni malus de vitesse, pour personne, dans aucun mode
+  // aucun bonus ni malus propre à un joueur : seules la glace et l'eau d'une carte (Neige) changent la glisse, pareil pour tous
+  const gr = p.onGround && p.ground, ice = !!(gr && ((gr.s && gr.s.ice) || (gr.sl && gr.sl.ice)));
+  const wet = !!(G.map.water && inWater(p));
+  const target = dir * RUN * H.run * (wet ? WATER_RUN : 1);
   if (p.mvx === undefined) p.mvx = 0;
-  if (p.launchT <= 0 && Math.abs(p.mvx) > RUN * 1.35) p.mvx = Math.sign(p.mvx) * RUN * 1.35;   // fin de propulsion
+  if (ice) p.iceT = ICE_KEEP; else if (p.onGround || wet) p.iceT = 0; else if (p.iceT > 0) p.iceT -= dt;   // en l'air après la glace, l'élan se garde un moment
+  if (p.launchT <= 0 && !(p.iceT > 0) && Math.abs(p.mvx) > RUN * 1.35) p.mvx = Math.sign(p.mvx) * RUN * 1.35;   // fin de propulsion
   let acc = p.onGround ? (dir ? H.ga : H.gd) : (dir ? H.aa : H.ad);
   if (dir && p.mvx * dir < 0) acc += p.onGround ? H.gd : 2 * H.ga + H.gd;   // demi-tour : vif, même en l'air
+  const fast = Math.abs(p.mvx) > Math.abs(target) && (!dir || dir * p.mvx > 0);   // plus vite que la course, dans le sens où l'on va
+  if (ice) acc = dir && p.mvx * dir < 0 ? ICE_TURN : !dir ? ICE_DRAG : fast ? ICE_KEEPV : ICE_ACC;   // glace : on glisse
+  else if (!p.onGround && p.iceT > 0 && fast) acc = ICE_AIR;   // projeté par la courbe : on garde son élan en vol
   if (p.mvx < target) p.mvx = Math.min(target, p.mvx + acc * dt); else if (p.mvx > target) p.mvx = Math.max(target, p.mvx - acc * dt);
+  if (ice && gr.sl) {   // pente de glace : on prend de la vitesse en descendant, on en perd moins en remontant (on est projeté au bout)
+    const sl = gr.sl, k = (sl.y2 - sl.y1) / (sl.x2 - sl.x1);
+    let a = GRAV_DOWN * k / (1 + k * k); if (a * p.mvx < 0) a *= ICE_UP;
+    p.mvx += a * dt;
+  }
+  if (p.iceT > 0) p.mvx = clamp(p.mvx, -ICE_MAX, ICE_MAX);
   let vx = p.mvx;
   if (p.launchT > 0) { p.launchT -= dt; vx = p.mvx = p.launchVx; }
   const carry = (p.onGround && p.ground && p.ground.s && p.ground.s.conv) || 0;   // tapis roulant (coulée)
@@ -48,15 +65,16 @@ export function updatePlayer(p, dt) {
   if (p.onGround) p.coyote = COYOTE; else p.coyote -= dt;
   if (can && p.launchT <= 0 && p.jumpBuf > 0 && p.coyote > 0 && p.vy >= 0) {   // un saut par appui : rester appuyé ne relance pas
     if (dir && p.mvx * dir < 0) p.mvx = dir * Math.abs(p.mvx) * 0.6;           // on change de sens au moment du saut
-    p.vy = -JUMP_V; p.onGround = false; p.ground = null; p.coyote = 0; p.jumpBuf = 0;
+    p.vy = -JUMP_V * (wet ? WATER_JUMP : 1); p.onGround = false; p.ground = null; p.coyote = 0; p.jumpBuf = 0;
     if (dir && p.mvx * dir < 0) p.mvx = dir * Math.abs(p.mvx) * 0.7;   // sauter en changeant de sens : on repart aussitôt de l'autre côté
     if (G.map.bubbles) bubbles(p.x + PW / 2, p.y + PH, 2);
-  }
+  } else if (can && wet && p.jumpBuf > 0 && p.vy > -JUMP_V * WATER_JUMP * 0.5) { p.vy = -JUMP_V * WATER_JUMP; p.jumpBuf = 0; }   // dans l'eau : une brasse par appui
   const wasGround = p.onGround, vyBefore = p.vy;
   const onRot = p.ground && p.ground.rot;
   const onBridgeLevel = p.onGround && G.solids.some(s => s.bridge && Math.abs(s.y - (p.y + PH)) < 3);   // posé au niveau d'un pont : on traverse sans décoller
   const gz = G.map.geysers && !onBridgeLevel && inGeyser(p);
   if (gz) { if (p.vy > -GEY_V) p.vy = Math.max(p.vy - GEY_ACC * dt, -GEY_V); if (p.onGround) { p.onGround = false; p.ground = null; } }
+  else if (wet) { p.vy += (p.vy < 0 ? GRAV_UP : GRAV_DOWN) * WATER_G * dt; if (p.vy > WATER_FALL) p.vy += (WATER_FALL - p.vy) * Math.min(1, dt * 9); }   // l'eau freine la chute
   else if (!p.onGround || onRot) p.vy = Math.min(p.vy + (p.vy < 0 ? GRAV_UP : GRAV_DOWN) * dt, G.mode.maxFall || MAX_FALL);
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) * dt / 6));
   const sdt = dt / n;
@@ -65,7 +83,11 @@ export function updatePlayer(p, dt) {
     if (p.onGround && p.vy >= 0 && !(p.ground && p.ground.rot)) {
       const sup = surfaceAt(p, STEP_UP, SNAP_DOWN);
       if (sup) { p.y = sup.y - PH; p.vy = 0; p.ground = sup.g; }
-      else { p.onGround = false; p.ground = null; }
+      else {
+        const sl = p.ground && p.ground.sl;   // bout d'une pente de glace pris en montant : on décolle dans son prolongement
+        if (sl && sl.ice) { const up = p.vx * (sl.y2 - sl.y1) / (sl.x2 - sl.x1); if (up < 0) p.vy = up * 0.9; }
+        p.onGround = false; p.ground = null;
+      }
     } else {
       if (p.ground && p.ground.rot) { p.onGround = false; p.ground = null; }
       moveY(p, p.vy * sdt);
@@ -83,6 +105,10 @@ export function updatePlayer(p, dt) {
   p.squash = Math.max(0, p.squash - dt * 6);
   p.walkT += Math.abs(p.vx) * dt;
   const cx = p.x + PW / 2, cy = p.y + PH / 2;
+  if (G.map.water) {   // plongeon et sortie de l'eau : gerbe d'éclaboussures
+    const w = inWater(p);
+    if (!!w !== !!p.wet) { const top = (w || G.map.water.find(q => cx > q.x1 && cx < q.x2) || G.map.water[0]).y1; splash(cx, top, w ? 14 : 7); p.wet = !!w; }
+  }
   p.hidden = false;
   for (const z of G.map.hide) if (cx > z.x1 - 2 && cx < z.x2 + 2 && cy > z.y - 56 && cy < z.y + 2) { p.hidden = true; if (dir || !p.onGround) z.rustle = Math.min(1, (z.rustle || 0) + 0.08); }
 }

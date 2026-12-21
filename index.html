@@ -23,29 +23,33 @@
     <h1 class="title" id="title"></h1>
     <div class="menuRow">
       <div class="panel">
+        <div class="grp">La partie</div>
         <h2>Mode</h2>
         <div class="choices" id="chMode"></div>
         <h2>Joueurs</h2>
         <div class="choices" id="chPlayers"><button data-v="2" class="sel">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
-        <h2>Bots</h2>
-        <div class="choices" id="chBots"><button data-v="0" class="sel">Aucun</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
-        <h2 id="lblLevel">Niveau</h2>
-        <div class="choices" id="chLevel"><button data-v="debutant">Débutant</button><button data-v="intermediaire" class="sel">Intermédiaire</button><button data-v="avance">Avancé</button><button data-v="impossible">Impossible</button></div>
+        <h2 class="botLbl">Dont bots</h2>
+        <div class="choices bots" id="chBots"><button data-v="0" class="sel">Aucun</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+        <h2 id="lblLevel" class="botLbl sub">Niveau des bots</h2>
+        <div class="choices bots sub" id="chLevel"><button data-v="debutant">Débutant</button><button data-v="intermediaire" class="sel">Intermédiaire</button><button data-v="avance">Avancé</button><button data-v="impossible">Impossible</button></div>
+        <div class="who" id="whoSum"></div>
+        <div class="grp">Le déroulement</div>
         <h2 id="lblTime">Durée</h2>
         <div class="choices" id="chTime"><button data-v="60">1 min</button><button data-v="120" class="sel">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
         <h2>Format</h2>
         <div class="choices" id="chFormat"><button data-v="single" class="sel">Partie</button><button data-v="tournament">Tournoi</button></div>
-        <h2 id="lblBest">Manches</h2>
-        <div class="choices" id="chBest"><button data-v="3" class="sel">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+        <h2 id="lblBest" class="sub">Manches</h2>
+        <div class="choices sub" id="chBest"><button data-v="3" class="sel">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+        <div class="grp">Les commandes</div>
         <h2>Sensibilité</h2>
         <div class="choices sens"><span class="lo">1</span><input type="range" id="sens" min="1" max="10" step="1" value="5"><span class="lo">10</span><b id="sensVal">5</b></div>
         <h2>Touches J2</h2>
         <div class="choices" id="chKeys"><button data-v="azerty" class="sel">Q Z D (AZERTY)</button><button data-v="qwerty">A W D (QWERTY)</button></div>
-        <p class="desc" id="modeDesc"></p>
       </div>
       <div class="mapPick">
         <canvas id="mapCv" width="600" height="600"></canvas>
         <div class="mapLbl" id="mapLbl"></div>
+        <p class="desc" id="modeDesc"></p>
         <div class="row menuGo"><button class="ghost" id="btnOnline">🌐 En ligne</button><button class="big" id="btnNext">Suivant ›</button></div>
       </div>
     </div>

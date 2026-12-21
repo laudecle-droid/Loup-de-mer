@@ -35,6 +35,9 @@ export function refreshMenu() {
   selectBtn('chPlayers', settings.players); selectBtn('chBots', settings.bots);
   $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > settings.players - 1);
   $('chLevel').style.display = $('lblLevel').style.display = settings.bots > 0 ? '' : 'none';
+  // qui joue, en clair
+  const hum = settings.players - (settings.bots || 0);
+  $('whoSum').innerHTML = `${hum} humain${hum > 1 ? 's' : ''}` + (settings.bots ? ` + <b>${settings.bots} bot${settings.bots > 1 ? 's' : ''} ${BOT_LVL[settings.botLevel].label.toLowerCase()}${settings.bots > 1 ? 's' : ''}</b>` : ' · aucun bot');
   // durée de la partie, ou temps par manche, ou rien
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
@@ -75,25 +78,37 @@ export function thumbFor(id) {
   return thumbs[id] = c;
 }
 
-// sélecteur de carte : une bande par carte jouable dans le mode (clic pour choisir)
+// cases du sélecteur (coordonnées du canvas 600 × 600) : grille du mode (mapGrid : id -> [colonne, ligne]) ou bandes
+export function mapCells(md) {
+  const ids = md.maps, GAP = 22;
+  if (md.mapGrid) {
+    const rows = Math.max(...ids.map(id => md.mapGrid[id][1])) + 1, cw = (600 - GAP) / 2, ch = (600 - GAP * (rows - 1)) / rows;
+    return ids.map(id => { const [cx, cy] = md.mapGrid[id]; return { id, x: cx * (cw + GAP), y: cy * (ch + GAP), w: cw, h: ch }; });
+  }
+  const bh = (600 - GAP * (ids.length - 1)) / ids.length;
+  return ids.map((id, k) => ({ id, x: 0, y: k * (bh + GAP), w: 600, h: bh }));
+}
+
+// sélecteur de carte : une case par carte jouable dans le mode (clic pour choisir)
 export function drawMapPicker() {
   const c = $('mapCv').getContext('2d'), md = MODES[settings.mode], ids = md.maps, sel = mapIdFor(settings);
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#071c21'; c.fillRect(0, 0, 600, 600);
   c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'top';
   const label = (txt, y, on) => { c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(txt, 20, y); c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(txt, 20, y); };
   if (ids.length > 1) {
-    // une carte par case, séparées, chaque carte vue en entier (proportions gardées), titre sous l'image
-    const n = ids.length, GAP = 22, bh = (600 - GAP * (n - 1)) / n;
-    ids.forEach((id, k) => {
-      const t = thumbFor(id), y0 = k * (bh + GAP), lh = 44, sc = Math.min(600 / t.width, (bh - lh) / t.height), w = t.width * sc, h = t.height * sc, x = (600 - w) / 2;
-      c.save(); c.beginPath(); c.roundRect(0, y0, 600, bh, 16); c.clip();
-      c.fillStyle = id === sel ? '#0e3a44' : '#0a2a31'; c.fillRect(0, y0, 600, bh);
-      c.drawImage(t, x, y0 + 6, w, h);
-      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.5)'; c.fillRect(0, y0, 600, bh); }
+    // une carte par case, séparées, chaque carte vue en entier (proportions gardées), titre sous l'image ;
+    // en grille de deux colonnes si le mode le demande (cases choisies par Clément), sinon l'une sous l'autre
+    mapCells(md).forEach(({ id, x: x0, y: y0, w: bw, h: bh }) => {
+      const t = thumbFor(id), lh = bw < 400 ? 36 : 44, sc = Math.min((bw - 12) / t.width, (bh - lh - 6) / t.height), w = t.width * sc, h = t.height * sc, x = x0 + (bw - w) / 2;
+      const iy = y0 + Math.max(6, (bh - h - lh) / 2);   // image et titre centrés dans la case
+      c.save(); c.beginPath(); c.roundRect(x0, y0, bw, bh, 16); c.clip();
+      c.fillStyle = id === sel ? '#0e3a44' : '#0a2a31'; c.fillRect(x0, y0, bw, bh);
+      c.drawImage(t, x, iy, w, h);
+      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.5)'; c.fillRect(x0, y0, bw, bh); }
       c.restore();
-      if (id === sel) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.beginPath(); c.roundRect(3, y0 + 3, 594, bh - 6, 14); c.stroke(); }
-      c.font = `900 30px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(MAPS[id].name, 300, y0 + bh - lh / 2 + 2);
+      if (id === sel) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.beginPath(); c.roundRect(x0 + 3, y0 + 3, bw - 6, bh - 6, 14); c.stroke(); }
+      c.font = `900 ${bw < 400 ? 26 : 30}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(MAPS[id].name, x0 + bw / 2, iy + h + lh / 2 + 2);
       c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
     });
     $('mapLbl').textContent = 'Clique sur une carte pour la choisir';
@@ -222,9 +237,11 @@ export function initMenu() {
   setupChoices('chBest', v => settings.bestOf = +v);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');
   $('mapCv').addEventListener('click', e => {
-    const ids = MODES[settings.mode].maps; if (ids.length < 2) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    settings.map = ids[Math.max(0, Math.min(ids.length - 1, Math.floor((e.clientY - r.top) / r.height * ids.length)))];
+    const md = MODES[settings.mode]; if (md.maps.length < 2) return;
+    const r = e.currentTarget.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 600, py = (e.clientY - r.top) / r.height * 600;
+    const cells = mapCells(md), d = q => Math.hypot(Math.max(q.x - px, 0, px - q.x - q.w), Math.max(q.y - py, 0, py - q.y - q.h));
+    const hit = cells.reduce((a, q) => d(q) < d(a) ? q : a);   // la case touchée, ou la plus proche (clic entre deux cases)
+    settings.map = hit.id;
     saveSettings(); drawMapPicker();
   });
   $('btnNext').onclick = goPrep;

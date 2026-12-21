@@ -49,7 +49,11 @@ export function slOver(sl, x, y) {
 }
 
 // la pente bloque si le joueur la chevauche alors que ses pieds sont sous la surface
-export function slBlocks(sl, x, y) { return !sl.oneway && !!slOver(sl, x, y) && y + PH > slClamp(sl, x + PW / 2) + 2; }
+// (courbe faite de plusieurs pentes, sl.chain : on compare à la courbe entière sous le centre du joueur,
+// sinon dans le creux les coins du joueur accrochent la pente voisine et il décolle)
+export const chainY = (ch, x) => { const a = ch[0], b = ch[ch.length - 1], xx = clamp(x, a.x1, b.x2); for (const sl of ch) if (xx <= sl.x2) return slopeY(sl, xx); return b.y2; };
+const surfUnder = (sl, x) => sl.chain ? chainY(sl.chain, x) : slClamp(sl, x);
+export function slBlocks(sl, x, y) { return !sl.oneway && !!slOver(sl, x, y) && y + PH > surfUnder(sl, x + PW / 2) + 2; }
 
 /* murs obliques et carré tournant : polygones convexes (séparation des axes) */
 export function polyPen(verts, x, y) {
@@ -85,7 +89,7 @@ export function surfaceAt(p, up, down) {
   }
   for (const sl of G.map.slopes) {
     if (p.x + PW < sl.x1 + 1 || p.x > sl.x2 - 1) continue;
-    const y = slClamp(sl, cx);
+    const y = surfUnder(sl, cx);
     if (y >= feet - up - EPS && y <= feet + down + EPS && y < by) { by = y; best = { sl }; }
   }
   return best ? { y: by, g: best } : null;
@@ -107,7 +111,7 @@ export function moveX(p, dx) {
   }
   for (const sl of G.map.slopes) {
     if (!slBlocks(sl, p.x, p.y)) continue;
-    const top = slClamp(sl, p.x + PW / 2), lift = p.y + PH - top;
+    const top = surfUnder(sl, p.x + PW / 2), lift = p.y + PH - top;
     const maxLift = p.onGround ? STEP_UP : (p.vy >= 0 ? LEDGE : 0);
     if (lift > 0 && lift <= maxLift && free(p, p.x, top - PH)) { p.y = top - PH; p.onGround = true; p.vy = Math.max(0, p.vy); p.ground = { sl }; continue; }
     p.x = ox; p.launchT = 0; return;
@@ -130,7 +134,7 @@ export function moveY(p, dy) {
     for (const sl of G.map.slopes) {
       if (sl.oneway) continue;   // le fil : on le traverse par en dessous
       const o = slOver(sl, p.x, p.y);
-      if (!o || p.y + PH <= slClamp(sl, cx) + 2) continue;
+      if (!o || p.y + PH <= surfUnder(sl, cx) + 2) continue;
       p.y = prevTop >= o.hi - 0.5 ? o.hi : prevTop; p.vy = 0; p.bonks++;
     }
     if (p.y < 0) { p.y = 0; p.vy = 0; }
@@ -149,7 +153,7 @@ export function moveY(p, dy) {
     }
     for (const sl of G.map.slopes) {
       if (p.x + PW < sl.x1 + 1 || p.x > sl.x2 - 1) continue;
-      const y = slClamp(sl, cx);
+      const y = surfUnder(sl, cx);
       if (prevBot <= y + 1.5 && p.y + PH >= y && (!land || y < land.y)) land = { y, g: { sl } };
     }
     if (land) { p.y = land.y - PH; p.vy = 0; p.onGround = true; p.ground = land.g; }
@@ -174,17 +178,35 @@ export function resolvePolys(p) {
 
 export function polyCenter(w) { if (!w.c) { let x = 0, y = 0; for (const v of w.verts) { x += v[0]; y += v[1]; } w.c = [x / w.verts.length, y / w.verts.length]; } return w.c; }
 
-/* ---------- carré tournant (séparation des axes) ---------- */
+/* ---------- carré ou étoile qui tourne (séparation des axes) ----------
+   Le carré est un seul polygone convexe ; l'étoile (carte Neige) est découpée en pièces convexes :
+   un pentagone au centre et une dent trapézoïdale par branche (bout aplati : on peut s'y tenir). */
 export function rotVerts(R) {
-  const c = Math.cos(R.ang), s = Math.sin(R.ang), h = R.half;
-  R.verts = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [R.cx + x * c - y * s, R.cy + x * s + y * c]);
+  const c = Math.cos(R.ang), s = Math.sin(R.ang), at = (x, y) => [R.cx + x * c - y * s, R.cy + x * s + y * c];
+  if (R.shape === 'star') {
+    const n = R.n, step = Math.PI * 2 / n, tw = R.tip / R.rOut;   // demi-angle du bout aplati
+    const inner = [], tips = [];
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * step, ai = a + step / 2;
+      tips.push([at(Math.cos(a - tw) * R.rOut, Math.sin(a - tw) * R.rOut), at(Math.cos(a + tw) * R.rOut, Math.sin(a + tw) * R.rOut)]);
+      inner.push(at(Math.cos(ai) * R.rIn, Math.sin(ai) * R.rIn));
+    }
+    R.parts = [inner.slice()];
+    R.verts = [];
+    for (let i = 0; i < n; i++) { const prev = inner[(i + n - 1) % n]; R.parts.push([prev, tips[i][0], tips[i][1], inner[i]]); R.verts.push(tips[i][0], tips[i][1], inner[i]); }
+    return;
+  }
+  const h = R.half;
+  R.verts = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => at(x, y));
+  R.parts = null;
 }
 
-export function resolveRot(p, R) {
+export function resolveRot(p, R) { if (R.parts) for (const v of R.parts) resolveConvex(p, R, v); else resolveConvex(p, R, R.verts, R.cx, R.cy); }
+
+function resolveConvex(p, R, v, cx, cy) {
   const box = [[p.x, p.y], [p.x + PW, p.y], [p.x + PW, p.y + PH], [p.x, p.y + PH]];
-  const v = R.verts;
   const axes = [[1, 0], [0, 1]];
-  for (let i = 0; i < 2; i++) { const ex = v[i + 1][0] - v[i][0], ey = v[i + 1][1] - v[i][1], l = Math.hypot(ex, ey); axes.push([-ey / l, ex / l]); }
+  for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey); if (l > 0.5) axes.push([-ey / l, ex / l]); }
   let best = Infinity, bax = null;
   for (const ax of axes) {
     let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
@@ -194,8 +216,9 @@ export function resolveRot(p, R) {
     if (o <= 0) return;
     if (o < best) { best = o; bax = ax; }
   }
+  if (cx === undefined) { cx = 0; cy = 0; for (const q of v) { cx += q[0]; cy += q[1]; } cx /= v.length; cy /= v.length; }
   let nx = bax[0], ny = bax[1];
-  const pcx = p.x + PW / 2 - R.cx, pcy = p.y + PH / 2 - R.cy;
+  const pcx = p.x + PW / 2 - cx, pcy = p.y + PH / 2 - cy;
   if (pcx * nx + pcy * ny < 0) { nx = -nx; ny = -ny; }
   p.x += nx * best; p.y += ny * best;
   if (ny < -0.55) { if (p.vy > 0) p.vy = 0; p.onGround = true; p.ground = { rot: R }; }

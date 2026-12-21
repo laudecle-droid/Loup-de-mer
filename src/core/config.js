@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 // Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
-export const VERSION = '20.12';
+export const VERSION = '21.0';
 
                                 
 /* =========================================================
@@ -20,6 +20,12 @@ export const U = 100, LV = U;
 export const GRAV_UP = 2300, GRAV_DOWN = 1550, JUMP_H = 115, JUMP_V = Math.sqrt(2 * GRAV_UP * JUMP_H), GRAV = GRAV_UP;
 
 export const RUN = 250, MAX_FALL = 820;
+
+/* ---------- glace et eau (carte Neige) : mêmes règles pour tous ----------
+   glace : on accélère et on freine mollement ; sur une pente, la gravité donne de l'élan (vitesse plafonnée).
+   eau : on avance et on tombe plus lentement ; une brasse par appui pour remonter. */
+export const ICE_ACC = 650, ICE_TURN = 1000, ICE_DRAG = 260, ICE_KEEPV = 60, ICE_AIR = 230, ICE_UP = 0.45, ICE_MAX = 540, ICE_KEEP = 0.7;
+export const WATER_RUN = 0.55, WATER_G = 0.32, WATER_FALL = 150, WATER_JUMP = 0.75;
 
 // sensibilité (curseur 1 à 10 dans le menu) : 10 = réponse immédiate, 1 = beaucoup d'inertie
 export function handlingFor(v) {

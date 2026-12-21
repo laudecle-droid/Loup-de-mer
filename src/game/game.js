@@ -13,7 +13,7 @@ import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
 import { seedGame } from '../core/rng.js';
 import { setupBots, updateBots } from '../bots/bots.js';
-import { stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
+import { stepCannon, stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
 import { updateCamera } from '../engine/camera.js';
 import { updatePlayer } from '../engine/player.js';
 /* =========================================================
@@ -25,6 +25,7 @@ export function stepGame(dt) {
   updateMovers(dt);
   updateCrumbles(dt);
   stepRot(dt);
+  stepCannon(dt);
   if (G.bots) updateBots(dt);
   sampleInputs(G.players);   // une commande par joueur et par pas : clavier, manette, tactile ou bot
   for (const p of G.players) updatePlayer(p, dt);

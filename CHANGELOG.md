@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 21.0 — La Neige
+- Nouvelle carte **La Neige** (d'après le croquis de Clément), jouable en Loup et en Drapeau : château à gauche, bonhomme de neige à bois de renne à droite, sapin-tremplin, sucres d'orge, guirlandes qui clignotent, flocons qui tombent en arrière-plan, aurore et lune.
+- Les plateformes sont des blocs de glace couverts de neige ; on soulève de la neige en courant et en atterrissant. Toutes les pentes ont la même inclinaison (1 étage pour 1,5 unité).
+- Courbe de glace au milieu : on y glisse, on prend de l'élan en descendant et on est projeté au bout (même règle pour tous). En Drapeau, le drapeau attend au fond.
+- Lac gelé en bas : la glace glisse ; par les trois trous on plonge dans l'eau (on avance et on tombe plus lentement, une brasse par appui pour remonter), on peut nager sous la glace d'un trou à l'autre ; éclaboussures et petits poissons qui s'enfuient.
+- Étoile dorée en haut à droite : elle tourne, ses bouts aplatis portent les joueurs comme une roue à aubes.
+- Canon à boules de neige en haut à gauche : il tire à intervalle régulier et bouscule un peu qui il touche.
+- Deux paires de perles éloignées, trois buissons de Noël où se cacher, bonnet à pompon pour les personnages.
+- Sélecteur de cartes du Loup en grille : Les Favelas en haut à gauche, La Neige en haut à droite, L'Épave en bas à droite.
+- Accueil plus clair : trois groupes (la partie, le déroulement, les commandes) ; ce qui concerne les bots en ambre, le niveau des bots en sous-ligne seulement quand il y en a, et une ligne qui dit qui joue (« 2 humains + 2 bots intermédiaires »). La description du mode passe sous les cartes.
+
 ## 20.12 — Tournoi aux points cumulés
 - Tournoi : toutes les manches sont jouées et le classement se fait au cumul des points de toutes les manches (vrais points en Drapeau, points de place dans les autres modes) ; le nombre de manches gagnées est affiché et départage les égalités.
 - Tournoi de Drapeau : chacun change de zone à chaque manche (jamais la même deux manches de suite, chacun passe par toutes les zones).
