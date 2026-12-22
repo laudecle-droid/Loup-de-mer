@@ -49,6 +49,10 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
 - **Compte** : e-mail et mot de passe (adresse à confirmer) ou Google. Il faut avoir 15 ans ou plus et accepter les conditions.
   - Le pseudo fait 3 à 12 caractères. Il est unique : « Clément », « clement » et « Clé-ment » comptent comme le même pseudo.
   - On peut supprimer son compte depuis sa fiche.
+- **Même écran, chacun son compte** : sur l'écran « Préparez-vous ! », chaque place humaine propose « Jouer avec mon compte ».
+  - Le joueur ouvre sa fiche sur son propre téléphone, touche « Jouer sur l'écran d'un ami », et tape sur sa place le code à 6 chiffres affiché (valable 10 minutes).
+  - Ses points vont sur son compte et son pseudo s'affiche à sa place. Son téléphone reste connecté, et ça marche aussi avec un compte Google.
+  - La place reste valable 12 heures. J1 est le compte connecté sur l'écran de jeu, s'il y en a un.
 - **Un seul appareil** : se connecter ailleurs déconnecte le précédent. Il le voit dans les 30 secondes, ou dès qu'on revient sur sa page.
 - **Points** : calculés par le serveur à la fin de chaque partie, y compris seul contre des bots.
   - Une partie rapporte 1,5 point par minute (6 minutes au plus), plus 12 × la réussite × (0,5 + la force des adversaires).

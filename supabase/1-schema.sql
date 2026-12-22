@@ -118,6 +118,15 @@ create table if not exists public.appeals (
   status text not null default 'pending' check (status in ('pending', 'accepted', 'refused')),
   reply text, decided_at timestamptz
 );
+-- plusieurs joueurs sur le même écran : chacun rejoint sa place (J2, J3…) avec un code donné par son propre appareil
+create table if not exists public.seat_codes (code text primary key, user_id uuid not null references public.profiles(id) on delete cascade, expires_at timestamptz not null);
+create table if not exists public.seats (
+  token uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  owner uuid references public.profiles(id) on delete set null,   -- le compte de l'écran de jeu (s'il y en a un)
+  created_at timestamptz not null default now(), expires_at timestamptz not null
+);
+create table if not exists public.seat_fails (id bigserial primary key, at timestamptz not null default now());
 create table if not exists public.login_log (id bigserial primary key, user_id uuid references public.profiles(id) on delete cascade, at timestamptz not null default now());
 create table if not exists public.admin_log (id bigserial primary key, at timestamptz not null default now(), admin uuid, target uuid, action text not null, detail jsonb);
 
@@ -209,7 +218,7 @@ create policy points_read on public.points for select using (user_id = auth.uid(
 revoke insert, update, delete on public.points from anon, authenticated;
 
 do $$ declare t text; begin
-  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log'] loop
+  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
     execute format('create policy admin_all on public.%I for all using (public.is_admin()) with check (public.is_admin())', t);
     execute format('revoke all on public.%I from anon', t);
@@ -268,6 +277,7 @@ declare
   lvl text := coalesce(p->>'level', 'intermediaire');
   ex jsonb := '{}';
   strength numeric; perf numeric; pts numeric := 0; today_pts numeric; mult numeric; why text := 'ok';
+  seated boolean := false;
 begin
   if md is null or md !~ '^[a-z]{2,12}$' then return jsonb_build_object('pts', 0, 'why', 'mode'); end if;
   select * into s from public.league_settings where id = 1;
@@ -281,11 +291,18 @@ begin
     insert into public.games (user_id, mode, map, online, humans, bots, bot_level, seconds, format, extra)
     values (uid, md, left(p->>'map', 20), coalesce((p->>'online')::boolean, false), hum, bt, case when bt > 0 then left(lvl, 16) end, sec, left(p->>'format', 12), ex);
   end if;
+  -- joueur d'une place de l'écran partagé (J2, J3…) : ses points vont sur son compte
+  if p ? 'seat' then
+    uid := null;
+    if (p->>'seat') ~ '^[0-9a-f-]{36}$' then select x.user_id into uid from public.seats x where x.token = (p->>'seat')::uuid and x.expires_at > now(); end if;
+    if uid is null then return jsonb_build_object('pts', 0, 'why', 'seat'); end if;
+    seated := true;
+  end if;
   if uid is null then return jsonb_build_object('pts', 0, 'why', 'anon'); end if;
   select * into pr from public.profiles where id = uid;
   if pr.id is null then return jsonb_build_object('pts', 0, 'why', 'anon'); end if;
   if pr.banned then return jsonb_build_object('pts', 0, 'why', 'banned'); end if;
-  if pr.session_id is not null and pr.session_id <> coalesce(auth.jwt()->>'session_id', '') then return jsonb_build_object('pts', 0, 'why', 'other'); end if;
+  if not seated and pr.session_id is not null and pr.session_id <> coalesce(auth.jwt()->>'session_id', '') then return jsonb_build_object('pts', 0, 'why', 'other'); end if;
   if sec < s.min_seconds or n < 2 then return jsonb_build_object('pts', 0, 'why', 'short'); end if;
   -- anti-triche : on ne peut pas avoir joué plus longtemps que le temps écoulé depuis la partie précédente
   if pr.last_game is not null and extract(epoch from now() - pr.last_game) < sec * 0.85 then return jsonb_build_object('pts', 0, 'why', 'fast'); end if;
@@ -300,8 +317,46 @@ begin
   insert into public.points as t (user_id, day, mode, pts, games, wins) values (uid, public.ldm_today(), md, pts, 1, case when won then 1 else 0 end)
   on conflict (user_id, day, mode) do update set pts = t.pts + excluded.pts, games = t.games + 1, wins = t.wins + excluded.wins;
   update public.profiles set last_game = now(), last_seen = now() where id = uid;
-  return jsonb_build_object('pts', pts, 'why', why, 'today', today_pts + pts, 'cap', s.daily_cap);
+  return jsonb_build_object('pts', pts, 'why', why, 'today', today_pts + pts, 'cap', s.daily_cap, 'pseudo', pr.pseudo);
 end $$;
+
+-- sur son téléphone : un code à 6 chiffres, valable 10 minutes, pour rejoindre une place sur l'écran d'un autre
+create or replace function public.seat_code() returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare c text; e timestamptz := now() + interval '10 minutes';
+begin
+  if auth.uid() is null then raise exception 'connecte-toi d''abord'; end if;
+  if exists (select 1 from public.profiles where id = auth.uid() and banned) then raise exception 'compte suspendu'; end if;
+  delete from public.seat_codes where user_id = auth.uid() or expires_at < now();
+  loop
+    c := lpad(floor(random() * 1000000)::int::text, 6, '0');
+    exit when not exists (select 1 from public.seat_codes where code = c);
+  end loop;
+  insert into public.seat_codes (code, user_id, expires_at) values (c, auth.uid(), e);
+  return jsonb_build_object('code', c, 'expires_at', e);
+end $$;
+-- sur l'écran de jeu : le code tapé à une place → un jeton pour cette place (12 h) ; { error } si le code ne va pas
+create or replace function public.seat_join(p_code text) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare r public.seat_codes; t uuid; ps text;
+begin
+  -- contre ceux qui essaieraient tous les codes : 30 erreurs par minute au plus, pour tout le site
+  if (select count(*) from public.seat_fails where at > now() - interval '1 minute') >= 30 then return jsonb_build_object('error', 'busy'); end if;
+  delete from public.seat_codes where expires_at < now();
+  select * into r from public.seat_codes where code = btrim(coalesce(p_code, ''));
+  if r.code is null then
+    insert into public.seat_fails default values;
+    delete from public.seat_fails where at < now() - interval '1 hour';
+    return jsonb_build_object('error', 'code');
+  end if;
+  delete from public.seat_codes where code = r.code;
+  delete from public.seats where expires_at < now();
+  insert into public.seats (user_id, owner, expires_at) values (r.user_id, auth.uid(), now() + interval '12 hours') returning token into t;
+  select pseudo into ps from public.profiles where id = r.user_id;
+  return jsonb_build_object('token', t, 'pseudo', ps, 'same', r.user_id = auth.uid());
+end $$;
+create or replace function public.seat_leave(p_token uuid) returns void language sql security definer set search_path = public
+as $$ delete from public.seats where token = p_token $$;
 
 create or replace function public.log_visit() returns void language sql security definer set search_path = public
 as $$ insert into public.visits as v (day, n) values (public.ldm_today(), 1) on conflict (day) do update set n = v.n + 1 $$;
@@ -525,7 +580,7 @@ do $$ declare f text; begin
   foreach f in array array['admin_warn(uuid,text,text)', 'admin_ban(uuid,text,text)', 'admin_unban(uuid)', 'admin_decide_appeal(bigint,boolean,text)',
     'admin_reset_pseudo(uuid)', 'admin_set_pseudo(uuid,text)', 'admin_league(uuid,boolean)', 'admin_adjust_points(uuid,text,numeric,text)',
     'admin_clear_points(uuid,text,int)', 'admin_settings(jsonb)', 'admin_users()', 'admin_user(uuid)', 'admin_flagged()', 'admin_appeals()',
-    'site_stats(int)', 'delete_my_account()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)'] loop
+    'site_stats(int)', 'delete_my_account()', 'seat_code()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

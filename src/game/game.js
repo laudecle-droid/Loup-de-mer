@@ -11,6 +11,7 @@ import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
+import { seatName } from '../account/seats.js';
 import { seedGame } from '../core/rng.js';
 import { setupBots, updateBots } from '../bots/bots.js';
 import { stepCannon, stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
@@ -57,6 +58,7 @@ export function startLocalGame() {
   G.seed = seedGame(Number.isInteger(settings.seed) ? settings.seed : undefined);   // graine du hasard de la partie (affichée par F3)
   G.mode = MODES[settings.mode];
   G.mode.init();
+  if (!NET.role) G.players.forEach((p, i) => { const n = !p.bot && seatName(i); if (n) p.name = n; });   // comptes des joueurs de cet écran
   setupBots();
   attachControllers(G.players);
   resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));

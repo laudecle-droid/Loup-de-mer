@@ -1,4 +1,4 @@
-import { $, clamp } from '../core/util.js';
+import { $, clamp, esc } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
 import { FONT, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
@@ -17,6 +17,7 @@ import { openModal } from './modal.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
+import { seatHTML, seatName } from '../account/seats.js';
 export function setupChoices(id, cb) {
   const el = $(id);
   el.addEventListener('click', e => {
@@ -173,7 +174,8 @@ export function renderCards() {
   for (let i = 0; i < settings.players; i++) {
     const d = PLAYER_DEFS[i], card = document.createElement('div');
     card.className = 'card'; card.style.setProperty('--c', d.color);
-    card.innerHTML = `<div class="nm">${d.name}</div><div class="role">${md.roleName ? md.roleName(i) : md.name}</div><canvas width="128" height="112" data-p="${i}"></canvas>${deviceHTML(i, d)}`;
+    const humans = settings.players - (settings.bots || 0), nm = seatName(i);
+    card.innerHTML = `<div class="nm">${nm ? esc(nm) : d.name}</div><div class="role">${md.roleName ? md.roleName(i) : md.name}</div><canvas width="128" height="112" data-p="${i}"></canvas>${deviceHTML(i, d)}${seatHTML(i, humans)}`;
     wrap.appendChild(card);
     const c = card.querySelector('canvas').getContext('2d');
     c.scale(2, 2); c.translate(32, 50);

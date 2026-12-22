@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 22.2 — Chacun son compte sur le même écran
+- À l'écran « Préparez-vous ! », chaque joueur humain peut prendre sa place avec son compte. Sur son téléphone, il ouvre sa fiche et touche « Jouer sur l'écran d'un ami », puis tape le code à 6 chiffres sur sa place (J2, J3…). Pas de mot de passe tapé chez un autre, marche aussi avec Google, et son téléphone reste connecté.
+- Ses points de ligue vont sur son compte, et son pseudo remplace « Joueur 2 » sur sa carte et dans le classement de fin. L'écran de fin montre les points de chacun.
+- Côté serveur : un code dure 10 minutes, une place 12 heures, et au plus 30 codes faux par minute pour tout le site, contre ceux qui essaieraient tous les codes.
+
 ## 22.1 — Mode invité
 - À la première visite (quand les comptes sont branchés), un accueil propose « Créer un compte », « Se connecter » ou « Jouer en invité ». Le jeu reste entièrement jouable sans compte ; le choix est retenu sur l'appareil.
 - En invité, rien n'est gardé sur un compte (points de ligue, progression, et plus tard casier et cartes créées). L'écran de fin le rappelle, avec un lien pour créer un compte. Le bouton 👤 affiche « Invité · Se connecter ».

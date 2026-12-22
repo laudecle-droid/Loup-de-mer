@@ -290,3 +290,7 @@ h1.title small{font-size:21px}
 @media (max-width:700px){.adCards{grid-template-columns:repeat(2,1fr)}.adCols{grid-template-columns:1fr}}
 .link.inl{display:inline;padding:0 2px;margin:0;font-size:inherit}
 .welcome .big,.welcome .ghost{min-width:180px}
+.seat{font-size:12px;font-weight:700;color:var(--aqua);background:rgba(95,224,230,.1);border:1px dashed rgba(95,224,230,.5);border-radius:999px;padding:4px 10px}
+.seat.on{border-style:solid;color:#fff;display:flex;align-items:center;gap:6px}.seat.on button{background:none;color:#ff9d8f;font-size:12px;padding:0 2px}
+.codeIn{font-size:28px !important;letter-spacing:8px;text-align:center;font-weight:900}
+.bigCode{font-size:46px;font-weight:900;letter-spacing:6px;color:#ffe08a;margin:6px 0}

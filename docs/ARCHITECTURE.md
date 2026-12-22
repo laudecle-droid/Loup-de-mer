@@ -139,6 +139,7 @@ Le socle (`core/`, `input/`, `ui/`, `game/loop.js`) ne dépend pas du moteur de 
 - `config.js` : adresse et clé publique du projet (vides = comptes désactivés, le jeu marche sans) ; `TERMS_V`, version des conditions.
 - `account.js` : chargement de supabase-js (depuis le CDN, seulement si configuré), connexion, un seul appareil (`claim_session` / `session_state`, vérifié toutes les 30 s et au retour sur la page), fiche, modération (`my_status`), `reportGame`. Les écrans s'abonnent avec `onAccount`.
 - `report.js` : en fin de partie (`buildResults`), envoie les faits au serveur (`finish_game`) ; c'est le serveur qui calcule les points, les plafonne et refuse les parties impossibles. Chiffres propres à chaque mode pour les statistiques : table `EXTRA`.
+- `seats.js` : même écran, chacun son compte. Code à 6 chiffres (`seat_code`) pris sur le téléphone, tapé sur la place (`seat_join`), qui donne un jeton de place envoyé avec `finish_game` ; `SEATS`, `seatName`, `seatHTML`.
 - `ui.js` (fenêtre Compte, conditions, pseudo, avertissements, suspension), `league.js` (écran Ligues), `admin.js` (écran Administration).
 - `supabase/1-schema.sql` : toute la base (tables, règles d'accès, fonctions). Relançable sans perte : pour changer une fonction, la modifier ici et relancer le script dans le SQL Editor. `supabase/2-admin.sql` : nommer l'administrateur.
 - Test : `python3 tools/accounts_test.py` (faux Supabase qui exécute tout sur PostgreSQL avec le vrai script).

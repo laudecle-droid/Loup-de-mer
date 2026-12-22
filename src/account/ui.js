@@ -5,6 +5,7 @@ import { closeModal, modalOpen, openModal } from '../ui/modal.js';
 import { guestChosen, setGuest } from '../core/storage.js';
 import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
+import { seatCodeModal } from './seats.js';
 // Écrans du compte : connexion / inscription, ma fiche, conditions, pseudo, avertissements, suspension.
 
 export const MOD_CODES = [
@@ -157,6 +158,7 @@ async function profileModal() {
       ${ACC.admin ? '<button class="big" id="pAdm">🛠 Administration</button>' : ''}
     </div>
     <div class="row wrap">
+      <button class="ghost" id="pSeat">📱 Jouer sur l’écran d’un ami</button>
       <button class="ghost" id="pPs">Changer de pseudo</button>
       <button class="ghost" id="pOut">Se déconnecter</button>
     </div>
@@ -166,6 +168,7 @@ async function profileModal() {
     box.querySelector('#pLig').onclick = () => { closeModal(); openLeague(); };
     const adm = box.querySelector('#pAdm'); if (adm) adm.onclick = () => { closeModal(); openAdmin(); };
     box.querySelector('#pPs').onclick = () => pseudoModal();
+    box.querySelector('#pSeat').onclick = () => seatCodeModal(profileModal);
     box.querySelector('#pOut').onclick = async () => { await signOut(); closeModal(); };
     box.querySelector('#pTerms').onclick = () => openModal(TERMS + '<button class="ghost" id="tBack">‹ Retour</button>', b2 => { b2.querySelector('#tBack').onclick = () => profileModal(); });
     box.querySelector('#pLeague').onchange = async e => { try { await setInLeague(e.target.checked); } catch (err) { e.target.checked = !e.target.checked; } };

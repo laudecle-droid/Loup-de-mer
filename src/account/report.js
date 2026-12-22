@@ -1,6 +1,8 @@
 import { ACC, reportGame } from './account.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { NET } from '../net/session.js';
+import { SEATS } from './seats.js';
+import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
 // Fin de partie : on envoie au serveur les faits (mode, carte, ma place, mes adversaires, la durée) ;
 // il note la partie pour les statistiques du site et calcule mes points de ligue.
@@ -15,6 +17,7 @@ const EXTRA = {
   parcours: () => ({ souris_gagne: G.won === 'mouse' ? 1 : 0 }),
 };
 const WHY = {
+  seat: 'place expirée, reprends un code',
   cap: 'plafond du jour atteint', short: 'partie trop courte pour compter', fast: 'parties trop rapprochées',
   banned: 'compte suspendu', other: 'compte ouvert sur un autre appareil', off: 'ce mode ne compte pas en ce moment',
 };
@@ -22,22 +25,34 @@ const WHY = {
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
-  // moi : en ligne, mon personnage ; en local, le premier humain (le titulaire du compte de cet appareil)
-  const me = NET.role === 'client' ? G.players[NET.you] : NET.role === 'host' ? G.players[0] : G.players.find(p => !p.bot);
-  if (!me) return;
-  const place = r.rows.findIndex(o => o.p === me) + 1, mode = settings.mode;
-  let extra = {}; try { extra = EXTRA[mode] ? EXTRA[mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
-  const info = {
-    mode, map: G.map.id, online: !!NET.role, format: TOUR ? 'tournoi' : 'partie',
+  let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
+  const base = {
+    mode: settings.mode, map: G.map.id, online: !!NET.role, format: TOUR ? 'tournoi' : 'partie',
     humans: G.players.filter(p => !p.bot).length, bots: G.players.filter(p => p.bot).length, level: settings.botLevel,
-    seconds: Math.round(G.elapsed), n: r.rows.length, place: place || r.rows.length, win: r.winners.includes(me),
-    log: NET.role !== 'client',   // en ligne, seul l'hôte note la partie (une fois pour tous)
-    extra,
+    seconds: Math.round(G.elapsed), n: r.rows.length, extra,
   };
-  reportGame(info).then(res => {   // invité : la partie compte quand même dans les statistiques du site (sans rien sur lui)
-    if (box && !ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); return; }
-    if (!box || !res) return;
-    if (res.pts > 0) box.innerHTML = `🏆 <b>+${String(res.pts).replace('.', ',')}</b> point${res.pts >= 2 ? 's' : ''} de ligue` + (res.why === 'cap' ? ' (plafond du jour atteint)' : '');
-    else if (WHY[res.why]) box.textContent = `Pas de points de ligue : ${WHY[res.why]}.`;
+  const facts = p => ({ place: (r.rows.findIndex(o => o.p === p) + 1) || r.rows.length, win: r.winners.includes(p) });
+  // moi : en ligne, mon personnage ; en local, J1 (le titulaire du compte de cet appareil, ou un invité)
+  const me = NET.role === 'client' ? G.players[NET.you] : NET.role === 'host' ? G.players[0] : G.players.find(p => !p.bot);
+  const calls = [];
+  // en ligne, seul l'hôte note la partie (une fois pour tous) ; sans joueur humain identifiable, on la note quand même
+  if (me) calls.push(reportGame(Object.assign({}, base, facts(me), { log: NET.role !== 'client' })).then(res => ({ who: ACC.user ? (ACC.prof && ACC.prof.pseudo) || '' : 'guest', res })));
+  // en local : les joueurs qui ont rejoint leur place avec leur compte (J2, J3…)
+  if (!NET.role) G.players.forEach((p, i) => {
+    const s = SEATS[i]; if (!s || p.bot) return;
+    calls.push(reportGame(Object.assign({}, base, facts(p), { log: false, seat: s.token })).then(res => ({ who: s.pseudo, res })));
+  });
+  Promise.all(calls).then(list => {
+    if (!box) return;
+    const parts = [];
+    for (const { who, res } of list) {
+      if (who === 'guest') continue;
+      if (!res) continue;
+      const name = list.length > 1 && who ? `${esc(who)} ` : '';
+      if (res.pts > 0) parts.push(`${name}<b>+${String(res.pts).replace('.', ',')}</b>` + (res.why === 'cap' ? ' (plafond du jour)' : ''));
+      else if (WHY[res.why]) parts.push(`${name}pas de points (${WHY[res.why]})`);
+    }
+    if (parts.length) box.innerHTML = `🏆 ${parts.join(' · ')}` + (list.length === 1 && list[0].res.pts > 0 ? ' point' + (list[0].res.pts >= 2 ? 's' : '') + ' de ligue' : '');
+    else if (!ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); }
   });
 }
