@@ -2,6 +2,7 @@ import { $, esc } from '../core/util.js';
 import { ACC, acceptTerms, ackWarning, deleteAccount, forgotPassword, modCheck, onAccount, provisional, rpc, setInLeague, setPassword, setPseudo, signIn, signInGoogle, signOut, signUp, submitAppeal } from './account.js';
 import { MODE_INFO } from '../modes/index.js';
 import { closeModal, modalOpen, openModal } from '../ui/modal.js';
+import { guestChosen, setGuest } from '../core/storage.js';
 import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
 // Écrans du compte : connexion / inscription, ma fiche, conditions, pseudo, avertissements, suspension.
@@ -44,6 +45,7 @@ export function initAccountUI() {
     if (why === 'unbanned') { const b = $('banScr'); if (b) b.remove(); }
     if (why === 'warn' && !modalOpen()) warnModal();
     if (why === 'recovery') recoveryModal();
+    if (why === 'welcome' && !guestChosen() && !modalOpen()) welcomeModal();
     if (why === 'confirmed') openAccount('login', 'Lien ouvert ✓ Si tu viens de confirmer ton adresse, connecte-toi pour continuer.');
     if (why === 'in' && pendingAccount) { pendingAccount = false; openAccount(); }
     syncOnlineName();
@@ -55,7 +57,7 @@ function drawButton() {
   const b = $('btnAcc'); if (!b) return;
   b.hidden = ACC.state === 'off';
   $('btnLeague').hidden = ACC.state === 'off';
-  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : '👤 Se connecter';
+  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : ACC.on && guestChosen() ? '👤 Invité · Se connecter' : '👤 Se connecter';
   b.classList.toggle('logged', !!ACC.prof);
 }
 // en ligne, le pseudo du compte remplace le nom tapé à la main (personne ne peut prendre le tien dans un salon)
@@ -63,6 +65,22 @@ export function syncOnlineName() {
   const i = $('onName'); if (!i) return;
   const p = ACC.prof && !provisional(ACC.prof.pseudo) ? ACC.prof.pseudo : null;
   if (p) { i.value = p; i.readOnly = true; i.title = 'Le pseudo de ton compte'; } else { i.readOnly = false; i.title = ''; }
+}
+
+/* ---------- accueil : se connecter, créer un compte ou jouer en invité ---------- */
+export const GUEST_TXT = 'En invité, tu joues à tout, mais rien n’est gardé sur un compte : ni points de ligue, ni progression, ni casier, ni cartes créées.';
+function welcomeModal() {
+  let nav = false;   // vers la connexion ou l'inscription : ce n'est pas un choix « invité »
+  openModal(`<div class="acc welcome"><h2>Bienvenue dans Loup de mer 🐟</h2>
+    <p class="sub">Avec un compte, tes parties rapportent des points dans les ligues de la semaine et du mois, et ta progression te suit.</p>
+    <div class="row wrap"><button class="big" id="wSign">Créer un compte</button><button class="ghost" id="wLog">Se connecter</button></div>
+    <div class="or">ou</div>
+    <button class="ghost" id="wGuest">Jouer en invité</button>
+    <p class="hint">${GUEST_TXT}</p></div>`, box => {
+    box.querySelector('#wSign').onclick = () => { nav = true; openAccount('signup'); };
+    box.querySelector('#wLog').onclick = () => { nav = true; openAccount('login'); };
+    box.querySelector('#wGuest').onclick = () => { setGuest(true); closeModal(); drawButton(); };
+  }, () => { if (!nav && !ACC.user) { setGuest(true); drawButton(); } });   // fermer l'accueil = jouer en invité
 }
 
 /* ---------- fenêtre « Compte » ---------- */
@@ -94,8 +112,10 @@ function authModal(note) {
       <button class="big" type="submit" id="aGo">${su ? 'Créer mon compte' : 'Se connecter'}</button>
     </form>
     ${su ? '' : '<button class="link" id="aForgot">Mot de passe oublié ?</button>'}
+    <button class="link" id="aGuest">Continuer en invité</button>
   </div>`, box => {
     box.querySelectorAll('.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; authModal(); });
+    box.querySelector('#aGuest').onclick = () => { setGuest(true); closeModal(); drawButton(); };
     const msg = (t, ok) => { const m = box.querySelector('#aMsg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'ko'); };
     box.querySelector('#aGoogle').onclick = async () => {
       if (su && !box.querySelector('#aTerms').checked) return msg('Coche d’abord « J’ai 15 ans ou plus et j’accepte les conditions ».');

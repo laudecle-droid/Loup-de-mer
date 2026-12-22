@@ -1,6 +1,7 @@
 import { ACC, reportGame } from './account.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { NET } from '../net/session.js';
+import { openAccount } from './ui.js';
 // Fin de partie : on envoie au serveur les faits (mode, carte, ma place, mes adversaires, la durée) ;
 // il note la partie pour les statistiques du site et calcule mes points de ligue.
 
@@ -33,8 +34,9 @@ export function reportEnd(r, box) {
     log: NET.role !== 'client',   // en ligne, seul l'hôte note la partie (une fois pour tous)
     extra,
   };
-  reportGame(info).then(res => {
-    if (!box || !res || !ACC.user) return;
+  reportGame(info).then(res => {   // invité : la partie compte quand même dans les statistiques du site (sans rien sur lui)
+    if (box && !ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); return; }
+    if (!box || !res) return;
     if (res.pts > 0) box.innerHTML = `🏆 <b>+${String(res.pts).replace('.', ',')}</b> point${res.pts >= 2 ? 's' : ''} de ligue` + (res.why === 'cap' ? ' (plafond du jour atteint)' : '');
     else if (WHY[res.why]) box.textContent = `Pas de points de ligue : ${WHY[res.why]}.`;
   });

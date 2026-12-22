@@ -16,7 +16,7 @@ const SAVED = {
 };
 let data = null, timer = 0;
 
-const blank = () => ({ v: VERSION, settings: {}, stats: { games: 0, seconds: 0, byMode: {} }, history: [], visitDay: '' });
+const blank = () => ({ v: VERSION, settings: {}, stats: { games: 0, seconds: 0, byMode: {} }, history: [], visitDay: '', guest: false });
 function migrate(d) {
   if (!d || typeof d !== 'object' || typeof d.v !== 'number') return blank();
   // if (d.v < 2) { …transformer d…; d.v = 2; }
@@ -80,3 +80,6 @@ export function firstVisitToday() {
 // compte : « cet appareil devient le seul connecté » à retenir le temps d'un aller-retour chez Google
 export function setClaim(on) { try { if (on) sessionStorage.setItem('ldm_claim', '1'); else sessionStorage.removeItem('ldm_claim'); } catch (e) { /* indisponible */ } }
 export function takeClaim() { try { const v = sessionStorage.getItem('ldm_claim') === '1'; sessionStorage.removeItem('ldm_claim'); return v; } catch (e) { return false; } }
+// compte : cet appareil a choisi de jouer en invité (on ne repropose plus l'accueil à chaque visite)
+export function guestChosen() { return !!load().guest; }
+export function setGuest(on) { load().guest = !!on; persist(); }

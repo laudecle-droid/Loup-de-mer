@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 22.1 — Mode invité
+- À la première visite (quand les comptes sont branchés), un accueil propose « Créer un compte », « Se connecter » ou « Jouer en invité ». Le jeu reste entièrement jouable sans compte ; le choix est retenu sur l'appareil.
+- En invité, rien n'est gardé sur un compte (points de ligue, progression, et plus tard casier et cartes créées). L'écran de fin le rappelle, avec un lien pour créer un compte. Le bouton 👤 affiche « Invité · Se connecter ».
+
 ## 22.0 — Les comptes
 - Comptes avec Supabase, comme dans L'école des élèves : inscription par e-mail (adresse à confirmer) ou « Continuer avec Google », 15 ans minimum et conditions à accepter, mot de passe oublié, suppression du compte. Bouton 👤 en haut à gauche du menu.
 - Un seul appareil connecté à la fois : se connecter ailleurs déconnecte le précédent.

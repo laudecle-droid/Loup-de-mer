@@ -15,6 +15,8 @@ CFG = re.sub(r"SUPA_URL = '[^']*'", "SUPA_URL = 'http://fake.supabase.co'", re.s
 def psql(f, db='ldm_test'):
     subprocess.run(['su', 'postgres', '-c', f'psql -X -q -v ON_ERROR_STOP=1 -d {db} -f {f}'], check=True, capture_output=True)
 def fresh_db():
+    if subprocess.run(['pg_isready', '-q']).returncode != 0:   # serveur arrêté : on le démarre (Debian, Ubuntu)
+        subprocess.run("pg_lsclusters -h | while read v c rest; do pg_ctlcluster $v $c start; done; sleep 2", shell=True, capture_output=True)
     subprocess.run(['su', 'postgres', '-c', 'dropdb --if-exists ldm_test; createdb ldm_test'], check=True, capture_output=True)
     for f in ['supa/emul.sql', '../supabase/1-schema.sql']:
         t = '/tmp/ldm_' + os.path.basename(f); open(t, 'w').write(open(os.path.join(HERE, f)).read()); os.chmod(t, 0o644); psql(t)
@@ -25,7 +27,7 @@ bad = 0
 def check(ok, what):
     global bad; bad += not ok; print(('OK ' if ok else 'ERR'), what, flush=True)
 
-async def page(b, url, errs, name, vp=(1100, 680)):
+async def page(b, url, errs, name, vp=(1100, 680), close=True):
     ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, service_workers='block')
     await ctx.route('**/src/account/config.js*', lambda r: r.fulfill(body=CFG, content_type='text/javascript'))
     await ctx.route(LIB, lambda r: r.fulfill(body=MOCK, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}))
@@ -33,6 +35,8 @@ async def page(b, url, errs, name, vp=(1100, 680)):
     pg.on('pageerror', lambda e: errs.append(f'{name}: {e}'))
     pg.on('console', lambda m: m.type == 'error' and errs.append(f'{name} console: {m.text}'))
     await pg.goto(url); await pg.wait_for_function("__ldm.ACC.state === 'ready'", timeout=15000)
+    await pg.wait_for_timeout(300)
+    if close and await pg.is_visible('#modal .welcome'): await pg.click('#wGuest')   # accueil de la première visite
     return pg
 
 async def signup(pg, email, pseudo):
@@ -49,6 +53,18 @@ async def main():
     try:
         async with async_playwright() as p:
             b = await (p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']) if CHROME else p.chromium.launch())
+            # première visite : l'accueil propose compte ou invité ; en invité, une partie ne rapporte rien
+            G0 = await page(b, url, errs, 'G', close=False)
+            check(await G0.is_visible('#modal .welcome'), 'accueil de la première visite')
+            await G0.screenshot(path=OUT + '0-accueil.png')
+            await G0.click('#wGuest'); await G0.wait_for_timeout(200)
+            check('Invité' in await G0.inner_text('#btnAcc'), 'invité : bouton « ' + await G0.inner_text('#btnAcc') + ' »')
+            await G0.evaluate("""() => { const L = __ldm; Object.assign(L.settings, { mode: 'zone', players: 2, bots: 1, botLevel: 'avance', format: 'single' }); L.startGame();
+              L.G.cd = 0; L.step(1/120); L.G.elapsed = 90; L.endGame('Fin !'); }""")
+            await G0.wait_for_timeout(3000)
+            check('invité' in await G0.inner_text('#endPts'), 'fin de partie en invité : ' + await G0.inner_text('#endPts'))
+            await G0.reload(); await G0.wait_for_function("__ldm.ACC.state === 'ready'"); await G0.wait_for_timeout(400)
+            check(not await G0.is_visible('#modal .welcome'), 'accueil pas reproposé à l’invité')
             A = await page(b, url, errs, 'A')
             await A.click('#btnAcc'); await A.wait_for_timeout(300); await A.screenshot(path=OUT + '1-connexion.png')
             await A.click('#modal .seg button[data-t=signup]'); await A.wait_for_timeout(200); await A.screenshot(path=OUT + '2-inscription.png')
@@ -121,6 +137,7 @@ async def main():
             await A.click('#adTabs button[data-t=league]'); await A.wait_for_timeout(1000)
             await A.fill('#lsDay', '250'); await A.click('[data-a=saveLeague]'); await A.wait_for_timeout(1000)
             check(sql('select daily_cap from public.league_settings;')['data'] == '250', 'réglages des ligues enregistrés')
+            check(sql("select count(*) from public.games where user_id is null and mode = 'zone';")['data'] == '1', 'partie d’invité comptée (anonyme) dans les statistiques')
             await A.screenshot(path=OUT + '14-admin-ligues.png')
             await A.click('#adTabs button[data-t=stats]'); await A.wait_for_timeout(1500)
             check('Loup' in await A.inner_text('#adBox'), 'statistiques par mode')

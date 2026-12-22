@@ -288,3 +288,5 @@ h1.title small{font-size:21px}
 .adW i{font-size:10px;opacity:.6}.adW button{background:none;color:#ff9d8f;font-size:12px;padding:0 6px}
 .adRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
 @media (max-width:700px){.adCards{grid-template-columns:repeat(2,1fr)}.adCols{grid-template-columns:1fr}}
+.link.inl{display:inline;padding:0 2px;margin:0;font-size:inherit}
+.welcome .big,.welcome .ghost{min-width:180px}

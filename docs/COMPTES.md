@@ -25,14 +25,16 @@ Le site marche sans comptes. Ils s'activent quand `src/account/config.js` contie
 
 ## 4. « Se connecter avec Google »
 
-Il vaut mieux un projet Google à part, pour que l'écran de Google affiche « Loup de mer » et non « L'école des élèves ».
+Comme pour L'école, mais avec un projet Google à part : l'écran de Google affichera alors « Loup de mer ».
 
-1. Sur [console.cloud.google.com](https://console.cloud.google.com) : nouveau projet `Loup de mer`.
-2. **APIs et services → Écran de consentement OAuth** : type *Externe*, nom de l'application *Loup de mer*, ton e-mail d'assistance. Publie l'application (*En production*) pour que tout le monde puisse se connecter.
-3. **Identifiants → Créer des identifiants → ID client OAuth → Application Web** :
-   - *Origines JavaScript autorisées* : `https://laudecle-droid.github.io`
-   - *URI de redirection autorisés* : l'adresse *Callback URL* que Supabase affiche dans **Authentication → Sign In / Providers → Google**. Elle a la forme `https://xxxxxxxx.supabase.co/auth/v1/callback`.
-4. Copie l'**ID client** et le **code secret** dans Supabase, sur cette même page Google, puis active le fournisseur.
+1. Sur [console.cloud.google.com](https://console.cloud.google.com), ouvre le sélecteur de projet en haut, puis **Nouveau projet**, nommé `Loup de mer`.
+2. Menu **Google Auth Platform** (ou *API et services → Écran de consentement OAuth*) :
+   - **Branding** : nom de l'application `Loup de mer`, ton e-mail d'assistance ;
+   - **Audience** : *Externe*, puis **Publier l'application** (*En production*), sinon seuls les testeurs peuvent se connecter.
+3. **Clients → Créer un client** → type **Application Web** :
+   - *Origines JavaScript autorisées* : `https://laudecle-droid.github.io` ;
+   - *URI de redirection autorisés* : la **Callback URL** que Supabase affiche dans **Authentication → Sign In / Providers → Google**. Elle a la forme `https://xxxxxxxx.supabase.co/auth/v1/callback`.
+4. Google affiche un **ID client** et un **code secret**. Colle-les dans Supabase (**Authentication → Sign In / Providers → Google**), active **Enable Sign in with Google**, puis **Save**.
 
 ## 5. Brancher le site
 
@@ -41,6 +43,8 @@ Il vaut mieux un projet Google à part, pour que l'écran de Google affiche « L
 Cette clé est faite pour être visible dans le code du site : ce sont les règles de la base qui protègent les données. **Ne donne jamais la clé secrète** (`sb_secret_…`, ou l'ancienne `service_role`).
 
 ## Ce que fait le système
+
+- **Invité** : le jeu reste entièrement jouable sans compte. À la première visite, un accueil propose *Créer un compte*, *Se connecter* ou *Jouer en invité*. Le choix est retenu sur l'appareil, et le bouton 👤 permet de se connecter plus tard. En invité, rien n'est gardé sur un compte : ni points, ni progression, ni casier, ni cartes créées. La partie compte quand même dans les statistiques du site, sans rien qui permette de savoir qui a joué. Dans le code, `ACC.canSave` dit si l'on peut enregistrer quelque chose sur le compte : les fonctions à venir (casier, cartes créatives…) doivent s'en servir.
 
 - **Compte** : e-mail et mot de passe (adresse à confirmer) ou Google. Il faut avoir 15 ans ou plus et accepter les conditions.
   - Le pseudo fait 3 à 12 caractères. Il est unique : « Clément », « clement » et « Clé-ment » comptent comme le même pseudo.

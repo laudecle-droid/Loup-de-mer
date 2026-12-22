@@ -1,5 +1,5 @@
 import { SUPA_KEY, SUPA_LIB, SUPA_URL, TERMS_V } from './config.js';
-import { firstVisitToday, history, setClaim, takeClaim } from '../core/storage.js';
+import { firstVisitToday, history, setClaim, setGuest, takeClaim } from '../core/storage.js';
 import { siteUrl } from '../ui/install.js';
 // Comptes (Supabase) : connexion par e-mail ou Google, un seul appareil à la fois, fiche du joueur,
 // points de ligue envoyés à la fin de chaque partie (le serveur les calcule), modération.
@@ -11,6 +11,10 @@ export const ACC = {
   sb: null, user: null, prof: null, status: null,   // status : réponse de my_status (bannissement, avertissements)
   get on() { return this.state === 'ready'; },
   get admin() { return !!(this.prof && this.prof.role === 'admin'); },
+  // invité : on joue à tout, mais rien n'est gardé sur un compte (points, progression, casier, cartes créées…)
+  get guest() { return !this.user; },
+  // ce qui doit être enregistré sur le compte (points, casier, cartes…) : seulement connecté et non suspendu
+  get canSave() { return this.on && !!this.user && !!this.prof && !(this.status && this.status.banned); },
 };
 const subs = new Set();
 // les écrans s'abonnent pour se redessiner quand le compte change ; why : 'kicked', 'banned', 'warn', 'terms', 'pseudo', 'recovery'…
@@ -60,7 +64,7 @@ export async function initAccount() {
   cleanUrl();
   if (firstVisitToday()) ACC.sb.rpc('log_visit').then(() => {}, () => {});
   if (data && data.session) await afterLogin(data.session.user);
-  else { emit('state'); if (fromLink) emit('confirmed'); }   // lien ouvert sur un autre appareil : l'adresse est confirmée, il reste à se connecter
+  else { emit('state'); emit(fromLink ? 'confirmed' : 'welcome'); }   // lien ouvert sur un autre appareil : l'adresse est confirmée, il reste à se connecter
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkSession(); pendTry(); } });
 }
 // retour de Google ou d'un lien reçu par e-mail : on enlève les paramètres de l'adresse
@@ -160,7 +164,7 @@ export async function forgotPassword(email) {
   if (r.error) throw new Error(frErr(r.error));
 }
 export async function setPassword(pw) { const r = await ACC.sb.auth.updateUser({ password: pw }); if (r.error) throw new Error(frErr(r.error)); }
-export async function signOut() { try { await ACC.sb.auth.signOut({ scope: 'local' }); } catch (e) { /* déjà déconnecté */ } clearUser(); emit('out'); }
+export async function signOut() { setGuest(true); try { await ACC.sb.auth.signOut({ scope: 'local' }); } catch (e) { /* déjà déconnecté */ } clearUser(); emit('out'); }
 export async function deleteAccount() {
   const r = await ACC.sb.rpc('delete_my_account'); if (r.error) throw new Error(frErr(r.error));
   await signOut();
