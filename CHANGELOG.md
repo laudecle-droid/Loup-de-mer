@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 22.3 — Comptes branchés
+- Le site est relié au projet Supabase de Loup de mer : les boutons 👤 Compte et 🏆 Ligues apparaissent, avec l'accueil Créer un compte / Se connecter / Jouer en invité.
+
 ## 22.2 — Chacun son compte sur le même écran
 - À l'écran « Préparez-vous ! », chaque joueur humain peut prendre sa place avec son compte. Sur son téléphone, il ouvre sa fiche et touche « Jouer sur l'écran d'un ami », puis tape le code à 6 chiffres sur sa place (J2, J3…). Pas de mot de passe tapé chez un autre, marche aussi avec Google, et son téléphone reste connecté.
 - Ses points de ligue vont sur son compte, et son pseudo remplace « Joueur 2 » sur sa carte et dans le classement de fin. L'écran de fin montre les points de chacun.

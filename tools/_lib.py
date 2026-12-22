@@ -8,6 +8,15 @@ def serve():
     """Sert la racine du dépôt sur un port libre ; renvoie (serveur, url de index.html)."""
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
+        def do_GET(self):
+            # tests du jeu : comptes coupés (pas de réseau vers Supabase) ; tools/accounts_test.py branche sa fausse base
+            if self.path.split('?')[0] == '/src/account/config.js':
+                import re
+                src = open(os.path.join(ROOT, 'src/account/config.js'), encoding='utf-8').read()
+                body = re.sub(r"(SUPA_(URL|KEY) = )'[^']*'", r"\1''", src).encode()
+                self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+                return
+            super().do_GET()
     srv = socketserver.TCPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=ROOT))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f'http://127.0.0.1:{srv.server_address[1]}/index.html'
