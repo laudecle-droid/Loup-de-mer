@@ -58,7 +58,7 @@
   </div>
 
   <div class="screen" id="scrOnline">
-    <h2 class="head">Jouer en ligne</h2>
+    <h2 class="head" id="onHead">Jouer en ligne</h2>
     <div class="onBox">
       <label class="onName">Ton pseudo <input id="onName" maxlength="13" placeholder="Pseudo" autocomplete="off"></label>
       <div id="onStart">
@@ -84,6 +84,11 @@
         <div class="row"><button class="ghost" id="btnLeave">Quitter le salon</button><button class="big" id="btnReady">Prêt !</button></div>
       </div>
       <p id="onStatus" class="onStatus"></p>
+      <aside class="onSide" id="onSide" hidden>
+        <button class="big" id="btnLocal">🎮 Jouer sur cet écran</button>
+        <p class="hint">Seul ou à plusieurs sur cet ordi, avec ou sans bots.</p>
+        <div class="onJoin"><span>Rejoindre un ami</span><div class="row"><input id="onCode2" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="ghost" id="btnJoin2">OK</button></div></div>
+      </aside>
     </div>
     <button class="ghost" id="btnOnBack">‹ Menu</button>
   </div>

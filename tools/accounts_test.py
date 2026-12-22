@@ -49,7 +49,7 @@ async def signup(pg, email, pseudo):
 
 async def main():
     from playwright.async_api import async_playwright
-    srv, url = serve()
+    srv, url = serve(); url += '?net=local'   # jeu en ligne sans Internet (salon de l'accueil)
     fresh_db()
     fs = subprocess.Popen(['python3', os.path.join(HERE, 'supa/fake_server.py'), '8790', 'ldm_test']); time.sleep(0.8)
     errs = []
@@ -79,6 +79,11 @@ async def main():
             check('Clément' in await A.inner_text('#btnAcc'), 'connecté : bouton « ' + await A.inner_text('#btnAcc') + ' »')
             await A.screenshot(path=OUT + '3-fiche.png')
             await A.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()")
+            await A.wait_for_timeout(1200)
+            check(await A.is_visible('#scrOnline.home') and await A.evaluate("__ldm.NET.role === 'host' && __ldm.NET.lobby[0].name === 'Clément'"), 'connecté : l’accueil est son salon, ouvert à son nom')
+            await A.screenshot(path=OUT + '3b-salon-accueil.png')
+            await A.click('#btnLocal'); await A.wait_for_timeout(400)
+            check(await A.is_visible('#scrMenu') and await A.evaluate("__ldm.NET.role === null"), '« Jouer sur cet écran » : menu habituel')
             # une partie : 2 min, contre 3 bots impossibles, gagnée
             await A.evaluate("""() => { const L = __ldm; Object.assign(L.settings, { mode: 'loup', map: 'favelas', players: 4, bots: 3, botLevel: 'impossible', format: 'single' }); L.startGame();
               L.G.cd = 0; L.step(1/120); L.G.elapsed = 125; L.G.players[0].wolfTime = 0; for (const p of L.G.players.slice(1)) p.wolfTime = 30; L.endGame('Fin !'); }""")
@@ -121,7 +126,8 @@ async def main():
             code = (await C.inner_text('.bigCode')).replace(' ', '')
             check(len(code) == 6 and code.isdigit(), 'code de place affiché sur le téléphone : ' + code)
             await C.screenshot(path=OUT + '8b-code.png'); await C.click('#modal .mX')
-            await A.click('#btnAdBack'); await A.wait_for_timeout(200)
+            await A.click('#btnAdBack'); await A.wait_for_timeout(300)
+            if await A.is_visible('#btnLocal'): await A.click('#btnLocal'); await A.wait_for_timeout(300)
             await A.evaluate("Object.assign(__ldm.settings, { mode: 'zone', players: 3, bots: 1, botLevel: 'avance', format: 'single' })")
             await A.click('#btnNext'); await A.wait_for_timeout(500)
             check('ton compte' in await A.inner_text('#cards'), 'J1 = le compte de l’écran')
@@ -170,8 +176,14 @@ async def main():
             check('Loup' in await A.inner_text('#adBox'), 'statistiques par mode')
             await A.screenshot(path=OUT + '7-admin-stats.png', full_page=True)
             # jeu en ligne : le pseudo du compte remplace le nom
-            await A.click('#btnAdBack'); await A.click('#btnOnline'); await A.wait_for_timeout(300)
-            check(await A.input_value('#onName') == 'Clément' and await A.evaluate("document.getElementById('onName').readOnly"), 'pseudo du compte en ligne')
+            await A.click('#btnAdBack'); await A.wait_for_timeout(300)
+            if await A.is_visible('#btnOnline'): await A.click('#btnOnline'); await A.wait_for_timeout(1200)   # « ‹ Mon salon »
+            check(await A.is_visible('#scrOnline.home') and await A.evaluate("__ldm.NET.lobby[0] && __ldm.NET.lobby[0].name === 'Clément'"), 'retour au salon, au nom du compte')
+            # Léa (sur C), connectée aussi : son accueil est son propre salon, avec « Rejoindre un ami »
+            await C.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()")
+            await C.wait_for_timeout(800)
+            check(await C.is_visible('#scrOnline.home') and await C.is_visible('#onCode2'), 'accueil de Léa : son salon')
+            await C.screenshot(path=OUT + '16-salon-lea.png')
             # téléphone
             P = await page(b, url, errs, 'P', (740, 360))
             await P.click('#btnAcc'); await P.wait_for_timeout(300); await P.screenshot(path=OUT + '15-telephone.png')

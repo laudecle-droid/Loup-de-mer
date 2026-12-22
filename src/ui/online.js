@@ -1,6 +1,8 @@
 import { $ } from '../core/util.js';
+import { ACC, provisional } from '../account/account.js';
 import { BOT_LVL } from '../bots/bots.js';
 import { G, setG, settings } from '../core/state.js';
+import { HOME, lobbyHome } from './home.js';
 import { MAPS } from '../maps/index.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { NET, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, joinRoom, leave, setNetHooks, setReady } from '../net/session.js';
@@ -12,7 +14,7 @@ import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
 import { setStage } from './stage.js';
-import { show } from './screens.js';
+import { show, showHooks } from './screens.js';
 import { testNetwork } from '../net/ice.js';
 // Écran « Jouer en ligne » : créer un salon ou en rejoindre un avec un code, puis lancer la partie.
 // L'hôte choisit le mode, la carte, la durée et les bots ; les invités voient ces choix en direct.
@@ -31,10 +33,14 @@ function summary(s) {
 const STATE_TXT = { ok: 'prêt', wait: 'pas prêt', end: 'aux résultats', away: 'reconnexion' };
 const STATE = l => l.away ? ['Reconnexion…', 'away'] : l.where === 'game' ? ['En partie', 'end'] : l.where === 'end' ? ['Aux résultats', 'end'] : l.ready ? ['Prêt', 'ok'] : ['Pas prêt', 'wait'];
 export function renderOnline() {
-  const inRoom = !!NET.role;
+  const inRoom = !!NET.role, home = lobbyHome();
+  $('scrOnline').classList.toggle('home', home);
+  $('onHead').textContent = home ? 'Ton salon' : 'Jouer en ligne';
+  $('onSide').hidden = !home;
   $('onStart').hidden = inRoom; $('onLobby').hidden = !inRoom;
   document.querySelector('.onName').hidden = inRoom;   // dans le salon, ton nom est au-dessus de ton perso
   $('btnOnBack').hidden = inRoom;   // dans un salon, on en sort par « Quitter le salon » (pas par mégarde)
+  if (home) $('btnOnBack').hidden = true;   // c'est l'accueil : rien derrière
   $('onStatus').textContent = NET.status || '';
   if (!inRoom) return;
   $('onCodeShow').textContent = NET.code;
@@ -81,6 +87,7 @@ export function renderOnline() {
     : '';
   $('onHint').classList.toggle('go', !!NET.go);
   $('btnLeave').textContent = host ? 'Fermer le salon' : 'Quitter le salon';
+  $('btnLeave').hidden = home && host && NET.lobby.length < 2;   // seul dans son propre salon : rien à quitter
 }
 
 export function initOnline() {
@@ -93,7 +100,6 @@ export function initOnline() {
   });
   $('onName').value = settings.netName || '';
   const name = () => { const n = $('onName').value.trim().slice(0, 13) || 'Joueur'; settings.netName = n; saveSettings(); return n; };
-  $('btnOnline').onclick = () => { NET.status = NET_KIND === 'local' ? 'Mode test (même navigateur).' : ''; showLobby(); };
   $('btnHost').onclick = async () => { $('btnHost').disabled = true; await hostRoom(name()); $('btnHost').disabled = false; renderOnline(); };
   $('btnJoin').onclick = async () => {
     const code = $('onCode').value.trim().toUpperCase(); if (code.length < 4) { NET.status = 'Entre le code du salon.'; renderOnline(); return; }
@@ -106,8 +112,17 @@ export function initOnline() {
   };
   $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); e.stopPropagation(); });
   $('onName').addEventListener('keydown', e => e.stopPropagation());
-  $('btnLeave').onclick = async () => { await leave(); NET.status = ''; show('scrMenu'); };   // quitter le salon : retour au menu
+  $('btnLeave').onclick = async () => { await leave(); NET.status = ''; show('scrMenu'); };   // quitter le salon : retour à l'accueil (connecté : un salon neuf)
   $('btnOnBack').onclick = async () => { await leave(true); NET.status = ''; show('scrMenu'); };
+  $('btnLocal').onclick = goLocal;
+  $('btnJoin2').onclick = joinFriend;
+  $('onCode2').addEventListener('keydown', e => { if (e.key === 'Enter') joinFriend(); e.stopPropagation(); });
+  showHooks.scrOnline = enterHome;
+  // menu habituel d'un joueur connecté : « 🌐 En ligne » devient le retour vers son salon
+  $('btnOnline').onclick = () => {
+    if (ACC.prof && !provisional(ACC.prof.pseudo)) { HOME.local = false; show('scrMenu'); return; }
+    NET.status = NET_KIND === 'local' ? 'Mode test (même navigateur).' : ''; showLobby();
+  };
   $('btnReady').onclick = () => { const me = NET.lobby[NET.role === 'host' ? 0 : NET.me]; setReady(!(me && me.ready)); renderOnline(); };
   const inviteUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?salon=${NET.code}${NET_KIND === 'local' ? '&net=local' : ''}`;
   $('btnRoomQr').onclick = () => qrModal(inviteUrl(), `Rejoindre le salon ${NET.code}`, 'Scanne-le avec un téléphone pour rejoindre la partie directement.', `qr-salon-${NET.code}.png`);
@@ -129,11 +144,39 @@ export function initOnline() {
   if (back && (!code || code.toUpperCase() === back.code)) resumeRoom(back);
   else if (code) { $('onCode').value = code.toUpperCase(); NET.status = 'Choisis ton pseudo puis « Rejoindre ».'; showLobby(); }
 }
+let resuming = false;
 async function resumeRoom(r) {
   $('onName').value = r.name || $('onName').value; $('onCode').value = r.code;
-  showLobby();
+  resuming = true; showLobby();
   const ok = r.role === 'host' ? await hostRoom(r.name, r.code) : await joinRoom(r.code, r.name, r.token);
+  resuming = false;
   if (!ok) { saveRoom(null); NET.status = `Le salon ${r.code} n’est plus joignable. ` + (NET.status || ''); }
+  if (!ok && lobbyHome()) enterHome(); else renderOnline();
+}
+// accueil d'un joueur connecté : son salon s'ouvre tout seul (s'il n'en a pas déjà un)
+let autoBusy = false;
+export async function enterHome() {
   renderOnline();
+  if (!lobbyHome() || NET.role || autoBusy || resuming) return;
+  autoBusy = true;
+  try { await hostRoom(ACC.prof.pseudo); } finally { autoBusy = false; }
+  renderOnline();
+}
+let localSure = false;
+function goLocal() {
+  // des amis dans le salon : on confirme avant de le quitter
+  if (NET.role && NET.lobby.length > 1 && !localSure) { localSure = true; $('btnLocal').textContent = 'Quitter le salon et jouer ici ?'; setTimeout(() => { localSure = false; $('btnLocal').textContent = '🎮 Jouer sur cet écran'; }, 4000); return; }
+  localSure = false; $('btnLocal').textContent = '🎮 Jouer sur cet écran';
+  if (NET.role) leave(true);
+  NET.status = ''; HOME.local = true; show('scrMenu');
+}
+async function joinFriend() {
+  const code = $('onCode2').value.trim().toUpperCase();
+  if (code.length < 4) { NET.status = 'Entre le code du salon de ton ami.'; renderOnline(); return; }
+  if (code === NET.code) return;
+  $('btnJoin2').disabled = true;
+  const ok = await joinRoom(code, ACC.prof ? ACC.prof.pseudo : $('onName').value.trim().slice(0, 13) || 'Joueur');   // quitte d'abord son propre salon
+  $('btnJoin2').disabled = false; $('onCode2').value = '';
+  if (!ok) enterHome(); else renderOnline();
 }
 export const inOnlineGame = () => !!(G && G.net);

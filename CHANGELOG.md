@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 23.0 — L'accueil, c'est ton salon
+- Avec un compte, l'accueil est directement ton salon en ligne, façon Fortnite : ton perso sur sa flaque, le code à partager, les réglages du salon (mode, carte, durée, bots, niveau) au-dessus des commandes (Prêt). Seul le chef du salon change les réglages. Le salon s'ouvre tout seul au nom de ton compte.
+- À droite : « 🎮 Jouer sur cet écran » pour le menu habituel (seul ou à plusieurs sur un ordi, avec ou sans bots), et « Rejoindre un ami » avec son code. Dans le menu habituel, « ‹ Mon salon » ramène à l'accueil.
+- Sans compte (invité), l'accueil reste le menu habituel, avec « 🌐 En ligne ».
+
 ## 22.6 — Remplissage automatique
 - Corrigé : « Oups, une erreur » (keyboard.js) quand le navigateur remplissait tout seul l'e-mail ou le mot de passe. Ce remplissage envoie de fausses frappes sans touche, que le jeu ignore désormais.
 

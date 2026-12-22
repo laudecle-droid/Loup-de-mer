@@ -294,3 +294,14 @@ h1.title small{font-size:21px}
 .seat.on{border-style:solid;color:#fff;display:flex;align-items:center;gap:6px}.seat.on button{background:none;color:#ff9d8f;font-size:12px;padding:0 2px}
 .codeIn{font-size:28px !important;letter-spacing:8px;text-align:center;font-weight:900}
 .bigCode{font-size:46px;font-weight:900;letter-spacing:6px;color:#ffe08a;margin:6px 0}
+/* accueil d'un joueur connecté : son salon, et à droite « Jouer sur cet écran » */
+#scrOnline.home .onBox{display:grid;grid-template-columns:minmax(0,1fr) 230px;column-gap:22px;row-gap:10px;width:min(1040px,96%);min-width:0;box-sizing:border-box;margin-top:44px}
+#scrOnline.home .onBox>*{grid-column:1;justify-self:center;width:100%}
+#scrOnline.home .onBox>.onName{width:auto}
+#scrOnline.home .onSide{grid-column:2;grid-row:1/span 6;align-self:center;display:flex;flex-direction:column;align-items:center;gap:10px;border-left:1px solid var(--line);padding-left:18px}
+.onSide .big{width:100%}
+.onJoin{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--aqua)}
+.onJoin .row{gap:6px}
+#onCode2{width:96px;text-align:center;letter-spacing:4px;text-transform:uppercase;font-size:16px}
+#scrOnline.home .head{display:none}
+@media (max-width:760px){#scrOnline.home .onBox{grid-template-columns:1fr}#scrOnline.home .onSide{grid-column:1;grid-row:auto;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}}

@@ -1,11 +1,13 @@
 import { $, esc } from '../core/util.js';
 import { ACC, acceptTerms, ackWarning, deleteAccount, forgotPassword, modCheck, onAccount, provisional, rpc, setInLeague, setPassword, setPseudo, signIn, signInGoogle, signOut, signUp, submitAppeal } from './account.js';
 import { MODE_INFO } from '../modes/index.js';
+import { NET, leave } from '../net/session.js';
 import { closeModal, modalOpen, openModal } from '../ui/modal.js';
 import { guestChosen, setGuest } from '../core/storage.js';
 import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
 import { seatCodeModal } from './seats.js';
+import { show } from '../ui/screens.js';
 // Écrans du compte : connexion / inscription, ma fiche, conditions, pseudo, avertissements, suspension.
 
 export const MOD_CODES = [
@@ -39,6 +41,11 @@ export function initAccountUI() {
   $('btnLeague').onclick = () => openLeague();
   onAccount(why => {
     drawButton();
+    // l'accueil change avec le compte : connecté → son salon ; déconnecté → le menu habituel
+    const cur = (document.querySelector('.screen.on') || {}).id;
+    if ((why === 'in' || why === 'profile' || why === 'unbanned') && cur === 'scrMenu') show('scrMenu');
+    if ((why === 'out' || why === 'kicked' || why === 'banned') && cur === 'scrOnline' && $('scrOnline').classList.contains('home')) { if (NET.role) leave(true); NET.status = ''; show('scrMenu'); }
+    menuOnlineLabel();
     if (why === 'kicked') openAccount('login', 'Ton compte vient d’être ouvert sur un autre appareil : un seul appareil à la fois. Reconnecte-toi ici pour reprendre (l’autre sera déconnecté).');
     if (why === 'terms') termsModal();
     if (why === 'pseudo') pseudoModal('Choisis le pseudo que les autres joueurs verront.');
@@ -54,6 +61,8 @@ export function initAccountUI() {
   drawButton();
 }
 let pendingAccount = false;
+// dans le menu habituel, « 🌐 En ligne » ramène un joueur connecté vers son salon
+function menuOnlineLabel() { const b = $('btnOnline'); if (b) b.textContent = ACC.prof && !provisional(ACC.prof.pseudo) ? '‹ Mon salon' : '🌐 En ligne'; }
 function drawButton() {
   const b = $('btnAcc'); if (!b) return;
   b.hidden = ACC.state === 'off';

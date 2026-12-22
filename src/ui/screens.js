@@ -5,6 +5,7 @@ import { MODES, MODE_INFO } from '../modes/index.js';
 import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { drawSkin } from '../render/skins.js';
+import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
@@ -65,4 +66,13 @@ export function buildResults() {
 /* =========================================================
    MENU : choix du mode et de la carte
    ========================================================= */
-export function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrMenu') reloadIfIdle(); }
+// écrans qui ont besoin d'être prévenus quand on les affiche (le salon : accueil des joueurs connectés)
+export const showHooks = {};
+export function show(id) {
+  if (id === 'scrMenu' && lobbyHome()) id = 'scrOnline';   // connecté : l'accueil, c'est son salon
+  // les boutons du haut (compte, ligues, paramètres…) suivent l'écran d'accueil
+  const home = id === 'scrOnline' && lobbyHome() ? 'scrOnline' : 'scrMenu';
+  document.querySelectorAll('.menuTools').forEach(t => { if (t.parentElement.id !== home) $(home).prepend(t); });
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrMenu') reloadIfIdle();
+  if (showHooks[id]) showHooks[id]();
+}
