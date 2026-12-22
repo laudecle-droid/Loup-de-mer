@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Test du jeu en ligne sans Internet : deux onglets du même navigateur (transport « local »).
 Pour chaque mode : l'hôte crée le salon, l'invité rejoint, la partie tourne, l'invité court et saute ;
-on vérifie que sa position prédite rejoint celle de l'hôte, puis la fin de partie et la relance.
+on vérifie que sa position prédite rejoint celle de l'hôte, puis la fin de partie et le retour au salon.
+Le lancement passe par « Prêt » (les deux joueurs). À la fin : l'invité recharge sa page, dans le salon
+puis en pleine partie, et doit retrouver sa place.
 
 Usage : python3 tools/online_test.py [retard_ms]     (par défaut 60 ms dans chaque sens)
 """
@@ -36,8 +38,9 @@ async def main():
             errs.clear()
             await H.select_option('#onMode', mode); await H.wait_for_timeout(100)
             if mp: await H.select_option('#onMap', mp)
-            await H.select_option('#onBots', '0'); await H.wait_for_timeout(200)
-            await H.click('#btnGo'); await C.wait_for_timeout(400)
+            if await H.is_enabled('#onBots'): await H.select_option('#onBots', '0')
+            await H.wait_for_timeout(200)
+            await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3600)   # tous prêts : compte à rebours de 3 s
             await H.evaluate("__ldm.G.cd = 0.05"); await C.wait_for_timeout(1200)
             await H.evaluate("__ldm.G.players.forEach(p => p.frozenT = 0)")
             await C.bring_to_front()
@@ -51,7 +54,23 @@ async def main():
             bad += not ok
             print(f"{'OK ' if ok else 'ERR'} {mode:9s} {mp or '':9s} écart invité/hôte {abs(hx - cx):.1f} px · écran invité {scr} · ping {await C.evaluate('__ldm.NET.ping')} ms")
             for e in errs[:4]: print('    ' + e)
-            await H.click('#btnMenu'); await H.wait_for_timeout(400)
+            await H.click('#btnAgain'); await C.click('#btnAgain'); await H.wait_for_timeout(400)   # chacun revient au salon
+        # page de l'invité rechargée dans le salon : il revient tout seul, à sa place
+        await C.reload(); await C.wait_for_timeout(1500)
+        n = await H.evaluate("__ldm.NET.lobby.filter(l => !l.away).length")
+        scr = await C.evaluate("document.querySelector('.screen.on').id")
+        ok = n == 2 and scr == 'scrOnline'; bad += not ok
+        print(f"{'OK ' if ok else 'ERR'} rechargement dans le salon : {n} joueurs, écran {scr}")
+        # puis en pleine partie : un bot le remplace le temps de revenir, puis il reprend son personnage
+        await H.select_option('#onMode', 'loup'); await H.wait_for_timeout(100); await H.select_option('#onBots', '0'); await H.wait_for_timeout(200)
+        await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3600)
+        await H.evaluate("__ldm.G.cd = 0.05"); await C.wait_for_timeout(800)
+        me = await C.evaluate("__ldm.NET.you")
+        await C.reload(); await C.wait_for_timeout(2500)
+        st = await C.evaluate("!!(__ldm.G && __ldm.G.net)")
+        hb = await H.evaluate(f"!!__ldm.G.players[{me}].bot")
+        ok = st and not hb; bad += not ok
+        print(f"{'OK ' if ok else 'ERR'} rechargement en partie : invité {'en partie' if st else 'hors partie'}, {'encore un bot' if hb else 'il a repris sa place'}")
         await b.close()
     srv.shutdown()
     sys.exit(1 if bad else 0)

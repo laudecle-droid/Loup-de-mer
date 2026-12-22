@@ -2,7 +2,7 @@ import { $ } from '../core/util.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_INFO } from '../modes/index.js';
-import { NET, hostToLobby } from '../net/session.js';
+import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
@@ -32,19 +32,17 @@ export function showPodium() {
 }
 
 export function nextOrAgain() {
-  if (NET.role === 'client') return;   // en ligne, seul l'hôte relance
+  if (NET.role) { backToLobby(); showLobby(); return; }   // en ligne : chacun revient au salon (puis « Prêt »)
   if (!TOUR) { startGame(); return; }
   if (tourDecided()) showPodium(); else startGame();
 }
 
 export function stopOrMenu() {
-  if (NET.role) { hostToLobby(); showLobby(); return; }   // en ligne : retour au salon
+  if (NET.role) { quitToMenu(); return; }   // en ligne : quitter le salon (l'hôte le ferme pour tous)
   if (TOUR && TOUR.round > 0 && !TOUR.over) showPodium(); else quitToMenu();
 }
 
 export function buildResults() {
-  $('btnAgain').style.display = NET.role === 'client' ? 'none' : '';
-  $('btnMenu').textContent = NET.role ? 'Salon' : 'Menu';
   const r = G.mode.results();
   tourRecord(r);
   // statistiques locales (base de la progression)
@@ -55,6 +53,7 @@ export function buildResults() {
     $('btnAgain').textContent = done ? 'Voir le podium' : 'Manche suivante';
     $('btnMenu').textContent = done ? 'Menu' : 'Arrêter le tournoi';
   } else { $('tourBox').style.display = 'none'; $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = 'Menu'; }
+  if (NET.role) { $('btnAgain').textContent = 'Retour au salon'; $('btnMenu').textContent = NET.role === 'host' ? 'Fermer le salon' : 'Quitter le salon'; }
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').classList.toggle('many', r.rows.length > 4);

@@ -1,5 +1,6 @@
-import { G, settings } from '../core/state.js';
+import { G, setG, settings } from '../core/state.js';
 import { MAX_PLAYERS, PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
+import { MODES } from '../modes/index.js';
 import { NEUTRAL } from '../input/index.js';
 import { addPart } from '../engine/fx.js';
 import { applyState, captureState, dec, diffState, enc, patchState } from './codec.js';
@@ -9,6 +10,7 @@ import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '..
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rotVerts, setContactHook } from '../engine/geometry.js';
+import { saveRoom } from '../core/storage.js';
 import { stepRot, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
@@ -19,8 +21,11 @@ import { updatePlayer } from '../engine/player.js';
 export const NET = {
   role: null,        // null (hors ligne), 'host' ou 'client'
   code: '', name: '', link: null,
-  lobby: [],         // [{ peer, name }] — l'hôte en premier (peer null)
+  lobby: [],         // [{ peer, name, token, ready, where, away }] — l'hôte en premier (peer null) ; where : 'lobby', 'game' ou 'end'
+  token: '',         // identifiant de ce joueur pour le salon : permet de reprendre sa place après une coupure
+  go: 0,             // compte à rebours avant le lancement (tout le monde est prêt)
   you: 0,            // indice de mon joueur dans la partie
+  me: 0,             // ma place dans la liste du salon
   status: '',        // message pour l'écran du salon
   ping: 0,           // aller-retour mesuré (ms), côté client
   onChange: () => {}, // l'interface se redessine
@@ -87,32 +92,84 @@ function remoteController() {
 }
 
 /* ---------- HÔTE ---------- */
-export async function hostRoom(name) {
+const newToken = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+// code : rouvrir le même salon (après un rechargement de la page de l'hôte) ; les invités s'y reconnectent seuls
+export async function hostRoom(name, code) {
   await leave(true);
-  NET.name = name; NET.status = 'Création du salon…'; NET.onChange();
-  for (let tries = 0; tries < 4; tries++) {
-    const code = newRoomCode();
+  NET.name = name; NET.status = code ? `Réouverture du salon ${code}…` : 'Création du salon…'; NET.onChange();
+  for (let tries = 0; tries < (code ? 8 : 4); tries++) {
+    const c = code || newRoomCode();
     try {
-      NET.link = await openHost(code, { onPeer: () => {}, onData: hostData, onLeave: hostLeave, onError: t => { NET.status = t; NET.onChange(); } });
-      NET.role = 'host'; NET.code = code; NET.lobby = [{ peer: null, name }]; NET.status = 'Salon ouvert : envoie le code à tes amis. Garde cet onglet ouvert et visible : la partie tourne chez toi.';
+      NET.link = await openHost(c, { onPeer: () => {}, onData: hostData, onLeave: hostLeave, onError: t => { NET.status = t; NET.onChange(); } });
+      NET.role = 'host'; NET.code = c; NET.token = newToken(); NET.go = 0;
+      NET.lobby = [{ peer: null, name, token: NET.token, ready: false, where: 'lobby' }];
+      NET.status = 'Salon ouvert : envoie le code à tes amis. Garde cette page ouverte : la partie tourne chez toi.';
+      saveRoom({ role: 'host', code: c, name });
       NET.onChange(); return true;
-    } catch (e) { NET.status = e.message; if (!/pris/.test(e.message)) break; }
+    } catch (e) {
+      NET.status = e.message; if (!/pris/.test(e.message)) break;
+      if (code) await new Promise(ok => setTimeout(ok, 4000));   // l'ancien salon n'est pas encore libéré
+    }
   }
   NET.onChange(); return false;
 }
-function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => l.name), settings: pickSettings(), code: NET.code }; }
+function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => ({ name: l.name, ready: !!l.ready, where: l.where, away: !!l.away })), settings: pickSettings(), code: NET.code, go: Math.ceil(NET.go) }; }
+// joueurs présents dans le salon (pas ceux qui se reconnectent)
+export const activeLobby = () => NET.lobby.filter(l => !l.away);
+// l'hôte a changé un réglage : chacun doit reconfirmer « Prêt »
+export function hostResetReady() { for (const l of NET.lobby) l.ready = false; NET.go = 0; clearInterval(goTimer); }
+// tout le monde est dans le salon et prêt (et assez de joueurs) : compte à rebours de 3 s, puis lancement
+let goTimer = 0;
+export function hostCheckGo() {
+  if (NET.role !== 'host') return;
+  const act = activeLobby(), md = MODES[settings.mode];
+  const ok = !(G && G.net && G.state !== 'over') && act.length && act.every(l => l.ready && l.where === 'lobby') && act.length <= md.players.max && act.length + (settings.bots || 0) >= md.players.min;
+  if (!ok) { if (NET.go) { NET.go = 0; clearInterval(goTimer); } return; }
+  if (NET.go) return;
+  NET.go = 3; clearInterval(goTimer);
+  goTimer = setInterval(() => {
+    if (!NET.go || NET.role !== 'host') { clearInterval(goTimer); return; }   // annulé entre-temps
+    NET.go -= 1;
+    if (NET.go <= 0) { clearInterval(goTimer); NET.go = 0; hostStart(); return; }
+    hostBroadcastLobby();
+  }, 1000);
+}
+export function hostSetReady(i, on) { const l = NET.lobby[i]; if (!l) return; l.ready = !!on; if (on) l.where = 'lobby'; hostCheckGo(); hostBroadcastLobby(); }
+// chacun choisit, à la fin d'une partie, de revenir au salon (ou de le quitter)
+export function backToLobby() {
+  if (NET.role === 'host') { const l = NET.lobby[0]; if (l) { l.where = 'lobby'; l.ready = false; } hostBroadcastLobby(); }
+  else if (NET.role === 'client' && NET.link) NET.link.send({ t: 'where', w: 'lobby' });
+}
+export function setReady(on) {
+  if (NET.role === 'host') hostSetReady(0, on);
+  else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.ready = on; NET.link.send({ t: 'ready', on: !!on }); NET.onChange(); }
+}
 export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel } = settings; return { mode, map, duration, epRound, bots, botLevel }; }
-// en ligne, tout le monde roule avec la sensibilité de l'hôte : sinon l'invité prédit ses déplacements autrement et il est recalé sans cesse
-export function hostBroadcastLobby() { if (NET.role === 'host') { NET.link.broadcast(lobbyMsg()); NET.onChange(); } }
+// chacun reçoit la liste et sa propre place (me) ; les jetons ne circulent pas
+export function hostBroadcastLobby() {
+  if (NET.role !== 'host') return;
+  const msg = lobbyMsg();
+  NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ me: i }, msg)); });
+  NET.onChange();
+}
 function hostData(peer, m) {
   if (m.t === 'hello') {
     const inGame = G && G.net && G.state !== 'over';
-    const why = m.v !== VERSION ? `Versions différentes (salon v${VERSION}, toi v${m.v}) : recharge la page.` : NET.lobby.length >= MAX_PLAYERS ? 'Le salon est complet.' : inGame ? 'Une partie est en cours, réessaie à la fin.' : null;
+    const back = m.token ? NET.lobby.find(l => l.token === m.token && l.peer !== null) || NET.lobby.find(l => l.token === m.token && l.away) : null;
+    const why = m.v !== VERSION ? `Versions différentes (salon v${VERSION}, toi v${m.v}) : recharge la page.` : !back && NET.lobby.length >= MAX_PLAYERS ? 'Le salon est complet.' : null;
     if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
-    NET.lobby.push({ peer, name: String(m.name || 'Joueur').slice(0, 12) });
-    NET.link.send(peer, { t: 'welcome', code: NET.code });
-    hostBroadcastLobby(); return;
+    const name = String(m.name || 'Joueur').slice(0, 12);
+    let l = back;
+    if (l) { const old = l.peer; l.peer = peer; l.away = false; l.name = name; if (old && old !== peer) NET.link.drop(old); }   // il revient : il reprend sa place
+    else { l = { peer, name, token: m.token || newToken(), ready: false, where: 'lobby' }; NET.lobby.push(l); }
+    NET.link.send(peer, { t: 'welcome', code: NET.code, token: l.token, me: NET.lobby.indexOf(l), inGame });
+    if (inGame && back && G.players.some(p => p.tok === l.token)) resumeFor(l);
+    else if (l.where === 'game') l.where = 'lobby';
+    hostCheckGo(); hostBroadcastLobby(); return;
   }
+  if (m.t === 'ready') { const i = NET.lobby.findIndex(l => l.peer === peer); if (i > 0) hostSetReady(i, m.on); return; }
+  if (m.t === 'where') { const l = NET.lobby.find(q => q.peer === peer); if (l) { l.where = m.w === 'lobby' ? 'lobby' : 'end'; l.ready = false; hostCheckGo(); hostBroadcastLobby(); } return; }
+  if (m.t === 'bye') { const l = NET.lobby.find(q => q.peer === peer); if (l) l.bye = true; return; }
   if (m.t === 'in' && G && G.net) { const p = G.players.find(q => q.peer === peer); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!j }); return; }
   if (m.t === 'ping') {
     NET.link.send(peer, { t: 'pong', c: m.c });
@@ -121,33 +178,50 @@ function hostData(peer, m) {
     return;
   }
 }
+// un invité se déconnecte : s'il n'a pas dit au revoir (page quittée, téléphone en veille, réseau coupé),
+// on lui garde sa place 2 min ; en pleine partie, un bot joue pour lui en attendant
+const GRACE = 120000;
 function hostLeave(peer) {
-  const i = NET.lobby.findIndex(l => l.peer === peer); if (i < 0) return;
-  const who = NET.lobby[i].name; NET.lobby.splice(i, 1);
-  if (G && G.net) {   // en pleine partie, un bot reprend sa place
-    const p = G.players.find(q => q.peer === peer);
-    if (p) { makeBot(p); G.banner = { text: `${who} est parti : un bot le remplace`, t: 2 }; }
+  const l = NET.lobby.find(q => q.peer === peer); if (!l) return;
+  const p = G && G.net ? G.players.find(q => q.peer === peer) : null;
+  if (l.bye) { NET.lobby.splice(NET.lobby.indexOf(l), 1); if (p) { makeBot(p); p.peer = null; G.banner = { text: `${l.name} est parti : un bot le remplace`, t: 2 }; } }
+  else {
+    l.away = true; l.peer = null; l.ready = false;
+    if (p) { makeBot(p); p.peer = null; G.banner = { text: `${l.name} a perdu la connexion : un bot joue pour lui`, t: 2 }; }
+    setTimeout(() => { if (l.away && NET.lobby.includes(l)) { NET.lobby.splice(NET.lobby.indexOf(l), 1); hostCheckGo(); hostBroadcastLobby(); } }, GRACE);
   }
-  hostBroadcastLobby();
+  hostCheckGo(); hostBroadcastLobby();
 }
+// un joueur revient pendant la partie : il reprend son personnage (le bot s'arrête) et reçoit la partie en cours
+function resumeFor(l) {
+  const i = G.players.findIndex(p => p.tok === l.token); if (i < 0) return;
+  const p = G.players[i]; p.peer = l.peer; p.bot = null; p.ctrl = remoteController(); p.name = l.name; l.where = 'game';
+  NET.link.send(l.peer, Object.assign({ you: i, resume: true }, startMsg()));
+  lastSent = null;   // prochaine image complète
+  G.banner = { text: `${l.name} est de retour`, t: 1.6 };
+}
+// en ligne, tout le monde roule avec la sensibilité de l'hôte : sinon l'invité prédit ses déplacements autrement et il est recalé sans cesse
+const startMsg = () => ({ t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name), sens: G.netSens });
 // lance la partie : l'hôte est J1, les invités suivent, les bots complètent
 export function hostStart() {
   if (NET.role !== 'host') return;
-  const humans = NET.lobby.length;
+  const act = activeLobby(), humans = act.length;
+  NET.go = 0; clearInterval(goTimer);
   settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0));
   settings.bots = settings.players - humans; settings.format = 'single'; settings.seed = undefined;
   hooks.startLocal();
   G.net = { role: 'host' };
   G.players.forEach((p, i) => {
-    const l = NET.lobby[i];
-    if (l) { p.name = l.name; p.peer = l.peer; p.ctrl = l.peer ? remoteController() : onlineController(); }
+    const l = act[i];
+    if (l) { p.name = l.name; p.peer = l.peer; p.tok = l.token; p.ctrl = l.peer ? remoteController() : onlineController(); p.bot = null; l.where = 'game'; l.ready = false; }
   });
   showTouchPad(isTouchDevice() || touchSeen, true);
   hostContacts(true);
   lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
   G.netSens = settings.sens;
-  const base = { t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name), sens: settings.sens };
-  NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
+  const base = startMsg();
+  act.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
+  hostBroadcastLobby();
 }
 // appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
 export function hostTick(now) {
@@ -165,8 +239,12 @@ export function hostTick(now) {
   const msg = { t: 'snap', d }; if (anyB) msg.B = B;
   NET.link.broadcast(msg);
 }
-export function hostEnd(text) { if (NET.role === 'host' && G && G.net) { hostTick(Infinity); NET.link.broadcast({ t: 'end', text }); } }
-export function hostToLobby() { if (NET.role === 'host') { NET.link.broadcast({ t: 'tolobby' }); hostBroadcastLobby(); } }
+export function hostEnd(text) {
+  if (NET.role !== 'host' || !G || !G.net) return;
+  hostTick(Infinity); NET.link.broadcast({ t: 'end', text });
+  for (const l of NET.lobby) if (l.where === 'game') { l.where = 'end'; l.ready = false; }   // chacun choisira : retour au salon ou quitter
+  hostBroadcastLobby();
+}
 // effets visuels créés chez l'hôte : recopiés chez les invités
 export function recordFx(o) {
   if (NET.role !== 'host' || !G || !G.net || NET.fxOut.length > 60) return;
@@ -175,27 +253,57 @@ export function recordFx(o) {
 }
 
 /* ---------- INVITÉ ---------- */
-export async function joinRoom(code, name) {
+// rejoindre (ou rejoindre à nouveau après une coupure : même jeton, on retrouve sa place)
+let rejoin = null;
+const clientHandlers = () => ({ onData: clientData, onLeave: clientLost, onError: t => { NET.status = t; NET.onChange(); } });
+export async function joinRoom(code, name, token) {
   await leave(true);
-  code = code.trim().toUpperCase(); NET.name = name; NET.status = 'Connexion au salon ' + code + '…'; NET.onChange();
-  try {
-    NET.link = await openClient(code, { onData: clientData, onLeave: () => { if (NET.role === 'client') { NET.status = "L'hôte a fermé le salon."; NET.role = null; NET.link = null; hooks.toMenu && hooks.toMenu(NET.status); } }, onError: t => { NET.status = t; NET.onChange(); } });
-  } catch (e) { NET.status = e.message; NET.onChange(); return false; }
+  code = code.trim().toUpperCase(); NET.name = name; NET.token = token || newToken(); NET.status = (token ? 'Reconnexion au salon ' : 'Connexion au salon ') + code + '…'; NET.onChange();
+  try { NET.link = await openClient(code, clientHandlers()); }
+  catch (e) { NET.status = e.message; NET.onChange(); return false; }
   NET.role = 'client'; NET.code = code;
-  NET.link.send({ t: 'hello', name, v: VERSION });
+  NET.link.send({ t: 'hello', name, v: VERSION, token: NET.token });
   return true;
 }
+// lien perdu sans que l'hôte ait fermé : on réessaie pendant 2 min (et dès que la page redevient visible)
+function clientLost() {
+  if (NET.role !== 'client') return;
+  NET.link = null;
+  if (!rejoin) rejoin = { code: NET.code, until: Date.now() + GRACE };
+  NET.status = 'Connexion perdue : reconnexion…'; NET.onChange();
+  if (G && G.net) G.banner = { text: 'Reconnexion…', t: 3 };
+  setTimeout(tryRejoin, 1500);
+}
+async function tryRejoin() {
+  if (!rejoin || NET.link || rejoin.busy || NET.role !== 'client') return;
+  if (Date.now() > rejoin.until) { rejoin = null; NET.role = null; saveRoom(null); hooks.toMenu && hooks.toMenu('Connexion au salon perdue.'); return; }
+  rejoin.busy = true;
+  try {
+    NET.link = await openClient(rejoin.code, clientHandlers());
+    NET.link.send({ t: 'hello', name: NET.name, v: VERSION, token: NET.token });
+    rejoin = null;
+  } catch (e) { rejoin.busy = false; setTimeout(tryRejoin, 3000); }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) tryRejoin(); });
 function clientData(_, m) {
-  if (m.t === 'refuse') { NET.status = m.why; leave(true); NET.onChange(); return; }
-  if (m.t === 'welcome') { NET.status = "Connecté : en attente du lancement par l'hôte."; NET.onChange(); return; }
-  if (m.t === 'lobby') { NET.lobby = m.players.map(n => ({ name: n })); NET.remoteSettings = m.settings; NET.onChange(); return; }
+  if (m.t === 'refuse') { NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); return; }
+  if (m.t === 'welcome') {
+    NET.token = m.token || NET.token; NET.me = m.me; saveRoom({ role: 'client', code: NET.code, name: NET.name, token: NET.token });
+    const atEnd = !!document.querySelector('#scrEnd.on');
+    if (G && G.net && !m.inGame) setG(null);   // la partie s'est finie pendant la coupure
+    NET.status = m.inGame && !(G && G.net) ? 'Une partie est en cours : tu joueras à la suivante.' : 'Connecté : clique sur « Prêt » quand tu veux jouer.';
+    if (!(G && G.net)) { NET.link.send({ t: 'where', w: atEnd ? 'end' : 'lobby' }); if (!atEnd && hooks.toLobby) hooks.toLobby(); }
+    NET.onChange(); return;
+  }
+  if (m.t === 'lobby') { NET.lobby = m.players; NET.remoteSettings = m.settings; NET.go = m.go || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
+  if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'start') { clientStart(m); return; }
   if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
   if (m.t === 'end') { if (G && G.net) hooks.endLocal(m.text); return; }
-  if (m.t === 'tolobby') { hooks.toLobby && hooks.toLobby(); return; }
   if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
 }
 function clientStart(m) {
+  NET.status = '';
   Object.assign(settings, m.settings); settings.format = 'single'; settings.seed = m.seed;
   hooks.startLocal();
   settings.seed = undefined;
@@ -323,8 +431,13 @@ export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact
 
 /* ---------- commun ---------- */
 export async function leave(silent) {
-  const l = NET.link; NET.link = null; NET.role = null; NET.lobby = []; NET.code = '';
-  if (l) try { l.close(); } catch (e) { /* déjà fermé */ }
+  const l = NET.link, role = NET.role; NET.link = null; NET.role = null; NET.lobby = []; NET.code = ''; NET.go = 0; rejoin = null; clearInterval(goTimer);
+  if (role) saveRoom(null);
+  if (l) {   // on prévient : l'hôte ferme le salon pour tous, l'invité libère sa place tout de suite
+    try { if (role === 'host') l.broadcast({ t: 'closed' }); else if (role === 'client') l.send({ t: 'bye' }); } catch (e) { /* déjà coupé */ }
+    await new Promise(ok => setTimeout(ok, 120));
+    try { l.close(); } catch (e) { /* déjà fermé */ }
+  }
   if (!silent) NET.onChange();
 }
 export const online = () => !!(G && G.net);

@@ -123,6 +123,13 @@ body{touch-action:manipulation}
 #onPlayers li b{color:var(--c)}
 #onPlayers li span{font-size:11px;opacity:.7}
 #onPlayers li.bot{opacity:.7;border-style:dashed}
+#onPlayers li em{font-style:normal;font-size:11px;font-weight:700;margin-left:6px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.12)}
+#onPlayers li.ok em{background:#3fae5a;color:#fff}
+#onPlayers li.end em,#onPlayers li.away em{opacity:.75}
+#onPlayers li.away{opacity:.55;border-style:dashed}
+#onPlayers li.me{box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+#btnReady.on{background:#3fae5a}
+#onHint.go{font-size:18px;font-weight:800;opacity:1;color:#ffe08a}
 .onCfg{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center}
 .onCfg label{display:flex;flex-direction:column;gap:4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--aqua)}
 .onCfg select:disabled{opacity:.5}
@@ -188,3 +195,4 @@ h1.title small{font-size:21px}
 .cfgBox h2{font-size:13px;text-transform:uppercase;letter-spacing:3px;color:var(--aqua);text-align:right;margin:0}
 .mActs{justify-content:center}
 .panel{align-content:center}
+#onHint{text-align:center}

@@ -97,7 +97,7 @@ export function updatePlayer(p, dt) {
   }
   if (p.onGround && p.ground && p.ground.s) {
     const s = p.ground.s;
-    if (s.kind === 'bounce' && !wasGround) { p.vy = -bounceV(s.power); p.onGround = false; p.ground = null; p.coyote = 0; s.anim = 1; if (G.map.bubbles) bubbles(p.x + PW / 2, p.y + PH, 6); }
+    if (s.kind === 'bounce' && !wasGround) { p.bounceN = (p.bounceN || 0) + 1; p.vy = -bounceV(s.power); p.onGround = false; p.ground = null; p.coyote = 0; s.anim = 1; if (G.map.bubbles) bubbles(p.x + PW / 2, p.y + PH, 6); }
     else if (s.kind === 'launch') { p.launchT = s.time; p.launchVx = s.vx; p.vy = -s.vy; p.onGround = false; p.ground = null; p.coyote = 0; s.anim = 1; p.face = Math.sign(s.vx); }
   }
   if (G.map.zips && !p.onGround && !(p.zipCD > 0) && !gz) grabZip(p);

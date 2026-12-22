@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 21.2 — Le salon
+- Salon en ligne façon Fortnite : chacun clique sur « Prêt ! » ; quand tous les joueurs du salon sont prêts, compte à rebours de 3 s et la partie part toute seule. Seul le chef du salon (👑) change les réglages, et chaque changement remet tout le monde « pas prêt ». La liste montre l'état de chacun (prêt, pas prêt, aux résultats, reconnexion).
+- Fin de partie en ligne : « Retour au salon » ou « Quitter le salon » (retour au menu) pour chacun ; le chef qui quitte ferme le salon pour tous. Un joueur qui arrive pendant une partie attend la suivante dans le salon.
+- Quitter la page ne fait plus quitter le salon : la place est gardée 2 min (un bot joue pendant ce temps en pleine partie) ; on se reconnecte seul, y compris en rouvrant la page, et on reprend son personnage.
+- Nombre de bots dans le salon : on peut remplir toutes les places libres (le choix était bloqué par le nombre de joueurs du menu local). Les invités voient les bots dans la liste.
+- Bots : ils ne rebondissent plus sans fin sur les trampolines (favelas surtout) ; relancés par un rebond, ils en sortent vers leur but.
+
 ## 21.1 — La Neige retouchée
 - Lac : plus de bande sous la glace. L'eau est sous la glace, au ras de l'étage 1 côté château, et monte sous la rampe et sous le bonhomme de neige (comme une nappe) ; la plateforme dans l'eau du croquis est revenue.
 - Glace du lac : elle se fend quand on marche dessus puis casse pour la partie (à gauche et à droite) ; éclats et morceaux qui flottent ; cascade gelée là où la nappe monte. En dessous, on nage (brasse plus forte qu'avant, pour pouvoir remonter).

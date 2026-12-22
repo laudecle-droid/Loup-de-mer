@@ -197,6 +197,14 @@ export function updateBots(dt) {
   for (const p of G.players) if (p.bot && !p.out && !p.finished) (G.mode === ModeDropper ? botDropper : botWalker)(p, dt);
 }
 
+// sortir d'un trampoline : vers le but s'il est à côté, sinon (but au-dessus, ou déjà trois rebonds) par le bord le plus proche
+function offBounce(p, b) {
+  const s = b.bS, x = p.x + PW / 2, l = s.x, r = s.x + s.w, goal = b.goal, foe = goal && goal.flee;
+  let tx = goal && goal.x !== undefined ? goal.x : foe ? (foe.x + PW / 2 < x ? 1e6 : -1e6) : x;
+  if (b.bounces >= 3 || (tx > l - 30 && tx < r + 30)) tx = x - l < r - x ? l - 60 : r + 60;
+  b.dir = Math.sign(tx - x) || 1; b.why = 'offbounce';
+}
+
 export function botBan(b, e, secs) { if (!b.ban) b.ban = new Map(); b.ban.set(e, G.elapsed + secs); b.runup = false; b.ruN = 0; b.t = 0; }
 
 export function botJump(p, e, pl) { const b = p.bot; b.why = 'jump'; b.edge = e; b.ruN = 0; b.state = 'exec'; b.plan = pl; b.tau = 0; b.air = false; b.dir = pl[0]; if (pl[1]) p.bot.jump = true; }
@@ -210,6 +218,13 @@ export function botWalker(p, dt) {
     const r = scriptStep(b.sc, p, dt); b.why = 'local';
     if (r.done) { b.state = 'walk'; b.t = Math.min(b.t, 0.04); b.dir = 0; }
     else { b.dir = r.dir; if (r.jump) p.bot.jump = true; return; }
+  }
+  // trampoline : il relance le bot à chaque contact, qui ne « touche » donc jamais le sol (ni fin de saut, ni nouveau plan)
+  if (p.bounceN !== b.bN) {
+    const x0 = p.x + PW / 2;
+    b.bN = p.bounceN; b.bounces = G.elapsed - (b.bT ?? -9) < 2.5 ? (b.bounces || 0) + 1 : 1; b.bT = G.elapsed;
+    b.bS = G.solids.find(s => s.kind === 'bounce' && x0 > s.x - PW && x0 < s.x + s.w + PW && Math.abs(s.y - p.y - PH) < 40) || b.bS;
+    if (b.state === 'exec' && (b.bounces >= 2 || !b.edge)) { b.state = 'walk'; b.edge = null; b.t = 0; }   // un saut prévu peut passer par un rebond, pas par deux
   }
   // exécution d'un saut du graphe
   if (b.state === 'exec') {
@@ -236,7 +251,10 @@ export function botWalker(p, dt) {
   if (G.mode === ModeZone && L.dodge && Math.random() < L.dodge) {
     for (const q of G.players) if (q !== p && !q.out && q.vy > 60 && q.y + PH < p.y + 6 && q.y > p.y - 130 && Math.abs(q.x - p.x) < 46) { b.dir = Math.sign(p.x - q.x) || 1; b.why = 'dodge'; return; }
   }
-  if (!p.onGround && !(p.airT > 0.4 && Math.abs(p.vy) < 1)) return;   // en l'air hors d'un plan : on garde la direction (sauf si on est coincé en suspens)
+  if (!p.onGround && !(p.airT > 0.4 && Math.abs(p.vy) < 1)) {   // en l'air hors d'un plan : on garde la direction (sauf si on est coincé en suspens)
+    if (b.bS && G.elapsed - b.bT < 2) offBounce(p, b);   // relancé par un trampoline : on en sort
+    return;
+  }
   if (b.t <= 0 || !b.goal) {
     b.t = L.replan * (0.8 + Math.random() * 0.4); b.aimDx = (Math.random() * 2 - 1) * L.aim;
     if (Math.random() < L.hesit) { b.hesT = 0.2 + Math.random() * 0.25; b.dir = 0; return; }

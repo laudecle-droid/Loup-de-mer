@@ -59,3 +59,15 @@ export function recordGame(r) {
 }
 export function stats() { return load().stats; }
 export function history() { return load().history; }
+// salon en ligne en cours (pour y revenir après avoir quitté ou rechargé la page) : { role, code, name, token, t }
+// gardé pour l'onglet (sessionStorage, prioritaire : deux onglets ne se mélangent pas) et pour l'appareil (onglet fermé puis rouvert)
+export function saveRoom(r) {
+  const d = load(); d.room = r ? Object.assign({}, r, { t: Date.now() }) : null; persist();
+  try { if (d.room) sessionStorage.setItem('ldm_room', JSON.stringify(d.room)); else sessionStorage.removeItem('ldm_room'); } catch (e) { /* indisponible */ }
+}
+export function loadRoom(maxAge) {
+  let r = null;
+  try { r = JSON.parse(sessionStorage.getItem('ldm_room') || 'null'); } catch (e) { /* indisponible */ }
+  r = r || load().room;
+  return r && typeof r.code === 'string' && Date.now() - (r.t || 0) < maxAge ? r : null;
+}
