@@ -150,7 +150,7 @@ create or replace function public.pseudo_check(p text) returns text language plp
 as $$
 declare q text := btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g'));
 begin
-  if q !~ '^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,12}$' or public.ldm_key(q) = '' then return 'format'; end if;
+  if q !~ '^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,13}$' or public.ldm_key(q) = '' then return 'format'; end if;
   if q ~* '^joueur[0-9a-f]{6}$' then return 'forbidden'; end if;   -- réservé aux comptes sans pseudo choisi
   if public.ldm_forbidden(q) then return 'forbidden'; end if;
   if exists (select 1 from public.profiles where public.ldm_key(pseudo) = public.ldm_key(q) and id is distinct from auth.uid()) then return 'taken'; end if;
@@ -164,7 +164,7 @@ begin
   new.pseudo := btrim(regexp_replace(coalesce(new.pseudo, ''), '\s+', ' ', 'g'));
   if tg_op = 'UPDATE' and new.pseudo = old.pseudo then return new; end if;
   if new.pseudo ~ '^joueur[0-9a-f]{6}$' then return new; end if;      -- pseudo provisoire donné par le serveur
-  if new.pseudo !~ '^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,12}$' then raise exception 'pseudo invalide : 3 à 12 caractères (lettres, chiffres, espace, _ . -)'; end if;
+  if new.pseudo !~ '^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,13}$' then raise exception 'pseudo invalide : 3 à 13 caractères (lettres, chiffres, espace, _ . -)'; end if;
   if new.role <> 'admin' and public.ldm_forbidden(new.pseudo) then raise exception 'pseudo interdit'; end if;
   if tg_op = 'UPDATE' and old.banned and not public.is_admin() then raise exception 'compte suspendu'; end if;
   return new;

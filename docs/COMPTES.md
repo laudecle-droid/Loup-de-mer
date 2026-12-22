@@ -47,7 +47,7 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
 - **Invité** : le jeu reste entièrement jouable sans compte. À la première visite, un accueil propose *Créer un compte*, *Se connecter* ou *Jouer en invité*. Le choix est retenu sur l'appareil, et le bouton 👤 permet de se connecter plus tard. En invité, rien n'est gardé sur un compte : ni points, ni progression, ni casier, ni cartes créées. La partie compte quand même dans les statistiques du site, sans rien qui permette de savoir qui a joué. Dans le code, `ACC.canSave` dit si l'on peut enregistrer quelque chose sur le compte : les fonctions à venir (casier, cartes créatives…) doivent s'en servir.
 
 - **Compte** : e-mail et mot de passe (adresse à confirmer) ou Google. Il faut avoir 15 ans ou plus et accepter les conditions.
-  - Le pseudo fait 3 à 12 caractères. Il est unique : « Clément », « clement » et « Clé-ment » comptent comme le même pseudo.
+  - Le pseudo fait 3 à 13 caractères. Il est unique : « Clément », « clement » et « Clé-ment » comptent comme le même pseudo.
   - On peut supprimer son compte depuis sa fiche.
 - **Même écran, chacun son compte** : sur l'écran « Préparez-vous ! », chaque place humaine propose « Jouer avec mon compte ».
   - Le joueur ouvre sa fiche sur son propre téléphone, touche « Jouer sur l'écran d'un ami », et tape sur sa place le code à 6 chiffres affiché (valable 10 minutes).

@@ -92,7 +92,7 @@ export function initOnline() {
     toMenu: msg => { NET.status = msg; showLobby(); },
   });
   $('onName').value = settings.netName || '';
-  const name = () => { const n = $('onName').value.trim().slice(0, 12) || 'Joueur'; settings.netName = n; saveSettings(); return n; };
+  const name = () => { const n = $('onName').value.trim().slice(0, 13) || 'Joueur'; settings.netName = n; saveSettings(); return n; };
   $('btnOnline').onclick = () => { NET.status = NET_KIND === 'local' ? 'Mode test (même navigateur).' : ''; showLobby(); };
   $('btnHost').onclick = async () => { $('btnHost').disabled = true; await hostRoom(name()); $('btnHost').disabled = false; renderOnline(); };
   $('btnJoin').onclick = async () => {

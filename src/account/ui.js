@@ -106,7 +106,7 @@ function authModal(note) {
     <form id="aForm" class="fm" autocomplete="on">
       <label>E-mail<input type="email" id="aMail" required autocomplete="email" maxlength="120"></label>
       <label>Mot de passe<input type="password" id="aPw" required minlength="8" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72"></label>
-      ${su ? `<label>Pseudo<input type="text" id="aPs" required maxlength="12" autocomplete="nickname" placeholder="3 à 12 caractères"></label>
+      ${su ? `<label>Pseudo<input type="text" id="aPs" required maxlength="13" autocomplete="nickname" placeholder="3 à 13 caractères"></label>
       <label class="ck"><input type="checkbox" id="aLeague" checked> Participer aux ligues (mon pseudo et mes points visibles)</label>
       <label class="ck"><input type="checkbox" id="aTerms" required> J’ai 15 ans ou plus et j’accepte les <a href="#" id="aSeeTerms">conditions d’utilisation</a></label>` : ''}
       <p class="msg" id="aMsg"></p>
@@ -189,7 +189,7 @@ async function profileModal() {
 export function pseudoModal(lead) {
   const cur = ACC.prof && !provisional(ACC.prof.pseudo) ? ACC.prof.pseudo : '';
   openModal(`<div class="acc"><h2>Ton pseudo</h2><p class="sub">${esc(lead || 'C’est le nom que les autres joueurs voient (ligues, jeu en ligne).')}</p>
-    <form class="fm" id="psF"><label>Pseudo<input type="text" id="psI" maxlength="12" autocomplete="nickname" placeholder="3 à 12 caractères" value="${esc(cur)}"></label>
+    <form class="fm" id="psF"><label>Pseudo<input type="text" id="psI" maxlength="13" autocomplete="nickname" placeholder="3 à 13 caractères" value="${esc(cur)}"></label>
     <p class="msg ko" id="psM"></p><button class="big" type="submit">Valider</button></form></div>`, box => {
     const i = box.querySelector('#psI'); i.focus(); i.addEventListener('keydown', e => e.stopPropagation());
     box.querySelector('#psF').onsubmit = async e => {

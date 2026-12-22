@@ -158,7 +158,7 @@ function hostData(peer, m) {
     const back = m.token ? NET.lobby.find(l => l.token === m.token && l.peer !== null) || NET.lobby.find(l => l.token === m.token && l.away) : null;
     const why = m.v !== VERSION ? `Versions différentes (salon v${VERSION}, toi v${m.v}) : recharge la page.` : !back && NET.lobby.length >= MAX_PLAYERS ? 'Le salon est complet.' : null;
     if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
-    const name = String(m.name || 'Joueur').slice(0, 12);
+    const name = String(m.name || 'Joueur').slice(0, 13);
     let l = back;
     if (l) { const old = l.peer; l.peer = peer; l.away = false; l.name = name; if (old && old !== peer) NET.link.drop(old); }   // il revient : il reprend sa place
     else { l = { peer, name, token: m.token || newToken(), ready: false, where: 'lobby' }; NET.lobby.push(l); }

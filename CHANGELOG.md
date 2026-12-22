@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 22.4 — Pseudo plus long
+- Le pseudo peut faire jusqu'à 13 caractères (au lieu de 12), sur le compte comme pour le nom en ligne.
+
 ## 22.3 — Comptes branchés
 - Le site est relié au projet Supabase de Loup de mer : les boutons 👤 Compte et 🏆 Ligues apparaissent, avec l'accueil Créer un compte / Se connecter / Jouer en invité.
 

@@ -106,7 +106,7 @@ async function drawUser(id) {
         <h4>Modération</h4>
         <label>Motif ${codeSel}</label><textarea id="mdM" rows="3" maxlength="1000" placeholder="Message au joueur (obligatoire)"></textarea>
         <div class="row wrap"><button class="ghost" data-a="warn">⚠️ Avertir</button>${p.banned ? '<button class="ghost" data-a="unban">Lever la suspension</button>' : '<button class="ghost danger" data-a="ban">⛔ Suspendre</button>'}</div>
-        <h4>Pseudo</h4><div class="row wrap"><input id="mdP" maxlength="12" placeholder="Nouveau pseudo"><button class="ghost" data-a="setps">Imposer</button><button class="ghost" data-a="resetps">Lui faire choisir un autre</button></div>
+        <h4>Pseudo</h4><div class="row wrap"><input id="mdP" maxlength="13" placeholder="Nouveau pseudo"><button class="ghost" data-a="setps">Imposer</button><button class="ghost" data-a="resetps">Lui faire choisir un autre</button></div>
         <h4>Ligues</h4><div class="row wrap"><button class="ghost" data-a="league" data-v="${p.league_ban ? 1 : 0}">${p.league_ban ? 'Réintégrer dans les ligues' : 'Écarter des ligues'}</button></div>
         <div class="row wrap"><select id="mdMode">${MODE_LIST.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select><input id="mdD" type="number" step="1" placeholder="± points" style="width:90px"><button class="ghost" data-a="adjust">Corriger (aujourd’hui)</button></div>
         <div class="row wrap"><button class="ghost danger" data-a="clear" data-p="week">Effacer ses points de la semaine</button><button class="ghost danger" data-a="clear" data-p="month">… du mois</button></div>`}

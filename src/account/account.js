@@ -22,7 +22,7 @@ export function onAccount(f) { subs.add(f); return () => subs.delete(f); }
 const emit = why => subs.forEach(f => { try { f(why); } catch (e) { console.error(e); } });
 
 export const provisional = p => /^joueur[0-9a-f]{6}$/.test(p || '');
-export const PSEUDO_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,12}$/;
+export const PSEUDO_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,13}$/;
 
 // messages du serveur en français clair
 export function frErr(e) {
@@ -34,7 +34,7 @@ export function frErr(e) {
   if (/rate limit|too many|security purposes/i.test(m)) return 'Trop d’essais d’affilée : patiente une minute puis réessaie.';
   if (/invalid email|Unable to validate email/i.test(m)) return 'Adresse e-mail invalide.';
   if (/pseudo interdit/i.test(m)) return 'Ce pseudo n’est pas autorisé : choisis-en un autre.';
-  if (/pseudo invalide/i.test(m)) return 'Pseudo : 3 à 12 caractères (lettres, chiffres, espace, _ . -).';
+  if (/pseudo invalide/i.test(m)) return 'Pseudo : 3 à 13 caractères (lettres, chiffres, espace, _ . -).';
   if (/duplicate|unique/i.test(m)) return 'Ce pseudo est déjà pris.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Pas de connexion au serveur : vérifie ton réseau.';
   if (/function .* does not exist|relation .* does not exist|schema cache/i.test(m)) return 'Base non préparée : exécute le script supabase/1-schema.sql dans Supabase.';
@@ -134,7 +134,7 @@ export async function modCheck() {
 let pend = null;   // inscription en attente de la confirmation de l'e-mail : on se connecte dès que c'est fait
 export async function signUp({ email, password, pseudo, inLeague }) {
   const c = await ACC.sb.rpc('pseudo_check', { p: pseudo });
-  if (c.data === 'format') throw new Error('Pseudo : 3 à 12 caractères (lettres, chiffres, espace, _ . -).');
+  if (c.data === 'format') throw new Error('Pseudo : 3 à 13 caractères (lettres, chiffres, espace, _ . -).');
   if (c.data === 'forbidden') throw new Error('Ce pseudo n’est pas autorisé : choisis-en un autre.');
   if (c.data === 'taken') throw new Error('Ce pseudo est déjà pris.');
   setClaim(true);
@@ -173,7 +173,7 @@ export async function deleteAccount() {
 /* ---------- fiche ---------- */
 export async function setPseudo(p) {
   p = p.trim().replace(/\s+/g, ' ');
-  if (!PSEUDO_RE.test(p)) throw new Error('Pseudo : 3 à 12 caractères (lettres, chiffres, espace, _ . -).');
+  if (!PSEUDO_RE.test(p)) throw new Error('Pseudo : 3 à 13 caractères (lettres, chiffres, espace, _ . -).');
   const c = await ACC.sb.rpc('pseudo_check', { p });
   if (c.data === 'forbidden') throw new Error('Ce pseudo n’est pas autorisé : choisis-en un autre.');
   if (c.data === 'taken') throw new Error('Ce pseudo est déjà pris.');
