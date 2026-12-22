@@ -205,6 +205,20 @@ function offBounce(p, b) {
   b.dir = Math.sign(tx - x) || 1; b.why = 'offbounce';
 }
 
+// plaque de glace intacte (qui casse quand on reste dessus) atteignable et la plus proche, en largeur, du point visé
+function floeToward(g, dist, gx) {
+  let best = -1, bd = 1e9;
+  for (const so of G.solids) {
+    if (!so.once || so.off) continue;
+    for (let i = 0; i < g.S.length; i++) {
+      const S = g.S[i]; if (dist[i] > 50 || S[0] !== 0 || Math.abs(so.y - S[2]) > 2 || S[1] > so.x + so.w - 4 || S[3] < so.x + 4) continue;
+      const d = Math.abs(clamp(gx, so.x, so.x + so.w) - gx) + dist[i] * 60;
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+
 export function botBan(b, e, secs) { if (!b.ban) b.ban = new Map(); b.ban.set(e, G.elapsed + secs); b.runup = false; b.ruN = 0; b.t = 0; }
 
 export function botJump(p, e, pl) { const b = p.bot; b.why = 'jump'; b.edge = e; b.ruN = 0; b.state = 'exec'; b.plan = pl; b.tau = 0; b.air = false; b.dir = pl[0]; if (pl[1]) p.bot.jump = true; }
@@ -350,6 +364,10 @@ export function botWalker(p, dt) {
       const { dist } = navPlan(g, cur, x, undefined, 0, opt);
       let bi = cur, bd = 1e9; const gy = goal.y !== undefined ? goal.y : surfY(g.S[gs], gx);
       for (let i = 0; i < g.S.length; i++) { if (dist[i] > 50) continue; const S = g.S[i], cx = clamp(gx, S[1], S[3]); const d = Math.hypot(cx - gx, surfY(S, cx) - gy) + dist[i] * 40; if (d < bd) { bd = d; bi = i; } }
+      // la cible est dessous, sous la glace du lac : au lieu de rester planté au-dessus d'elle (comme s'il l'avait touchée),
+      // le bot va piétiner la plaque de glace la plus proche d'elle pour la casser et plonger
+      const fl = gy > y + 40 ? floeToward(g, dist, gx) : -1;
+      if (fl >= 0) { bi = fl; gx = clamp(gx, g.S[fl][1] + 10, g.S[fl][3] - 10); b.why = 'breakice'; }
       gs = bi; r = gs !== cur ? navPlan(g, cur, x, gs, gx, opt) : null;
     }
   } else b.lastCost = Math.abs(gx - x) / 220;

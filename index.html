@@ -69,7 +69,8 @@
       </div>
       <div id="onLobby" hidden>
         <div class="onCode">Code du salon <b id="onCodeShow"></b> <button class="ghost" id="btnCopy">Copier le lien</button><button class="ghost" id="btnRoomQr">QR code</button></div>
-        <ul id="onPlayers"></ul>
+        <canvas id="onStage" aria-hidden="true"></canvas>
+        <ul id="onPlayers" class="sr"></ul>
         <div id="onHostCfg" class="onCfg">
           <label>Mode <select id="onMode"></select></label>
           <label>Carte <select id="onMap"></select></label>

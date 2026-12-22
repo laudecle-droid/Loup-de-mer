@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 21.3 — La scène du salon
+- Salon en ligne : les joueurs sont là en vrai, chacun debout sur sa petite flaque, en perspective (toi devant au centre, les autres en V derrière), sur le décor flouté de la carte choisie. Au-dessus de chacun : son nom, une couronne pour le chef du salon, une petite tête de robot pour les bots, et son état (prêt, pas prêt, aux résultats). Les persos changent avec la carte (poissons, enfants, chevaliers, lutins…). Anneau vert et petits sauts de joie quand on est prêt.
+- Le message « En attente… » ne déborde plus : il a sa propre ligne, centrée ; le champ du pseudo disparaît une fois dans le salon (ton nom est au-dessus de ton perso).
+- Bots, Neige : quand tu es sous la glace du lac, le loup ne reste plus planté au-dessus de toi comme s'il t'avait touché : il va piétiner la plaque de glace la plus proche pour la casser et plonger.
+
 ## 21.2 — Le salon
 - Salon en ligne façon Fortnite : chacun clique sur « Prêt ! » ; quand tous les joueurs du salon sont prêts, compte à rebours de 3 s et la partie part toute seule. Seul le chef du salon (👑) change les réglages, et chaque changement remet tout le monde « pas prêt ». La liste montre l'état de chacun (prêt, pas prêt, aux résultats, reconnexion).
 - Fin de partie en ligne : « Retour au salon » ou « Quitter le salon » (retour au menu) pour chacun ; le chef qui quitte ferme le salon pour tous. Un joueur qui arrive pendant une partie attend la suivante dans le salon.

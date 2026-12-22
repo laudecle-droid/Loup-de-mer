@@ -11,6 +11,7 @@ import { hideTouch } from '../input/index.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
+import { setStage } from './stage.js';
 import { show } from './screens.js';
 import { testNetwork } from '../net/ice.js';
 // Écran « Jouer en ligne » : créer un salon ou en rejoindre un avec un code, puis lancer la partie.
@@ -27,10 +28,12 @@ function summary(s) {
   const t = md.time === 'round' ? `${s.epRound} s par manche` : md.time ? `${s.duration / 60} min` : '';
   return [md.name, MAPS[mapIdFor(s)].name, t, s.bots ? `${s.bots} bot${s.bots > 1 ? 's' : ''} ${BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : ''}` : ''].filter(Boolean).join(' · ');
 }
+const STATE_TXT = { ok: 'prêt', wait: 'pas prêt', end: 'aux résultats', away: 'reconnexion' };
 const STATE = l => l.away ? ['Reconnexion…', 'away'] : l.where === 'game' ? ['En partie', 'end'] : l.where === 'end' ? ['Aux résultats', 'end'] : l.ready ? ['Prêt', 'ok'] : ['Pas prêt', 'wait'];
 export function renderOnline() {
   const inRoom = !!NET.role;
   $('onStart').hidden = inRoom; $('onLobby').hidden = !inRoom;
+  document.querySelector('.onName').hidden = inRoom;   // dans le salon, ton nom est au-dessus de ton perso
   $('btnOnBack').hidden = inRoom;   // dans un salon, on en sort par « Quitter le salon » (pas par mégarde)
   $('onStatus').textContent = NET.status || '';
   if (!inRoom) return;
@@ -38,11 +41,18 @@ export function renderOnline() {
   const host = NET.role === 'host', s = host ? settings : (NET.remoteSettings || settings), md = MODES[s.mode] || MODES[settings.mode];
   const act = NET.lobby.filter(l => !l.away), humans = act.length, max = md.players.max, bots = s.bots || 0;
   const meI = host ? 0 : NET.me, me = NET.lobby[meI];
+  // la scène : chacun sur sa flaque, moi devant ; les persos suivent la carte choisie
+  const mapId = mapIdFor(s), skinFor = MODES[s.mode] && MODES[s.mode].skinFor, skinOf = k => skinFor ? skinFor(k) : MAPS[mapId].skin;
   let n = 0;   // numéro de joueur : seuls les présents comptent
-  $('onPlayers').innerHTML = NET.lobby.map((l, i) => {
-    const [txt, cls] = STATE(l), k = l.away ? -1 : n++, c = k >= 0 ? PLAYER_DEFS[k].color : '#8899aa';
-    return `<li class="${cls}${i === meI ? ' me' : ''}" style="--c:${c}"><b>${k >= 0 ? 'J' + (k + 1) : '…'}</b> ${esc(l.name)}${i === 0 ? ' <span>👑 chef</span>' : ''} <em>${txt}</em></li>`;
-  }).join('') + [...Array(Math.max(0, Math.min(bots, max - humans))).keys()].map(k => `<li class="bot" style="--c:${PLAYER_DEFS[humans + k].color}"><b>J${humans + k + 1}</b> bot</li>`).join('');
+  const people = NET.lobby.map((l, i) => {
+    const k = l.away ? -1 : n++, d = PLAYER_DEFS[Math.max(0, k)];
+    return { name: l.name, color: k >= 0 ? d.color : '#8899aa', dark: k >= 0 ? d.dark : '#445566', skin: skinOf(Math.max(0, k)), chef: i === 0, me: i === meI, state: STATE(l)[1] === 'ok' ? 'ok' : l.away ? 'away' : l.where !== 'lobby' ? 'end' : 'wait' };
+  });
+  const lvl = BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : '';
+  const botsShown = [...Array(Math.max(0, Math.min(bots, max - humans))).keys()].map(j => { const k = humans + j, d = PLAYER_DEFS[k]; return { name: `Bot ${j + 1}`, color: d.color, dark: d.dark, skin: skinOf(k), bot: true, label: lvl, state: 'ok' }; });
+  const mine = people.filter(e => e.me);
+  setStage($('onStage'), [...mine, ...people.filter(e => !e.me), ...botsShown], mapId);
+  $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''} : ${e.bot ? 'bot' : STATE_TXT[e.state]}</li>`).join('');   // pour les lecteurs d'écran
   $('onHostCfg').hidden = !host; $('onGuestCfg').hidden = host;
   if (host) {
     const maxBots = Math.max(0, max - humans);   // les places libres (et non « joueurs locaux − 1 »)
