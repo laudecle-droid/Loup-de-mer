@@ -152,7 +152,7 @@ declare q text := btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g'));
 begin
   if q !~ '^[A-Za-zÀ-ÖØ-öø-ÿ0-9_. -]{3,13}$' or public.ldm_key(q) = '' then return 'format'; end if;
   if q ~* '^joueur[0-9a-f]{6}$' then return 'forbidden'; end if;   -- réservé aux comptes sans pseudo choisi
-  if public.ldm_forbidden(q) then return 'forbidden'; end if;
+  if public.ldm_forbidden(q) and not public.is_admin() then return 'forbidden'; end if;   -- l'administrateur peut prendre « admin » dans son pseudo
   if exists (select 1 from public.profiles where public.ldm_key(pseudo) = public.ldm_key(q) and id is distinct from auth.uid()) then return 'taken'; end if;
   return 'ok';
 end $$;

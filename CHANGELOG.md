@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 22.5 — Pseudo de l'administrateur
+- L'administrateur peut prendre un pseudo qui contient un mot réservé (par exemple « Clément_admin ») ; pour tous les autres, « admin », « modo »… restent interdits.
+
 ## 22.4 — Pseudo plus long
 - Le pseudo peut faire jusqu'à 13 caractères (au lieu de 12), sur le compte comme pour le nom en ligne.
 
