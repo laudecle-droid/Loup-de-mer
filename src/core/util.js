@@ -20,3 +20,5 @@ export const fmtCeil = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t
 export const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 export const easeOut = t => 0.5 * t + 0.5 * (1 - (1 - t) * (1 - t));
+// texte sûr à insérer dans du HTML (pseudos, messages venus du serveur)
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

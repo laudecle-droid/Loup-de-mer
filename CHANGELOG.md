@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 22.0 — Les comptes
+- Comptes avec Supabase, comme dans L'école des élèves : inscription par e-mail (adresse à confirmer) ou « Continuer avec Google », 15 ans minimum et conditions à accepter, mot de passe oublié, suppression du compte. Bouton 👤 en haut à gauche du menu.
+- Un seul appareil connecté à la fois : se connecter ailleurs déconnecte le précédent.
+- Pseudo unique (3 à 12 caractères), contrôlé par le serveur contre une liste de mots interdits (majuscules, accents, espaces et chiffres déguisés ignorés). En ligne, le pseudo du compte remplace le nom tapé à la main.
+- Ligues de la semaine et du mois (🏆), tous modes ou un seul : podium, classement, gagnant de la période précédente. Chaque partie terminée rapporte des points calculés par le serveur selon la place, les adversaires (humains, bots et leur niveau) et la durée, avec un plafond par partie et par jour, et un garde-fou contre les résultats inventés. Les points gagnés s'affichent à la fin de la partie.
+- Administration (réservée au compte admin) : statistiques du site et de chaque mode (parties, durée, en ligne, bots, cartes, chiffres propres au mode, heures de jeu, visites, comptes actifs) ; joueurs (avertir, suspendre, réexamen, pseudo, ligues, correction des points) ; réglages des ligues ; pseudos interdits.
+- Tant que le projet Supabase n'est pas branché (`src/account/config.js`), rien ne change : les boutons restent cachés.
+
 ## 21.3 — La scène du salon
 - Salon en ligne : les joueurs sont là en vrai, chacun debout sur sa petite flaque, en perspective (toi devant au centre, les autres en V derrière), sur le décor flouté de la carte choisie. Au-dessus de chacun : son nom, une couronne pour le chef du salon, une petite tête de robot pour les bots, et son état (prêt, pas prêt, aux résultats). Les persos changent avec la carte (poissons, enfants, chevaliers, lutins…). Anneau vert et petits sauts de joie quand on est prêt.
 - Le message « En attente… » ne déborde plus : il a sa propre ligne, centrée ; le champ du pseudo disparaît une fois dans le salon (ton nom est au-dessus de ton perso).

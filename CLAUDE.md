@@ -32,4 +32,5 @@ Jeu de plateforme 2D multijoueur local (2 à 6 joueurs, bots possibles, jeu en l
 - Le hasard qui change le déroulement passe par `grand()` / `gint()` (`src/core/rng.js`) ; `Math.random` seulement pour le visuel.
 - Jeu en ligne : l'état d'un mode vit dans `G` et sur les joueurs, en données simples (pas de fonctions, pas de canvas) : il est alors transmis tout seul. Tester avec `python3 tools/online_test.py`.
 - Nouvelle donnée à garder entre deux visites : `src/core/storage.js` (augmenter sa VERSION et écrire la migration si le format change).
+- Comptes (Supabase) : `src/account/` et `supabase/1-schema.sql` (relançable). Les points se calculent dans la base, jamais sur l'appareil. Toute fonction réservée à l'admin appelle `ldm_need_admin()`. Tester avec `python3 tools/accounts_test.py`.
 - Commentaires courts, en français, qui disent le pourquoi.

@@ -133,6 +133,16 @@ Le socle (`core/`, `input/`, `ui/`, `game/loop.js`) ne dépend pas du moteur de 
 - **Reconnexion** : chaque joueur reçoit un jeton (`token`). Une déconnexion sans `bye` (page fermée, téléphone en veille, réseau coupé) garde la place 2 min ; en partie, un bot joue à sa place. L'invité réessaie seul, et en rouvrant la page (salon gardé 10 min dans `storage.js` : `saveRoom`/`loadRoom`), il retrouve sa place, en pleine partie comprise. L'hôte qui recharge rouvre le même code.
 - Limites : l'onglet de l'hôte doit rester visible (un onglet caché est ralenti par le navigateur) ; certains réseaux très fermés (4G de certains opérateurs, réseaux d'entreprise) empêchent la connexion directe et demanderaient un relais TURN.
 
+## Comptes, ligues, administration (`src/account/`, `supabase/`)
+
+- Mise en route (projet Supabase, Google, e-mails, administrateur) : `docs/COMPTES.md`.
+- `config.js` : adresse et clé publique du projet (vides = comptes désactivés, le jeu marche sans) ; `TERMS_V`, version des conditions.
+- `account.js` : chargement de supabase-js (depuis le CDN, seulement si configuré), connexion, un seul appareil (`claim_session` / `session_state`, vérifié toutes les 30 s et au retour sur la page), fiche, modération (`my_status`), `reportGame`. Les écrans s'abonnent avec `onAccount`.
+- `report.js` : en fin de partie (`buildResults`), envoie les faits au serveur (`finish_game`) ; c'est le serveur qui calcule les points, les plafonne et refuse les parties impossibles. Chiffres propres à chaque mode pour les statistiques : table `EXTRA`.
+- `ui.js` (fenêtre Compte, conditions, pseudo, avertissements, suspension), `league.js` (écran Ligues), `admin.js` (écran Administration).
+- `supabase/1-schema.sql` : toute la base (tables, règles d'accès, fonctions). Relançable sans perte : pour changer une fonction, la modifier ici et relancer le script dans le SQL Editor. `supabase/2-admin.sql` : nommer l'administrateur.
+- Test : `python3 tools/accounts_test.py` (faux Supabase qui exécute tout sur PostgreSQL avec le vrai script).
+
 ## Éditeur de cartes : la piste
 
 Les cartes sont aujourd'hui du code. L'éditeur produira des cartes en **données** (JSON : plateformes, murs, pentes, perles, apparitions, décor choisi parmi des thèmes) ; un chargeur `buildFromData(json)` utilisera le même kit. Les plateformes mobiles devront aussi devenir des données (`{ type: 'osc', ax, ay, period }`) au lieu de fonctions.

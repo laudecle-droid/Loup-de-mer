@@ -25,6 +25,7 @@
         <div class="choices" id="chKeys"><button data-v="azerty" class="sel">Q Z D (AZERTY)</button><button data-v="qwerty">A W D (QWERTY)</button></div>
   </div></div>
   <div class="screen on" id="scrMenu">
+    <div class="menuTools left"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost" id="btnLeague" hidden>🏆 Ligues</button></div>
     <div class="menuTools"><button class="ghost" id="btnCfg" title="Sensibilité, touches">⚙️ Paramètres</button><button class="ghost" id="btnInstall" title="Ajouter à l’écran d’accueil">📲 Installer</button><button class="ghost" id="btnQr" title="QR code du site">▦ QR code</button></div>
     <h1 class="title" id="title"></h1>
     <div class="menuRow">
@@ -87,6 +88,19 @@
     <button class="ghost" id="btnOnBack">‹ Menu</button>
   </div>
 
+  <div class="screen" id="scrLeague">
+    <h2 class="head">🏆 Ligues</h2>
+    <div class="lgBox" id="lgBox"></div>
+    <button class="ghost" id="btnLgBack">‹ Retour</button>
+  </div>
+
+  <div class="screen" id="scrAdmin">
+    <h2 class="head">🛠 Administration</h2>
+    <div class="seg adTabs" id="adTabs"></div>
+    <div class="adBox" id="adBox"></div>
+    <button class="ghost" id="btnAdBack">‹ Retour</button>
+  </div>
+
   <div class="screen" id="scrPrep">
     <h2 class="head" id="prepTitle">Préparez-vous !</h2>
     <div class="cards" id="cards"></div>
@@ -116,6 +130,7 @@
   <div class="screen" id="scrEnd">
     <h2 class="head" id="winner">Fin !</h2>
     <p class="sub2" id="endSub"></p>
+    <p class="endPts" id="endPts"></p>
     <div class="ranks" id="ranks"></div>
     <div class="tour" id="tourBox"></div>
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="big" id="btnAgain">Rejouer</button></div>

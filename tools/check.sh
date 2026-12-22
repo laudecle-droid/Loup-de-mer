@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vérification complète avant de publier : imports, lint, test de fumée, banc des bots.
+# Vérification complète avant de publier : imports, lint, test de fumée, banc des bots, en ligne, comptes.
 # Usage : sh tools/check.sh   (depuis la racine du dépôt)
 set -e
 cd "$(dirname "$0")/.."
@@ -8,4 +8,6 @@ echo "== lint";    node tools/lint.mjs
 echo "== fumée";   python3 tools/smoke.py
 echo "== bots";    python3 tools/bench_bots.py
 echo "== en ligne"; python3 tools/online_test.py
+if command -v psql >/dev/null 2>&1; then echo "== comptes"; python3 tools/accounts_test.py
+else echo "== comptes : PostgreSQL absent, test sauté"; fi
 echo "Tout est vert."

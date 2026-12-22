@@ -16,7 +16,7 @@ const SAVED = {
 };
 let data = null, timer = 0;
 
-const blank = () => ({ v: VERSION, settings: {}, stats: { games: 0, seconds: 0, byMode: {} }, history: [] });
+const blank = () => ({ v: VERSION, settings: {}, stats: { games: 0, seconds: 0, byMode: {} }, history: [], visitDay: '' });
 function migrate(d) {
   if (!d || typeof d !== 'object' || typeof d.v !== 'number') return blank();
   // if (d.v < 2) { …transformer d…; d.v = 2; }
@@ -71,3 +71,12 @@ export function loadRoom(maxAge) {
   r = r || load().room;
   return r && typeof r.code === 'string' && Date.now() - (r.t || 0) < maxAge ? r : null;
 }
+// compte : une visite comptée par jour et par appareil (statistiques du site)
+export function firstVisitToday() {
+  const d = load(), day = new Date().toISOString().slice(0, 10);
+  if (d.visitDay === day) return false;
+  d.visitDay = day; persist(); return true;
+}
+// compte : « cet appareil devient le seul connecté » à retenir le temps d'un aller-retour chez Google
+export function setClaim(on) { try { if (on) sessionStorage.setItem('ldm_claim', '1'); else sessionStorage.removeItem('ldm_claim'); } catch (e) { /* indisponible */ } }
+export function takeClaim() { try { const v = sessionStorage.getItem('ldm_claim') === '1'; sessionStorage.removeItem('ldm_claim'); return v; } catch (e) { return false; } }

@@ -9,6 +9,7 @@ import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
+import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
 import { showLobby } from './online.js';
 export let current = 'scrMenu';
@@ -47,6 +48,7 @@ export function buildResults() {
   tourRecord(r);
   // statistiques locales (base de la progression)
   recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
+  reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
   if (TOUR) {
     $('tourBox').style.display = 'flex'; $('tourBox').innerHTML = tourBoxHTML();
     const done = tourDecided();
