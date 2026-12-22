@@ -13,12 +13,13 @@ const pressed = new Set();       // touches appuyées depuis le dernier pas de s
 
 export function takeKey(code) { if (!pressed.has(code)) return false; pressed.delete(code); return true; }
 export function resetKeyboard() { for (const k in held) held[k] = false; pressed.clear(); }
-export function keyEls(k) { return document.querySelectorAll(`.key[data-k="${k.replace(/"/g, '')}"]`); }
+export function keyEls(k) { return document.querySelectorAll(`.key[data-k="${String(k || '').replace(/"/g, '')}"]`); }
 const isEnter = k => k === 'Enter' || k === 'NumpadEnter';
 
 export function initKeyboard() {
   addEventListener('keydown', e => {
     const k = e.code;
+    if (!k) return;   // remplissage automatique du navigateur (e-mail, mot de passe) : fausse frappe sans touche
     if (modalOpen()) { if (k === 'Escape') closeModal(); return; }   // une fenêtre est ouverte : pas de raccourcis du jeu
     if (k.startsWith('Arrow') || k === 'Space' || PLAYER_DEFS.some(d => Object.values(d.keys).includes(k))) e.preventDefault();
     if (e.repeat) return;
@@ -39,6 +40,6 @@ export function initKeyboard() {
       pressed.add(k);
     }
   });
-  addEventListener('keyup', e => { const k = e.code; held[k] = false; keyEls(k).forEach(el => el.classList.remove('on')); });
+  addEventListener('keyup', e => { const k = e.code; if (!k) return; held[k] = false; keyEls(k).forEach(el => el.classList.remove('on')); });
   addEventListener('blur', () => { resetKeyboard(); if (G && !G.net && (G.state === 'play' || G.state === 'countdown')) pause(); });   // en ligne, on ne fige pas la partie des autres
 }

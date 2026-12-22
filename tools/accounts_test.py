@@ -36,7 +36,10 @@ async def page(b, url, errs, name, vp=(1100, 680), close=True):
     pg.on('console', lambda m: m.type == 'error' and errs.append(f'{name} console: {m.text}'))
     await pg.goto(url); await pg.wait_for_function("__ldm.ACC.state === 'ready'", timeout=15000)
     await pg.wait_for_timeout(300)
+    # remplissage automatique du navigateur : fausses frappes sans touche (e.code vide), fenêtre ouverte ou non
+    await pg.evaluate("() => { for (const t of ['keydown', 'keyup']) { dispatchEvent(new KeyboardEvent(t, {})); dispatchEvent(new Event(t)); } }")
     if close and await pg.is_visible('#modal .welcome'): await pg.click('#wGuest')   # accueil de la première visite
+    await pg.evaluate("() => { for (const t of ['keydown', 'keyup']) { dispatchEvent(new KeyboardEvent(t, {})); dispatchEvent(new Event(t)); } }")
     return pg
 
 async def signup(pg, email, pseudo):

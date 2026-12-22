@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 22.6 — Remplissage automatique
+- Corrigé : « Oups, une erreur » (keyboard.js) quand le navigateur remplissait tout seul l'e-mail ou le mot de passe. Ce remplissage envoie de fausses frappes sans touche, que le jeu ignore désormais.
+
 ## 22.5 — Pseudo de l'administrateur
 - L'administrateur peut prendre un pseudo qui contient un mot réservé (par exemple « Clément_admin ») ; pour tous les autres, « admin », « modo »… restent interdits.
 
