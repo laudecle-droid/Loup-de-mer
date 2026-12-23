@@ -92,7 +92,7 @@ export function botGoal(p) {
       if (since < k * 0.3) return { wait: true };
       if (L.wait && hawk && since < md.PUSH_T - 1.5) {   // l'épervier guette la sortie : on attend son départ (pas au-delà : la branche vide le nid à 10 s)
         const exitX = G.ep.dir > 0 ? 2.4 * U : m.W - 2.4 * U;
-        if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return L.smart && dropWorth(p, hawks) ? { drop: true } : { wait: true };
+        if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return { wait: true };
       }
     }
     // même un débutant ne fonce pas dans l'épervier : tout près, il fait demi-tour
@@ -104,8 +104,7 @@ export function botGoal(p) {
         const near = Math.min(...hawks.map(h => Math.hypot(h.x - p.x, h.y - p.y))), x = p.x + PW / 2;
         const pen = racePen(g, p, cur, hawks), direct = navPlan(g, cur, x, gs, s.x).cost, safe = navPlan(g, cur, x, gs, s.x, { pen }).cost;
         const stuck = safe - direct > 0.7;   // aucun chemin sans croiser un épervier
-        if (stuck && !p.leftPocket) return dropWorth(p, hawks) || settings.epRound - G.ep.time > md.PUSH_T - 1.5 ? { drop: true } : { wait: true };   // encore au nid : on choisit son moment
-        if (stuck && near < 3 * U && dropWorth(p, hawks)) return { drop: true };
+        if (stuck && !p.leftPocket && settings.epRound - G.ep.time < md.PUSH_T - 1.5) return { wait: true };   // encore au nid : on choisit son moment
         if (stuck && p.leftPocket && near < 5 * U && G.ep.time > direct + 2) return { flee: hawk, avoid: hawk };   // on l'attire ailleurs avant de retenter
       }
     }
@@ -198,19 +197,6 @@ export function orbEdges(p, g) {   // perles de téléportation : un raccourci d
   return [[sa, o.a.x, -3, sb, o.b.x, PEARL_TRAVEL], [sb, o.b.x, -3, sa, o.a.x, PEARL_TRAVEL]];
 }
 
-// Épervier : tomber ramène au centre, protégé un instant. Utile si on est encore du côté du départ et si aucun épervier n'est au centre
-function dropWorth(p, hawks) {
-  const c = G.map.W / 2, d = G.ep.dir;
-  if ((c - p.x - PW / 2) * d < 1.2 * U) return false;
-  const g = navGraph('epervier'), to = g ? surfAt(g, c, G.map.L(3), false) : -1;   // assez loin du tronc pour ne pas nous y attendre (temps de trajet)
-  return hawks.every(h => { const hs = to >= 0 ? feetSurf(g, h) : -1; return (hs >= 0 ? navPlan(g, hs, h.x + PW / 2).dist[to] : Math.abs(h.x + PW / 2 - c) / 220) + Math.max(0, h.frozenT) > 1.7; });
-}
-// bord de la surface d'où l'on tombe dans le vide (rien en dessous), au plus près ; 0 si aucun
-function voidSide(g, cur, x) {
-  const s = g.S[cur]; let best = 0, bd = 260;
-  for (const [ex, d] of [[s[1], -1], [s[3], 1]]) { const dd = Math.abs(ex - x); if (dd < bd && ex + d * 18 > 0 && ex + d * 18 < G.map.W && surfAt(g, ex + d * 18, surfY(s, ex) + 20, true) < 0) { bd = dd; best = d; } }
-  return best;
-}
 // surfaces où un épervier arrive avant nous : on passe ailleurs
 function racePen(g, p, cur, hawks) {
   const mine = navPlan(g, cur, p.x + PW / 2).dist, pen = new Array(g.S.length).fill(0);
@@ -292,7 +278,8 @@ export function botWalker(p, dt) {
     }
     if (b.state === 'exec') return;
   }
-  const g = navGraph(navNameFor(p)), x = p.x + PW / 2, y = p.y + PH;
+  const gn = navNameFor(p), g = navGraph(gn), x = p.x + PW / 2, y = p.y + PH;
+  if (b.gn !== gn) { b.gn = gn; Object.assign(b, { goal: null, edge: null, gs: undefined, pen: undefined, wx: undefined, ban: null, runup: false, t: 0 }); }   // autre graphe (attrapé, manche suivante) : les numéros de surfaces ne veulent plus rien dire
   if (!g) { b.dir = 0; b.why = 'nog'; return; }
   // bloqué ? un petit saut pour se décoincer
   if (Math.abs(x - b.lastX) < 0.5 && b.dir !== 0) b.stuckT += dt; else b.stuckT = Math.max(0, b.stuckT - dt * 0.5);
@@ -303,7 +290,6 @@ export function botWalker(p, dt) {
     for (const q of G.players) if (q !== p && !q.out && q.vy > 60 && q.y + PH < p.y + 6 && q.y > p.y - 130 && Math.abs(q.x - p.x) < 46) { b.dir = Math.sign(p.x - q.x) || 1; b.why = 'dodge'; return; }
   }
   if (!p.onGround && !(p.airT > 0.4 && Math.abs(p.vy) < 1)) {   // en l'air hors d'un plan : on garde la direction (sauf si on est coincé en suspens)
-    if (b.why === 'drop') b.dir = -b.dropD * (Math.abs(p.mvx) > 30 ? 1 : 0);   // on se laisse tomber : pas d'élan vers la branche suivante
     if (b.bS && G.elapsed - b.bT < 2) offBounce(p, b);   // relancé par un trampoline : on en sort
     return;
   }
@@ -319,11 +305,6 @@ export function botWalker(p, dt) {
     const c = surfAt(g, x, y, false); if (c < 0) { b.dir = 0; b.why = 'nogoal'; return; }
     const s = g.S[c]; if (b.wx === undefined || b.wxS !== c || Math.abs(b.wx - x) < 8 || G.elapsed > b.wxT) { b.wx = s[1] + 8 + Math.random() * Math.max(0, s[3] - s[1] - 16); b.wxS = c; b.wxT = G.elapsed + 1 + Math.random() * 2; }
     b.dir = Math.abs(b.wx - x) > 8 ? Math.sign(b.wx - x) : 0; b.why = 'idle'; return;
-  }
-  if (goal.drop) {   // se laisser tomber (Épervier) : on marche jusqu'au bord, puis on se laisse descendre droit
-    const c = surfAt(g, x, y, false), d = c >= 0 ? voidSide(g, c, x) : 0;
-    if (d) { b.dropD = d; b.dir = d; b.why = 'drop'; return; }
-    b.goal = null; b.t = 0; b.dir = 0; return;
   }
   if (goal.wait) { b.dir = 0; b.why = 'wait'; return; }
   const opt = { noRun: !L.run, ban: b.ban, extra: b.extra, pen: b.pen };

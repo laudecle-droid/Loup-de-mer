@@ -39,7 +39,7 @@ export function updatePlayer(p, dt) {
   p.kbVx *= Math.exp(-dt * 7); if (Math.abs(p.kbVx) < 5) p.kbVx = 0;
   const H = handlingFor(G.net && G.netSens ? G.netSens : settings.sens);   // bots et humains : exactement la même conduite (en ligne : celle de l'hôte)
   // aucun bonus ni malus propre à un joueur : seules la glace et l'eau d'une carte (Neige) changent la glisse, pareil pour tous
-  const gr = p.onGround && p.ground, ice = !!(gr && ((gr.s && gr.s.ice) || (gr.sl && gr.sl.ice)));
+  const gr = p.onGround && p.ground, ice = !G.mode.noSlide && !!(gr && ((gr.s && gr.s.ice) || (gr.sl && gr.sl.ice)));
   const wet = !!(G.map.water && inWater(p));
   const target = dir * RUN * H.run * (wet ? WATER_RUN : 1);
   if (p.mvx === undefined) p.mvx = 0;
@@ -85,7 +85,7 @@ export function updatePlayer(p, dt) {
       if (sup) { p.y = sup.y - PH; p.vy = 0; p.ground = sup.g; }
       else {
         const sl = p.ground && p.ground.sl;   // bout d'une pente de glace pris en montant : on décolle dans son prolongement
-        if (sl && sl.ice) { const up = p.vx * (sl.y2 - sl.y1) / (sl.x2 - sl.x1); if (up < 0) p.vy = up * ICE_LIFT; }
+        if (sl && sl.ice && !G.mode.noSlide) { const up = p.vx * (sl.y2 - sl.y1) / (sl.x2 - sl.x1); if (up < 0) p.vy = up * ICE_LIFT; }
         p.onGround = false; p.ground = null;
       }
     } else {

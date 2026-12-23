@@ -2,7 +2,7 @@ import { FONT, MARGIN, PORTAL_R, PW, SKIN_SCALE, U, VH, VW } from '../core/confi
 import { G, cam } from '../core/state.js';
 import { PAL } from '../maps/kit.js';
 import { T } from '../game/loop.js';
-import { drawBough, drawLiftBranch, drawNestGate } from '../maps/epervier.js';
+import { drawBough, drawLiftBranch, drawNestGate, drawPlank } from '../maps/epervier.js';
 import { drawBreakIce, drawXmasTree } from '../maps/neige.js';
 import { drawPlayerAt } from './skins.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
@@ -36,6 +36,7 @@ export function drawDyn(c, s) {
     case 'nestgate': drawNestGate(c, s); break;       // Épervier : entrée des nids, branche qui les vide, branche mouvante
     case 'bough': drawBough(c, s); break;
     case 'liftbranch': drawLiftBranch(c, s); break;
+    case 'plank': drawPlank(c, s); break;
     case 'wood': texClean(c, s, PAL.wood); break;
     case 'xmastree': drawXmasTree(c, s); break;
     case 'breakice': drawBreakIce(c, s); break;

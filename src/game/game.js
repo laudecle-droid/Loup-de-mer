@@ -21,6 +21,7 @@ import { updatePlayer } from '../engine/player.js';
 /* =========================================================
    BOUCLE
    ========================================================= */
+let catchUp = 0;
 export function stepGame(dt) {
   G.simT = (G.simT || 0) + dt;   // horloge de la simulation (en ligne : datation des instantanés)
   if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); if (!G.reported) { G.reported = true; reportStart(); } } }   // points : un seul ticket par partie, au premier départ (l'Épervier a un compte à rebours par manche)
@@ -34,7 +35,8 @@ export function stepGame(dt) {
   if (G.net && G.net.role === 'host') hostRecord();   // positions récentes : contacts compensés du retard des invités
   // en ligne, chez l'hôte : un invité en avance (ses commandes s'accumulent) joue deux pas d'un coup pour rattraper
   // (jamais pendant qu'on devine ses commandes manquantes : elles doivent d'abord toutes arriver)
-  if (G.net) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && !p.ctrl.debt && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
+  // un pas de plus sur trois seulement : deux fois plus vite se voyait comme un « boost » chez les autres
+  if (G.net && ++catchUp % 3 === 0) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && !p.ctrl.debt && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
 

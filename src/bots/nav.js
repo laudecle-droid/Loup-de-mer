@@ -16,7 +16,8 @@ export function navGraph(name) {
 
 export function navNameFor(p) {
   const id = G.map.id;
-  if (id === 'epervier') return p.hawk ? 'epervier' : 'epervier_runner';
+  if (id === 'epervier') return p.hawk ? 'epervier' : G.ep && G.ep.dir < 0 ? 'epervier_runnerR' : 'epervier_runnerL';
+  if (id === 'neige' && G.mode && G.mode.noSlide) return 'neige_dry';   // Drapeau : la glace ne glisse pas
   if (id === 'parcours') { const cat = p === G.cat; return cat ? (G.trapOpen ? 'parcours_cattrap' : 'parcours_cat') : (G.trapOpen ? 'parcours_trap' : 'parcours'); }
   return id;
 }

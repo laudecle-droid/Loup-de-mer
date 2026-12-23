@@ -49,7 +49,8 @@ export const ModeDrapeau = {
   id: 'drapeau', name: 'Drapeau',
   desc: "Chacun a sa zone (teintée de sa couleur). Attrapez le drapeau, volez-le en touchant celui qui le porte, et ramenez-le chez vous : 1 point par seconde tant que vous le gardez dans votre zone.",
   timed: true, maps: ['neige', 'drapeau'], players: { min: 2, max: 6 }, time: 'duration',
-  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. ${mapIdFor(settings) === 'neige' ? 'Le drapeau attend au fond de la <b>courbe de glace</b> : on y glisse et on est projeté. Gare au canon à boules de neige ; l’eau du lac ralentit.' : 'Attention au mur qui tombe et au carré qui tourne.'}`,
+  noSlide: true,   // la glace ne glisse pas : en descendant la courbe, le poursuivant allait deux fois plus vite que le porteur qui remontait
+  rules: () => `Chaque joueur a sa <b>zone</b>, teintée de sa couleur. Prends le <b>drapeau</b> au centre, touche celui qui le porte pour le lui voler, et garde-le chez toi : <b>1 point par seconde</b>. ${mapIdFor(settings) === 'neige' ? 'Le drapeau attend au fond de la <b>courbe de glace</b>. Tout le monde y court à la même vitesse. Gare au canon à boules de neige ; l’eau du lac ralentit.' : 'Attention au mur qui tombe et au carré qui tourne.'}`,
   // —— déroulement ——
   init() {
     const m = G.map;

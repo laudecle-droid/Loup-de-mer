@@ -27,6 +27,9 @@ export function mapEpervier() {
     const rest = side === 'L' ? -NEST * U : W * U, out = side === 'L' ? 0 : (W - NEST) * U;
     m.pushers[side] = addS(m, { x: rest, y: L(4) + 2, w: NEST * U, h: U - 4, kind: 'plat', mat: 'bough', dyn: true, side, rest, out, update: pusherUpdate });
   }
+  // la planche devant chaque nid : là du côté du départ seulement, et pour les oiseaux seulement (l'épervier passe au travers :
+  // il ne peut pas s'y poster). En face, le vide reste ouvert.
+  for (const side of ['L', 'R']) addS(m, { x: (side === 'L' ? NEST : 11.75) * U, y: L(3), w: .75 * U, h: TH, kind: 'plat', mat: 'plank', dyn: true, side, only: p => ModeEpervier.plank(side, p), ...np });
   const B = (x1, x2, k) => P(m, x1, x2, k, 'branch', np), R = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'branch');
   // le tronc : son sommet creux (étage 3) est le point de départ de l'épervier et le point de retour de ceux qui tombent
   addS(m, { x: 6.5 * U, y: L(3), w: U, h: m.H - L(3), kind: 'plat', mat: 'trunk', ...np });
@@ -356,6 +359,16 @@ export function decorEpervier(m) {
 export function drawLiftBranch(c, s) {
   c.strokeStyle = '#5d7a3a'; c.lineWidth = 3; for (const x of [s.x + 9, s.x + s.w - 9]) { c.beginPath(); c.moveTo(x + 3, -20); c.quadraticCurveTo(x - 4, s.y / 2, x, s.y + 3); c.stroke(); }
   paintBranch(c, mulberry32(5), s.x, s.y, s.x + s.w, s.y);
+}
+// la planche du nid de départ : elle se déplie du nid au début de la manche, et se replie quand le côté change
+export function drawPlank(c, s) {
+  const want = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') ? 1 : 0; s.k = s.k === undefined ? want : s.k + (want - s.k) * .14; if (s.k < .03) return;
+  const d = s.side === 'L' ? 1 : -1, x0 = s.side === 'L' ? s.x : s.x + s.w, w = s.w * s.k;
+  c.save(); c.translate(x0, s.y); c.scale(d, 1);
+  c.strokeStyle = '#6d5a34'; c.lineWidth = 2.5; for (const x of [8, w - 7]) { c.beginPath(); c.moveTo(x, 6); c.quadraticCurveTo(x - 10, 26, -4, 34); c.stroke(); }
+  for (let i = 0, n = 5, q = w / 5; i < n; i++) { c.fillStyle = i % 2 ? '#c79257' : '#d6a468'; c.strokeStyle = BARK.line; c.lineWidth = 1.6; c.beginPath(); c.roundRect(i * q + .8, 0, q - 1.4, s.h - 2, 2.5); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,236,190,.55)'; c.fillRect(i * q + 2.4, 1.6, q - 4.6, 2); }
+  c.strokeStyle = '#7fa04a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, s.h * .55); c.lineTo(w, s.h * .55); c.stroke();
+  c.restore();
 }
 // l'entrée d'un nid : lianes en haut ; pendant le compte à rebours, deux rameaux croisés ferment le nid de départ
 export function drawNestGate(c, s) {

@@ -14,7 +14,7 @@ from _lib import ROOT, game_page
 
 # (carte, variante) : la variante adapte la carte à un rôle (trappe ouverte, chat, oiseau…).
 # Nouvelle carte jouée par des bots « marcheurs » : l'ajouter ici. (Le Dropper a son propre bot.)
-GRAPHS = [('epave', ''), ('favelas', ''), ('neige', ''), ('drapeau', ''), ('zone', ''), ('epervier', ''), ('epervier', 'runner'),
+GRAPHS = [('epave', ''), ('favelas', ''), ('neige', ''), ('neige', 'dry'), ('drapeau', ''), ('zone', ''), ('epervier', ''), ('epervier', 'runnerL'), ('epervier', 'runnerR'),
           ('parcours', ''), ('parcours', 'trap'), ('parcours', 'cat'), ('parcours', 'cattrap')]
 OUT = os.path.join(ROOT, 'src', 'bots', 'nav-data.js')
 
@@ -24,11 +24,13 @@ JS = r"""([mapId, variant])=>{
  if (variant==='trap') trap=true;
  if (variant==='cat'||variant==='cattrap') { trap = variant==='cattrap'; for (const s of m.solids) if (s.kind==='oneway') s.kind='none'; }
  const restore=[];
- if (variant==='runner') { const E=Lq.MODES.epervier, g=E.gate; E.gate=()=>false; restore.push(()=>E.gate=g); }
+ const runner=variant.startsWith('runner');
+ const E0=Lq.MODES.epervier, g0=E0.gate, p0=E0.plank; if (runner) E0.gate=()=>false; E0.plank=side=>variant==='runner'+side; restore.push(()=>{ E0.gate=g0; E0.plank=p0; });
  const surf=[];
- const gateOpen = variant==='runner' || (mapId==='parcours' && trap);
- const isBlocker = b => !b.update && (b.kind==='wall' || (b.kind==='gate' && !gateOpen) || b.kind==='plat' || b.kind==='trap' || b.kind==='bounce');
- m.solids.forEach(s=>{ if(!(['plat','bounce','launch','trap','oneway'].includes(s.kind) && !s.update && s.mat!=='basaltblock')) return;
+ const gateOpen = runner || (mapId==='parcours' && trap);
+ const gone = b => b.mat==='plank' && variant!=='runner'+b.side;   // planche du nid de départ : pour les oiseaux seulement
+ const isBlocker = b => !gone(b) && !b.update && (b.kind==='wall' || (b.kind==='gate' && !gateOpen) || b.kind==='plat' || b.kind==='trap' || b.kind==='bounce');
+ m.solids.forEach(s=>{ if(!(['plat','bounce','launch','trap','oneway'].includes(s.kind) && !s.update && s.mat!=='basaltblock') || gone(s)) return;
    if (s.kind==='trap' && trap) return;
    // découpe la surface là où un mur (ou un bloc) se dresse dessus
    const cuts=[]; for(const b of m.solids){ if(b===s||!isBlocker(b)) continue; if(b.y < s.y-2 && b.y+b.h > s.y-PW && b.x > s.x+4 && b.x+b.w < s.x+s.w-4) cuts.push([b.x,b.x+b.w]); else if(b.y < s.y-2 && b.y+b.h > s.y-PW && b.x < s.x+s.w-4 && b.x+b.w > s.x+4) cuts.push([b.x,b.x+b.w]); }
@@ -60,13 +62,13 @@ JS = r"""([mapId, variant])=>{
    // depuis le fond de l'eau, on suppose la glace du lac déjà cassée (c'est là qu'on y tombe) : on cherche les sorties sans elle
    const ice=(on)=>m.solids.forEach(b=>{ if(b.once) b.off=!on; });
    for(const [x,y] of pts) { if(wet(x,y)) ice(false); for(let k=0;k<PL.length;k++) for(const run of [0,1]){ const pl=PL[k]; if(run && !pl[0]) continue; if(run && wet(x,y)) continue;
-     const r=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,v0:run?pl[0]*RUNX:0},m);
+     const r=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,dry:variant==='dry',v0:run?pl[0]*RUNX:0},m);
      if(r.timeout) continue; const j=find(r.x,r.y); if(j<0||j===i) continue;
      const key=i+'>'+j+'>'+run; const e=[i,Math.round(x),k,j,Math.round(r.x),+(r.time||0).toFixed(2)]; if(run) e.push(1); (best[key]=best[key]||[]).push(e);
      // on atterrit sur une plaque de glace du lac : le même saut, une fois la plaque cassée, mène dans l'eau.
      // Arête marquée [.., 1, x de la plaque] : valable seulement si cette plaque est cassée (sinon le lac devenait inaccessible)
      const fl=m.solids.find(b=>b.once && !b.off && Math.abs(b.y-r.y)<2 && r.x>b.x-2 && r.x<b.x+b.w+2);
-     if(fl){ ice(false); const r2=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,v0:run?pl[0]*RUNX:0},m); ice(true);
+     if(fl){ ice(false); const r2=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,dry:variant==='dry',v0:run?pl[0]*RUNX:0},m); ice(true);
        if(!r2.timeout){ const j2=find(r2.x,r2.y); if(j2>=0 && j2!==i){ const key2=i+'>'+j2+'>'+run+'>b'; (best[key2]=best[key2]||[]).push([i,Math.round(x),k,j2,Math.round(r2.x),+(r2.time||0).toFixed(2),run?1:0,1,Math.round(fl.x+fl.w/2)]); } } }
    } ice(true); } }
  const E=[];

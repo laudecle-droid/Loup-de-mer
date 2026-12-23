@@ -15,7 +15,7 @@ export function poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.l
 export const hitR = (x, y, s) => x < s.x + s.w - EPS && x + PW > s.x + EPS && y < s.y + s.h - EPS && y + PH > s.y + EPS;
 
 export function blocks(p, s) {
-  if (s.off) return false;
+  if (s.off || (s.only && !s.only(p))) return false;   // only : solide pour certains joueurs seulement (planche des nids)
   switch (s.kind) {
     case 'plat': case 'wall': case 'bounce': case 'launch': return true;
     case 'trap': return !G.trapOpen;
@@ -26,7 +26,7 @@ export function blocks(p, s) {
 }
 
 export function stands(p, s) {
-  if (s.off) return false;
+  if (s.off || (s.only && !s.only(p))) return false;   // only : solide pour certains joueurs seulement (planche des nids)
   switch (s.kind) {
     case 'plat': case 'bounce': case 'launch': return true;
     case 'trap': return !G.trapOpen;

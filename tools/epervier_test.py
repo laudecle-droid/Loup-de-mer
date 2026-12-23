@@ -11,7 +11,7 @@ import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _lib import CHROME, game_page, salon_host, salon_join, salon_set, serve
 
-GRAPH = r"""() => { const g = __ldm.NAV.epervier_runner, m = __ldm.MAP_BUILDERS.epervier(), n = g.S.length, out = g.S.map(() => []);
+GRAPH = r"""side => { const g = __ldm.NAV['epervier_runner' + side], m = __ldm.MAP_BUILDERS.epervier(), n = g.S.length, out = g.S.map(() => []);
   for (const e of g.E) out[e[0]].push(e[3]);
   const at = (x, k) => g.S.findIndex(s => x * 100 > s[1] && x * 100 < s[3] && Math.abs(s[2] - m.L(k)) < 2);
   const reach = a => { const s = new Set([a]), q = [a]; while (q.length) for (const v of out[q.pop()]) if (!s.has(v)) { s.add(v); q.push(v); } return s; };
@@ -28,7 +28,7 @@ MOVES = "() => { " + START + r"""
     let j = true; p.ctrl = { kind: 't', sample: () => { const c = { dir: -1, jump: j }; j = false; return c; } }; for (let i = 0; i < 150; i++) { L.step(1 / 120); if (i > 10 && p.onGround) { ok += p.ground.s === m.lift; break; } } }
   res.lift = ok;
   const fall = (q, x) => { q.travel = null; q.frozenT = 0; q.immuneT = 9; L.placeAt(q, x, m.L(3)); q.ctrl = C(0); let seen = false; for (let i = 0; i < 480; i++) { G.ep.time = 25; L.step(1 / 120); seen = seen || !!q.travel; if (seen && !q.travel) break; } return seen && Math.abs(q.x + 13 - 700) < 2; };
-  res.fall = [fall(p, 185), fall(p, 1215), fall(h, 185), fall(h, 1215)];
+  res.fall = [!fall(p, 185), fall(p, 1215), fall(h, 185), fall(h, 1215)]; G.ep.dir = -1; p.leftPocket = true; res.fall.push(fall(p, 185), !fall(p, 1215)); G.ep.dir = 1;
   const camp = (x, d) => { h.travel = null; h.frozenT = 0; p.immuneT = 9; L.placeAt(h, x, m.L(3) - 30); h.ctrl = C(d); for (let i = 0; i < 100; i++) L.step(1 / 120); return !!h.travel; };
   res.camp = [camp(176, -1), camp(1224, 1)]; return res; }"""
 ENDS = "() => { " + START + r"""
@@ -45,10 +45,10 @@ async def main():
         nonlocal bad
         bad += not c; print(('OK  ' if c else 'ERR ') + t)
     async with game_page() as pg:
-        g = await pg.evaluate(GRAPH); ok(not g, f'toutes les branches atteignables, aucune impasse {g[:4] or ""}')
+        g = await pg.evaluate(GRAPH, 'L') + await pg.evaluate(GRAPH, 'R'); ok(not g, f'toutes les branches atteignables, aucune impasse {g[:4] or ""}')
         r = await pg.evaluate(MOVES)
         ok(r['lift'] >= 6, f"branche mouvante atteinte à {r['lift']} moments sur 20")
-        ok(all(r['fall']), 'oiseau et épervier tombés devant chaque nid : ramenés au centre')
+        ok(all(r['fall']), f"planche au départ pour l'oiseau seulement, vide à l'arrivée et pour l'épervier {r['fall']}")
         ok(all(r['camp']), 'un épervier ne tient pas devant un nid')
         e = await pg.evaluate(ENDS); ok(not e, f'96 parties de bots et 4 cas forcés : toutes finies {e[:4] or ""}')
         # la vraie fin à l'écran, après plusieurs manches ; et le départ n'est signalé qu'une fois (un seul ticket)

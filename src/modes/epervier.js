@@ -53,6 +53,8 @@ export const ModeEpervier = {
     if (side === (G.ep.dir > 0 ? 'L' : 'R')) return G.state !== 'play' || p.leftPocket;
     return !!p.safe;
   },
+  // la planche devant le nid de départ porte les oiseaux, pas les éperviers
+  plank: (side, p) => !!G.ep && !p.hawk && side === (G.ep.dir > 0 ? 'L' : 'R'),
   // pendant le compte à rebours, les éperviers sortent du creux du tronc (affichage seulement)
   sink: p => p.hawk && G.state === 'countdown' ? Math.max(0, Math.min(1, (G.cd - 0.5) / 1.2)) * 34 : 0,
   onStart() { G.banner = { text: G.ep.dir > 0 ? 'Volez jusqu’au nid de droite →' : '← Volez jusqu’au nid de gauche', t: 1.6 }; },
