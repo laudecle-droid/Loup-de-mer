@@ -368,7 +368,7 @@ export function drawLiftBranch(c, s) {
 }
 // la planche du nid de départ : elle se déplie du nid au début de la manche, et se replie quand le côté change
 export function drawPlank(c, s) {
-  const want = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') && G.players.some(p => !p.hawk && !p.gone) && (settings.epRound || 30) - G.ep.time < ModeEpervier.PUSH_T + 1.5 ? 1 : 0; s.k = s.k === undefined ? want : s.k + (want - s.k) * .14; if (s.k < .03) return;
+  const want = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') ? 1 : 0; s.k = s.k === undefined ? want : s.k + (want - s.k) * .14; if (s.k < .03) return;
   const d = s.side === 'L' ? 1 : -1, x0 = s.side === 'L' ? s.x : s.x + s.w, w = s.w * s.k;
   c.save(); c.translate(x0, s.y); c.scale(d, 1);
   c.strokeStyle = '#6d5a34'; c.lineWidth = 2.5; for (const x of [8, w - 7]) { c.beginPath(); c.moveTo(x, 6); c.quadraticCurveTo(x - 10, 26, -4, 34); c.stroke(); }

@@ -8,10 +8,11 @@ import { MODES } from '../modes/index.js';
 import { NET, backToLobby, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, setExtra, setNetHooks, setReady } from '../net/session.js';
 import { NET_KIND } from '../net/transport.js';
 import { SEATS, seatHTML } from '../account/seats.js';
-import { botRoom, chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg, thumbFor } from './menu.js';
+import { botRoom, chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg } from './menu.js';
 import { closeToast, toast } from './toast.js';
 import { connectedPads } from '../input/gamepad.js';
 import { deviceOf, hideTouch } from '../input/index.js';
+import { drawMini } from './minis.js';
 import { drawSkin } from '../render/skins.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
 import { initSheets, openSheet } from './sheet.js';
@@ -187,15 +188,12 @@ export function renderOnline() {
 }
 
 // la partie en résumé, en bas à gauche
-let partyMap = '';
 function drawParty(s, md, mapId, bots, lvl, client) {
   $('ptMode').textContent = md.name; $('ptEdit').textContent = client ? 'La partie du chef' : 'Modifier la partie';
   const t = md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
   $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
   $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
-  if (partyMap === mapId) return; partyMap = mapId;
-  const c = $('ptCv').getContext('2d'), im = thumbFor(mapId), W = 264, H = 176, k = Math.max(W / im.width, H / im.height), h = H / k, w = W / k;
-  c.drawImage(im, (im.width - w) / 2, Math.max(0, Math.min(im.height - h, (im.height - h) * (MAPS[mapId].thumbY ?? 0.5))), w, h, 0, 0, W, H);
+  drawMini($('ptCv'), md.id, mapId);
 }
 
 // jeu en ligne impossible faute d'Internet : on le dit une fois par coupure, et le reste du jeu continue

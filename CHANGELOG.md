@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 26.3 — Décors du salon et miniatures
+- **Salon** : un vrai décor dessiné pour chacune des 8 cartes (navire et trésor, favelas sur la baie, lac gelé, arbre de la chouette, salle des machines, salon de la souris, volcan, gouffre), net sur tous les écrans et légèrement animé, à la place d'une vignette agrandie et floutée.
+- **Modes** : chaque bouton est une miniature, avec le décor de la carte et une scène du mode. Même miniature dans le résumé de la partie.
+- **Choix de la carte** : les cartes ne bougent plus, c'est le cadre qui glisse dessus et se pose sur celle qu'on veut. Toutes les cartes du mode sont visibles d'un coup.
+- **Épervier** : la planche devant le nid de départ reste en place toute la manche.
+- **Épervier** : des parties environ deux fois plus longues avec des bots. Les oiseaux esquivent quand on les serre, les plus forts ne se figent plus jusqu'à la fin du temps, et les éperviers ne chassent plus tous en même temps.
+
 ## 26.2 — Regarder un ami, compte privé
 - **Regarder un ami jouer** : onglet Amis, « 👁 Regarder » à côté d'un ami en partie. On voit sa partie en direct, même s'il joue seul contre des bots, sans prendre de place. La partie suivante s'enchaîne toute seule, et on peut le rejoindre pour jouer. Ceux qui jouent voient le nombre de spectateurs (6 au plus).
 - **Compte privé** (dans sa fiche 👤) : on reste classé, mais les autres lisent « Joueur privé » à la place du pseudo. Le serveur ne l'envoie même pas. **`supabase/1-schema.sql` est à relancer.**

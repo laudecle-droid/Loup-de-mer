@@ -29,6 +29,7 @@ MOVES = "() => { " + START + r"""
   res.lift = ok;
   const fall = (q, x) => { q.travel = null; q.gone = false; q.frozenT = 0; q.immuneT = 9; L.placeAt(q, x, m.L(3)); q.ctrl = C(0); let seen = false; for (let i = 0; i < 480; i++) { G.ep.time = 25; L.step(1 / 120); seen = seen || !!q.travel; if (seen && !q.travel) break; } return seen && Math.abs(q.x + 13 - 700) < 2; };
   res.fall = [!fall(p, 185), fall(p, 1215), fall(h, 185), fall(h, 1215)]; G.ep.dir = -1; p.leftPocket = true; res.fall.push(fall(p, 185), !fall(p, 1215)); G.ep.dir = 1;
+  G.ep.dir = 1; p.travel = null; p.gone = true; p.immuneT = 9; L.placeAt(p, 185, m.L(3)); for (let i = 0; i < 120; i++) { G.ep.time = 5; L.step(1 / 120); } res.fall.push(!p.travel && p.onGround);   // en fin de manche, la planche porte toujours
   const camp = (x, d) => { h.travel = null; h.frozenT = 0; p.immuneT = 9; L.placeAt(h, x, m.L(3) - 30); h.ctrl = C(d); for (let i = 0; i < 100; i++) L.step(1 / 120); return !!h.travel; };
   res.camp = [camp(176, -1), camp(1224, 1)]; return res; }"""
 ENDS = "() => { " + START + r"""

@@ -278,16 +278,23 @@ h1.title span{display:inline-block}h1.title small{font-size:.9rem;letter-spacing
 .sheet{position:absolute;z-index:10;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,12,18,.66);padding:calc(var(--st) + .6rem) calc(var(--sr) + .8rem) calc(var(--sb) + .6rem) calc(var(--sl) + .8rem)}
 .sheet.on{display:flex;animation:fade .15s ease}
 .shBox{display:flex;flex-direction:column;gap:.7rem;width:min(60rem,100%);max-height:100%;overflow-y:auto;background:#0a2a36;border:1px solid var(--line);border-radius:1.3rem;padding:.8rem 1.2rem 1rem}
+#shCfg .shBox{width:min(66rem,100%)}
 #shLoc .shBox{width:min(47rem,100%)}
 .shHead{display:flex;align-items:center;gap:1rem}.shHead h2{font-size:1.35rem;flex:1}.cfgLock{color:#ffe08a;font-size:.9rem;font-weight:700}
 .cfgCols{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.4rem;align-items:start}
-.sCfg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem 1rem;align-items:center}
+.sCfg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.36rem 1rem;align-items:center}
 .sCfg h2{font-size:.95rem;color:var(--aqua);text-align:right}.sCfg h2.botLbl{color:var(--bot)}
 .sCfg .choices{gap:.35rem}.sCfg .choices button{min-width:0;padding:.42rem .85rem;font-size:.95rem}
-.sCfg .who,.sCfg .desc{grid-column:1/3}.who{font-size:.92rem;font-weight:700}.who b{color:var(--bot)}.desc{font-size:.86rem;line-height:1.4;opacity:.85}
+/* modes : une miniature chacun, le nom par-dessus */
+.sCfg #chMode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.sCfg #chMode button{position:relative;display:block;width:100%;height:4rem;padding:0;border-radius:.8rem;overflow:hidden;border:3px solid transparent;background:#0d3442;transition:border-color .15s,transform .15s}
+#chMode canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#chMode b{position:absolute;left:0;right:0;bottom:0;padding:.7rem .5rem .1rem;text-align:left;font-size:.95rem;font-weight:900;color:#fff;background:linear-gradient(transparent,rgba(2,14,20,.85));text-shadow:0 1px 3px #000}
+.sCfg #chMode button.sel{border-color:#c9fbff;box-shadow:0 0 0 2px var(--aqua),0 0 14px rgba(95,227,232,.5)}#chMode button:hover:not(.sel){border-color:rgba(201,251,255,.5)}
+.sCfg .who,.sCfg .desc{grid-column:1/3}.who{font-size:.92rem;font-weight:700}.who b{color:var(--bot)}.desc{font-size:.8rem;line-height:1.3;opacity:.85;margin:0}
 .sCfg.locked .choices button{cursor:default}.sCfg.locked .choices button:not(.sel){opacity:.35}
-.mapPick{display:flex;flex-direction:column;align-items:center;gap:.4rem}
-.mapPick canvas{width:min(24rem,calc(100vh - 8.5rem),38vw);aspect-ratio:1;border-radius:.8rem;cursor:grab;display:block;touch-action:none;outline:0}.mapPick canvas.grab{cursor:grabbing!important}.mapPick canvas:focus-visible{box-shadow:0 0 0 3px var(--aqua)}.mapLbl{text-align:center;max-width:24rem}.mapLbl{font-size:.85rem;opacity:.85}
+.mapPick{align-self:center;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.4rem}
+.mapPick canvas{width:min(24rem,31vw,calc(24rem*var(--r,1)),calc((100vh - 8.5rem)*var(--r,1)));aspect-ratio:var(--r,1);border-radius:.8rem;display:block;touch-action:none;outline:0}.mapPick canvas:focus-visible{box-shadow:0 0 0 3px var(--aqua)}.mapLbl{text-align:center;max-width:24rem}.mapLbl{font-size:.85rem;opacity:.85}
 .sLocal{display:flex;flex-direction:column;gap:.5rem}.sLocal>.ghost{align-self:center;padding:.45rem 1rem;font-size:.95rem}
 .lc{display:grid;grid-template-columns:3rem minmax(10.5rem,1fr) auto 2rem;align-items:center;gap:.7rem;background:rgba(0,0,0,.25);border:1px solid var(--line);border-left:.35rem solid var(--c);border-radius:.9rem;padding:.5rem .7rem}
 .lc.hop{animation:hop .35s ease}.lc canvas{width:3rem;height:2.6rem}
@@ -338,17 +345,17 @@ body.ingame #installBar{display:none}
   h1.title{font-size:1.25rem}.tabs button{padding:.4rem .9rem;font-size:.95rem}
   .dock{bottom:calc(var(--sb) + .7rem);gap:.7rem}.party canvas{width:5.6rem;height:3.73rem}.ptTxt b{font-size:1.2rem}.dkPl{max-width:17rem}
   .dkGo .big{font-size:1.2rem;padding:.7rem 1.5rem}
-  .shBox{padding:.6rem 1rem .7rem;gap:.5rem}.sCfg{gap:.4rem .8rem}.sCfg .desc{display:none}.mapPick canvas{width:min(calc(100vh - 7rem),36vw)}
+  .shBox{padding:.6rem 1rem .7rem;gap:.5rem}.sCfg{gap:.35rem .8rem}.sCfg #chMode{gap:.35rem}.sCfg #chMode button{height:3.3rem}#chMode b{font-size:.85rem;padding-top:.6rem}.sCfg .desc{display:none}.mapPick canvas{width:min(34vw,calc((100vh - 7rem)*var(--r,1)))}
   .ranks{gap:.35rem}.rk{padding:.35rem .8rem}
 }
-@media (max-width:720px) and (orientation:landscape){.mapPick canvas{width:29vw}.sCfg .choices{gap:.25rem}.sCfg .choices button{padding:.36rem .66rem;font-size:.88rem}}
+@media (max-width:720px) and (orientation:landscape){.mapPick canvas{width:min(30vw,calc((100vh - 7rem)*var(--r,1)))}.sCfg .choices{gap:.25rem}.sCfg .choices button{padding:.36rem .66rem;font-size:.88rem}}
 /* tablette ou téléphone à la verticale */
 @media (max-width:1100px) and (orientation:portrait){
   #ui{--bar:6.2rem}
   #topBar{grid-template-columns:minmax(0,1fr) auto;align-content:center;row-gap:.5rem}.tabs{grid-column:1/3;grid-row:2;justify-content:center}.tabs button{flex:1;justify-content:center;padding:.45rem .4rem}
   .dock{grid-template-columns:minmax(0,1fr);justify-items:center;gap:.8rem}.party,.dkGo{justify-self:stretch}.dkGo{align-items:center}.dkGo .row{width:100%}.dkGo .big{flex:1}.dkPl{order:-1;max-width:100%}#onHint{text-align:center}
-  .cfgCols,.frCols,.lgCols{grid-template-columns:minmax(0,1fr)}.mapPick canvas{width:min(100%,11rem)}.sCfg .desc{display:none}
-  .sCfg{grid-template-columns:minmax(0,1fr);gap:.3rem}.sCfg h2{text-align:left;margin-top:.4rem}.sCfg .who,.sCfg .desc{grid-column:1}
+  .cfgCols,.frCols,.lgCols{grid-template-columns:minmax(0,1fr)}.mapPick canvas{width:min(100%,calc(13rem*var(--r,1)))}.sCfg .desc{display:none}
+  .sCfg{grid-template-columns:minmax(0,1fr);gap:.3rem}.sCfg #chMode button{height:4.3rem}.sCfg h2{text-align:left;margin-top:.4rem}.sCfg .who,.sCfg .desc{grid-column:1}
   .lc{grid-template-columns:2.6rem minmax(0,1fr) 2rem}.lcDev{grid-column:1/4;grid-row:2;flex-wrap:wrap;justify-content:center}.lc .x{grid-column:3;grid-row:1}
   .ranks,.ranks.small{min-width:0;width:100%}
 }

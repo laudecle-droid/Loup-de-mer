@@ -10,8 +10,10 @@ import { current, nextOrAgain, stopOrMenu } from './screens.js';
 import { desktopOnly, isTouchDevice } from '../input/touch.js';
 import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
+import { drawMini } from './minis.js';
 import { initPicker, setPicker } from './mappick.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
+import { mapIdFor } from '../modes/common.js';
 import { openModal } from './modal.js';
 import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
@@ -52,8 +54,11 @@ export function paintCfg(s, lock, humans) {
   selectBtn('chTime', kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
-  setPicker(s);
+  paintModes(shown = s); setPicker(s);
 }
+let shown = settings;   // réglages montrés dans la fenêtre
+// une miniature par mode, sur la carte où il se jouerait
+function paintModes(s) { for (const b of $('chMode').children) drawMini(b.firstChild, b.dataset.v, mapIdFor({ mode: b.dataset.v, map: s.map })); }
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
 export const botRoom = (md, humans) => Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
 // mes réglages remis d'aplomb pour ces joueurs : mode existant, bots dans les places libres, total de joueurs
@@ -78,8 +83,8 @@ export const thumbs = {};
 export function thumbFor(id) {
   if (thumbs[id]) return thumbs[id];
   const m = MAP_BUILDERS[id](); prepHide(m);
-  const tall = m.H > 3 * m.W, sc = (tall ? 420 : 960) / m.W, c = document.createElement('canvas');
-  c.width = tall ? 420 : 960; c.height = Math.ceil(m.H * sc);
+  const tall = m.H > 3 * m.W, sc = (tall ? 640 : 1200) / m.W, c = document.createElement('canvas');
+  c.width = tall ? 640 : 1200; c.height = Math.ceil(m.H * sc);
   const g = c.getContext('2d'); g.scale(sc, sc);
   const saveG = G; setG(null);
   m.paintFar(g); m.paintBack(g); m.paintFore(g);
@@ -171,7 +176,8 @@ export function initMenu() {
   if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; settings.localExtra = []; settings.bots = Math.max(1, settings.bots || 0); saveSettings(); }
   $('scrOnline').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
-  $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');
+  $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas><b>${m.name}</b></button>`).join('');
+  new ResizeObserver(() => paintModes(shown)).observe($('chMode'));
   setupChoices('chMode', v => { settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);

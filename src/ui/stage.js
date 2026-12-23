@@ -1,15 +1,15 @@
 import { drawSkin } from '../render/skins.js';
-import { thumbFor } from './menu.js';
+import { paintAir, paintScene } from './scenes.js';
 // Scène du salon en ligne (façon Fortnite) : les joueurs en vrai, debout sur un sol poli (ombre et reflet), en perspective.
 // Moi au premier plan au centre, les autres de chaque côté ; au-dessus de chacun, son nom, une couronne pour le chef
 // du salon, une petite tête de robot pour les bots, et son état (prêt, pas prêt…). Les persos suivent la carte choisie.
 
-let cv = null, data = null, raf = 0, bg = null, bgId = '', bgCv = null, bgKey = '';
+let cv = null, data = null, raf = 0, bgId = '', bgCv = null, bgKey = '';
 
 // e : [{ name, color, dark, skin, chef, bot, state ('ok' | 'wait' | 'end' | 'away'), me, label }]
 export function setStage(canvas, entries, mapId) {
   cv = canvas; data = entries;
-  if (mapId !== bgId) { bgId = mapId; try { bg = thumbFor(mapId); } catch (e) { bg = null; } }
+  bgId = mapId;
   if (!raf) raf = requestAnimationFrame(frame);
 }
 export function stopStage() { if (raf) cancelAnimationFrame(raf); raf = 0; }
@@ -24,26 +24,15 @@ function frame(ts) {
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 const floorK = (W, H) => H > W ? .52 : .7;   // hauteur du sol sous le joueur principal
-// le fond ne bouge pas : dessiné une fois par taille d'écran (le flou est obtenu en réduisant puis en agrandissant : léger,
-// et il marche aussi sur iPhone, où le filtre du canvas n'existe pas)
+// le décor de la carte (scenes.js) ne bouge pas : peint une fois par taille d'écran, en pleine définition
+const horizon = (W, H) => H * (floorK(W, H) - .1);
 function backdrop(W, H, dpr) {
   const key = `${bgId}|${W}|${H}|${dpr}`; if (key === bgKey && bgCv) return bgCv;
   bgKey = key; bgCv = document.createElement('canvas'); bgCv.width = Math.round(W * dpr); bgCv.height = Math.round(H * dpr);
-  const c = bgCv.getContext('2d'); c.scale(dpr, dpr); c.imageSmoothingQuality = 'high';
-  c.fillStyle = '#0a2430'; c.fillRect(0, 0, W, H);
-  if (bg) {
-    const k = Math.max(W / bg.width, H / bg.height) * 1.04, bw = bg.width * k, bh = bg.height * k, sm = document.createElement('canvas'), q = Math.min(1, 300 / bw);
-    sm.width = Math.ceil(bw * q); sm.height = Math.ceil(bh * q); const g2 = sm.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(bg, 0, 0, sm.width, sm.height);
-    c.drawImage(sm, (W - bw) / 2, (H - bh) * .4, bw, bh);
-  }
-  let g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(4,16,26,.62)'); g.addColorStop(.2, 'rgba(4,16,26,.18)'); g.addColorStop(.52, 'rgba(4,18,28,.34)'); g.addColorStop(1, 'rgba(3,12,20,.93)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  // le sol : un plan sombre et poli qui commence derrière les persos, éclairé sous eux
-  const fl = H * floorK(W, H), hz = fl - H * .15;
-  g = c.createLinearGradient(0, hz - H * .03, 0, H); g.addColorStop(0, 'rgba(9,40,54,0)'); g.addColorStop(.09, 'rgba(9,40,54,.82)'); g.addColorStop(.45, 'rgba(6,28,40,.94)'); g.addColorStop(1, 'rgba(3,14,22,.98)');
-  c.fillStyle = g; c.fillRect(0, hz - H * .03, W, H);
-  c.save(); c.translate(W / 2, fl); c.scale(1, .2); g = c.createRadialGradient(0, 0, 10, 0, 0, W * .5); g.addColorStop(0, 'rgba(120,215,240,.34)'); g.addColorStop(.55, 'rgba(90,190,220,.13)'); g.addColorStop(1, 'rgba(90,190,220,0)');
-  c.fillStyle = g; c.fillRect(-W / 2, -W * .5, W, W); c.restore();
+  const c = bgCv.getContext('2d'); c.scale(dpr, dpr); paintScene(c, bgId, W, H, horizon(W, H));
+  // un peu d'ombre sous les barres du haut et du bas (textes lisibles), une lumière douce sous les joueurs
+  let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(4,16,26,.62)'); g.addColorStop(.2, 'rgba(4,16,26,0)'); g.addColorStop(.72, 'rgba(3,12,20,0)'); g.addColorStop(1, 'rgba(3,12,20,.8)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const fl = H * floorK(W, H); c.save(); c.translate(W / 2, fl); c.scale(1, .2); g = c.createRadialGradient(0, 0, 10, 0, 0, W * .5); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(-W / 2, -W * .5, W, W); c.restore();
   return bgCv;
 }
 // Place des joueurs : moi au centre, devant ; les autres de chaque côté, un peu plus loin à chaque pas. Des places
@@ -52,7 +41,7 @@ const SIDE = [0, -1, 1, -2, 2, -3];
 function draw(t) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H);
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H); paintAir(c, bgId, W, H, horizon(W, H), t);
   const list = (data || []).slice(0, 6), n = list.length, tall = H > W, room = W * (tall ? .96 : .84);
   const k = Math.min(H / (tall ? 150 : 96), room / Math.max(n, tall ? 3 : 3.6) / 31), gap = Math.min(room / n, k * 48), mid = n % 2 ? 0 : .5, floor = H * floorK(W, H);
   list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
@@ -77,7 +66,7 @@ function drawOne(c, e, x, y, k, t, face, room) {
   // posé sur le sol : reflet qui s'efface, ombre de contact sous les pieds ; anneau vert quand le joueur est prêt
   reflect(c, e, x, y, k, face, pose, hop);
   // cercles d'eau, fins et discrets : deux fixes, un qui s'étale doucement
-  for (const [q, a] of [[.62, .2], [1, .11], [.45 + .75 * ((t * .35) % 1), .22 * (1 - (t * .35) % 1)]]) { c.strokeStyle = `rgba(190,240,255,${a})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y, 21 * k * q, 5.4 * k * q, 0, 0, Math.PI * 2); c.stroke(); }
+  for (const [q, a] of [[.62, .4], [1, .24], [.45 + .75 * ((t * .35) % 1), .42 * (1 - (t * .35) % 1)]]) { c.strokeStyle = `rgba(190,240,255,${a})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y, 21 * k * q, 5.4 * k * q, 0, 0, Math.PI * 2); c.stroke(); }
   if (e.state === 'ok' && !e.bot) { c.strokeStyle = 'rgba(90,230,120,.9)'; c.lineWidth = 2.5; c.shadowColor = '#5ae678'; c.shadowBlur = 10; c.beginPath(); c.ellipse(x, y, 17 * k, 4 * k, 0, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0; }
   const sh = 1 - hop / (14 * k); c.save(); c.translate(x, y); c.scale(1, .24); const g = c.createRadialGradient(0, 0, 0, 0, 0, 14 * k * sh);
   g.addColorStop(0, `rgba(0,8,14,${.85 * sh})`); g.addColorStop(.55, `rgba(0,8,14,${.55 * sh})`); g.addColorStop(1, 'rgba(0,8,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14 * k * sh, 0, Math.PI * 2); c.fill(); c.restore();
