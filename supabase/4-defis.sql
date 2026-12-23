@@ -10,16 +10,18 @@ create index if not exists gifts_from on public.gifts (from_id, at);
 do $$ declare t text; begin foreach t in array array['quest_claims', 'gifts'] loop execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
 
 create or replace function public.ldm_week() returns date language sql stable as $$ select date_trunc('week', public.ldm_today())::date $$;
--- les trois défis d'une semaine, les mêmes pour tout le monde : gagner dans un mode, jouer à un autre, puis un défi général. Ils tournent tout seuls.
-create or replace function public.ldm_quests(w date) returns table (n int, kind text, mode text, goal int, coral int) language sql immutable
+-- les trois défis d'une semaine, les mêmes pour tout le monde : gagner dans un mode, jouer à un autre (points de ligue), puis un défi vraiment dur (coraux).
+-- Les trois réussis : un coffre. Ils tournent tout seuls.
+drop function if exists public.ldm_quests(date);
+create function public.ldm_quests(w date) returns table (n int, kind text, mode text, goal int, pts int, coral int) language sql immutable
 as $$ with k as (select (w - date '2026-12-21') / 7 as i, array['loup', 'epervier', 'drapeau', 'parcours', 'zone', 'dropper'] as m)
-      select 1, 'wins', m[1 + ((i % 6 + 6) % 6)], 3, 4 from k
-      union all select 2, 'games', m[1 + (((i + 3) % 6 + 6) % 6)], 6, 3 from k
-      union all select 3, (array['modes', 'pts', 'days', 'allwins'])[1 + ((i % 4 + 4) % 4)], null, (array[4, 500, 4, 8])[1 + ((i % 4 + 4) % 4)], 5 from k $$;
+      select 1, 'wins', m[1 + ((i % 6 + 6) % 6)], 3, 40, 0 from k
+      union all select 2, 'games', m[1 + (((i + 3) % 6 + 6) % 6)], 6, 30, 0 from k
+      union all select 3, (array['winmodes', 'pts', 'days', 'allwins'])[1 + ((i % 4 + 4) % 4)], null, (array[5, 1500, 6, 20])[1 + ((i % 4 + 4) % 4)], 0, 5 from k $$;
 -- où en est un joueur, d'après ses points de la semaine (table remplie par le serveur à chaque partie valable)
 create or replace function public.ldm_quest_have(uid uuid, w date, k text, md text) returns int language sql stable security definer set search_path = public
-as $$ select coalesce(case k when 'wins' then sum(p.wins) filter (where p.mode = md) when 'games' then sum(p.games) filter (where p.mode = md) when 'modes' then count(distinct p.mode) filter (where p.games > 0)
-        when 'days' then count(distinct p.day) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts)) end, 0)::int from public.points p where p.user_id = uid and p.day between w and w + 6 $$;
+as $$ select coalesce(case k when 'wins' then sum(p.wins) filter (where p.mode = md) when 'games' then sum(p.games) filter (where p.mode = md) when 'winmodes' then count(distinct p.mode) filter (where p.wins > 0)
+        when 'days' then count(distinct p.day) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts) filter (where p.mode <> 'defi')) end, 0)::int from public.points p where p.user_id = uid and p.day between w and w + 6 $$;
 
 create or replace function public.my_quests() returns jsonb language plpgsql security definer set search_path = public
 as $$
@@ -27,7 +29,7 @@ declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); w date := public
 begin
   if g is not null then return jsonb_build_object('error', g); end if;
   return jsonb_build_object('ends_at', ((w + 7)::timestamp at time zone 'Europe/Paris'),
-    'list', (select jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'mode', q.mode, 'goal', q.goal, 'coral', q.coral, 'have', least(q.goal, public.ldm_quest_have(uid, w, q.kind, q.mode)),
+    'list', (select jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'mode', q.mode, 'goal', q.goal, 'pts', q.pts, 'coral', q.coral, 'have', least(q.goal, public.ldm_quest_have(uid, w, q.kind, q.mode)),
       'got', exists (select 1 from public.quest_claims c where c.user_id = uid and c.week = w and c.n = q.n)) order by q.n) from public.ldm_quests(w) q),
     'chest', exists (select 1 from public.quest_claims c where c.user_id = uid and c.week = w and c.n = 4),
     'gifts', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'i', x.item, 'note', x.note, 'from', p.pseudo) order by x.id), '[]') from public.gifts x left join public.profiles p on p.id = x.from_id where x.to_id = uid and x.seen_at is null));
@@ -47,9 +49,11 @@ begin
   else
     select * into q from public.ldm_quests(w) z where z.n = p_n; if q.n is null then return jsonb_build_object('error', 'unknown'); end if;
     if public.ldm_quest_have(uid, w, q.kind, q.mode) < q.goal then return jsonb_build_object('error', 'quest'); end if;
-    r := jsonb_build_array(jsonb_build_object('c', q.coral));
+    r := case when q.coral > 0 then jsonb_build_array(jsonb_build_object('c', q.coral)) else '[]'::jsonb end;
   end if;
   insert into public.quest_claims (user_id, week, n) values (uid, w, p_n) on conflict do nothing; if not found then return jsonb_build_object('error', 'owned'); end if;
+  -- les points de ligue comptent aussi pour le pass ; rangés à part (mode « defi »), ils ne faussent pas les classements par mode
+  if p_n < 4 then if q.pts > 0 then insert into public.points as x (user_id, day, mode, pts) values (uid, public.ldm_today(), 'defi', q.pts) on conflict (user_id, day, mode) do update set pts = x.pts + excluded.pts; end if; end if;
   r := public.ldm_give(uid, s.id, r, 'quest', p_n::text);
   return jsonb_build_object('gift', r, 'coral', (select coral from public.wallets where user_id = uid));
 end $$;

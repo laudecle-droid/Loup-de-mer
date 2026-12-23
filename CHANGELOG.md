@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 27.2 — Récompenses des défis
+- **Défis de la semaine** : les deux premiers rapportent des points de ligue (40 et 30), qui font aussi avancer le pass. Le troisième, vraiment dur, rapporte 5 coraux. Les trois réussis : un coffre. Relancer `supabase/4-defis.sql`.
+
 ## 27.1 — Musique, défis, cadeaux, tenues redessinées
 - **Musique** : 24 morceaux, une playlist par lieu et par mode, fondus. Panneau ♪ (aussi dans la pause) : pause, suivant, précédent, répéter, volumes, choix d'une playlist, crédits.
 - **Sons** : rires quand le loup change, pas dans la neige, glisse sur la glace, applaudissements au podium.
