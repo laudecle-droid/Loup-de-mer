@@ -20,8 +20,8 @@ export function drawSkin(c, skin, col, dark, face, o) {
   } else if (skin === 'kid' || skin === 'knight' || skin === 'elf') {
     c.fillStyle = dark; rr(c, -6, -4, 5, 4, 2); c.fill(); rr(c, 3, -4, 5, 4, 2); c.fill();
     rr(c, -8, -24, 18, 21, 8); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = dark; c.stroke();
-    if (skin === 'kid' && !wolf) { c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -19); c.quadraticCurveTo(1, -30, 11, -19); c.lineTo(15, -18); c.lineTo(11, -16); c.lineTo(-9, -16); c.closePath(); c.fill(); }
-    if (skin === 'elf' && !wolf) {   // bonnet de laine à pompon (carte Neige)
+    if (skin === 'kid' && !wolf && !o.nohat) { c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -19); c.quadraticCurveTo(1, -30, 11, -19); c.lineTo(15, -18); c.lineTo(11, -16); c.lineTo(-9, -16); c.closePath(); c.fill(); }
+    if (skin === 'elf' && !wolf && !o.nohat) {   // bonnet de laine à pompon (carte Neige)
       c.fillStyle = dark; c.beginPath(); c.moveTo(-9, -18); c.quadraticCurveTo(-6, -31, 4, -30); c.quadraticCurveTo(11, -29, 12, -22 + wg * .3); c.lineTo(11, -18); c.closePath(); c.fill();
       c.fillStyle = '#f4f8ff'; rr(c, -10, -20, 22, 5, 2.5); c.fill(); c.beginPath(); c.arc(12.5, -22 + wg * .3, 3.6, 0, Math.PI * 2); c.fill();
     }

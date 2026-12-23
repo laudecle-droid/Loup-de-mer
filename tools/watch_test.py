@@ -7,6 +7,12 @@ from _lib import CHROME, salon_host, salon_join, salon_set, serve
 POS = "() => __ldm.G && __ldm.G.players.map(p => [Math.round(p.x), Math.round(p.y)])"
 SCR = "document.querySelector('.screen.on') && document.querySelector('.screen.on').id"
 
+async def until(p, scr):   # la fin peut tarder sur une machine chargée
+    for _ in range(24):
+        await p.wait_for_timeout(500)
+        if await p.evaluate(SCR) == scr: break
+    await p.wait_for_timeout(400)
+
 async def main():
     from playwright.async_api import async_playwright
     bad = 0
@@ -35,7 +41,7 @@ async def main():
                 n = await H.evaluate("__ldm.G.players.length"); await W.keyboard.press('ArrowRight'); ok(n == 4, 'le spectateur ne prend pas de place (4 joueurs)')
             await close(mode)
             if mode == 'loup':
-                await H.evaluate("__ldm.G.time = 0.05"); await W.wait_for_timeout(2800)
+                await H.evaluate("__ldm.G.time = 0.05"); await until(W, 'scrEnd')
                 ok(await W.evaluate(SCR) == 'scrEnd' and 'regardais' in await W.inner_text('#endPts') and await W.is_hidden('#btnEndReady'), 'fin de partie affichée au spectateur'); await W.screenshot(path='/tmp/w_end.png')
                 await H.click('#btnAgain'); await W.wait_for_timeout(1500); ok(await W.evaluate(SCR) is None and await W.is_visible('#watchBar'), 'la partie suivante s’enchaîne toute seule')
             await H.evaluate("() => { document.getElementById('btnPause').click(); document.getElementById('btnQuit').click(); }"); await W.wait_for_timeout(500)
@@ -49,7 +55,7 @@ async def main():
         await close('en ligne'); ok(await H.evaluate("__ldm.NET.lobby.length") == 2, 'salon : toujours 2 joueurs')
         # il quitte brusquement, revient, puis passe joueur
         await W.click('#watchQuit'); await H.wait_for_timeout(600); ok(await H.evaluate("__ldm.NET.specs.length") == 0 and await H.is_hidden('#eyes'), 'spectateur parti : plus d’œil')
-        await watch(); await W.wait_for_timeout(700); await H.evaluate("__ldm.G.time = 0.05"); await W.wait_for_timeout(2800); await W.click('#btnAgain'); await W.wait_for_timeout(900)
+        await watch(); await W.wait_for_timeout(700); await H.evaluate("__ldm.G.time = 0.05"); await until(W, 'scrEnd'); await W.click('#btnAgain'); await W.wait_for_timeout(900)
         ok(await H.evaluate("__ldm.NET.lobby.map(l => l.name).join()") == 'Léa,Tom,Clément' and await H.evaluate("__ldm.NET.specs.length") == 0, 'il rejoint pour jouer : il a sa place au salon')
         ok(not errs, f'aucune erreur {errs[:3] or ""}'); await b.close()
     srv.shutdown(); sys.exit(1 if bad else 0)

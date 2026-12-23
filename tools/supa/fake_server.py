@@ -28,7 +28,7 @@ def role_of(claims): return 'authenticated' if claims and claims.get('sub') else
 
 def do_rpc(fn, args, claims):
     if not re.match(r'^[a-z_]+$', fn): return None, 'bad fn'
-    a = ', '.join(f'{k} => {q(v)}' for k, v in (args or {}).items() if re.match(r'^[a-z_]+$', k))
+    a = ', '.join(f'{k} => {q('{' + ','.join(v) + '}') if k == 'p_tags' else q(v)}' for k, v in (args or {}).items() if re.match(r'^[a-z_]+$', k))
     out, err = run(f'select public.{fn}({a});', claims, role_of(claims))
     if err: return None, err
     if out == '': return None, None
