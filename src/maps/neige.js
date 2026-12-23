@@ -2,6 +2,7 @@ import { G } from '../core/state.js';
 import { P, S, Wv, addS, drawHide, newMap } from './kit.js';
 import { PH, PW, TH, U } from '../core/config.js';
 import { T } from '../game/loop.js';
+import { farNeige } from './backdrops.js';
 import { lerp, mulberry32, rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
 /* =========================================================
@@ -76,6 +77,7 @@ export function mapNeige() {
 const INK = '#26406c';   // contour des éléments jouables : bien plus foncé que le fond
 
 export function decorNeige(m) {
+  m.orbCols = ['#ff4fa8', '#5dff6a'];   // loin des couleurs de la carte
   const L = m.L, W = m.W, H = m.H, Lx = (x, k) => [x * U, L(k)];
   // guirlandes : accrochées sous deux plateformes (ou entre deux points solides), jamais dans le vide
   m.garlands = [
@@ -92,48 +94,7 @@ export function decorNeige(m) {
   m.shards = [];   // morceaux de glace qui flottent après une cassure (visuel seulement)
   m.puffs = []; m.pstate = {};
 
-  m.paintFar = g => {
-    // ciel du soir, pas trop sombre : indigo en haut, lavande puis rose près des collines
-    const gr = g.createLinearGradient(0, 0, 0, L(1));
-    gr.addColorStop(0, '#34408e'); gr.addColorStop(.38, '#5864b8'); gr.addColorStop(.72, '#9b8fd2'); gr.addColorStop(1, '#f0bfd6');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    const r = mulberry32(2);
-    for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * L(5); g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; g.beginPath(); g.arc(x, y, 0.6 + r() * 1.6, 0, Math.PI * 2); g.fill(); }
-    // aurore
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (const [y0, amp, col] of [[1.6, 0.5, 'rgba(110,255,200,.10)'], [2.4, 0.4, 'rgba(150,200,255,.09)']]) {
-      for (let k = 0; k < 6; k++) { g.strokeStyle = col; g.lineWidth = 46 - k * 6; g.beginPath(); for (let x = 0; x <= W; x += 20) { const y = y0 * U + Math.sin(x * 0.004 + k * 0.4 + y0) * amp * U + k * 6; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-    }
-    g.restore();
-    // lune
-    { const mx = 7.2 * U, my = 1.15 * U, hl = g.createRadialGradient(mx, my, 10, mx, my, 2.4 * U);
-      hl.addColorStop(0, 'rgba(255,248,220,.55)'); hl.addColorStop(.3, 'rgba(255,240,220,.16)'); hl.addColorStop(1, 'rgba(255,240,220,0)');
-      g.fillStyle = hl; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#fff7dd'; g.beginPath(); g.arc(mx, my, 46, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(220,205,170,.45)'; for (const [dx, dy, rr2] of [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 16, 6]]) { g.beginPath(); g.arc(mx + dx, my + dy, rr2, 0, Math.PI * 2); g.fill(); } }
-    // montagnes enneigées au loin
-    const peaks = [[0, 5.2], [1.6, 7.0], [3.0, 5.6], [4.6, 7.6], [6.4, 5.9], [8.0, 7.3], [9.6, 5.5], [11.2, 7.8], [12.9, 6.0], [14.4, 7.1], [16, 5.4]];
-    g.fillStyle = '#9d98d6'; g.beginPath(); g.moveTo(0, H); for (const [x, k] of peaks) g.lineTo(x * U, L(k)); g.lineTo(W, H); g.closePath(); g.fill();
-    g.fillStyle = '#eef0ff';
-    for (let i = 1; i < peaks.length - 1; i++) { const [x, k] = peaks[i]; if (k < 7) continue; const [xa, ka] = peaks[i - 1], [xb, kb] = peaks[i + 1];
-      const t = 0.28, la = [lerp(x, xa, t), lerp(k, ka, t)], lb = [lerp(x, xb, t), lerp(k, kb, t)];
-      g.beginPath(); g.moveTo(x * U, L(k)); g.lineTo(lb[0] * U, L(lb[1])); g.lineTo(lerp(x, lb[0], .6) * U, L(lb[1]) - 10); g.lineTo(x * U, L(lb[1]) + 4); g.lineTo(lerp(x, la[0], .6) * U, L(la[1]) - 8); g.lineTo(la[0] * U, L(la[1])); g.closePath(); g.fill(); }
-    // collines et forêt de sapins, petit village éclairé
-    const hill = (base, amp, f, ph) => x => L(base) - amp * U * Math.sin(x * f + ph) - amp * .3 * U * Math.sin(x * f * 2.7 + ph * 2);
-    const h1 = hill(3.6, 0.45, 0.004, 0.5);
-    g.fillStyle = '#b3b1e4'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 12) g.lineTo(x, h1(x)); g.lineTo(W, H); g.closePath(); g.fill();
-    const pine = (x, y, h, col) => { g.fillStyle = col; for (let k = 0; k < 3; k++) { const w = h * (0.42 - k * 0.09), yy = y - h * k * 0.28; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x, yy - h * 0.5); g.lineTo(x + w, yy); g.closePath(); g.fill(); } };
-    for (let i = 0; i < 70; i++) { const x = r() * W; pine(x, h1(x) + 6 + r() * 10, 26 + r() * 26, 'rgba(92,104,170,.75)'); }
-    const h2 = hill(2.4, 0.3, 0.006, 2.2);
-    g.fillStyle = '#b9b6e8'; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 12) g.lineTo(x, h2(x)); g.lineTo(W, H); g.closePath(); g.fill();
-    for (let i = 0; i < 16; i++) {   // maisons
-      const x = 0.4 * U + r() * 15 * U, y = h2(x) + 14 + r() * 8, w = 22 + r() * 14, h = 16 + r() * 8;
-      g.fillStyle = ['#c98a8a', '#9f8fc9', '#d4a46f', '#8fb0c9'][i % 4]; g.fillRect(x, y - h, w, h);
-      g.fillStyle = '#f6f7ff'; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - 12); g.lineTo(x + w + 4, y - h); g.closePath(); g.fill();
-      g.fillStyle = '#ffd27a'; g.fillRect(x + w * .25, y - h * .65, 5, 6); g.fillRect(x + w * .62, y - h * .65, 5, 6);
-    }
-    for (let i = 0; i < 60; i++) { const x = r() * W; pine(x, h2(x) + 18 + r() * 14, 18 + r() * 16, 'rgba(110,122,186,.8)'); }
-  };
+  m.paintFar = g => farNeige(g, m);
 
   m.paintBack = g => {
     const rnd = mulberry32(17);
@@ -379,16 +340,21 @@ function paintCastle(g, m, rnd) {
 
 /* ---------- bonhomme de neige avec des bois de renne (décor, derrière ses plateformes) ---------- */
 function paintSnowman(g, m) {
-  const L = m.L, X = 13 * U, HY = 4.9, HR = 0.85;   // tête posée sur les épaules (le haut du dôme est à l'étage 4)
+  const L = m.L, X = 13 * U, HY = 4.86, HR = 0.86;   // tête posée sur les épaules (le haut du dôme est à l'étage 4)
   const ball = (cy, r) => { const gr = g.createRadialGradient(X - r * .35, cy - r * .4, r * .1, X, cy, r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.7, '#e3e9fb'); gr.addColorStop(1, '#b9c3e6'); g.fillStyle = gr; g.beginPath(); g.arc(X, cy, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(70,80,140,.45)'; g.lineWidth = 2; g.stroke(); };
   // bois de renne : ils partent de la tête et portent les quatre plateformes en biais
   g.strokeStyle = '#8a5a34'; g.lineCap = 'round'; g.lineWidth = 9;
   for (const [x1, k1, x2, k2] of [[12.2, 4.95, 11.95, 5.15], [13.8, 4.95, 14.05, 5.15], [12.6, 5.5, 12.35, 6.08], [13.4, 5.5, 13.65, 6.08]]) { g.beginPath(); g.moveTo(x1 * U, L(k1)); g.lineTo(x2 * U, L(k2)); g.stroke(); }
-  ball(L(3), 1.0 * U);       // corps
+  ball(L(2.98), 1.02 * U);   // corps
+  // le cou : une boule intermédiaire remplit l'espace entre le corps et la tête (elle avait l'air détachée)
+  { const y = L(4.02), nk = g.createRadialGradient(X - 26, y - 16, 6, X, y, 70); nk.addColorStop(0, '#ffffff'); nk.addColorStop(.7, '#e3e9fb'); nk.addColorStop(1, '#c6cfee'); g.fillStyle = nk; g.beginPath(); g.ellipse(X, y, 66, 34, 0, 0, Math.PI * 2); g.fill(); }
   ball(L(HY), HR * U);       // tête
-  // écharpe rouge rayée, au cou, juste au-dessus des épaules
-  g.fillStyle = '#d9363e'; rr(g, X - 0.55 * U, L(4.22), 1.1 * U, 18, 9); g.fill();
-  g.fillStyle = '#ffd34a'; for (let x = X - 0.45 * U; x < X + 0.5 * U; x += 24) g.fillRect(x, L(4.22) + 2, 7, 14);
+  // ombre de la tête sur le cou, puis l'écharpe enroulée qui les relie, avec ses deux pans
+  { const y = L(4.12), A = [X - 66, y - 12], B = [X + 66, y - 12], band = (d, h, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(A[0], A[1] + d); g.quadraticCurveTo(X, y + 26 + d, B[0], B[1] + d); g.lineTo(B[0] - 3, B[1] + d + h); g.quadraticCurveTo(X, y + 26 + d + h * 1.25, A[0] + 3, A[1] + d + h); g.closePath(); g.fill(); };
+    const tail = (x, dy, len, a) => { g.save(); g.translate(x, dy); g.rotate(a); g.fillStyle = '#c52b38'; g.beginPath(); g.roundRect(-11, 0, 22, len, 4); g.fill(); g.fillStyle = '#ffd34a'; for (let t = 12; t < len - 6; t += 17) g.fillRect(-11, t, 22, 6); g.strokeStyle = '#c52b38'; g.lineWidth = 2.4; for (let q = -9; q <= 9; q += 4.5) { g.beginPath(); g.moveTo(q, len); g.lineTo(q, len + 8); g.stroke(); } g.restore(); };
+    band(-10, 12, 'rgba(70,80,140,.28)'); tail(X + 34, y + 12, 62, -.2); tail(X + 46, y + 8, 48, -.5); band(-2, 23, '#d9363e'); band(-2, 5, '#ea5a5f');
+    g.save(); g.beginPath(); g.moveTo(A[0], A[1] - 2); g.quadraticCurveTo(X, y + 24, B[0], B[1] - 2); g.lineTo(B[0] - 3, B[1] + 21); g.quadraticCurveTo(X, y + 53, A[0] + 3, A[1] + 21); g.closePath(); g.clip(); g.fillStyle = '#ffd34a'; for (let q = -58; q < 64; q += 26) { g.save(); g.translate(X + q, y); g.rotate(-q * .006); g.fillRect(0, -20, 8, 70); g.restore(); } g.restore();
+    g.fillStyle = '#c52b38'; g.beginPath(); g.roundRect(X + 26, y - 2, 25, 24, 8); g.fill(); }
   // visage : yeux, nez-carotte, sourire ; boutons
   g.fillStyle = '#25283f'; for (const dx of [-0.26, 0.26]) { g.beginPath(); g.arc(X + dx * U, L(HY + 0.22), 7.5, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = '#ff8a2b'; g.beginPath(); g.moveTo(X - 6, L(HY) - 7); g.lineTo(X + 48, L(HY - 0.04)); g.lineTo(X - 6, L(HY) + 7); g.closePath(); g.fill();

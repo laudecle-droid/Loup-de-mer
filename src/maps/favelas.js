@@ -1,5 +1,6 @@
 import { P, S, Wv, addS, drawHide, fogOver, newMap, paintSolids } from './kit.js';
 import { U } from '../core/config.js';
+import { farFavelas } from './backdrops.js';
 import { lerp, mulberry32, rr } from '../core/util.js';
 /* =========================================================
    2. LES FAVELAS (12 × 6,6 unités ; au-dessus de l'épave, reliées par la plage)
@@ -30,30 +31,7 @@ export function mapFavelas() {
   m.hide.push({ x1: 3.75 * U, x2: 4.85 * U, y: L(0), type: 'cactus' }, { x1: 2.52 * U, x2: 3.22 * U, y: L(2), type: 'laundry' }, { x1: 0.8 * U, x2: 1.3 * U, y: L(1), type: 'plant' }, { x1: 10.1 * U, x2: 10.6 * U, y: L(1), type: 'plant' });
   m.orbPairs.push({ a: { x: 1.75 * U, y: L(1) }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });
   m.spawns = [{ x: 0.4 * U, y: L(0) }, { x: 11.6 * U, y: L(0) }, { x: 6.3 * U, y: L(1) }, { x: 9.5 * U, y: L(1) }, { x: 0.75 * U, y: L(3) }, { x: 7 * U, y: L(4) }];
-  m.paintFar = g => {
-    const gr = g.createLinearGradient(0, 0, 0, L(0));
-    gr.addColorStop(0, '#6fa8d6'); gr.addColorStop(.55, '#f3c890'); gr.addColorStop(1, '#f4a46b');
-    g.fillStyle = gr; g.fillRect(0, 0, m.W, m.H);
-    { const sx = 10.4 * U, sy = 2.0 * U, hl = g.createRadialGradient(sx, sy, 4, sx, sy, 6 * U);
-      hl.addColorStop(0, 'rgba(255,250,228,1)'); hl.addColorStop(.035, 'rgba(255,244,210,.95)'); hl.addColorStop(.1, 'rgba(255,220,170,.45)'); hl.addColorStop(.35, 'rgba(255,200,150,.15)'); hl.addColorStop(1, 'rgba(255,190,140,0)');
-      g.fillStyle = hl; g.fillRect(0, 0, m.W, m.H);
-      }
-    // collines couvertes de petites maisons (au loin)
-    const hill = (base, amp, f, ph, col, houses, seed) => {
-      const yAt = x => base - amp * Math.sin(x * f + ph) - amp * .35 * Math.sin(x * f * 3.1 + ph * 2);
-      g.fillStyle = col; g.beginPath(); g.moveTo(0, L(0)); for (let x = 0; x <= m.W; x += 12) g.lineTo(x, yAt(x)); g.lineTo(m.W, L(0)); g.closePath(); g.fill();
-      const r = mulberry32(seed);
-      for (let i = 0; i < houses.n; i++) {
-        const x = r() * m.W, y0 = yAt(x); const y = y0 + 4 + r() * (L(0) - y0 - 10); const w = houses.w * (0.7 + r() * .6), h = houses.h * (0.7 + r() * .6);
-        g.fillStyle = houses.cols[Math.floor(r() * houses.cols.length)]; g.fillRect(x, y - h, w, h);
-        g.fillStyle = 'rgba(60,35,30,.35)'; g.fillRect(x + w * .25, y - h * .65, Math.max(2, w * .18), Math.max(2, h * .25));
-        g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x, y - h, w, 2);
-      }
-    };
-    hill(3.0 * U, 0.5 * U, 0.0035, 0.6, '#d6a08c', { n: 240, w: 14, h: 10, cols: ['#e3b6a0', '#d99f8c', '#efc7a8', '#c99083', '#e8c9b2', '#bfa0a8'] }, 12);
-    hill(3.9 * U, 0.35 * U, 0.005, 2.1, '#c98a76', { n: 160, w: 20, h: 15, cols: ['#e7a98e', '#f0c48f', '#9cc0b0', '#d98c7a', '#e7d0a8'] }, 13);
-    g.fillStyle = 'rgba(244,164,107,.28)'; g.fillRect(0, 2.5 * U, m.W, L(0) - 2.5 * U);
-  };
+  m.paintFar = g => farFavelas(g, m);
   m.paintBack = g => {
     const line = 'rgba(70,45,35,.75)';
     const wall = (x1, x2, y1, y2, col) => { g.fillStyle = col; g.fillRect(x1 * U, y1, (x2 - x1) * U, y2 - y1); g.fillStyle = 'rgba(0,0,0,.06)'; for (let y = y1 + 14; y < y2; y += 18) g.fillRect(x1 * U, y, (x2 - x1) * U, 1); g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(x1 * U, y1, (x2 - x1) * U, y2 - y1); };
@@ -114,6 +92,7 @@ export function mapFavelas() {
 
 /* ---------------- LES FAVELAS : maisons empilées de toutes les couleurs ---------------- */
 export function decorFavelas(m) {
+  m.orbCols = ['#3ff0ff', '#ffe45c'];   // loin des couleurs de la carte
   const L = m.L;
   const PALETTE = ['#e86a5a', '#f2b544', '#5bb6c9', '#8bc46a', '#c776b8', '#f08a3c', '#6f8fd8', '#e9d36a', '#4fb39a', '#d95f8c', '#b8a07a', '#9ad1e0'];
   m.paintBack = g => {

@@ -185,21 +185,21 @@ export function drawStar(c, R) {
   c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(R.cx - 2, R.cy - 2, 3.5, 0, Math.PI * 2); c.fill();
 }
 
-export function drawPearl(c, pt, k, style, col) {
+// orbe de téléportation : un cœur sombre et tourbillonnant cerné d'un anneau vif, avec un contour foncé puis clair.
+// Il se lit sur n'importe quel fond (sur la neige, l'ancien blanc sur blanc se confondait). Couleur propre à chaque carte et à chaque paire.
+export function drawPearl(c, pt, k, style) {
   if (k <= 0) return;
-  const x = pt.x, y = pt.y - 26;
+  const x = pt.x, y = pt.y - 26 + Math.sin(T * 2 + pt.x) * 1.5, R = PORTAL_R, own = (G && G.map && G.map.orbCols) || ['#56f0e4', '#ffd65c'], C = own[style === 'ring' ? 0 : 1] || own[0];
   c.save(); c.globalAlpha = k;
-  c.fillStyle = 'rgba(230,255,250,.25)'; c.beginPath(); c.arc(x, y, 24 + Math.sin(T * 3) * 2, 0, Math.PI * 2); c.fill();
-  if (style === 'ring') {
-    c.strokeStyle = col || '#f4fffb'; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, PORTAL_R - 1, 0, Math.PI * 2); c.stroke();
-    c.strokeStyle = 'rgba(30,70,70,.45)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, PORTAL_R + 1, 0, Math.PI * 2); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, PORTAL_R - 1, T * 3, T * 3 + 1); c.stroke();
-  } else {
-    c.fillStyle = col || '#e9fbf6'; c.beginPath(); c.arc(x, y, PORTAL_R, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(140,190,185,.6)'; c.beginPath(); c.arc(x + 3, y + 3, PORTAL_R - 4, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(x - 4, y - 4, 3.5, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(30,70,70,.5)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, PORTAL_R, 0, Math.PI * 2); c.stroke();
-  }
+  const gl = c.createRadialGradient(x, y, R * .6, x, y, R * 2.3); gl.addColorStop(0, C + 'b0'); gl.addColorStop(.45, C + '40'); gl.addColorStop(1, C + '00');
+  c.fillStyle = gl; c.beginPath(); c.arc(x, y, R * 2.3 + Math.sin(T * 3) * 2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#0d1030'; c.beginPath(); c.arc(x, y, R + 3.5, 0, Math.PI * 2); c.fill();
+  const co = c.createRadialGradient(x, y, 1, x, y, R); co.addColorStop(0, '#ffffff'); co.addColorStop(.22, C); co.addColorStop(.7, '#1b1550'); co.addColorStop(1, '#0d1030');
+  c.fillStyle = co; c.beginPath(); c.arc(x, y, R - 1, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = C; c.lineWidth = 1.8; c.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { c.beginPath(); for (let q = 0; q <= 10; q++) { const a = T * 3.2 + i * Math.PI * 2 / 3 + q * .22, d = 2 + q * .95; q ? c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) : c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.stroke(); }
+  c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, R + .4, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, R + .4, T * 2.4, T * 2.4 + 1.1); c.stroke(); c.beginPath(); c.arc(x, y, R + .4, T * 2.4 + Math.PI, T * 2.4 + Math.PI + .7); c.stroke();
   c.restore();
 }
 

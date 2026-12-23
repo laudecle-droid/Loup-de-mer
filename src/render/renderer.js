@@ -65,7 +65,7 @@ export function renderWorld(v) {
   for (const s of G.solids) if (s.dyn) drawDyn(ctx, s);
   if (G.ep) drawNests(ctx);
   if (G.rot) drawRot(ctx, G.rot);
-  if (G.orb) { const o = G.orb, col = o.style === 'ring' ? '#f4fffb' : null; drawPearl(ctx, o.a, o.fadeA, o.style, col); drawPearl(ctx, o.b, o.fadeB, o.style, col); }
+  if (G.orb) { const o = G.orb; drawPearl(ctx, o.a, o.fadeA, o.style); drawPearl(ctx, o.b, o.fadeB, o.style); }
   if (m.zips || m.cannons) drawRides(ctx);
   if (G.zone) drawZone(ctx);
   if (G.mode.drawWorld) G.mode.drawWorld(ctx);
@@ -96,7 +96,7 @@ export function drawHUD() {
     if (ch.hot) { ctx.strokeStyle = ch.flag ? p.color : '#ff4b4b'; ctx.lineWidth = 2.5; ctx.stroke(); }
     ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(x + 17, 22, 8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = p.dark; ctx.lineWidth = 2; ctx.stroke();
     ctx.textAlign = 'left'; ctx.font = `900 14px ${FONT}`; ctx.fillStyle = p.color; ctx.fillText('J' + p.id, x + 30, 23);
-    if (ch.hot && !ch.flag) { ctx.fillStyle = '#ff3d3d'; ctx.beginPath(); ctx.moveTo(x + 53, 18); ctx.lineTo(x + 63, 18); ctx.lineTo(x + 58, 26); ctx.closePath(); ctx.fill(); }
+    if (ch.hot && !ch.flag && ctx.measureText(ch.val).width < CW - 78) { ctx.fillStyle = '#ff3d3d'; ctx.beginPath(); ctx.moveTo(x + 53, 18); ctx.lineTo(x + 63, 18); ctx.lineTo(x + 58, 26); ctx.closePath(); ctx.fill(); }
     if (ch.hot && ch.flag) { ctx.fillStyle = p.color; ctx.fillRect(x + 53, 15, 2, 14); ctx.fillRect(x + 55, 15, 9, 6); }
     ctx.textAlign = 'right'; ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(ch.val, x + CW - 10, 23);
   });

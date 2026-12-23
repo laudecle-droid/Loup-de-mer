@@ -173,3 +173,9 @@ Les cartes sont aujourd'hui du code. L'éditeur produira des cartes en **donnée
 Les outils Python demandent Playwright et Chrome ; les outils Node utilisent eslint et acorn.
 
 En jeu : **F3** affiche images/s, temps de calcul et de dessin, graine, état des joueurs et des bots. Toute erreur JavaScript s'affiche dans un bandeau rouge.
+
+## Points, tournoi, arrière-plans (26.0)
+- `mode.stats(p)` : trois entiers par joueur, envoyés avec le classement (`rankOf`, `src/game/game.js`). Nouveau mode : ajouter `stats` et sa branche dans `ldm_score` (SQL), son texte dans `LINE` (`report.js`) et `RULES` (`league.js`).
+- `TOUR` porte un identifiant (`id`) envoyé avec chaque ticket. `tourRecord` et `ldm_tour` doivent faire le même calcul. Podium animé : `src/ui/podium.js`.
+- `mode.noSlide` : la glace ne glisse pas (Drapeau). Graphe des bots : `neige_dry`. Épervier : un graphe par côté de départ (`epervier_runnerL` / `R`), à cause de la planche (`only` : solide pour certains joueurs seulement).
+- `src/maps/backdrops.js` : arrière-plans lointains. `m.orbCols` : couleurs des orbes, à choisir loin de celles de la carte.

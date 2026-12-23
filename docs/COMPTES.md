@@ -54,11 +54,14 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Ses points vont sur son compte et son pseudo s'affiche à sa place. Son téléphone reste connecté, et ça marche aussi avec un compte Google.
   - La place reste valable 12 heures. J1 est le compte connecté sur l'écran de jeu, s'il y en a un.
 - **Un seul appareil** : se connecter ailleurs déconnecte le précédent. Il le voit dans les 30 secondes, ou dès qu'on revient sur sa page.
-- **Points** (barème expliqué aux joueurs dans l'écran Ligues, réglable dans l'administration) : calculés par le serveur à la fin de chaque partie, y compris seul contre des bots.
-  - Présence : 1 point par minute jouée (8 minutes au plus).
-  - Adversaires battus : 4 points par adversaire classé derrière soi × sa force (compte 1, joueur sans compte 0,5, bot de 0,25 en Débutant à 1 en Impossible). À égalité, personne n'est battu.
-  - Victoire : 6 points × la force moyenne des adversaires.
-  - Plafonds : 60 par partie (de 15 s au moins), 2000 par jour, dont 800 au plus en parties « non vérifiées » (contre des bots, sur le même écran) ; 20 parties comptées par heure.
+- **Points** (barème 26.0, expliqué dans l'écran Ligues, réglable dans l'administration : colonne `bar` de `league_settings`, valeurs par défaut dans `ldm_bar()`) : calculés par le serveur à la fin de chaque partie (`ldm_score`), y compris seul contre des bots.
+  - Loup : + 3 par touche, + 5 si on n'est pas loup à la fin, jusqu'à + 10 pour le moins longtemps loup (puis de moins en moins, 0 à une demi-partie d'écart).
+  - Épervier : épervier du début + 3 par prise, + 10 si tout le monde est pris en une manche (1 de moins par manche) ; oiseaux + 3 par nid rejoint, × 1,5 à chaque manche de plus.
+  - Drapeau : score ÷ 2, + 5 avec le drapeau à la fin, + 5 au meilleur score. Zone : + 3 par touche, jusqu'à + 10 selon la place, + 5 au vainqueur. Dropper : jusqu'à + 10 selon la place, + 5 à l'arrivée. Parcours : + 10 au vainqueur.
+  - Puis × force moyenne des adversaires (compte 1, joueur sans compte 0,5, bot de 0,25 à 1) × nombre de joueurs (+ 10 % par joueur au-delà de 2).
+  - Tournoi (`ldm_tour`) : + 5 à ceux qui ont joué au moins la moitié des manches dont la dernière, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait le classement à partir des manches enregistrées.
+  - Les chiffres envoyés par le jeu (`mode.stats`) sont bornés par la durée mesurée et le nombre d'adversaires.
+  - Plafonds (vus de l'admin seulement) : 100 par partie, 2000 par jour, dont 800 en parties « non vérifiées » ; 20 parties comptées par heure ; une partie dure au moins 15 s.
 - **Anti-triche** : le jeu n'annonce plus ses points ni sa durée.
   - Au début de la partie, le serveur ouvre un ticket (`start_game`) : mode, carte et adversaires sont fixés, l'heure de départ est la sienne. Un compte n'a qu'une partie ouverte à la fois.
   - En ligne, chaque invité avec compte s'inscrit sur le ticket de l'hôte (`join_game`) ; sur un même écran, les places J2, J3… sont inscrites par l'écran (`seat_game`).

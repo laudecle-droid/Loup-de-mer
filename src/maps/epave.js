@@ -1,6 +1,7 @@
 import { P, S, addS, drawFlagCloth, drawHide, drawSchools, fogOver, mkSchool, newMap, paintSolids } from './kit.js';
 import { T } from '../game/loop.js';
 import { U } from '../core/config.js';
+import { farEpave } from './backdrops.js';
 import { lerp, mulberry32, rr } from '../core/util.js';
 import { woodFill } from '../render/textures.js';
 /* =========================================================
@@ -32,18 +33,7 @@ export function mapEpave() {
   m.spawns = [{ x: 1.9 * U, y: L(0) }, { x: 12.3 * U, y: L(0) }, { x: 7.25 * U, y: L(5) }, { x: 11.2 * U, y: L(5) }, { x: 5.25 * U, y: L(4) }, { x: 9.4 * U, y: L(2) }];
   m.flag = { x: 8.12 * U, base: L(7), top: L(7) - 92 };
   m.schools = [mkSchool(-100, 1.6 * U, 24, 11), mkSchool(1500, 5.4 * U, -18, 8)];
-  m.paintFar = g => {
-    const gr = g.createLinearGradient(0, 0, 0, m.H);
-    gr.addColorStop(0, '#b8eedf'); gr.addColorStop(.16, '#6cc5b8'); gr.addColorStop(.55, '#2f8e90'); gr.addColorStop(1, '#16596a');
-    g.fillStyle = gr; g.fillRect(0, 0, m.W, m.H);
-    const rnd = mulberry32(3);
-    g.fillStyle = 'rgba(40,125,125,.32)'; g.beginPath(); g.moveTo(0, m.H);
-    for (let x = 0; x <= m.W; x += 16) g.lineTo(x, 5.2 * U - 70 * Math.sin(x * 0.004 + 2) - 30 * Math.sin(x * 0.012 + 1)); g.lineTo(m.W, m.H); g.closePath(); g.fill();
-    for (let i = 0; i < 22; i++) { const x = rnd() * m.W, h = 140 + rnd() * 240, ph = rnd() * 6; g.strokeStyle = 'rgba(35,115,110,.26)'; g.lineWidth = 3 + rnd() * 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, m.H); for (let y = 0; y <= h; y += 10) g.lineTo(x + Math.sin(y * .03 + ph) * 10, m.H - 40 - y); g.stroke(); }
-    g.save(); g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 5; i++) { const x = 80 + i * 320; const g2 = g.createLinearGradient(0, 0, 0, 7 * U); g2.addColorStop(0, 'rgba(220,255,235,.14)'); g2.addColorStop(1, 'rgba(220,255,235,0)'); g.fillStyle = g2; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 70, 0); g.lineTo(x - 90, 7 * U); g.lineTo(x - 210, 7 * U); g.closePath(); g.fill(); }
-    g.restore();
-  };
+  m.paintFar = g => farEpave(g, m);
   m.paintBack = g => {
     const rnd = mulberry32(21);
     // surface de l'eau (le haut de la carte)
@@ -99,19 +89,8 @@ export function mapEpave() {
 
 /* ---------------- L'ÉPAVE ---------------- */
 export function decorEpave(m) {
+  m.orbCols = ['#ffe45c', '#ff8ad0'];   // loin des couleurs de la carte
   const L = m.L;
-  const farBase = m.paintFar;
-  m.paintFar = g => {
-    farBase(g);
-    const r = mulberry32(5);
-    g.fillStyle = 'rgba(25,95,100,.35)'; g.beginPath(); g.moveTo(0, m.H);
-    for (let x = 0; x <= m.W; x += 20) g.lineTo(x, L(0.9) - 30 * Math.sin(x * 0.006 + 1) - 14 * Math.sin(x * 0.02));
-    g.lineTo(m.W, m.H); g.closePath(); g.fill();
-    for (let i = 0; i < 9; i++) { const x = r() * m.W, w = 40 + r() * 70, h = 25 + r() * 50; g.fillStyle = 'rgba(30,85,92,.45)'; g.beginPath(); g.ellipse(x, L(0.4), w, h, 0, Math.PI, 0); g.fill(); }
-    // bancs de poissons au loin
-    const school = (cx, cy, n) => { g.fillStyle = 'rgba(30,80,90,.5)'; for (let i = 0; i < n; i++) { const x = cx + (r() - .5) * 90, y = cy + (r() - .5) * 26; g.beginPath(); g.ellipse(x, y, 7, 2.6, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + 11, y - 3); g.lineTo(x + 11, y + 3); g.closePath(); g.fill(); } };
-    school(2.3 * U, 0.8 * U, 14); school(12.6 * U, 3.6 * U, 9);
-  };
   m.paintBack = g => {
     const rnd = mulberry32(21);
     const P2 = (x, k) => [x * U, L(k)];

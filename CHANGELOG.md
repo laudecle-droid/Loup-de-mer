@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 26.0 — Les points de Clément, tournois et décors
+- **Nouveau barème de ligue** (plus aucun point au temps) : Loup (touches, pas loup à la fin, le moins longtemps loup), Épervier (prises de l'épervier du début, tout le monde pris, nids rejoints × 1,5 par manche), Drapeau (score ÷ 2, drapeau à la fin, meilleur score), Zone, Dropper, Parcours. Multiplié par la force moyenne des adversaires et le nombre de joueurs. **`supabase/1-schema.sql` est à relancer.**
+- Tournoi : + 5 points à tous ceux qui l'ont joué, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait lui-même le classement du tournoi.
+- Fin de partie : le détail des points, action par action. Les plafonds ne sont plus montrés qu'à l'administrateur, qui règle aussi tout le barème.
+- Tournoi : podium animé après chaque manche (la caméra s'approche, les marches montent, les persos tombent dessus, les points s'ajoutent) et grand final avec couronne et confettis. Au salon : manche en cours et points de chacun bien en vue ; quitter une partie ne perd plus le tournoi.
+- Drapeau : sur la carte Neige, la glace accélérait le poursuivant (jusqu'à deux fois la vitesse normale) et freinait le porteur. Dans ce mode, elle ne glisse plus : tout le monde va à la même vitesse. En ligne, un joueur en retard rattrape plus doucement.
+- Épervier : une planche devant le nid de départ empêche les oiseaux de tomber en sortant ; elle change de côté à chaque manche et les éperviers passent au travers.
+- Arrière-plans refaits : Favelas (baie, colline habitée, téléphérique), Neige (aurore, montagnes, village), Épave (rayons doux, baleine, cité engloutie). Le bonhomme de neige a retrouvé son cou. Orbes redessinées, lisibles sur tous les fonds.
+
 ## 25.1 — Les bots depuis le salon
 - « 🤖 − / + » en bas du salon : on ajoute ou on retire un bot sans ouvrir les réglages. Leur niveau se choisit toujours dans « Modifier la partie ». Chez un ami, seul le chef du salon y a accès.
 - Salon : les persos sont posés sur un vrai sol, avec leur ombre et leur reflet, au lieu de flotter sur des flaques.

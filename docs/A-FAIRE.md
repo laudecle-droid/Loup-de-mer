@@ -2,6 +2,5 @@
 
 Fiche de passage entre deux discussions.
 
-- **25.0** publiée le 23 déc. 2026. Clément doit relancer `supabase/1-schema.sql` (amis).
-- **Accueil coupé sur son téléphone** (photo du 23 déc. 2026) : corrigé en 25.0 d'après la photo, jamais reproduit sur un vrai téléphone ; lui demander de confirmer.
-- **« Tout le monde est épervier et la partie ne se finit pas »** : jamais reproduit, fin de partie renforcée et testée (`tools/epervier_test.py`). Si ça revient : local ou en ligne, nombre de joueurs, capture avec F3.
+- **26.0** (branche `v26.0-points`) : à publier avec l'accord de Clément, puis il relance `supabase/1-schema.sql`.
+- **Accueil coupé sur son téléphone** : corrigé en 25.0 d'après sa photo ; lui demander de confirmer.
