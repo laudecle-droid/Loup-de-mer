@@ -171,6 +171,17 @@ create table if not exists public.seats (
   owner uuid references public.profiles(id) on delete set null,   -- le compte de l'écran de jeu (s'il y en a un)
   created_at timestamptz not null default now(), expires_at timestamptz not null
 );
+-- amis (25.0) : une ligne par paire (a < b) ; by_id : qui a demandé ; 'no' : refusé (il ne peut pas redemander avant 7 jours)
+create table if not exists public.friendships (
+  a uuid not null references public.profiles(id) on delete cascade, b uuid not null references public.profiles(id) on delete cascade,
+  by_id uuid not null, status text not null default 'wait' check (status in ('wait', 'ok', 'no')), at timestamptz not null default now(),
+  primary key (a, b), check (a < b));
+create index if not exists friendships_b on public.friendships (b);
+-- présence : « en ligne » = vu il y a moins d'une minute ; le code du salon n'est montré qu'aux amis
+create table if not exists public.presence (user_id uuid primary key references public.profiles(id) on delete cascade, room text, state text not null default 'home', at timestamptz not null default now());
+create table if not exists public.invites (from_id uuid not null references public.profiles(id) on delete cascade, to_id uuid not null references public.profiles(id) on delete cascade, room text not null, at timestamptz not null default now(), primary key (from_id, to_id));
+create table if not exists public.friend_tries (id bigserial primary key, user_id uuid not null references public.profiles(id) on delete cascade, at timestamptz not null default now());
+create index if not exists friend_tries_u on public.friend_tries (user_id, at);
 create table if not exists public.seat_fails (id bigserial primary key, at timestamptz not null default now());
 create table if not exists public.login_log (id bigserial primary key, user_id uuid references public.profiles(id) on delete cascade, at timestamptz not null default now());
 create table if not exists public.admin_log (id bigserial primary key, at timestamptz not null default now(), admin uuid, target uuid, action text not null, detail jsonb);
@@ -252,6 +263,10 @@ alter table public.admin_log enable row level security;
 alter table public.seat_codes enable row level security;
 alter table public.seats enable row level security;
 alter table public.seat_fails enable row level security;
+alter table public.friendships enable row level security;
+alter table public.presence enable row level security;
+alter table public.invites enable row level security;
+alter table public.friend_tries enable row level security;
 alter table public.tickets enable row level security;
 alter table public.ticket_players enable row level security;
 alter table public.suggestions enable row level security;
@@ -269,7 +284,7 @@ create policy points_read on public.points for select using (user_id = auth.uid(
 revoke insert, update, delete on public.points from anon, authenticated;
 
 do $$ declare t text; begin
-  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions'] loop
+  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions', 'friendships', 'presence', 'invites', 'friend_tries'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
     execute format('create policy admin_all on public.%I for all using (public.is_admin()) with check (public.is_admin())', t);
     execute format('revoke all on public.%I from anon', t);
@@ -613,6 +628,83 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------
+-- 7 bis. Amis : demandes par pseudo, présence, invitations dans un salon
+-- ---------------------------------------------------------------------
+create or replace function public.ldm_friends(x uuid, y uuid) returns boolean language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.friendships where a = least(x, y) and b = greatest(x, y) and status = 'ok') $$;
+-- demander quelqu'un en ami : 'sent' | 'ok' (il t'avait déjà demandé) | 'already' | 'wait' | 'none' | 'self' | 'full' | 'many'
+-- un refus n'est pas dit au demandeur (il voit « envoyée »)
+create or replace function public.friend_add(p_pseudo text) returns text language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); t uuid; f public.friendships;
+begin
+  if uid is null or not public.ldm_player_ok(uid) then raise exception 'connecte-toi d''abord'; end if;
+  delete from public.friend_tries where at < now() - interval '1 day';
+  if (select count(*) from public.friend_tries where user_id = uid and at > now() - interval '1 hour') >= 20 then return 'many'; end if;
+  insert into public.friend_tries (user_id) values (uid);
+  select id into t from public.profiles where lower(pseudo) = lower(btrim(coalesce(p_pseudo, ''))) and not banned;
+  if t is null then return 'none'; end if;
+  if t = uid then return 'self'; end if;
+  select * into f from public.friendships where a = least(uid, t) and b = greatest(uid, t) for update;
+  if f.status = 'ok' then return 'already'; end if;
+  if (select count(*) from public.friendships where (a = uid or b = uid) and (status = 'ok' or (status = 'wait' and by_id = uid))) >= 100 then return 'full'; end if;
+  if f.status = 'wait' then
+    if f.by_id = uid then return 'wait'; end if;
+    update public.friendships set status = 'ok', at = now() where a = f.a and b = f.b; return 'ok';
+  end if;
+  if f.status = 'no' and f.by_id = uid and f.at > now() - interval '7 days' then return 'sent'; end if;
+  insert into public.friendships (a, b, by_id) values (least(uid, t), greatest(uid, t), uid)
+    on conflict (a, b) do update set by_id = excluded.by_id, status = 'wait', at = now();
+  return 'sent';
+end $$;
+create or replace function public.friend_answer(p_id uuid, p_yes boolean) returns void language sql security definer set search_path = public
+as $$ update public.friendships set status = case when p_yes then 'ok' else 'no' end, at = now()
+      where a = least(auth.uid(), p_id) and b = greatest(auth.uid(), p_id) and status = 'wait' and by_id = p_id and public.ldm_player_ok(auth.uid()) $$;
+-- retirer un ami, ou annuler sa propre demande
+create or replace function public.friend_remove(p_id uuid) returns void language plpgsql security definer set search_path = public
+as $$
+begin
+  if not public.ldm_player_ok(auth.uid()) then return; end if;
+  delete from public.friendships where a = least(auth.uid(), p_id) and b = greatest(auth.uid(), p_id) and (status = 'ok' or (status = 'wait' and by_id = auth.uid()));
+  delete from public.invites where (from_id = auth.uid() and to_id = p_id) or (from_id = p_id and to_id = auth.uid());
+end $$;
+create or replace function public.friend_invite(p_id uuid, p_room text) returns text language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null or not public.ldm_player_ok(uid) or not public.ldm_friends(uid, p_id) then return 'no'; end if;
+  if coalesce(p_room, '') !~ '^[A-Z0-9]{4,5}$' then return 'no'; end if;
+  if exists (select 1 from public.invites where from_id = uid and to_id = p_id and at > now() - interval '15 seconds') then return 'wait'; end if;
+  insert into public.invites (from_id, to_id, room) values (uid, p_id, p_room) on conflict (from_id, to_id) do update set room = excluded.room, at = now();
+  return 'ok';
+end $$;
+create or replace function public.friend_invite_ack(p_id uuid) returns void language sql security definer set search_path = public
+as $$ delete from public.invites where from_id = p_id and to_id = auth.uid() $$;
+-- appelée régulièrement tant que le jeu est ouvert : dit où je suis et rend mes amis, demandes et invitations
+create or replace function public.friends_sync(p_room text, p_state text) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid();
+begin
+  if uid is null or not public.ldm_player_ok(uid) then return null; end if;
+  insert into public.presence (user_id, room, state) values (uid, case when p_room ~ '^[A-Z0-9]{4,5}$' then p_room end, case when p_state = 'game' then 'game' when p_state = 'off' then 'off' else 'home' end)
+    on conflict (user_id) do update set room = excluded.room, state = excluded.state, at = now();
+  delete from public.invites where at < now() - interval '3 minutes';
+  return jsonb_build_object(
+    'friends', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo, 'on', o.live, 'state', case when o.live then ps.state end, 'room', case when o.live then ps.room end) order by o.live desc, lower(pr.pseudo)), '[]'::jsonb)
+      from public.friendships f join public.profiles pr on pr.id = case when f.a = uid then f.b else f.a end and not pr.banned
+      left join public.presence ps on ps.user_id = pr.id
+      cross join lateral (select coalesce(ps.at > now() - interval '60 seconds' and ps.state <> 'off', false) live) o
+      where (f.a = uid or f.b = uid) and f.status = 'ok'),
+    'asks', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo) order by f.at), '[]'::jsonb)
+      from public.friendships f join public.profiles pr on pr.id = f.by_id and not pr.banned where (f.a = uid or f.b = uid) and f.status = 'wait' and f.by_id <> uid),
+    'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo) order by f.at), '[]'::jsonb)
+      from public.friendships f join public.profiles pr on pr.id = case when f.a = uid then f.b else f.a end where (f.a = uid or f.b = uid) and f.by_id = uid
+        and (f.status = 'wait' or (f.status = 'no' and f.at > now() - interval '7 days'))),
+    'invites', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo, 'room', i.room) order by i.at desc), '[]'::jsonb)
+      from public.invites i join public.profiles pr on pr.id = i.from_id and not pr.banned where i.to_id = uid and public.ldm_friends(uid, i.from_id)));
+end $$;
+
+-- ---------------------------------------------------------------------
 -- 8. Modération : avertissements, bannissements, demandes de réexamen
 -- ---------------------------------------------------------------------
 create or replace function public.my_status() returns jsonb language sql stable security definer set search_path = public
@@ -822,7 +914,8 @@ do $$ declare f text; begin
     'admin_reset_pseudo(uuid)', 'admin_set_pseudo(uuid,text)', 'admin_league(uuid,boolean)', 'admin_adjust_points(uuid,text,numeric,text)',
     'admin_clear_points(uuid,text,int)', 'admin_settings(jsonb)', 'admin_users()', 'admin_user(uuid)', 'admin_flagged()', 'admin_appeals()',
     'site_stats(int)', 'delete_my_account()', 'seat_code()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)',
-    'join_game(uuid,int)', 'confirm_game(uuid,jsonb)', 'my_suggestions()', 'ack_suggestion(bigint)', 'admin_suggestions()', 'admin_suggestion_done(bigint,text)'] loop
+    'join_game(uuid,int)', 'confirm_game(uuid,jsonb)', 'my_suggestions()', 'ack_suggestion(bigint)', 'admin_suggestions()', 'admin_suggestion_done(bigint,text)',
+    'friend_add(text)', 'friend_answer(uuid,boolean)', 'friend_remove(uuid)', 'friend_invite(uuid,text)', 'friend_invite_ack(uuid)', 'friends_sync(text,text)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -831,6 +924,7 @@ do $$ declare f text; begin
   revoke execute on function public.ldm_need_admin() from public, anon, authenticated;
   revoke execute on function public.ldm_log_game(uuid, text, text, boolean, int, int, text, int, text, jsonb) from public, anon, authenticated;
   revoke execute on function public.ldm_player_ok(uuid) from public, anon, authenticated;
+  revoke execute on function public.ldm_friends(uuid, uuid) from public, anon, authenticated;
   revoke execute on function public.ldm_close_open(uuid, uuid) from public, anon, authenticated;
   revoke execute on function public.ldm_dispute(uuid) from public, anon, authenticated;
   revoke execute on function public.ldm_new_user() from public, anon, authenticated;
