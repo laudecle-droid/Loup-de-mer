@@ -63,7 +63,7 @@ async def main():
             check(await G0.is_visible('#modal .welcome'), 'accueil de la première visite')
             await G0.screenshot(path=OUT + '0-accueil.png')
             await G0.click('#wGuest'); await G0.wait_for_timeout(200)
-            check('Invité' in await G0.inner_text('#btnAcc'), 'invité : bouton « ' + await G0.inner_text('#btnAcc') + ' »')
+            check('Se connecter' in await G0.inner_text('#btnAcc'), 'invité : bouton « ' + await G0.inner_text('#btnAcc') + ' »')
             await G0.evaluate("""() => { const L = __ldm; Object.assign(L.settings, { mode: 'zone', players: 2, bots: 1, botLevel: 'avance', format: 'single' }); L.startGame();
               L.G.cd = 0; L.step(1/120); L.G.elapsed = 90; L.endGame('Fin !'); }""")
             await G0.wait_for_timeout(3000)

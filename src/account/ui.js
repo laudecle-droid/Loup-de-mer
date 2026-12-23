@@ -70,7 +70,7 @@ function drawButton() {
   const b = $('btnAcc'); if (!b) return;
   b.hidden = ACC.state === 'off';
   $('btnLeague').hidden = ACC.state === 'off';
-  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : ACC.on && guestChosen() ? '👤 Se connecter' : '👤 Se connecter';
+  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : '👤 Se connecter';
   b.classList.toggle('logged', !!ACC.prof);
 }
 // en ligne, le pseudo du compte remplace le nom tapé à la main (personne ne peut prendre le tien dans un salon)
