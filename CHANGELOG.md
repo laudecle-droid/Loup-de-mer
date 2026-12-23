@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 27.6 — Le toit du bonhomme de neige
+- **Trailer** sans texte, et une histoire qui tient jusqu'au bout : le soleil fait fondre le bonhomme, ses amis font monter un toit de glace pour le protéger, puis tout le monde joue sur ces plateformes. Il est là dans chaque scène, avec l'étoile pour cœur.
+- **Écran d'obtention** : un blason ou un cadre ne touche plus son nom.
+- **Barre du haut** : plus d'espace entre les coraux et le compte.
+
 ## 27.5 — Dropper en solo
 - **Dropper** : l'écran reste partagé jusqu'à la fin, même quand quelqu'un est arrivé ; sa case affiche sa place et son temps. Jouable seul, pour 1 point de ligue au plus par descente (relancer `supabase/1-schema.sql`).
 

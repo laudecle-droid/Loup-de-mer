@@ -100,7 +100,7 @@ export function buildResults() {
 export const showHooks = {};
 // barre du haut : si le titre ou les boutons touchent les onglets, on ne garde que les icônes, puis on resserre
 export function fitBar() {
-  const b = $('topBar'); if (b.hidden) return; const R = e => e.getBoundingClientRect(), hit = () => { const a = R($('title')), t = R($('tabs')), r = R($('btnAcc').hidden ? $('btnMus') : $('btnAcc')), same = t.top < a.bottom - 4; return a.right + 6 > r.left || (same && (a.right + 6 > t.left || t.right + 6 > r.left)); };
+  const b = $('topBar'); if (b.hidden) return; const R = e => e.getBoundingClientRect(), hit = () => { const a = R($('title')), t = R($('tabs')), r = R($('btnAcc').hidden ? $('btnMus') : $('btnAcc')), same = t.top < a.bottom - 4; return a.right + 10 > r.left || (same && (a.right + 16 > t.left || t.right + 16 > r.left)); };
   b.classList.remove('tight', 'tighter'); if (hit()) b.classList.add('tight'); if (hit()) b.classList.add('tighter');
 }
 export function show(id) {

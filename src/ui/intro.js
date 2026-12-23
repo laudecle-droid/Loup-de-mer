@@ -22,24 +22,23 @@ export function initIntro() {
 let busy = false;
 export async function playTrailer() {
   if (busy) return; busy = true; hold(true); const box = document.createElement('div'); box.id = 'film';
-  box.innerHTML = `<canvas></canvas><div class="fmCap" aria-live="polite"></div><div class="fmWhite"></div><button class="ghost fmSkip">Passer ⏭</button>
+  box.innerHTML = `<canvas></canvas><div class="fmWhite"></div><button class="ghost fmSkip">Passer ⏭</button>
     <div class="fmEnd"><h1>Loup <small>de</small> Mer</h1><p>Saison ${SEASON.id}</p><h2>${SEASON.name}</h2><div class="row"><button class="ghost" data-fm="again">↻ Revoir</button><button class="big" data-fm="go">Jouer</button></div></div>`;
-  const cv = box.querySelector('canvas'), cap = box.querySelector('.fmCap'), white = box.querySelector('.fmWhite'), a = audioCtx(); let film = null, F = null, raf = 0, src = null, t0 = 0, last = '', slow = 0, dpr = Math.min(1.75, devicePixelRatio || 1), prev = 0, played = {};
+  const cv = box.querySelector('canvas'), white = box.querySelector('.fmWhite'), a = audioCtx(); let film = null, F = null, raf = 0, src = null, t0 = 0, slow = 0, dpr = Math.min(1.75, devicePixelRatio || 1), prev = 0, played = {};
   const gain = a && a.createGain(); if (gain) { gain.gain.value = MUS.off ? 0 : ((settings.music ?? 4) / 10) ** 1.6 * 1.1; gain.connect(a.destination); }
   const now = () => a && src ? a.currentTime - t0 : performance.now() / 1000 - t0, size = () => film.size(box.clientWidth, box.clientHeight, dpr);
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (src) try { src.stop(); } catch (e) { /* déjà fini */ } src = null; };
   let buf = null, done; const finished = new Promise(f => { done = f; });
   const close = () => { stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; hold(false); done(); };
-  const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; cap.className = 'fmCap'; box.classList.add('end'); };
+  const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; box.classList.add('end'); };
   const onSize = () => { if (film) { size(); if (!raf) film.draw(F.FILM.T); } }, onHide = () => { if (document.hidden && raf) end(); }, onKey = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { if (box.classList.contains('end')) close(); else end(); } else if ((e.code === 'Enter' || e.code === 'Space') && box.classList.contains('end')) { e.preventDefault(); close(); } };
   // sons posés sur l'image : [instant, son, volume]
-  const FX = [[2.85, 'rires-1', .5], [4.2, 'rires-2', .35], [12.36, 'boule-de-neige', .5], [12.55, 'rires-1', .7], [16.8, 'rires-2', .5], [20.5, 'luge-neige', .5], [23.2, 'rires-1', .45], [25, 'luge-neige', .8], ...[30.9, 31.4, 31.8, 32.3, 32.9, 33.4].map((t, i) => [t, 'boule-de-neige', .4 + i * .08]), [34.15, 'boule-de-neige', 1.4], [37.4, 'rires-1', .6], [40.4, 'foule', .25]];
+  const FX = [[2.85, 'rires-1', .5], [4.2, 'rires-2', .35], [10, 'boule-de-neige', .6], [10.35, 'boule-de-neige', .5], [10.9, 'boule-de-neige', .4], [12.36, 'boule-de-neige', .5], [12.55, 'rires-1', .7], [16.8, 'rires-2', .5], [20.5, 'luge-neige', .5], [23.2, 'rires-1', .45], [25, 'luge-neige', .8], ...[30.9, 31.4, 31.8, 32.3, 32.9, 33.4].map((t, i) => [t, 'boule-de-neige', .4 + i * .08]), [34.15, 'boule-de-neige', 1.4], [37.4, 'rires-1', .6], [40.4, 'foule', .25]];
   const start = () => {
     box.classList.remove('end'); played = {}; slow = 0; prev = 0; if (a && buf) { src = a.createBufferSource(); src.buffer = buf; src.connect(gain); t0 = a.currentTime + .05; src.start(t0, F.FILM.music); } else t0 = performance.now() / 1000;
     const step = n => {
       const t = now(); if (t >= F.FILM.T) { raf = 0; end(); return; } raf = requestAnimationFrame(step); film.draw(Math.max(0, t));
       if (prev) { slow = slow * .94 + (n - prev) * .06; if (slow > 34 && t > 1.5 && dpr > .7) { dpr *= .78; slow = 18; size(); } } prev = n;   // appareil trop lent : on allège l'image
-      const c = F.captionAt(t), k = c ? c[2] : ''; if (k !== last) { last = k; cap.className = 'fmCap' + (c ? ' on ' + (c[3] || '') : ''); if (c) cap.textContent = k; }
       white.style.opacity = t < .7 ? 1 - t / .7 : t > 33.95 && t < 36.4 ? Math.min(1, (t - 33.95) / .22) * (t > 34.7 ? 1 - (t - 34.7) / 1.7 : 1) : 0;
       if (t > F.FILM.title) box.classList.add('end'); FX.forEach(([s, id, v], i) => { if (t >= s && !played[i]) { played[i] = 1; if (t - s < .4) sfx.play(id, v); } });
     }; raf = requestAnimationFrame(step);
