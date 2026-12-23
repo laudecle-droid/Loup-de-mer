@@ -45,7 +45,7 @@ function encObj(src, skip) {
 // état complet (forme encodée)
 export function captureState(extra) {
   const s = { st: G.state, G: encObj(G, SKIP_G), P: G.players.map(p => encObj(p, SKIP_P)), M: (G.movers || []).map(m => encObj(m, SKIP_M)), S: {} };
-  G.solids.forEach((so, i) => { if (so.crumble || so.bridge) { const o = {}; for (const k of SOLID_KEYS) if (so[k] !== undefined) o[k] = enc(so[k]); s.S[i] = o; } });
+  G.solids.forEach((so, i) => { if (so.crumble || so.bridge || so.sync) { const o = {}; for (const k of SOLID_KEYS) if (so[k] !== undefined) o[k] = enc(so[k]); s.S[i] = o; } });
   if (G.rot) s.R = round(G.rot.ang);
   return Object.assign(s, extra);
 }

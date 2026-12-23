@@ -90,11 +90,12 @@ export function botGoal(p) {
       // ou celle du haut, vers la plateforme de la perle
       const runners = G.players.filter(q => !q.hawk), k = runners.indexOf(p), since = settings.epRound - G.ep.time;
       if (since < k * 0.3) return { wait: true };
-      if (L.wait && hawk && G.ep.time > 7) {   // l'épervier guette la sortie : on attend son départ
+      if (L.wait && hawk && since < md.PUSH_T - 1.5) {   // l'épervier guette la sortie : on attend son départ (pas au-delà : la niche se vide à 10 s)
         const exitX = G.ep.dir > 0 ? 1.6 * U : m.W - 1.6 * U;
         if (Math.abs(hawk.x + PW / 2 - exitX) < 3.2 * U && Math.abs(hawk.y - p.y) < 4 * U) return { wait: true };
       }
-      if (G.ep.dir > 0 && k % 2 === 1) return { x: 2 * U, y: m.L(6), avoid: hawk };
+      // un oiseau sur deux sort par le haut (palier devant la sortie du haut), tant que les marches de la niche sont là
+      if (k % 2 === 1 && since < md.PUSH_T - 0.5) return { x: G.ep.dir > 0 ? 2 * U : m.W - 2 * U, y: m.L(6), avoid: hawk };
     }
     return { x: s.x, y: s.y, avoid: hawk };
   }

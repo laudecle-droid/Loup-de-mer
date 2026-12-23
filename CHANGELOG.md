@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 23.5 — Épervier : carte agrandie, plus de camping
+- Carte agrandie (14 × 9 au lieu de 12 × 8) et redessinée d'après le croquis de Clément : petite pente du bas (étages 2 → 3), petite pente sous l'ouverture, pente du milieu coupée en bas pour passer, bout de plateforme contre la falaise et seuil devant l'arrivée retirés, toutes les pentes à la même inclinaison (1 étage pour 1,5 case).
+- Les deux niches sont maintenant pareilles : deux sorties chacune (en bas et en haut).
+- Le côté de départ est tiré au sort à la première manche (puis les manches alternent).
+- Fini le camping : à 7 s les marches de la niche de départ tremblent (« Sortez ! »), à 10 s elles rentrent dans le mur et un bloc pousse dehors ceux qui y sont restés.
+- Une plateforme démarre tout en haut à chaque manche et descend doucement jusqu'à l'étage 5 : elle ouvre peu à peu le chemin de la sortie du haut à gauche.
+- Bots : nouveaux graphes de saut, ils sortent aussi par le haut à droite et n'attendent plus dans la niche au-delà de 8 s. Tous les sauts vérifiés : chaque plateforme est atteignable, aucune impasse, dans les deux sens.
+
 ## 23.4 — Rejouer, points clairs, anti-triche, suggestions
 - En ligne : « Prêt ! » directement sur l'écran des résultats. Quand tout le monde est prêt, la partie suivante part sans repasser par le salon (« Retour au salon » reste possible). Entrée = prêt.
 - Points de ligue : nouveau barème, plus simple et expliqué dans l'écran Ligues (« Comment sont comptés les points ? ») : 1 point par minute jouée, 4 points par adversaire battu (selon sa force), bonus de victoire de 6. Le détail s'affiche en fin de partie (« +21 points de ligue (3 min · 3 adversaires battus · victoire) »). À égalité, personne n'est battu.

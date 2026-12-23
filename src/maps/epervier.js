@@ -1,72 +1,62 @@
+import { G, settings } from '../core/state.js';
 import { ModeEpervier } from '../modes/epervier.js';
 import { P, S, Wv, addS, fogOver, newMap, paintSolids } from './kit.js';
-import { U, WT } from '../core/config.js';
+import { TH, U, WT } from '../core/config.js';
 import { mulberry32 } from '../core/util.js';
 /* =========================================================
-   3. L'ÉPERVIER (12 × 8 unités)
-   Colonne de départ à gauche (deux sorties : en bas et en haut à gauche),
-   trou d'arrivée à droite.
+   3. L'ÉPERVIER (14 × 9 unités)
+   Deux niches symétriques (x 0 → 1 et 13 → 14), chacune avec deux sorties : en bas (étage 3) et en haut (étage 6).
+   Le départ se fait d'un côté (tiré au sort), l'arrivée de l'autre ; les manches alternent.
+   Toutes les pentes ont la même inclinaison : 1 étage pour 1,5 case.
    ========================================================= */
 export function mapEpervier() {
-  const m = newMap({ id: 'epervier', name: 'Le Couchant', skin: 'bird', W: 12 * U, H: 8 * U, FLOOR: 7.6 * U, edge: '#000' });
+  const W = 14, m = newMap({ id: 'epervier', name: 'Le Couchant', skin: 'bird', W: W * U, H: 9 * U, FLOOR: 8.6 * U, edge: '#000' });
   const L = m.L;
-  P(m, 0, 12, 0, 'grass', { h: 0.4 * U, noPaint: true });
-  // colonne de départ (x 0 → 1)
-  P(m, 0, 1, 3, 'block', { h: 3 * U - 2 });               // socle sous la niche
-  P(m, 0.5, 1, 4, 'stone'); P(m, 0, 0.5, 5, 'stone');    // marches à l'intérieur de la colonne
-  P(m, 0, 1, 7.6, 'block', { h: 0.4 * U, y: 0 });         // plafond
-  Wv(m, 1, 4, 6, 'block', 'R');                           // mur entre les deux sorties
-  Wv(m, 1, 7, 7.6, 'block', 'R');
-  addS(m, { x: U - WT, y: L(4), w: WT, h: U, kind: 'gate', mat: 'gate', dyn: true, side: 'L', on: p => ModeEpervier.gate('L', p) });
-  addS(m, { x: U - WT, y: L(7), w: WT, h: U, kind: 'gate', mat: 'gate', dyn: true, side: 'L', on: p => ModeEpervier.gate('L', p) });
-  // sortie du haut : plateforme en haut à gauche (perle)
-  P(m, 0.5, 2.5, 6, 'stone');
-  // côté droit : murs et trou d'arrivée (entre L3 et L4)
-  // le trou d'arrivée fait 1,5 unité de haut (exception à la grille) : plus facile d'y sauter depuis la plateforme 4
-  Wv(m, 11, 4.5, 7.6, 'block', 'L'); Wv(m, 11, 0, 3, 'block', 'L');
-  P(m, 11, 12, 3, 'block', { h: 3 * U - 2 }); P(m, 11, 12, 7.6, 'block', { h: m.L(4.5), y: 0 });
-  P(m, 10.5, 11, 3, 'stone');                             // petit seuil devant le trou : on peut y atterrir
-  addS(m, { x: 11 * U, y: L(4.5), w: WT, h: 1.5 * U, kind: 'gate', mat: 'gate', dyn: true, side: 'R', on: p => ModeEpervier.gate('R', p) });
-  // le terrain (d'après le croquis, sur la grille)
-  // au-dessus du saut vers le trou d'arrivée, le passage reste libre : plateforme 5 raccourcie, petit bout 6 et sa diagonale décalés à droite
-  P(m, 9, 9.5, 6, 'stone'); S(m, 9.5, 6, 10.25, 5.5, 'stone', 12);
-  P(m, 7.75, 8.75, 5, 'stone');
-  P(m, 7, 9.5, 4, 'stone');
-  P(m, 8.25, 9.75, 3, 'stone');                            // couloir vers le trou
-  S(m, 7.25, 1, 8.25, 2, 'stone'); P(m, 8.25, 10.25, 2, 'stone');   // la diagonale du bas s'arrête à 1 unité du sol : on passe dessous
-  P(m, 9.5, 11, 1, 'stone');
-  P(m, 1, 2, 2, 'stone'); P(m, 1.5, 3.5, 1, 'stone');
-  P(m, 4, 6.5, 2, 'stone');
-  P(m, 5.25, 7.5, 3, 'stone');                             // le nid de l'épervier
-  P(m, 1.75, 3.25, 4, 'stone'); S(m, 3.25, 4, 4.5, 5, 'stone'); P(m, 4.5, 5.5, 5, 'stone'); P(m, 6, 8, 6, 'stone');
-  P(m, 1.5, 2.25, 3, 'stone');   // chemin du haut à gauche
-  m.orbPairs.push({ a: { x: 1.8 * U, y: L(6) }, b: { x: 10.6 * U, y: L(1) }, style: 'ring' });
-  m.hawkSpawn = { x: 6.15 * U, y: L(3) };
-  // places de départ (jusqu'à 5 oiseaux à 6 joueurs) : à gauche, au sol et sur les marches de la colonne
-  // (sinon deux oiseaux partaient du même point, faisaient le même trajet et semblaient n'en faire qu'un)
-  m.pocketSpots = [{ x: 0.22 * U, y: L(3) }, { x: 0.78 * U, y: L(3) }, { x: 0.75 * U, y: L(4) }, { x: 0.25 * U, y: L(5) }, { x: 0.5 * U, y: L(3) }];
-  m.pocketSpotsR = [11.4, 11.85, 11.6, 11.75, 11.5].map(x => ({ x: x * U, y: L(3) }));
+  P(m, 0, W, 0, 'grass', { h: 0.4 * U, noPaint: true });
+  // les deux niches, l'une miroir de l'autre. Les marches intérieures rentrent dans le mur au bout de 10 s
+  // (voir le mode) : on ne peut plus camper dedans, et le bloc pousse dehors ceux qui y sont restés.
+  m.steps = { L: [], R: [] }; m.pushers = {};
+  for (const side of ['L', 'R']) {
+    const X = x => side === 'L' ? x : W - x, PX = (a, b, k, mat, ex) => P(m, Math.min(X(a), X(b)), Math.max(X(a), X(b)), k, mat, ex);
+    PX(0, 1, 3, 'block', { h: 3 * U - 2 });                               // socle sous la niche
+    PX(0, 1, 8.6, 'block', { h: 0.4 * U, y: 0 });                         // plafond
+    Wv(m, X(1), 4, 6, 'block', side === 'L' ? 'R' : 'L');                 // mur entre les deux sorties
+    Wv(m, X(1), 7, 8.6, 'block', side === 'L' ? 'R' : 'L');               // mur au-dessus de la sortie du haut
+    for (const k of [4, 7]) addS(m, { x: side === 'L' ? U - WT : (W - 1) * U, y: L(k), w: WT, h: U, kind: 'gate', mat: 'gate', dyn: true, side, on: p => ModeEpervier.gate(side, p) });
+    // marches à l'intérieur (synchronisées en ligne : elles rentrent et ressortent)
+    for (const [a, b, k] of [[0.5, 1, 4], [0, 0.5, 5], [0.5, 1, 6]]) m.steps[side].push(PX(a, b, k, 'stone', { sync: true, dyn: true }));
+    PX(1, 2.5, 6, 'stone');                                               // palier devant la sortie du haut
+    // le bloc qui pousse : toute la hauteur de la niche, caché derrière le bord de la carte, il avance jusqu'aux portes
+    const h = L(3) - 0.4 * U, rest = side === 'L' ? -U : W * U, out = side === 'L' ? -WT : (W - 1) * U + WT;
+    m.pushers[side] = addS(m, { x: rest, y: 0.4 * U, w: U, h, kind: 'plat', mat: 'pusher', dyn: true, side, rest, out, update: pusherUpdate });
+  }
+  // côté gauche (d'après le dessin)
+  P(m, 1.75, 2.25, 3, 'stone');                                           // petit palier devant la sortie du bas
+  P(m, 1.5, 3.5, 1, 'stone');
+  S(m, 1.75, 2, 3.25, 3, 'stone');                                        // pente du bas : de l'étage 2 à l'étage 3
+  P(m, 1.75, 3.25, 4, 'stone');
+  S(m, 3.5, 3.5, 4.25, 3, 'stone');                                       // petite pente sous l'ouverture
+  S(m, 3.75, 4.5, 4.5, 5, 'stone'); P(m, 4.5, 5.5, 5, 'stone');           // la pente du milieu, coupée en bas : on passe entre elle et l'étage 4
+  // la plateforme qui descend : tout en haut au début de chaque manche, elle s'abaisse doucement jusqu'à l'étage 5
+  m.lift = addS(m, { x: 2.75 * U, y: L(8.2), w: 0.75 * U, h: TH, kind: 'plat', mat: 'stone', dyn: true, topY: L(8.2), endY: L(5), update: liftUpdate });
+  // centre
+  P(m, 4, 7.5, 2, 'stone');
+  P(m, 6.25, 8.5, 3, 'stone');                                            // le nid de l'épervier
+  P(m, 7, 9, 6, 'stone');
+  // côté droit
+  P(m, 8.75, 9.75, 5, 'stone'); P(m, 10, 10.75, 6, 'stone');              // marches vers la sortie du haut à droite
+  P(m, 8, 10.5, 4, 'stone');
+  P(m, 10.25, 11.75, 3, 'stone');                                         // couloir vers la sortie du bas à droite
+  S(m, 7.75, 1, 9.25, 2, 'stone'); P(m, 9.25, 12.25, 2, 'stone');         // la pente du bas s'arrête à 1 étage du sol : on passe dessous
+  P(m, 10.5, 13, 1, 'stone');
+  m.orbPairs.push({ a: { x: 1.8 * U, y: L(6) }, b: { x: 12.6 * U, y: L(1) }, style: 'ring' });
+  m.hawkSpawn = { x: 7.15 * U, y: L(3) };
+  // places de départ (jusqu'à 5 oiseaux) : au sol et sur les marches de la niche
+  const spots = [[0.22, 3], [0.78, 3], [0.75, 4], [0.25, 5], [0.5, 3]];
+  m.pocketSpots = spots.map(([x, k]) => ({ x: x * U, y: L(k) }));
+  m.pocketSpotsR = spots.map(([x, k]) => ({ x: (W - x) * U, y: L(k) }));
   m.spawns = m.pocketSpots;
-  m.paintFar = g => {
-    const gr = g.createLinearGradient(0, 0, 0, m.H);
-    gr.addColorStop(0, '#3d3a6b'); gr.addColorStop(.45, '#c9779a'); gr.addColorStop(.8, '#f2b27a'); gr.addColorStop(1, '#f6c98c');
-    g.fillStyle = gr; g.fillRect(0, 0, m.W, m.H);
-    g.fillStyle = 'rgba(255,230,190,.8)'; g.beginPath(); g.arc(6 * U, 6.2 * U, 70, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#7a4f78'; g.beginPath(); g.moveTo(0, m.H); for (let x = 0; x <= m.W; x += 20) g.lineTo(x, 5.9 * U - 70 * Math.sin(x * 0.004) - 30 * Math.sin(x * 0.013 + 1)); g.lineTo(m.W, m.H); g.closePath(); g.fill();
-    g.fillStyle = '#5a3a5e'; g.beginPath(); g.moveTo(0, m.H); for (let x = 0; x <= m.W; x += 20) g.lineTo(x, 6.7 * U - 40 * Math.sin(x * 0.006 + 2)); g.lineTo(m.W, m.H); g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(40,25,50,.6)'; g.lineWidth = 2;
-    for (const [x, y] of [[300, 160], [330, 175], [900, 120], [940, 140], [970, 128]]) { g.beginPath(); g.moveTo(x - 8, y); g.quadraticCurveTo(x - 4, y - 5, x, y); g.quadraticCurveTo(x + 4, y - 5, x + 8, y); g.stroke(); }
-  };
-  m.paintBack = g => {
-    // arbre derrière le nid, nid de l'épervier (symbole de départ)
-    g.fillStyle = '#4a3550'; g.fillRect(6.05 * U, L(2.9), 22, 2.9 * U);
-    g.beginPath(); g.ellipse(6.15 * U, L(3.6), 1.4 * U, 0.75 * U, 0, 0, Math.PI * 2); g.fill();
-    // lumière du trou d'arrivée et de la niche
-    const gr = g.createLinearGradient(11 * U, 0, 12 * U, 0); gr.addColorStop(0, 'rgba(255,240,180,.15)'); gr.addColorStop(1, 'rgba(255,240,180,.75)');
-    g.fillStyle = gr; g.fillRect(11 * U, L(4), U, U);
-    g.fillStyle = 'rgba(30,20,40,.5)'; g.fillRect(0, L(7), U, 4.6 * U);
-    fogOver(g, 'rgba(90,60,100,.15)', m);
-  };
+  // ciel, montagnes et arbre : decorEpervier (plus bas)
   m.paintFore = g => {
     const rnd = mulberry32(8);
     const gg = g.createLinearGradient(0, L(0), 0, m.H); gg.addColorStop(0, '#5c8a4a'); gg.addColorStop(1, '#3d5f34');
@@ -75,11 +65,28 @@ export function mapEpervier() {
     g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0, L(0), m.W, 2);
     paintSolids(g, m, rnd);
     // nid
-    g.strokeStyle = '#6d4a3e'; g.lineWidth = 4; g.beginPath(); g.moveTo(5.75 * U, L(3)); g.quadraticCurveTo(6.15 * U, L(3) - 40, 6.55 * U, L(3)); g.stroke();
-    g.strokeStyle = '#8a6a5e'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(5.79 * U + i * 2, L(3) - 3); g.quadraticCurveTo(6.15 * U, L(3) - 34 + i * 4, 6.51 * U - i * 2, L(3) - 3); g.stroke(); }
+    g.strokeStyle = '#6d4a3e'; g.lineWidth = 4; g.beginPath(); g.moveTo(6.75 * U, L(3)); g.quadraticCurveTo(7.15 * U, L(3) - 40, 7.55 * U, L(3)); g.stroke();
+    g.strokeStyle = '#8a6a5e'; g.lineWidth = 2; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(6.79 * U + i * 2, L(3) - 3); g.quadraticCurveTo(7.15 * U, L(3) - 34 + i * 4, 7.51 * U - i * 2, L(3) - 3); g.stroke(); }
   };
   m.dynBack = () => {}; m.dynFront = () => {};
   return m;
+}
+
+// Le bloc d'une niche : au repos derrière le bord de la carte ; au bout de PUSH_T + 0,5 s de manche, celui du côté
+// de départ avance jusqu'aux portes (les oiseaux restés dedans sont poussés dehors, voir le mode).
+// Il ne dépend que de l'état de la manche (G.ep) : chez l'invité, il avance de la même façon.
+function pusherUpdate(s, dt) {
+  const ep = G && G.ep; if (!ep) return;
+  const since = (settings.epRound || 30) - ep.time, start = ep.dir > 0 ? 'L' : 'R';
+  const go = G.state === 'play' && s.side === start && since >= ModeEpervier.PUSH_T + 0.5;
+  const target = go ? s.out : s.rest, v = (go ? 160 : 600) * dt;
+  s.x = s.x < target ? Math.min(target, s.x + v) : Math.max(target, s.x - v);
+}
+// La plateforme qui descend : remise en haut à chaque manche, puis elle s'abaisse de 20 px/s (en 16 s environ)
+function liftUpdate(s, dt) {
+  if (!G || !G.ep) return;
+  if (G.state === 'countdown') s.y = s.topY;
+  else if (G.state === 'play') s.y = Math.min(s.endY, s.y + 20 * dt);
 }
 
 /* ---------------- L'ÉPERVIER ---------------- */
@@ -92,12 +99,12 @@ export function decorEpervier(m) {
     g.fillStyle = gr; g.fillRect(0, 0, m.W, m.H);
     for (let i = 0; i < 70; i++) { const y = rnd() * 2.4 * U; g.fillStyle = `rgba(255,255,255,${(0.5 - y / (2.4 * U) * 0.45) * (0.4 + rnd() * 0.6)})`; g.beginPath(); g.arc(rnd() * m.W, y, 0.6 + rnd() * 1.2, 0, Math.PI * 2); g.fill(); }
     // soleil : un halo doux, sans contour
-    const sx = 6.2 * U, sy = L(1.9);
+    const sx = 7.2 * U, sy = L(1.9);
     const halo = g.createRadialGradient(sx, sy, 10, sx, sy, 5 * U); halo.addColorStop(0, 'rgba(255,246,214,.95)'); halo.addColorStop(.06, 'rgba(255,236,196,.85)'); halo.addColorStop(.18, 'rgba(255,205,160,.35)'); halo.addColorStop(1, 'rgba(255,190,150,0)');
     g.fillStyle = halo; g.fillRect(0, 0, m.W, m.H);
     // nuages étirés, faits de nombreuses touches transparentes
     const cloud = (cx, cy, w, h, a) => { for (let i = 0; i < 40; i++) { const t = rnd(), x = cx + (t - .5) * w, y = cy + (rnd() - .5) * h * (1 - Math.abs(t - .5) * 1.4), r = h * (.35 + rnd() * .5); const c = g.createRadialGradient(x, y, 0, x, y, r * 1.6); c.addColorStop(0, `rgba(255,222,214,${a})`); c.addColorStop(1, 'rgba(255,222,214,0)'); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r * 1.8, r, 0, 0, Math.PI * 2); g.fill(); } };
-    cloud(2.0 * U, 1.2 * U, 3.2 * U, 50, .12); cloud(8.4 * U, 0.85 * U, 2.6 * U, 40, .1); cloud(10.0 * U, 2.2 * U, 3.0 * U, 46, .1); cloud(4.6 * U, 2.6 * U, 2.2 * U, 30, .08);
+    cloud(2.0 * U, 1.4 * U, 3.2 * U, 50, .12); cloud(9.4 * U, 1.05 * U, 2.6 * U, 40, .1); cloud(11.6 * U, 2.4 * U, 3.0 * U, 46, .1); cloud(5.2 * U, 2.8 * U, 2.2 * U, 30, .08);
     // crêtes naturelles : bruit fractal (déplacement du point milieu)
     const ridge = (n, rough, seed) => { const r = mulberry32(seed), pts = new Array(n + 1).fill(0); let step = n, amp = 1; pts[0] = r() - .5; pts[n] = r() - .5; while (step > 1) { const h = step / 2; for (let i = h; i < n; i += step) pts[i] = (pts[i - h] + pts[i + h]) / 2 + (r() - .5) * amp; amp *= rough; step = h; } return pts; };
     const range = (base, amp, seed, rough, top, bot, snow) => {
@@ -120,6 +127,7 @@ export function decorEpervier(m) {
   m.paintBack = g => {
     // grand arbre derrière le nid
     { const tc = document.createElement('canvas'); tc.width = m.W; tc.height = m.H; const t = tc.getContext('2d'), tr = mulberry32(77);
+      t.translate(U, 0);   // l'arbre suit le nid (décalé d'une case quand la carte a été agrandie)
       t.fillStyle = '#3b2846'; t.strokeStyle = '#3b2846'; t.lineCap = 'round';
       t.beginPath(); t.moveTo(6.0 * U, L(0)); t.bezierCurveTo(6.05 * U, L(1.2), 6.25 * U, L(2.2), 6.1 * U, L(3.1)); t.lineTo(6.3 * U, L(3.1)); t.bezierCurveTo(6.4 * U, L(2.2), 6.3 * U, L(1.2), 6.32 * U, L(0)); t.closePath(); t.fill();
       for (const [x1, k1, x2, k2, w] of [[6.12, 2.2, 5.3, 3.1, 9], [6.25, 2.6, 7.1, 3.3, 8], [6.15, 3.0, 5.7, 3.8, 6], [6.25, 3.0, 6.7, 4.0, 6]]) { t.lineWidth = w; t.beginPath(); t.moveTo(x1 * U, L(k1)); t.quadraticCurveTo((x1 + x2) / 2 * U, L((k1 + k2) / 2 + .15), x2 * U, L(k2)); t.stroke(); }
@@ -127,13 +135,12 @@ export function decorEpervier(m) {
       g.save(); g.globalAlpha = 0.42; g.drawImage(tc, 0, 0); g.restore(); }
     // lianes et petits arbres sur les falaises
     g.strokeStyle = 'rgba(60,90,60,.6)'; g.lineWidth = 2;
-    for (const x of [0.3, 0.7, 11.3, 11.7]) { g.beginPath(); g.moveTo(x * U, L(7.2)); g.quadraticCurveTo(x * U + 8, L(6.2), x * U - 4, L(5.4)); g.stroke(); }
+    for (const x of [0.3, 0.7, 13.3, 13.7]) { g.beginPath(); g.moveTo(x * U, L(8.2)); g.quadraticCurveTo(x * U + 8, L(7.2), x * U - 4, L(6.4)); g.stroke(); }
     // oiseaux au loin
     g.strokeStyle = 'rgba(40,25,50,.55)'; g.lineWidth = 2;
-    for (const [x, y] of [[2.5, 1.4], [2.8, 1.55], [8.9, 1.2], [9.3, 1.35], [9.6, 1.25]]) { g.beginPath(); g.moveTo(x * U - 8, y * U); g.quadraticCurveTo(x * U - 4, y * U - 5, x * U, y * U); g.quadraticCurveTo(x * U + 4, y * U - 5, x * U + 8, y * U); g.stroke(); }
-    const gr = g.createLinearGradient(11 * U, 0, 12 * U, 0); gr.addColorStop(0, 'rgba(255,240,180,.15)'); gr.addColorStop(1, 'rgba(255,240,180,.75)');
-    g.fillStyle = gr; g.fillRect(11 * U, L(4), U, U);
-    g.fillStyle = 'rgba(30,20,40,.5)'; g.fillRect(0, L(7), U, 4.6 * U);
+    for (const [x, y] of [[2.5, 1.6], [2.8, 1.75], [10.4, 1.4], [10.8, 1.55], [11.1, 1.45]]) { g.beginPath(); g.moveTo(x * U - 8, y * U); g.quadraticCurveTo(x * U - 4, y * U - 5, x * U, y * U); g.quadraticCurveTo(x * U + 4, y * U - 5, x * U + 8, y * U); g.stroke(); }
+    // l'intérieur des deux niches, dans l'ombre
+    g.fillStyle = 'rgba(30,20,40,.45)'; g.fillRect(0, 0.4 * U, U, L(3) - 0.4 * U); g.fillRect(m.W - U, 0.4 * U, U, L(3) - 0.4 * U);
     fogOver(g, 'rgba(150,110,150,.25)', m);
   };
   return m;
