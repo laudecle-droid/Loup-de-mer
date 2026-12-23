@@ -1,7 +1,10 @@
-import { G } from '../core/state.js';
+import { G, settings } from '../core/state.js';
 import { PH, PW, SKIN_SCALE } from '../core/config.js';
 import { T } from '../game/loop.js';
+import { TRAIL_LIFE, drawPuff } from '../cosmetics/extras.js';
 import { ZONE_HP, ZONE_TICK } from '../modes/zone.js';
+import { drawPet } from '../cosmetics/draw.js';
+import { drawWho, gameLook } from '../cosmetics/looks.js';
 import { rr } from '../core/util.js';
 /* =========================================================
    PERSONNAGES (le "skin" dépend de la carte)
@@ -80,11 +83,36 @@ export function skinOf(p) { if (G.map.id === 'parcours') return p.role; return G
 export function drawPlayerAt(c, p, x, y, sc, rot) {
   c.save(); c.translate(x, y); if (rot) c.rotate(rot);
   const sq = p.squash || 0;
-  drawSkin(c, skinOf(p), p.color, p.dark, p.face, { sx: sc * (1 + sq * .22), sy: sc * (1 - sq * .22), wag: Math.sin(p.walkT * 0.12) * 3, wolf: G.mode.isWolf(p) });
+  const sk = skinOf(p), wolf = G.mode.isWolf(p);
+  // une perruque ou un chapeau n'aide ni ne gêne : la zone de contact reste celle du corps
+  drawWho(c, { skin: sk, look: gameLook(p), color: p.color, dark: p.dark }, sc, p.face, T, { sx: 1 + sq * .22, sy: 1 - sq * .22, wag: Math.sin(p.walkT * 0.12) * 3, wolf: wolf && G.map.id === 'epervier' ? 'hawk' : wolf });
   c.restore();
 }
 
+// traînées et animaux : seulement pour l'œil (calculés sur chaque appareil, sans toucher à la partie)
+function drawExtras(c) {
+  for (const p of G.players) {
+    const L = gameLook(p); if (!L || !(L.trail || L.pet) || settings.plain) continue;
+    const x = p.x + PW / 2, y = p.y + PH, hide = p.travel || p.out || p.safe || (G.mode.sink && G.mode.sink(p) > 0), H = L.path || (L.path = []), dirt = L.puffs || (L.puffs = []), last = H[H.length - 1];
+    if (hide || (last && Math.hypot(last.x - x, last.y - y) > 120)) { H.length = 0; if (hide) dirt.length = 0; }
+    if (!last || T - last.t > .015) H.push({ x, y, t: T, g: p.onGround });
+    while (H.length > 2 && T - H[0].t > .5) H.shift();
+    if (L.trail) {
+      const life = TRAIL_LIFE[L.trail] || .9, step = L.trail === 't-pas' ? 17 : 11;
+      if (!hide && p.onGround && Math.abs(x - (L.lx ?? x + 99)) > step) { L.lx = x; if (dirt.length < 14) dirt.push({ x: x - p.face * 7, y, t: T, q: Math.random(), d: p.face }); }
+      for (let i = dirt.length - 1; i >= 0; i--) { const d = dirt[i], k = (T - d.t) / life; if (k >= 1 || k < 0) { dirt.splice(i, 1); continue; } c.save(); c.translate(d.x, d.y); drawPuff(c, L.trail, k, d.q, d.d); c.restore(); }
+    }
+    if (L.pet && !hide && H.length) {   // l'animal refait le chemin de son joueur, un tiers de seconde plus tard, et s'arrête juste derrière lui
+      const q = H.find(h => T - h.t <= .3) || H[0], stop = Math.abs(q.x - x) < 24 && q.g && Math.abs(q.y - y) < 4, tx = stop ? x - p.face * 22 : q.x, on = stop && G.players.length ? solidUnder(tx, y) : true;
+      L.px = L.px === undefined || Math.abs(L.px - tx) > 120 ? tx : L.px + ((on ? tx : x) - L.px) * .25; L.py = L.py === undefined || Math.abs(L.py - q.y) > 160 ? q.y : L.py + ((stop ? y : q.y) - L.py) * .4;
+      const v = Math.abs(p.mvx || 0) > 30 ? 100 : 0; c.save(); c.globalAlpha = .92; c.translate(L.px, L.py); c.scale(.78, .78); drawPet(c, L.pet, T, p.face, v); c.restore();
+    }
+  }
+}
+const solidUnder = (x, y) => G.solids.some(s => !s.off && s.kind !== 'wall' && x > s.x + 4 && x < s.x + s.w - 4 && Math.abs(s.y - y) < 5) || y >= G.map.H - 4;
+
 export function drawPlayers(c) {
+  drawExtras(c);
   for (const p of G.players) {
     if (p.travel || p.out) continue;
     let a = 1;

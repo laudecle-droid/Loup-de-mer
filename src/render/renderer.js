@@ -1,9 +1,12 @@
 import { FONT, MARGIN, VH, VW } from '../core/config.js';
-import { G, TOUR, cam } from '../core/state.js';
+import { G, TOUR, cam, settings } from '../core/state.js';
+import { NET } from '../net/session.js';
 import { RES, ctx, cv } from './canvas.js';
+import { SEA } from '../account/season.js';
 import { T } from '../game/loop.js';
 import { blit, layersFor } from './layers.js';
 import { drawDyn, drawModeWorld, drawNests, drawParts, drawPearl, drawRides, drawRot, drawTravel, drawZone } from './world-draw.js';
+import { drawFrame } from '../cosmetics/extras.js';
 import { drawMarkers, drawPlayers } from './skins.js';
 import { rr } from '../core/util.js';
 export let VIEW = null;
@@ -32,6 +35,8 @@ export function render() {
   }
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
   if (G.mode.drawScreen && !views) G.mode.drawScreen(ctx);
+  // le cadre du casier : seulement sur l'écran de son propriétaire
+  if (SEA.ready && SEA.worn.frame && !settings.plain && !NET.watch) drawFrame(ctx, SEA.worn.frame, VW, VH, 11, T);
   drawHUD();
 }
 

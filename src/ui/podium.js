@@ -1,4 +1,5 @@
-import { drawSkin } from '../render/skins.js';
+import { SEA } from '../account/season.js';
+import { drawWho } from '../cosmetics/looks.js';
 // Podium du tournoi, animé (entre les manches et à la fin) : la caméra s'approche, les marches montent de la 3e à la 1re,
 // les persos tombent dessus, les points s'ajoutent. À la fin du tournoi : couronne et confettis.
 
@@ -51,16 +52,18 @@ function draw(t) {
     // le perso tombe sur sa marche, s'écrase un peu, puis respire (le premier saute de joie)
     const fa = p.a - .38; if (fa < 0) continue;
     const f = clamp01(fa / .34), y = -(1 - f * f) * 150, since = fa - .34, sq = since > 0 ? Math.exp(-since * 7) * Math.cos(since * 22) * .28 : -.1;
-    const joy = p.i === 0 && since > 1 ? Math.max(0, Math.sin((since - 1) * 5)) ** 2 * (final ? 13 : 7) : 0, s = p.i < 3 ? 1.32 : 1.1, foot = -p.h - (p.h > 1 ? 3 : 0);
+    const joy = p.i === 0 && since > 1 && !SEA.live ? Math.max(0, Math.sin((since - 1) * 5)) ** 2 * (final ? 13 : 7) : 0, s = p.i < 3 ? 1.32 : 1.1, foot = -p.h - (p.h > 1 ? 3 : 0);
     c.fillStyle = 'rgba(0,8,14,.4)'; c.beginPath(); c.ellipse(p.x, foot + .5, 15 * f, 2.6 * f, 0, 0, 7); c.fill();
     c.save(); c.translate(p.x, foot + y - joy); c.globalAlpha = clamp01(fa * 6);
-    drawSkin(c, p.e.skin, p.e.color, p.e.dark, p.x > 0 ? -1 : 1, { sx: s * (1 + sq), sy: s * (1 - sq), wag: Math.sin(t * 5 + p.i) * 2 }); c.restore();
+    // le premier fait sa danse, en boucle ; les autres applaudissent en silence
+    const dn = p.i === 0 && since > 1 && SEA.live ? p.e.look && p.e.look.dance || 'd-saut' : null;
+    drawWho(c, p.e, s, p.x > 0 ? -1 : 1, t, { sx: 1 + sq, sy: 1 - sq, wag: Math.sin(t * 5 + p.i) * 2, dance: dn, dt: since - 1, pet: true }); c.restore();
     if (since > 0 && since < .4) { c.globalAlpha = 1 - since / .4; c.fillStyle = '#dff6ff'; for (const d of [-1, 1]) for (let j = 0; j < 3; j++) { c.beginPath(); c.arc(p.x + d * (12 + since * (50 + j * 22)), foot - since * j * 14, 2.6 - since * 4, 0, 7); c.fill(); } c.globalAlpha = 1; }
     if (since <= 0) continue;
     const hop = foot - joy, q = clamp01((since - .25) / .9), shown = Math.round(p.e.pts - p.e.last * (1 - out(q))), top = hop - 30 * s - 6 - (final && p.i === 0 ? 11 * clamp01((since - .4) / .2) : 0);
     c.globalAlpha = clamp01(since * 4);
     label(c, p.e.name.length > 10 ? p.e.name.slice(0, 9) + '…' : p.e.name, p.x, top - 11, 8.6, p.e.color === '#f2f2f2' ? '#fff' : lighten(p.e.color, .3));
-    label(c, `${shown} pt${shown > 1 ? 's' : ''}`, p.x, top, 9.4, '#ffe08a', 900);
+    if (p.e.pts !== null) label(c, `${shown} pt${shown > 1 ? 's' : ''}`, p.x, top, 9.4, '#ffe08a', 900);
     if (p.e.last > 0 && since > .15 && since < 2.2) { const r = (since - .15) / 2.05; c.globalAlpha = 1 - r ** 3; label(c, `+${p.e.last}`, p.x + 21, top - 5 - r * 16, 9.5, '#8ff0a4', 900); }
     c.globalAlpha = 1;
     if (final && p.i === 0 && since > .5) { const cr = back(clamp01((since - .5) / .4)); c.save(); c.translate(p.x, hop - 30 * s + 3); c.scale(cr, cr); c.fillStyle = '#ffd34d'; c.strokeStyle = '#a5741a'; c.lineWidth = .9; c.beginPath(); [[-9, 1], [-10, -8], [-5, -3.5], [0, -11], [5, -3.5], [10, -8], [9, 1]].forEach(([a, b], j) => j ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); c.stroke(); c.restore(); }

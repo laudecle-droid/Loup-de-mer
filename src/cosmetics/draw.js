@@ -91,10 +91,10 @@ const FEET = { 'a-pantoufles': c => { for (const x of [-7.4, 2]) { path(c, `M${x
 export function drawFit(c, fit, col, dark, face, o = {}) {
   const f = fit || {}, q = Object.assign({ t: 0, col, dark }, o, { col, dark }), body = ITEMS[f.body], skin = body && body.skin;
   c.save();
-  if (skin) drawSkin(c, skin, col, dark, face, { sx: o.sx, sy: o.sy, wag: o.wag, wolf: o.wolf, nohat: !!f.head });
+  if (skin && !f.ghost) drawSkin(c, skin, col, dark, face, { sx: o.sx, sy: o.sy, wag: o.wag, wolf: o.wolf, nohat: !!f.head });
   q.nohat = !!f.head;
   c.scale(face * (o.sx || 1), o.sy || 1);
-  if (!skin) {
+  if (!skin && !f.ghost) {   // ghost : l'accessoire seul (chapeau lancé)
     if (!f.feet) { c.fillStyle = dark; rr(c, -6, -4, 5, 4, 2); c.fill(); rr(c, 3, -4, 5, 4, 2); c.fill(); }
     if (body && body.full) FULL[f.body](c, q);
     else {
@@ -107,8 +107,9 @@ export function drawFit(c, fit, col, dark, face, o = {}) {
   if (NECKS[f.neck]) NECKS[f.neck](c, q);
   if (FACES[f.face]) FACES[f.face](c, q);
   if (HEADS[f.head]) HEADS[f.head](c, q);
+  if (o.wolf === 'hawk' && !skin) { path(c, 'M-7 -21 L-8 -28.6 L-3.4 -25 L-1.6 -31 L1.6 -25.4 L5 -29.4 L6 -23.4 Z', '#6b4a32', '#2e1c10', 1); path(c, 'M8.6 -13.4 Q16.6 -13.6 15 -6.8 Q12.6 -9.4 8.8 -9 Z', '#4a4a4a', '#1a1a1a', .8); path(c, 'M.4 -19.4 L8.8 -16.8', null, '#0b1a2a', 2.2); }
   // loup : oreilles et croc, par-dessus tout (c'est le rôle qui compte)
-  if (o.wolf && !skin) { path(c, 'M-6 -22 L-4 -32 L1 -23.6 Z M3 -23.6 L8.4 -32 L9.8 -21.4 Z', '#4b5361', '#0b1a2a', 1); path(c, 'M.4 -20 L8.8 -17.4', null, '#0b1a2a', 2); path(c, 'M4 -7 L6 -3.6 L8 -7 Z', '#fff'); }
+  else if (o.wolf && !skin) { path(c, 'M-6 -22 L-4 -32 L1 -23.6 Z M3 -23.6 L8.4 -32 L9.8 -21.4 Z', '#4b5361', '#0b1a2a', 1); path(c, 'M.4 -20 L8.8 -17.4', null, '#0b1a2a', 2); path(c, 'M4 -7 L6 -3.6 L8 -7 Z', '#fff'); }
   c.restore();
 }
 

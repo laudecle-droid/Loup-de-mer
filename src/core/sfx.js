@@ -1,0 +1,31 @@
+import { settings } from './state.js';
+// Petits sons fabriqués par le navigateur (aucun fichier). Ils ne partent qu'après un geste du joueur, et se coupent dans ⚙️.
+let ctx = null;
+function ac() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; } return ctx; }
+const vol = () => settings.mute ? 0 : (settings.sfx ?? 6) / 10;
+function note(f, at, len, v = .2, type = 'sine', to) {
+  const a = ac(); if (!a || !vol()) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol(), t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + .05);
+}
+function noise(at, len, v, f0, f1) {   // souffle d'eau ou de neige
+  const a = ac(); if (!a || !vol()) return; const t = a.currentTime + at, n = Math.floor(a.sampleRate * len), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), q = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; q.type = 'bandpass'; q.Q.value = 1.2; q.frequency.setValueAtTime(f0, t); q.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * vol(), t + len * .3); g.gain.linearRampToValueAtTime(0, t + len); s.connect(q).connect(g).connect(a.destination); s.start(t);
+}
+const bell = (f, at, len, v) => { note(f, at, len, v); note(f * 2.76, at, len * .5, v * .35); note(f * 5.4, at, len * .22, v * .15); };
+export const sfx = {
+  tap() { note(520, 0, .07, .1, 'triangle', 700); },
+  coin() { note(988, 0, .09, .14, 'square'); note(1319, .08, .28, .12, 'square'); },
+  no() { note(220, 0, .14, .16, 'triangle', 150); },
+  shake(k = 0) { note(90 + k * 40, 0, .12, .24, 'triangle', 60); noise(0, .12, .1, 500, 900); },
+  // plus c'est rare, plus c'est long, grave et brillant
+  rare(r) {
+    if (r <= 1) { bell(659, 0, .5, .15); bell(880, .12, .6, .15); return; }
+    if (r === 2) { [523, 659, 784].forEach((f, i) => bell(f, i * .1, .8, .16)); return; }
+    if (r === 3) { noise(0, .7, .16, 300, 2400); [440, 554, 659, 880].forEach((f, i) => bell(f, .18 + i * .1, 1.1, .16)); return; }
+    if (r === 4) { note(82, 0, 1.4, .3, 'triangle'); noise(0, .9, .2, 200, 3200); [392, 494, 587, 784, 988].forEach((f, i) => bell(f, .3 + i * .1, 1.6, .16)); [392, 494, 587].forEach(f => note(f, .9, 1.6, .08, 'sawtooth')); return; }
+    [0, .5, .9, 1.2].forEach((at, i) => note(55, at, .4, .34 + i * .04, 'triangle', 38)); noise(1, .9, .28, 150, 5000);
+    [277, 349, 415, 554, 698, 831, 1109].forEach((f, i) => bell(f, 1.55 + i * .07, 2.8, .15)); [69, 139, 208, 277].forEach(f => note(f, 1.55, 3, .13, 'sawtooth')); for (let i = 0; i < 10; i++) bell(1661 + (i * 397) % 1400, 2 + i * .13, .7, .06);
+  },
+};

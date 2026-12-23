@@ -31,7 +31,7 @@
   <!-- barre du haut : commune à l'accueil, aux amis et aux ligues -->
   <header id="topBar">
     <h1 class="title" id="title"></h1>
-    <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i>Jouer</button><button data-go="scrFriends" id="btnFriends"><i>👥</i>Amis<b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i>Ligues</button></nav>
+    <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i><span>Jouer</span></button><button data-go="scrFriends" id="btnFriends"><i>👥</i><span>Amis</span><b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i><span>Ligues</span></button><button data-go="scrLocker" data-sea hidden><i>🧥</i><span>Casier</span><b class="nb" id="lkN" hidden></b></button><button data-go="scrPass" data-sea hidden><i>⛄</i><span>Pass</span><b class="nb" id="psN" hidden></b></button><button data-go="scrShop" data-sea hidden><i>🎁</i><span>Boutique</span></button><button data-go="scrCoral" data-sea hidden class="coTab" aria-label="Tes coraux"><canvas class="ci" id="coIco" width="44" height="44"></canvas><span id="coN">0</span></button></nav>
     <div class="topR"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost ico" id="btnCfg" title="Paramètres : sensibilité, touches, installation, suggestions" aria-label="Paramètres">⚙️</button></div>
   </header>
 
@@ -46,9 +46,9 @@
       <button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button>
       <div class="dkPl" id="dkPl">
         <div class="dkLoc" id="dkLoc"></div>
-        <div class="dkBots" id="dkBots" role="group" aria-label="Bots"><button id="botLess" aria-label="Retirer un bot">−</button><span id="botN" aria-live="polite"></span><button id="botMore" aria-label="Ajouter un bot">+</button></div>
+        <div class="dkBots" id="dkBots" role="group" aria-label="Bots"><button id="botLess" aria-label="Retirer un bot">−</button><span id="botN" aria-live="polite"></span><button id="botMore" aria-label="Ajouter un bot">+</button></div><button class="dk" id="btnDance" hidden title="Faire ta danse au salon">💃 Danser</button>
       </div>
-      <div class="dkGo"><p id="onHint" class="hint"></p><div class="row"><button class="ghost" id="btnLeave" hidden>Quitter</button><button class="big" id="btnReady">Lancer la partie</button></div></div>
+      <div class="dkGo"><button class="carou" id="carou" hidden aria-label="Voir la boutique"><canvas id="caCv" class="it"></canvas><span id="caTxt"></span></button><p id="onHint" class="hint"></p><div class="row"><button class="ghost" id="btnLeave" hidden>Quitter</button><button class="big" id="btnReady">Lancer la partie</button></div></div>
     </div>
     <div class="sheet" id="shCfg" role="dialog" aria-label="La partie"><div class="shBox">
       <div class="shHead"><h2>La partie</h2><p class="cfgLock" id="cfgLock" hidden>Réglages choisis par le chef du salon</p><button class="big sm" data-shut>OK</button></div>
@@ -84,6 +84,12 @@
       <section class="pn"><h2>Mes amis</h2><div id="frBox"></div></section>
     </div>
   </div>
+
+  <div class="screen page sea" id="scrLocker"><div class="pgIn" id="lkBox"></div></div>
+  <div class="screen page sea" id="scrPass"><div class="pgIn wideP" id="psBox"></div></div>
+  <div class="screen page sea" id="scrShop"><div class="pgIn" id="shpBox"></div></div>
+  <div class="screen page sea" id="scrCoral"><div class="pgIn" id="coBox"></div></div>
+  <div class="reveal" id="reveal" hidden role="dialog" aria-label="Objet obtenu"><canvas id="rvCv" aria-hidden="true"></canvas><div class="rvTxt" id="rvTxt" aria-live="polite"></div></div>
 
   <div class="screen page" id="scrLeague"><div class="pgIn" id="lgBox"></div></div>
 

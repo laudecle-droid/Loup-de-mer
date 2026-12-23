@@ -4,6 +4,7 @@ import { MODES } from '../modes/index.js';
 import { NET, backToLobby, castStart, castStop, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
+import { dressGame, wornList } from '../cosmetics/looks.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
@@ -67,6 +68,7 @@ export function startLocalGame(local = false) {
   setupBots();
   let nb = 0; for (const p of G.players) if (p.bot) p.name = `Bot ${++nb}`;   // même nom au salon, en jeu et dans les résultats
   attachControllers(G.players);
+  if (local) dressGame(NET.wear = wornList());   // tenues et couleurs (en ligne : l'hôte les envoie avec le départ)
   resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));
   layersFor(m);
   updateCamera(0, true);
@@ -96,6 +98,7 @@ export function tourRecord(r) {
   if (!TOUR || G.counted) return; G.counted = true;
   TOUR.round++;
   let nb = 0; TOUR.names = G.players.map(p => p.bot ? `Bot ${++nb}` : p.name);   // les pseudos (ou les noms de cet écran) ; les bots : Bot 1, Bot 2…
+  TOUR.cols = G.players.map(p => [p.color, p.dark]); TOUR.wear = NET.wear || [];   // couleurs et tenues, pour le podium
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
   // (même calcul que le serveur, ldm_tour : il refait le classement pour le bonus du vainqueur)
   const rk = rankOf(r); TOUR.last = Array(6).fill(0);

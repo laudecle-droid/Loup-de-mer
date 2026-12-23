@@ -1,4 +1,6 @@
-import { drawSkin } from '../render/skins.js';
+import { DANCE_T, drawBadge } from '../cosmetics/extras.js';
+import { SEA } from '../account/season.js';
+import { drawWho } from '../cosmetics/looks.js';
 import { paintAir, paintScene } from './scenes.js';
 // Scène du salon en ligne (façon Fortnite) : les joueurs en vrai, debout sur un sol poli (ombre et reflet), en perspective.
 // Moi au premier plan au centre, les autres de chaque côté ; au-dessus de chacun, son nom, une couronne pour le chef
@@ -6,6 +8,8 @@ import { paintAir, paintScene } from './scenes.js';
 
 let cv = null, data = null, raf = 0, bgId = '', bgCv = null, bgKey = '';
 
+const DANCING = {};   // qui danse : clé du joueur → début
+export function danceNow(key) { DANCING[key] = performance.now() / 1000; }
 // e : [{ name, color, dark, skin, chef, bot, state ('ok' | 'wait' | 'end' | 'away'), me, label }]
 export function setStage(canvas, entries, mapId) {
   cv = canvas; data = entries;
@@ -53,16 +57,18 @@ function reflect(c, e, x, y, k, face, pose, hop) {   // le perso retourné, esto
   const w = Math.ceil(44 * k), h = Math.ceil(17 * k); rf = rf || document.createElement('canvas');
   if (rf.width !== w || rf.height !== h) { rf.width = w; rf.height = h; }
   const r = rf.getContext('2d'); r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, w, h);
-  r.save(); r.translate(w / 2, hop); r.scale(1, -1); drawSkin(r, e.skin, e.color, e.dark, face, pose); r.restore();
+  r.save(); r.translate(w / 2, hop); r.scale(1, -1); drawWho(r, e, k, face, pose.t, { ...pose, sx: pose.sx / k, sy: pose.sy / k }); r.restore();
   r.globalCompositeOperation = 'destination-in'; const g = r.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); r.fillStyle = g; r.fillRect(0, 0, w, h);
   c.drawImage(rf, x - w / 2, y);
 }
 
 function drawOne(c, e, x, y, k, t, face, room) {
+  const H = cv.clientHeight;
   const away = e.state === 'away';
   c.save(); c.globalAlpha = away ? 0.45 : 1;
   const hop = e.state === 'ok' && !e.bot ? Math.max(0, Math.sin(t * 2.4)) ** 8 * 7 * k : 0;   // il saute de joie de temps en temps s'il est prêt
-  const pose = { sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 };
+  const dn = e.look && e.look.dance || 'd-saut', dt = DANCING[e.key] ? performance.now() / 1000 - DANCING[e.key] : -1; if (dt > DANCE_T[dn] * 2) delete DANCING[e.key];
+  const pose = { t, sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 };
   // posé sur le sol : reflet qui s'efface, ombre de contact sous les pieds ; anneau vert quand le joueur est prêt
   reflect(c, e, x, y, k, face, pose, hop);
   // cercles d'eau, fins et discrets : deux fixes, un qui s'étale doucement
@@ -70,19 +76,20 @@ function drawOne(c, e, x, y, k, t, face, room) {
   if (e.state === 'ok' && !e.bot) { c.strokeStyle = 'rgba(90,230,120,.9)'; c.lineWidth = 2.5; c.shadowColor = '#5ae678'; c.shadowBlur = 10; c.beginPath(); c.ellipse(x, y, 17 * k, 4 * k, 0, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0; }
   const sh = 1 - hop / (14 * k); c.save(); c.translate(x, y); c.scale(1, .24); const g = c.createRadialGradient(0, 0, 0, 0, 0, 14 * k * sh);
   g.addColorStop(0, `rgba(0,8,14,${.85 * sh})`); g.addColorStop(.55, `rgba(0,8,14,${.55 * sh})`); g.addColorStop(1, 'rgba(0,8,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14 * k * sh, 0, Math.PI * 2); c.fill(); c.restore();
-  c.save(); c.translate(x, y - hop); drawSkin(c, e.skin, e.color, e.dark, face, pose); c.restore();
+  c.save(); c.translate(x, y - hop); drawWho(c, e, k, face, t, { ...pose, sx: pose.sx / k, sy: pose.sy / k, dance: dt >= 0 ? dn : null, dt, pet: true }); c.restore();
   // étiquette : icône (couronne, robot), nom, état
-  let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const ty = y - 31 * k - hop - fs;
+  let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const tall = SEA.live && e.look && e.look.fit && (e.look.fit.head || ['s-casse', 's-givre', 's-lutin'].includes(e.look.fit.body)) ? 9 : 0, ty = Math.max(H * .17, y - (31 + tall) * k - hop - fs);
   let icon = e.chef || e.bot ? fs * 1.15 : 0; const wide = () => { c.font = `800 ${fs}px system-ui, sans-serif`; return c.measureText(name).width + icon + (icon ? 6 : 0) + 16; };
   c.textBaseline = 'middle'; while (wide() > room && fs > 10) fs -= .5;
   if (e.bot && wide() > room) icon = 0;   // à l'étroit : « Bot 2 » en entier plutôt que la tête de robot
   while (wide() > room && name.length > 3) name = name.replace(/…$/, '').slice(0, -1) + '…';   // jamais plus large que sa place
   const w = wide(), h = fs + 9;
   c.fillStyle = 'rgba(6,22,32,.78)'; rr(c, x - w / 2, ty - h / 2, w, h, h / 2); c.fill();
+  if (e.look && e.look.badge) drawBadge(c, e.look.badge, x - w / 2, ty - h / 2, w, h, t); rr(c, x - w / 2, ty - h / 2, w, h, h / 2);
   c.strokeStyle = e.me ? '#fff' : e.color; c.lineWidth = e.me ? 2 : 1.5; c.stroke();
   let ix = x - w / 2 + 8;
   if (e.chef) { crown(c, ix + icon / 2, ty, icon); ix += icon + 6; } else if (icon) { robot(c, ix + icon / 2, ty, icon); ix += icon + 6; }
-  c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(name, ix, ty + 0.5);
+  c.fillStyle = '#fff'; c.textAlign = 'left'; if (e.look && e.look.badge) { c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,14,24,.8)'; c.strokeText(name, ix, ty + 0.5); } c.fillText(name, ix, ty + 0.5);
   const st = { ok: ['Prêt', '#6be38a'], wait: ['Pas prêt', '#ff8a7a'], end: ['Aux résultats', '#c5d3dc'], away: ['Reconnexion…', '#c5d3dc'], bot: [e.label || 'Bot', '#9fd8ff'] }[e.bot ? 'bot' : e.state] || ['', '#fff'];
   c.font = `700 ${Math.max(10, fs - 3)}px system-ui, sans-serif`; c.textAlign = 'center'; c.fillStyle = st[1];
   c.fillText(st[0], x, ty - h / 2 - fs * 0.5);

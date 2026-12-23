@@ -5,15 +5,17 @@ import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAPS } from '../maps/index.js';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../core/config.js';
 import { MODES } from '../modes/index.js';
-import { NET, backToLobby, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, setExtra, setNetHooks, setReady } from '../net/session.js';
+import { NET, backToLobby, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, sendDance, sendTag, setExtra, setNetHooks, setReady } from '../net/session.js';
 import { NET_KIND } from '../net/transport.js';
+import { SEA, onSeason } from '../account/season.js';
 import { SEATS, seatHTML } from '../account/seats.js';
 import { botRoom, chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg } from './menu.js';
 import { closeToast, toast } from './toast.js';
+import { colorsFor, drawWho, lookFor, wornList } from '../cosmetics/looks.js';
 import { connectedPads } from '../input/gamepad.js';
+import { danceNow, setStage } from './stage.js';
 import { deviceOf, hideTouch } from '../input/index.js';
 import { drawMini } from './minis.js';
-import { drawSkin } from '../render/skins.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
 import { initSheets, openSheet } from './sheet.js';
 import { initWatch, renderWatch, showWait } from './watch.js';
@@ -22,7 +24,7 @@ import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
 import { renderFriends, syncFriends } from '../account/friends.js';
-import { setStage } from './stage.js';
+import { sfx } from '../core/sfx.js';
 import { show, showHooks, showPodium, tourCardHTML } from './screens.js';
 import { testNetwork } from '../net/ice.js';
 // Le salon : l'écran d'accueil de tout le monde, avec ou sans compte.
@@ -83,20 +85,21 @@ const STATE = l => l.away ? 'away' : l.where === 'game' || l.where === 'end' ? '
 
 /* ---------- les joueurs de cet écran ---------- */
 // redessinés seulement quand quelque chose change, et jamais pendant qu'on tape un nom (sinon la saisie s'efface)
-let localKey = '';
+let localKey = '', localCols = PLAYER_DEFS, localWorn = [], localMap = 'epave';
+const cols4key = () => localCols.map(c => c.color).join() + JSON.stringify(localWorn);
 function drawLocal(humans, cap, skinOf, off) {
   const box = $('onLocal');
   const names = localNames().slice(0, 1 + (NET.role ? maxExtra() : MAX_PLAYERS - 1));
   const canAdd = names.length - 1 < maxExtra() && humans < cap && !(NET.role && myEntry() && myEntry().where !== 'lobby');
   const seats = ACC.on && !sharedGame();   // les places avec compte (J2, J3…) comptent pour les parties sur cet écran
-  const key = JSON.stringify([names, names.map((_, k) => deviceOf(k)), connectedPads(), canAdd, seats, Object.keys(SEATS), account(), skinOf(off), skinOf(off + 1), NET.role, off]);
+  const key = JSON.stringify([names, names.map((_, k) => deviceOf(k)), connectedPads(), canAdd, seats, Object.keys(SEATS), account(), cols4key(), skinOf(off), skinOf(off + 1), NET.role, off]);
   const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
   if (key === localKey || typing) return;
   localKey = key;
   box.innerHTML = names.map((nm, k) => {
     // couleur : celle de sa place dans la partie (chez un ami, ses joueurs viennent après ceux du chef…) ;
     // les touches restent celles de J1, J2… de cet écran
-    const d = PLAYER_DEFS[k], col = PLAYER_DEFS[Math.min(5, off + k)], fixed = k === 0 ? account() : !!SEATS[k];   // pseudo du compte : pas modifiable ici
+    const d = PLAYER_DEFS[k], col = localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)], fixed = k === 0 ? account() : !!SEATS[k];   // pseudo du compte : pas modifiable ici
     return `<div class="lc" data-lc="${k}" style="--c:${col.color}">
       <canvas width="64" height="56" data-sk="${k}"></canvas>
       <div class="lcMain">${fixed ? `<b class="lcName">${esc(k === 0 ? nm : SEATS[k].pseudo)}</b>` : `<input class="lcName" data-name="${k}" maxlength="13" value="${esc(nm)}" aria-label="Nom du joueur ${k + 1}"${NET.role === 'client' && k === 0 ? ' readonly' : ''}>`}
@@ -104,8 +107,8 @@ function drawLocal(humans, cap, skinOf, off) {
       <div class="lcDev">${deviceHTML(k, d)}</div>
       ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`;
   }).join('') + (canAdd ? '<button class="ghost" data-add>+ Ajouter un joueur</button>' : '');
-  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${PLAYER_DEFS[Math.min(5, off + k)].color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
-  box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 25); drawSkin(c, skinOf(k), d.color, d.dark, 1, { sx: 0.95, sy: 0.95 }); });
+  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${(localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)]).color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
+  box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = localCols[k] || PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 26.5); drawWho(c, { skin: skinOf(k), look: lookFor(localWorn[k], d, localMap), color: d.color, dark: d.dark }, .78, 1, 1); });
 }
 function onLocalEvent(e) {
   const t = e.target, ex = [...(settings.localExtra || [])];
@@ -139,20 +142,22 @@ export function renderOnline() {
   paintCfg(s, client, humans);
   // la scène : chacun posé au sol, moi devant ; les persos suivent la carte choisie
   const mapId = mapIdFor(s), skinFor = md.skinFor, skinOf = k => skinFor ? skinFor(k) : MAPS[mapId].skin;
+  // tenues et couleurs : les mêmes qu'en partie (casier de chacun, couleur prise si elle est libre)
+  const worn = wornList(), nBots = Math.max(0, Math.min(s.bots || 0, cap - humans)), cols = SEA.live ? colorsFor([...Array(Math.min(6, humans)).keys()].map(k => ({ worn: worn[k] })).concat(Array(Math.min(nBots, 6 - Math.min(6, humans))).fill({ bot: true }))) : PLAYER_DEFS, colOf = k => cols[Math.max(0, Math.min(cols.length - 1, k))] || PLAYER_DEFS[0];
   let people;
   if (NET.role) {
     const meI = host ? 0 : NET.me; let n = 0;   // numéro de joueur : seuls les présents comptent
     people = NET.lobby.flatMap((l, i) => devicePlayers(l).map((name, j) => {
-      const k = l.away ? -1 : n++, d = PLAYER_DEFS[Math.max(0, Math.min(5, k))], st = STATE(l);
-      return { name, color: k >= 0 ? d.color : '#8899aa', dark: k >= 0 ? d.dark : '#445566', skin: skinOf(Math.max(0, k)), chef: i === 0 && j === 0 && shared, me: i === meI, state: shared ? st : 'none' };
+      const k = l.away ? -1 : n++, d = colOf(k), st = STATE(l);
+      return { name, color: k >= 0 ? d.color : '#8899aa', dark: k >= 0 ? d.dark : '#445566', skin: skinOf(Math.max(0, k)), look: lookFor(k >= 0 ? worn[k] : null, d, mapId), key: `${i}.${j}`, chef: i === 0 && j === 0 && shared, me: i === meI, state: shared ? st : 'none' };
     }));
-  } else people = localNames().map((name, k) => { const d = PLAYER_DEFS[k]; return { name, color: d.color, dark: d.dark, skin: skinOf(k), me: true, state: 'none' }; });
+  } else people = localNames().map((name, k) => { const d = colOf(k); return { name, color: d.color, dark: d.dark, skin: skinOf(k), look: lookFor(worn[k], d, mapId), key: `0.${k}`, me: true, state: 'none' }; });
   const bots = s.bots || 0, lvl = BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : '';
-  const botsShown = [...Array(Math.max(0, Math.min(bots, cap - humans))).keys()].map(j => { const k = humans + j, d = PLAYER_DEFS[k]; return { name: `Bot ${j + 1}`, color: d.color, dark: d.dark, skin: skinOf(k), bot: true, label: lvl, state: 'ok' }; });
+  const botsShown = [...Array(Math.max(0, Math.min(bots, cap - humans))).keys()].map(j => { const k = humans + j, d = colOf(k); return { name: `Bot ${j + 1}`, color: d.color, dark: d.dark, skin: skinOf(k), bot: true, label: lvl, state: 'ok' }; });
   setStage($('onStage'), [...people.filter(e => e.me), ...people.filter(e => !e.me), ...botsShown], mapId);
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''}${e.bot ? ' : bot' : STATE_TXT[e.state] ? ' : ' + STATE_TXT[e.state] : ''}</li>`).join('');   // pour les lecteurs d'écran
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;
-  drawLocal(humans, cap, skinOf, off);
+  localCols = cols; localWorn = worn; localMap = mapId; drawLocal(humans, cap, skinOf, off);
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
   $('dkBots').hidden = client; $('dkBots').classList.toggle('none', !bots);
   $('botN').textContent = bots ? `🤖 ${bots} bot${bots > 1 ? 's' : ''}` : '🤖 Bot';
@@ -235,7 +240,12 @@ export function initOnline() {
   initSheets();
   $('btnParty').onclick = () => openSheet('shCfg');
   $('roomChip').onclick = () => show('scrFriends');
-  $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk')) openSheet('shLoc'); });
+  // danse au salon : la mienne, vue par tous
+  const danceMe = () => { if (!SEA.live) return; const k = NET.role === 'client' ? `${NET.me}.0` : '0.0'; if (NET.role) sendDance(); else danceNow(k); sfx.tap(); };
+  $('btnDance').onclick = danceMe; NET.onDance = i => danceNow(`${i}.0`);
+  onSeason(() => { localKey = ''; sendTag(); $('btnDance').hidden = !SEA.live; if (document.querySelector('#scrOnline.on')) renderOnline(); });
+  $('btnDance').hidden = !SEA.live;
+  $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk') && !e.target.closest('#btnDance')) openSheet('shLoc'); });
   for (const [id, d] of [['botLess', -1], ['botMore', 1]]) $(id).onclick = () => { settings.bots = Math.max(0, (settings.bots || 0) + d); saveSettings(); menuHooks.changed(); };
   $('tourCard').onclick = e => { if (e.target.closest('[data-stop]')) { if (NET.role) { setTOUR(null); menuHooks.changed(); } else showPodium(); } };
   $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };

@@ -23,6 +23,8 @@ import { initLeague } from './account/league.js';
 import { initMenu, menuHooks } from './ui/menu.js';
 import { initOnline, renderOnline } from './ui/online.js';
 import { initReport } from './account/report.js';
+import { initSeason } from './account/season.js';
+import { initSeasonUI } from './ui/season.js';
 import { initSeats } from './account/seats.js';
 import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
@@ -55,6 +57,6 @@ initBackgroundBeat();
 initSeats(renderOnline);
 initFriends();
 initLeague();
-initAdmin(); initReport();
+initAdmin(); initReport(); initSeason(); initSeasonUI();
 boot();
 initAccount();   // comptes : en dernier, le jeu est déjà jouable pendant le chargement
