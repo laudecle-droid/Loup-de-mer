@@ -189,7 +189,7 @@ async function profileModal() {
       const sum = box.querySelector('#pSum'); if (!sum) return;
       if (typeof s.private === 'boolean') {   // absent tant que la base n'a pas été mise à jour
         const c = box.querySelector('#pPriv'); c.checked = s.private; box.querySelector('#pPrivL').hidden = false;
-        c.onchange = async () => { const v = c.checked; c.disabled = true; try { c.checked = await rpc('set_private', { p_on: v }); } catch (e) { c.checked = !v; } c.disabled = false; };
+        c.onchange = async () => { const v = c.checked; c.disabled = true; try { await rpc('set_private', { p_on: v }); } catch (e) { c.checked = !v; } c.disabled = false; };
       }
       sum.innerHTML = line('Cette semaine', s.week) + line('Ce mois-ci', s.month) +
         `<div class="kv"><span>Aujourd’hui</span><b>${fpts(s.today)} pts</b></div>` +

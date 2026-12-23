@@ -106,7 +106,7 @@ export const ModeZone = {
   isWolf: () => false,
   cdText: () => ['Chacun pour soi : 5 vies', '#ffcf80'],
   center: () => { const z = G.zone; return { text: !z.on && G.state === 'play' && z.appear - G.elapsed <= 10 ? `Zone ${Math.ceil(z.appear - G.elapsed)}` : fmtCeil(G.time), low: G.time <= 10 }; },
-  chips: () => chipsBasic(p => ({ hot: false, val: p.out ? 'éliminé' : '♥'.repeat(p.hp) })),
+  chips: () => chipsBasic(p => ({ hot: false, val: p.out ? 'éliminé' : G.players.length > 4 ? `♥ ${p.hp}` : '♥'.repeat(p.hp) })),
   stats: p => [p.hits, 0, 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => ((a.out ? 1 : 0) - (b.out ? 1 : 0)) || (b.hp - a.hp) || ((b.outAt || 0) - (a.outAt || 0)) || (b.hits - a.hits));

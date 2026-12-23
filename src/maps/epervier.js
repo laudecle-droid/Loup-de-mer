@@ -37,8 +37,9 @@ export function mapEpervier() {
   // à gauche du tronc : un montant ferme le côté du nid (on n'en sort que par l'étage 4), puis on circule en dessous
   Wv(m, 2.25, 2, 4, 'post', 'L', { h: 2 * U + 4, ...np });
   R(2.25, 2, 3.75, 1); B(3.75, 6.5, 1);            // tout en bas : on ne peut tomber que devant les nids
-  B(3.75, 5.5, 2); R(3, 2.5, 4.125, 3.25); R(4.5, 2.5, 5.625, 3.25);
-  B(2.25, 3.5, 4); B(4, 5.75, 4);
+  // (entre deux branches d'un même étage : 0,75 unité au moins, sinon on passe le trou en courant sans tomber)
+  B(3.75, 5.25, 2); R(3, 2.5, 4.125, 3.25); R(4.5, 2.5, 5.625, 3.25);
+  B(2.25, 3.5, 4); B(4.25, 5.75, 4);
   R(4.25, 4.5, 5, 5); B(5, 6.25, 5);
   B(1.75, 3, 6);
   // la branche qui monte et descend, en haut à gauche (un peu sous l'étage 6 → étage 6,6)
@@ -56,11 +57,12 @@ export function mapEpervier() {
   { const x1 = 11.1 * U, y1 = L(1.75), x2 = 11.75 * U, y2 = L(3), t = TH * Math.hypot(1, (y2 - y1) / (x2 - x1)); m.polys.push({ verts: [[x1, y1], [x2, y2], [x2, y2 + t], [x1, y1 + t]], mat: 'lean', t }); }
   B(7.5, 9.5, 4); R(7, 4 + 1 / 3, 8, 5);
   R(10, 4, 11.5, 3.5);
-  B(8.75, 10.25, 5); B(10.75, 11.5, 5); R(11.5, 5, 12.25, 4.5);
+  B(8.75, 10, 5); B(10.75, 11.5, 5); R(11.5, 5, 12.25, 4.5);
   // perles : seulement de tout en bas à tout en haut, contre le tronc, pareilles des deux côtés
   const pearl = (x1, x2) => ({ a: { x: x1 * U, y: L(1) }, b: { x: x2 * U, y: L(6) }, style: 'ring' });
   m.orbSets = { L: pearl(6.25, 6.5), R: pearl(7.75, 7.5) };
   m.orbPairs = [m.orbSets.L, m.orbSets.R];
+  m.orb = { hi: '#fbffe0', mid: '#c9e667', lo: '#5f9a3c', line: '#2c4a20', halo: '236,255,170' };   // goutte de sève, vert tendre comme la mousse
   m.hawkSpawn = { x: 7 * U, y: L(3) };
   m.hawkSpots = [[7, 3], [6.72, 3], [7.28, 3], [6.25, 2], [7.75, 2]].map(([x, k]) => ({ x: x * U, y: L(k) }));
   // places de départ dans le nid (jusqu'à 5 oiseaux)
@@ -348,7 +350,7 @@ export function decorEpervier(m) {
     for (const f of flies) { const a = .35 + .35 * Math.sin(T * 2 + f.p * 3), x = f.x + Math.sin(T * .5 + f.p) * 26, y = f.y + Math.cos(T * .7 + f.p) * 16; c.fillStyle = `rgba(255,240,150,${a * .3})`; c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,250,200,${a + .2})`; c.beginPath(); c.arc(x, y, 1.9, 0, Math.PI * 2); c.fill(); }
   };
   m.dynFront = c => {
-    caterpillar(c, 10 * U, 11.4 * U, L(3), T); ladybird(c, 5.6 * U, L(5), T); spider(c, 9.1 * U, L(4) + TH, T);
+    caterpillar(c, 9.45 * U, 10.05 * U, L(3), T); ladybird(c, 5.6 * U, L(5), T); spider(c, 9.1 * U, L(4) + TH, T);
     owl(c, cx, L(2.4));
     for (const [i, col] of [[0, '#5ab0e8'], [1, '#f0a04a'], [2, '#e58ab4']]) {   // papillons
       const x = (3 + i * 3.7) * U + Math.sin(T * .31 + i * 2) * 130, y = L(3.4 + (i % 2) * 2) + Math.sin(T * .83 + i) * 46, f = Math.abs(Math.sin(T * 9 + i)) * .85 + .15;
@@ -366,7 +368,7 @@ export function drawLiftBranch(c, s) {
 }
 // la planche du nid de départ : elle se déplie du nid au début de la manche, et se replie quand le côté change
 export function drawPlank(c, s) {
-  const want = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') ? 1 : 0; s.k = s.k === undefined ? want : s.k + (want - s.k) * .14; if (s.k < .03) return;
+  const want = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') && G.players.some(p => !p.hawk && !p.gone) && (settings.epRound || 30) - G.ep.time < ModeEpervier.PUSH_T + 1.5 ? 1 : 0; s.k = s.k === undefined ? want : s.k + (want - s.k) * .14; if (s.k < .03) return;
   const d = s.side === 'L' ? 1 : -1, x0 = s.side === 'L' ? s.x : s.x + s.w, w = s.w * s.k;
   c.save(); c.translate(x0, s.y); c.scale(d, 1);
   c.strokeStyle = '#6d5a34'; c.lineWidth = 2.5; for (const x of [8, w - 7]) { c.beginPath(); c.moveTo(x, 6); c.quadraticCurveTo(x - 10, 26, -4, 34); c.stroke(); }

@@ -73,13 +73,13 @@ export function botGoal(p) {
       for (const r of prey) { const mine = dist(p, r); if (hawks.some(h => h !== p && h.frozenT <= 0 && dist(h, r) < mine - 30)) continue; if (mine < best) { best = mine; q = r; } }
       if (!q && prey.length && rank === 0) q = nearestOther(p, r => prey.includes(r));
       const dest = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
-      if (!q) {   // personne pour lui : on garde la sortie de la poche, le milieu ou l'arrivée, selon son rang
+      if (!q) {   // personne pour lui : on garde le milieu ou l’arrivée, selon son rang (pas la sortie du nid : les oiseaux n’osaient plus partir)
         const dir = G.ep.dir, c = m.W / 2;
         if (rank < 2 && G.players.some(r => !r.hawk && r.travel)) return { x: c + dir * (1.1 + rank) * U, y: m.L(rank ? 2 : 4) };   // un oiseau est tombé : il va ressortir sur le tronc
-        const posts = [{ x: L.lead ? c - dir * 1.8 * U : c, y: m.L(4) }, { x: c + dir * 3.4 * U, y: m.L(3) }, { x: c, y: m.L(6) }, { x: c + dir * 2.4 * U, y: m.L(2) }, { x: c - dir * 2.6 * U, y: m.L(5) }];
+        const posts = [{ x: c + dir * 0.7 * U, y: m.L(4) }, { x: c + dir * 3.4 * U, y: m.L(3) }, { x: c, y: m.L(6) }, { x: c + dir * 2.4 * U, y: m.L(2) }, { x: c - dir * 2.6 * U, y: m.L(5) }];
         // il patrouille autour de son poste (un épervier planté sur place avait l'air bloqué)
         const post = posts[Math.max(0, rank) % posts.length];
-        return { x: post.x + Math.sin(G.elapsed * 0.7 + rank * 1.7) * 1.4 * U, y: post.y };
+        return { x: post.x + Math.sin(G.elapsed * 0.7 + rank * 1.7) * 1.2 * U, y: post.y };
       }
       return Object.assign(pt(q), { dest });
     }
@@ -87,10 +87,12 @@ export function botGoal(p) {
     const s = (G.ep.dir > 0 ? m.pocketSpotsR : m.pocketSpots)[p.id % 3];
     const hawk = nearestOther(p, q => q.hawk);
     if (!p.leftPocket) {
-      // départs échelonnés (un oiseau tous les 0,3 s environ), par trois chemins : la branche du haut, la pente du bas, le plus court
-      const runners = G.players.filter(q => !q.hawk), k = runners.indexOf(p), since = settings.epRound - G.ep.time;
-      if (since < k * 0.3) return { wait: true };
-      if (L.wait && hawk && since < md.PUSH_T - 1.5) {   // l'épervier guette la sortie : on attend son départ (pas au-delà : la branche vide le nid à 10 s)
+      // chacun a son tour et son humeur, tirés au sort à chaque manche : on sort l'un après l'autre, jamais tous ensemble
+      const runners = G.players.filter(q => !q.hawk), since = settings.epRound - G.ep.time, b = p.bot;
+      if (b.epR !== G.ep.round) { const n = runners.length, k = (runners.indexOf(p) + G.ep.round * 2) % n; b.epGo = 0.2 + k * (0.75 + Math.random() * 0.5) + Math.random() * 0.8; b.epPat = L.smart ? 0.8 + Math.random() * 2.2 : 0.6 + Math.random() * (L.wait ? 2.4 : 0.8); b.epR = G.ep.round; }
+      const late = since > 7.4, justOut = runners.some(q => q !== p && q.leftPocket && q.outT < 90 && q.outT - G.ep.time < 0.6);
+      if (!late && (since < b.epGo || justOut)) return { wait: true };
+      if (L.wait && hawk && !late && since < b.epGo + b.epPat) {   // l'épervier guette la sortie : on patiente un peu, puis on tente sa chance
         const exitX = G.ep.dir > 0 ? 2.4 * U : m.W - 2.4 * U;
         if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return { wait: true };
       }
@@ -104,7 +106,7 @@ export function botGoal(p) {
         const near = Math.min(...hawks.map(h => Math.hypot(h.x - p.x, h.y - p.y))), x = p.x + PW / 2;
         const pen = racePen(g, p, cur, hawks), direct = navPlan(g, cur, x, gs, s.x).cost, safe = navPlan(g, cur, x, gs, s.x, { pen }).cost;
         const stuck = safe - direct > 0.7;   // aucun chemin sans croiser un épervier
-        if (stuck && !p.leftPocket && settings.epRound - G.ep.time < md.PUSH_T - 1.5) return { wait: true };   // encore au nid : on choisit son moment
+        if (stuck && !p.leftPocket && settings.epRound - G.ep.time < Math.min(7.4, p.bot.epGo + p.bot.epPat)) return { wait: true };   // encore au nid : on choisit son moment
         if (stuck && p.leftPocket && near < 5 * U && G.ep.time > direct + 2) return { flee: hawk, avoid: hawk };   // on l'attire ailleurs avant de retenter
       }
     }

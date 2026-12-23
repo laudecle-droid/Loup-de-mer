@@ -53,6 +53,7 @@ export function mapZone() {
   // blocs de basalte suspendus qui tombent sur le sommet
   addS(m, thwompMover({ x: 10.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
   addS(m, thwompMover({ x: 14.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
+  m.orb = { hi: '#ffffff', mid: '#ffef9e', lo: '#e8932a', line: '#33160f', halo: '255,246,196' };   // goutte de lave claire, presque blanche
   m.orbPairs.push(
     { a: { x: 2.4 * U, y: L(12) }, b: { x: 23.5 * U, y: L(3) }, style: 'ring' },
     { a: { x: 24 * U, y: L(12) }, b: { x: 2.4 * U, y: L(3) }, style: 'ring' },

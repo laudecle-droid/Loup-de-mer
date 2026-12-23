@@ -185,21 +185,24 @@ export function drawStar(c, R) {
   c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(R.cx - 2, R.cy - 2, 3.5, 0, Math.PI * 2); c.fill();
 }
 
-// orbe de téléportation : un cœur sombre et tourbillonnant cerné d'un anneau vif, avec un contour foncé puis clair.
-// Il se lit sur n'importe quel fond (sur la neige, l'ancien blanc sur blanc se confondait). Couleur propre à chaque carte et à chaque paire.
+// Orbe de téléportation : une boule douce et translucide, comme une matière du décor (nacre, verre, résine…), jamais un « portail ».
+// Chaque carte donne ses tons (m.orb) : hi reflet, mid matière, lo ombre, line contour, halo lueur ; frost : un peu de neige posée dessus.
+const ORB = { hi: '#ffffff', mid: '#e4f7f1', lo: '#8fc3bd', line: 'rgba(24,66,68,.75)', halo: '225,255,248' };
 export function drawPearl(c, pt, k, style) {
   if (k <= 0) return;
-  const x = pt.x, y = pt.y - 26 + Math.sin(T * 2 + pt.x) * 1.5, R = PORTAL_R, own = (G && G.map && G.map.orbCols) || ['#56f0e4', '#ffd65c'], C = own[style === 'ring' ? 0 : 1] || own[0];
+  const o = (G && G.map && G.map.orb) || ORB, x = pt.x, y = pt.y - 26 + Math.sin(T * 1.8 + pt.x) * 1.6, R = PORTAL_R, br = 1 + Math.sin(T * 2.4 + pt.x) * .06;
   c.save(); c.globalAlpha = k;
-  const gl = c.createRadialGradient(x, y, R * .6, x, y, R * 2.3); gl.addColorStop(0, C + 'b0'); gl.addColorStop(.45, C + '40'); gl.addColorStop(1, C + '00');
-  c.fillStyle = gl; c.beginPath(); c.arc(x, y, R * 2.3 + Math.sin(T * 3) * 2, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#0d1030'; c.beginPath(); c.arc(x, y, R + 3.5, 0, Math.PI * 2); c.fill();
-  const co = c.createRadialGradient(x, y, 1, x, y, R); co.addColorStop(0, '#ffffff'); co.addColorStop(.22, C); co.addColorStop(.7, '#1b1550'); co.addColorStop(1, '#0d1030');
-  c.fillStyle = co; c.beginPath(); c.arc(x, y, R - 1, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = C; c.lineWidth = 1.8; c.lineCap = 'round';
-  for (let i = 0; i < 3; i++) { c.beginPath(); for (let q = 0; q <= 10; q++) { const a = T * 3.2 + i * Math.PI * 2 / 3 + q * .22, d = 2 + q * .95; q ? c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) : c.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.stroke(); }
-  c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, R + .4, 0, Math.PI * 2); c.stroke();
-  c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, R + .4, T * 2.4, T * 2.4 + 1.1); c.stroke(); c.beginPath(); c.arc(x, y, R + .4, T * 2.4 + Math.PI, T * 2.4 + Math.PI + .7); c.stroke();
+  const gl = c.createRadialGradient(x, y, R * .8, x, y, R * 2 * br); gl.addColorStop(0, `rgba(${o.halo},.5)`); gl.addColorStop(.5, `rgba(${o.halo},.18)`); gl.addColorStop(1, `rgba(${o.halo},0)`);
+  c.fillStyle = gl; c.beginPath(); c.arc(x, y, R * 2 * br, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R); g.addColorStop(0, o.hi); g.addColorStop(.42, o.mid); g.addColorStop(1, o.lo);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+  // volutes lentes dans la matière, lumière renvoyée par le sol en bas
+  c.save(); c.beginPath(); c.arc(x, y, R - 1, 0, Math.PI * 2); c.clip(); c.strokeStyle = `rgba(${o.halo},.5)`; c.lineWidth = 2.4; c.lineCap = 'round';
+  for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI; c.beginPath(); c.moveTo(x + Math.cos(a) * R, y + Math.sin(a) * R); c.quadraticCurveTo(x + Math.cos(a + 1.3) * R * .7, y + Math.sin(a + 1.3) * R * .7, x + Math.cos(a + 2.2) * 2, y + Math.sin(a + 2.2) * 2); c.stroke(); }
+  c.strokeStyle = `rgba(${o.halo},.65)`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R - 3, .35, 1.7); c.stroke(); c.restore();
+  c.strokeStyle = o.line; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(x - R * .38, y - R * .42, 3.8, 2.6, -.6, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(x + R * .3, y - R * .5, 1.1, 0, Math.PI * 2); c.fill();
+  if (o.frost) { c.fillStyle = '#fbfdff'; c.beginPath(); c.moveTo(x - R * .82, y - R * .52); c.quadraticCurveTo(x - R * .5, y - R * 1.28, x + R * .05, y - R * 1.2); c.quadraticCurveTo(x + R * .62, y - R * 1.2, x + R * .82, y - R * .5); c.quadraticCurveTo(x + R * .55, y - R * .3, x + R * .4, y - R * .62); c.quadraticCurveTo(x + R * .1, y - R * .3, x - R * .12, y - R * .66); c.quadraticCurveTo(x - R * .45, y - R * .28, x - R * .82, y - R * .52); c.fill(); c.strokeStyle = 'rgba(120,140,200,.55)'; c.lineWidth = 1; c.stroke(); }
   c.restore();
 }
 

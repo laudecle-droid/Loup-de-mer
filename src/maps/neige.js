@@ -77,7 +77,7 @@ export function mapNeige() {
 const INK = '#26406c';   // contour des éléments jouables : bien plus foncé que le fond
 
 export function decorNeige(m) {
-  m.orbCols = ['#ff4fa8', '#5dff6a'];   // loin des couleurs de la carte
+  m.orb = { hi: '#ffd9cf', mid: '#dc4350', lo: '#8c1f3c', line: '#571430', halo: '255,214,205', frost: true };   // boule de Noël en verre rouge, coiffée de neige : rien d'autre n'est rouge et rond sur la carte
   const L = m.L, W = m.W, H = m.H, Lx = (x, k) => [x * U, L(k)];
   // guirlandes : accrochées sous deux plateformes (ou entre deux points solides), jamais dans le vide
   m.garlands = [

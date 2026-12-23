@@ -92,7 +92,7 @@ export function mapFavelas() {
 
 /* ---------------- LES FAVELAS : maisons empilées de toutes les couleurs ---------------- */
 export function decorFavelas(m) {
-  m.orbCols = ['#3ff0ff', '#ffe45c'];   // loin des couleurs de la carte
+  m.orb = { hi: '#eaffff', mid: '#3fb8c9', lo: '#17688c', line: '#0f4560', halo: '205,248,250' };   // bille de verre, bleue comme la rivière
   const L = m.L;
   const PALETTE = ['#e86a5a', '#f2b544', '#5bb6c9', '#8bc46a', '#c776b8', '#f08a3c', '#6f8fd8', '#e9d36a', '#4fb39a', '#d95f8c', '#b8a07a', '#9ad1e0'];
   m.paintBack = g => {

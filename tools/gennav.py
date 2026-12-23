@@ -14,7 +14,7 @@ from _lib import ROOT, game_page
 
 # (carte, variante) : la variante adapte la carte à un rôle (trappe ouverte, chat, oiseau…).
 # Nouvelle carte jouée par des bots « marcheurs » : l'ajouter ici. (Le Dropper a son propre bot.)
-GRAPHS = [('epave', ''), ('favelas', ''), ('neige', ''), ('neige', 'dry'), ('drapeau', ''), ('zone', ''), ('epervier', ''), ('epervier', 'runnerL'), ('epervier', 'runnerR'),
+GRAPHS = [('epave', ''), ('favelas', ''), ('neige', ''), ('neige', 'dry'), ('drapeau', ''), ('zone', ''), ('epervier', ''), ('epervier', 'runner'), ('epervier', 'runnerL'), ('epervier', 'runnerR'),
           ('parcours', ''), ('parcours', 'trap'), ('parcours', 'cat'), ('parcours', 'cattrap')]
 OUT = os.path.join(ROOT, 'src', 'bots', 'nav-data.js')
 

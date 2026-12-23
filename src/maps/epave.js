@@ -89,7 +89,7 @@ export function mapEpave() {
 
 /* ---------------- L'ÉPAVE ---------------- */
 export function decorEpave(m) {
-  m.orbCols = ['#ffe45c', '#ff8ad0'];   // loin des couleurs de la carte
+  m.orb = { hi: '#ffffff', mid: '#ffe3dc', lo: '#d79aa6', line: 'rgba(74,40,62,.8)', halo: '255,232,224' };   // perle de nacre rosée
   const L = m.L;
   m.paintBack = g => {
     const rnd = mulberry32(21);

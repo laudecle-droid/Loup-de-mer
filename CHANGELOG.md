@@ -3,6 +3,9 @@
 ## 26.2 — Regarder un ami, compte privé
 - **Regarder un ami jouer** : onglet Amis, « 👁 Regarder » à côté d'un ami en partie. On voit sa partie en direct, même s'il joue seul contre des bots, sans prendre de place. La partie suivante s'enchaîne toute seule, et on peut le rejoindre pour jouer. Ceux qui jouent voient le nombre de spectateurs (6 au plus).
 - **Compte privé** (dans sa fiche 👤) : on reste classé, mais les autres lisent « Joueur privé » à la place du pseudo. Le serveur ne l'envoie même pas. **`supabase/1-schema.sql` est à relancer.**
+- Orbes : fini les portails colorés. Chaque carte a la sienne, dans ses tons : boule de Noël en verre rouge coiffée de neige, perle de nacre rosée dans l'Épave, bille de verre bleue aux Favelas, goutte de sève dans le Grand Arbre.
+- Épervier : les bots sortent du nid l'un après l'autre, plus tôt, et ne se figent plus. Un oiseau qui prenait peur se réfugiait sur la planche, hors d'atteinte, et tout s'arrêtait : la planche ne sert plus qu'à sortir.
+- Épervier : entre deux branches du même étage, on tombe vraiment (trois trous étaient si étroits qu'on les passait en courant). La chenille ne marche plus dans le vide.
 - Choix de la carte : on fait glisser la vue au doigt ou à la souris, avec de l'élan ; à la souris, elle suit aussi le mouvement sans cliquer. Plus de voile bleu quand on touche l'écran.
 - Parcours en ligne : les rôles (chat, souris) s'échangent bien d'une partie à l'autre.
 

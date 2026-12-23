@@ -27,7 +27,7 @@ MOVES = "() => { " + START + r"""
   for (let f = 0; f < 20; f++) { G.ep.time = 25; m.lift.t = f / 4; h.ctrl = C(0); L.placeAt(h, 700, m.L(3)); h.frozenT = 99; L.placeAt(p, 500, m.L(5) - 1); p.frozenT = 0; p.immuneT = 9; p.ctrl = C(0); for (let i = 0; i < 20; i++) L.step(1 / 120);
     let j = true; p.ctrl = { kind: 't', sample: () => { const c = { dir: -1, jump: j }; j = false; return c; } }; for (let i = 0; i < 150; i++) { L.step(1 / 120); if (i > 10 && p.onGround) { ok += p.ground.s === m.lift; break; } } }
   res.lift = ok;
-  const fall = (q, x) => { q.travel = null; q.frozenT = 0; q.immuneT = 9; L.placeAt(q, x, m.L(3)); q.ctrl = C(0); let seen = false; for (let i = 0; i < 480; i++) { G.ep.time = 25; L.step(1 / 120); seen = seen || !!q.travel; if (seen && !q.travel) break; } return seen && Math.abs(q.x + 13 - 700) < 2; };
+  const fall = (q, x) => { q.travel = null; q.gone = false; q.frozenT = 0; q.immuneT = 9; L.placeAt(q, x, m.L(3)); q.ctrl = C(0); let seen = false; for (let i = 0; i < 480; i++) { G.ep.time = 25; L.step(1 / 120); seen = seen || !!q.travel; if (seen && !q.travel) break; } return seen && Math.abs(q.x + 13 - 700) < 2; };
   res.fall = [!fall(p, 185), fall(p, 1215), fall(h, 185), fall(h, 1215)]; G.ep.dir = -1; p.leftPocket = true; res.fall.push(fall(p, 185), !fall(p, 1215)); G.ep.dir = 1;
   const camp = (x, d) => { h.travel = null; h.frozenT = 0; p.immuneT = 9; L.placeAt(h, x, m.L(3) - 30); h.ctrl = C(d); for (let i = 0; i < 100; i++) L.step(1 / 120); return !!h.travel; };
   res.camp = [camp(176, -1), camp(1224, 1)]; return res; }"""
