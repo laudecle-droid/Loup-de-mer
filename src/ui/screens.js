@@ -1,4 +1,4 @@
-import { $ } from '../core/util.js';
+import { $, esc } from '../core/util.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_INFO } from '../modes/index.js';
@@ -19,6 +19,7 @@ export function tourBoxHTML() {
     tourOrder().map(i => { const d = PLAYER_DEFS[i], w = TOUR.wins[i]; return `<span class="tp" style="--c:${d.color}">J${d.id} <b>${TOUR.pts[i]} pt${TOUR.pts[i] > 1 ? 's' : ''}</b> <span class="st">${'★'.repeat(w)}</span></span>`; }).join('');
 }
 
+// les noms viennent parfois d'autres joueurs (pseudo tapé en ligne) : toujours échappés
 export function showPodium() {
   const ord = tourOrder(), skin = MAPS[mapIdFor(settings)].skin, skinFor = MODES[settings.mode].skinFor;
   const champ = ord[0], tie = ord.length > 1 && TOUR.pts[ord[0]] === TOUR.pts[ord[1]] && TOUR.wins[ord[0]] === TOUR.wins[ord[1]];
@@ -60,7 +61,7 @@ export function buildResults() {
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').classList.toggle('many', r.rows.length > 4);
-  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${o.p.color}"><b>${i + 1}</b><span class="n">${o.p.name}</span>${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<span class="t">${o.txt}</span></div>`).join('');
+  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${o.p.color}"><b>${i + 1}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span></div>`).join('');
 }
 
 /* =========================================================

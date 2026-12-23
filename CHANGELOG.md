@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 23.1 — Audit
+- En ligne : quand l'onglet de l'hôte n'était pas au premier plan (autre fenêtre, autre onglet), le navigateur figeait sa boucle de jeu et la partie se bloquait ou sautait pour tout le monde (décalages de 80 à 600 px mesurés sur la Neige). La partie continue maintenant d'avancer chez l'hôte même onglet caché : l'écart retombe à quelques pixels.
+- En ligne : un invité qui passe sur une autre appli en tenant une direction ne fonce plus indéfiniment chez les autres ; il s'arrête après 0,3 s sans nouvelles.
+- Bots (Neige) : une fois la glace du lac de droite cassée, ils savent de nouveau y plonger (avant, le fond du lac devenait inaccessible et le loup tournait en rond).
+- Salon d'accueil sur téléphone en paysage : « Jouer sur cet écran » reste visible à droite au lieu de passer sous l'écran.
+- Sécurité : les noms du classement de fin sont toujours échappés (un pseudo tapé en ligne ne peut plus injecter du code dans la page) ; le journal des connexions ne se remplit plus par des appels répétés.
+
 ## 23.0 — L'accueil, c'est ton salon
 - Avec un compte, l'accueil est directement ton salon en ligne, façon Fortnite : ton perso sur sa flaque, le code à partager, les réglages du salon (mode, carte, durée, bots, niveau) au-dessus des commandes (Prêt). Seul le chef du salon change les réglages. Le salon s'ouvre tout seul au nom de ton compte.
 - À droite : « 🎮 Jouer sur cet écran » pour le menu habituel (seul ou à plusieurs sur un ordi, avec ou sans bots), et « Rejoindre un ami » avec son code. Dans le menu habituel, « ‹ Mon salon » ramène à l'accueil.

@@ -234,7 +234,10 @@ as $$
 begin
   if auth.uid() is null then return; end if;
   update public.profiles set session_id = auth.jwt()->>'session_id', session_at = now(), last_seen = now() where id = auth.uid();
-  insert into public.login_log (user_id) values (auth.uid());
+  -- une ligne au plus par minute (sinon des appels répétés rempliraient le journal)
+  if not exists (select 1 from public.login_log where user_id = auth.uid() and at > now() - interval '1 minute') then
+    insert into public.login_log (user_id) values (auth.uid());
+  end if;
   delete from public.login_log where at < now() - interval '120 days';
 end $$;
 -- 'ok' (c'est bien cet appareil) | 'other' (un autre appareil a pris la place) | 'none' (pas encore réclamé)

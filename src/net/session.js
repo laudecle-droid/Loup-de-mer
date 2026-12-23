@@ -83,7 +83,8 @@ function remoteController() {
         NET.stats.starve++;
         if (this.debt === 0) this.saved = savePhys(p);
         if (this.debt < 36) this.debt++; else this.saved = null;
-        return { dir: this.last.dir, jump: false };
+        // plus de 0,3 s sans nouvelles (onglet caché, réseau coupé) : il s'arrête au lieu de courir sans fin
+        return { dir: this.debt >= 36 ? 0 : this.last.dir, jump: false };
       }
       if (this.q.length > 360) { NET.stats.merge += this.q.length; this.q.splice(0, this.q.length - 12); }   // 3 s de retard : on lâche le passé
       this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump };
@@ -341,7 +342,7 @@ function clientSnap(d, B) {
     NET.mute = false;
   }
   const dx = ox - me.x, dy = oy - me.y;   // écart avec ce que j'affichais : rattrapé en douceur
-  const st = NET.stats; st.corr.push(Math.round(Math.hypot(dx, dy) * 10) / 10); if (st.corr.length > 300) st.corr.shift(); if (!(Math.abs(dx) < 48 && Math.abs(dy) < 48)) st.hard++;
+  const st = NET.stats; st.corr.push(Math.round(Math.hypot(dx, dy) * 10) / 10); if (st.corr.length > 300) st.corr.shift(); if (!(Math.abs(dx) < 48 && Math.abs(dy) < 48)) { st.hard++; (st.hardLog = st.hardLog || []).push({ t: +G.elapsed.toFixed(2), x: Math.round(me.x), y: Math.round(me.y), dx: Math.round(dx), dy: Math.round(dy), travel: !!me.travel, out: !!me.out, ack: hist.length }); if (st.hardLog.length > 20) st.hardLog.shift(); }
   if (Math.abs(dx) < 48 && Math.abs(dy) < 48) { me.vox = (me.vox || 0) + dx; me.voy = (me.voy || 0) + dy; } else me.vox = me.voy = 0;
 }
 // chez l'invité : plateformes mobiles et carré tournant avancent aussi chez lui, au rythme de sa prédiction,

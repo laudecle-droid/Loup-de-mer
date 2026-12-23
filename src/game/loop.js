@@ -33,7 +33,8 @@ function withInterpolation(a, draw) {
   try { draw(); } finally { for (let i = 0; i < saved.length; i += 3) { saved[i].x = saved[i + 1]; saved[i].y = saved[i + 2]; } }
 }
 
-export function frame(now) {
+// avance la partie (commandes, simulation, envoi aux invités) sans dessiner
+function advance(now) {
   let dt = (now - last) / 1000; last = now;
   // hôte en ligne : il rattrape jusqu'à 0,25 s d'un coup (téléphone qui hoquette), sinon la partie
   // prend du retard sur les invités et leurs commandes s'accumulent
@@ -52,6 +53,14 @@ export function frame(now) {
     if (n >= maxSteps) acc = 0;
   }
   hostTick(now);   // hôte en ligne : instantané pour les invités
+  perf.update = perf.update * 0.9 + (performance.now() - t0) * 0.1; perf.steps = n;
+  return dt;
+}
+
+let lastFrame = 0;
+export function frame(now) {
+  lastFrame = performance.now();
+  const dt = advance(now);
   const t1 = performance.now();
   if (G && G.state !== 'pause') updateFx(dt);
   if (G) {
@@ -59,7 +68,21 @@ export function frame(now) {
     withInterpolation(a, () => withMyOffset(() => { if (G.state !== 'pause') updateCamera(dt, false); render(); }));
   } else renderIdle();
   const t2 = performance.now();
-  perf.update = perf.update * 0.9 + (t1 - t0) * 0.1; perf.render = perf.render * 0.9 + (t2 - t1) * 0.1; perf.steps = n;
+  perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
   drawDebug();
   requestAnimationFrame(frame);
+}
+
+// Onglet caché ou fenêtre masquée : le navigateur n'appelle plus (ou presque plus) requestAnimationFrame. Pour l'hôte d'une partie en ligne, la partie
+// se figeait alors pour tout le monde (hôte passé sur une autre fenêtre). Un petit « battement » dans un worker
+// (dont les minuteries ne sont pas bridées comme celles de la page) la fait avancer, sans dessiner.
+let beat = null;
+// (onglet caché, ou fenêtre derrière une autre : requestAnimationFrame ne vient plus, ou une fois par seconde)
+function onBeat() { const now = performance.now(); if (now - lastFrame > 50 && G && G.net && G.net.role === 'host') advance(now); }
+export function initBackgroundBeat() {
+  try {
+    const src = 'setInterval(() => postMessage(0), 1000 / 60);';
+    beat = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    beat.onmessage = onBeat;
+  } catch (e) { beat = setInterval(onBeat, 1000 / 60); }   // workers refusés : minuterie de la page (bridée, mieux que rien)
 }

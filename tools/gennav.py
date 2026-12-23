@@ -57,7 +57,13 @@ JS = r"""([mapId, variant])=>{
    for(const [x,y] of pts) { if(wet(x,y)) ice(false); for(let k=0;k<PL.length;k++) for(const run of [0,1]){ const pl=PL[k]; if(run && !pl[0]) continue; if(run && wet(x,y)) continue;
      const r=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,v0:run?pl[0]*RUNX:0},m);
      if(r.timeout) continue; const j=find(r.x,r.y); if(j<0||j===i) continue;
-     const key=i+'>'+j+'>'+run; const e=[i,Math.round(x),k,j,Math.round(r.x),+(r.time||0).toFixed(2)]; if(run) e.push(1); (best[key]=best[key]||[]).push(e); } ice(true); } }
+     const key=i+'>'+j+'>'+run; const e=[i,Math.round(x),k,j,Math.round(r.x),+(r.time||0).toFixed(2)]; if(run) e.push(1); (best[key]=best[key]||[]).push(e);
+     // on atterrit sur une plaque de glace du lac : le même saut, une fois la plaque cassée, mène dans l'eau.
+     // Arête marquée [.., 1, x de la plaque] : valable seulement si cette plaque est cassée (sinon le lac devenait inaccessible)
+     const fl=m.solids.find(b=>b.once && !b.off && Math.abs(b.y-r.y)<2 && r.x>b.x-2 && r.x<b.x+b.w+2);
+     if(fl){ ice(false); const r2=Lq.sim(x,y,{dir:pl[0],jump:!!pl[1],sw:pl[2]>=0?[pl[2],pl[3]]:undefined,trap,v0:run?pl[0]*RUNX:0},m); ice(true);
+       if(!r2.timeout){ const j2=find(r2.x,r2.y); if(j2>=0 && j2!==i){ const key2=i+'>'+j2+'>'+run+'>b'; (best[key2]=best[key2]||[]).push([i,Math.round(x),k,j2,Math.round(r2.x),+(r2.time||0).toFixed(2),run?1:0,1,Math.round(fl.x+fl.w/2)]); } } }
+   } ice(true); } }
  const E=[];
  // passages à pied : le bout d'une surface touche une autre surface (marche, pente qui continue)
  const ends=s=>[[s[1],s[2],-2],[s[3],s[4],-1]];

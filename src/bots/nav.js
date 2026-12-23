@@ -68,6 +68,7 @@ export function iceBlocks(g, e) {
   const S = g.S[e[3]];
   for (const s of G.solids) {
     if (!s.once) continue;
+    if (e[7] === 1 && !s.off && e[8] > s.x && e[8] < s.x + s.w) return true;   // passage prévu « plaque cassée » : elle est encore là
     if (!s.off && g.wet[e[0]] && e[1] + 13 > s.x && e[1] - 13 < s.x + s.w) return true;
     if (s.off && S[0] === 0 && Math.abs(s.y - S[2]) < 2 && S[1] < s.x + s.w - 4 && S[3] > s.x + 4) return true;
   }
