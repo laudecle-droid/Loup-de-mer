@@ -19,6 +19,7 @@ import { initAdmin, openAdmin } from './account/admin.js';
 import { initDebug } from './ui/debug.js';
 import { initFriends } from './account/friends.js';
 import { initInstall } from './ui/install.js';
+import { initIntro } from './ui/intro.js';
 import { initLeague } from './account/league.js';
 import { initMenu, menuHooks } from './ui/menu.js';
 import { initMusic } from './core/music.js';
@@ -61,4 +62,5 @@ initFriends();
 initLeague();
 initMusic(); initMusicUI(); initAdmin(); initReport(); initSeason(); initSeasonUI();
 boot();
+initIntro();   // écran de chargement, trailer à la première visite, ambiance de Noël
 initAccount();   // comptes : en dernier, le jeu est déjà jouable pendant le chargement

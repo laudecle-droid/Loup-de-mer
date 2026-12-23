@@ -15,7 +15,7 @@ export const LISTS = {
   zone: { name: 'Zone', icon: '🌋', map: 'zone', l: [T('zone-1', 'Lava', 'SoulProdMusic'), T('zone-2', 'Lavabrook', 'DMASSAIII'), T('zone-3', 'Dark Fight', 'MontogoRonto')] },
   dropper: { name: 'Dropper', icon: '🫧', map: 'dropper', l: [T('dropper-1', 'Space Ship Journal: Under Water', 'TheFealdoProject'), T('dropper-2', 'Atmospheric Soundscape Under Water', 'Onaldin_Music')] },
 };
-export const SOUND_BY = [['Rires d’enfants', 'freesound_community'], ['Rire', 'Marta Valentinyi'], ['Applaudissements', 'ScottishPerson'], ['Boule de neige', 'Alex_Jauk'], ['Pas dans la neige', 'RobMosCreative'], ['Luge sur la neige', 'SSPSurvival']];
+export const SOUND_BY = [['Rires d’enfants', 'freesound_community'], ['Rire', 'Marta Valentinyi'], ['Boule de neige', 'Alex_Jauk'], ['Pas dans la neige', 'RobMosCreative'], ['Luge sur la neige', 'SSPSurvival']];
 export const MUS = { list: 'salon', i: 0, on: false, auto: true, loop: false, off: false, an: null, hold: false };   // off : le joueur a mis en pause ; hold : le trailer a la main
 const subs = new Set(); export const onMusic = f => { subs.add(f); return () => subs.delete(f); }; const tell = () => subs.forEach(f => f());
 let A = [], cur = 0, order = [], ready = false, master = null, seq = 0;

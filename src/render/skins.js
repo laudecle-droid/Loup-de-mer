@@ -88,7 +88,7 @@ export function drawPlayerAt(c, p, x, y, sc, rot) {
   const sq = p.squash || 0;
   const sk = skinOf(p), wolf = G.mode.isWolf(p);
   // une perruque ou un chapeau n'aide ni ne gêne : la zone de contact reste celle du corps
-  drawWho(c, { skin: sk, look: gameLook(p), color: p.color, dark: p.dark }, sc, p.face, T, { sx: 1 + sq * .22, sy: 1 - sq * .22, wag: Math.sin(p.walkT * 0.12) * 3, wolf: wolf && G.map.id === 'epervier' ? 'hawk' : wolf });
+  drawWho(c, { skin: sk, look: gameLook(p), color: p.color, dark: p.dark }, sc, p.face, T, { sx: 1 + sq * .22, sy: 1 - sq * .22, wag: Math.sin(p.walkT * 0.12) * 3, game: true, halo: G.map.id === 'epervier', wolf: wolf && G.map.id === 'epervier' ? 'hawk' : wolf });
   c.restore();
 }
 

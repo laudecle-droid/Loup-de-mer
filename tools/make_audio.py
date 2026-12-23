@@ -7,7 +7,7 @@ M = {'salon-1': 'cozy-christmas-180585', 'salon-2': 'christmas-lofi-christmas-18
      'boutique-1': 'jazz-cafe-bossa', 'boutique-2': 'christmas-morning', 'loup-1': 'funny-chase', 'loup-2': 'crazy-chase', 'loup-3': 'cartoon-chase', 'epervier-1': 'jungle-tribe', 'epervier-2': 'running-through', 'epervier-3': 'jungle-forest',
      'drapeau-1': 'heroic-battle', 'drapeau-2': 'battle-for-the-sun', 'drapeau-3': 'heroic-adventure', 'parcours-1': 'pizzicato', 'parcours-2': 'quirky', 'zone-1': 'lava-150307', 'zone-2': 'lavabrook', 'zone-3': 'dark-fight', 'dropper-1': 'space-ship', 'dropper-2': 'soundscape',
      'trailer': 'one-last-time'}
-S = {'rires-1': ('kids-laugh', -17, None), 'rires-2': ('female-laughing', -17, None), 'foule': ('crowd', -17, None), 'boule-de-neige': ('snowball-hit', -17, None), 'pas-neige': ('steps-on-the-snow', -22, (20, 12)), 'luge-neige': ('sledding', -22, (2, 10))}
+S = {'rires-1': ('kids-laugh', -17, None), 'rires-2': ('female-laughing', -17, None), 'boule-de-neige': ('snowball-hit', -17, None), 'pas-neige': ('steps-on-the-snow', -22, (20, 12)), 'luge-neige': ('sledding', -22, (2, 10))}
 SRC = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'audio'); os.makedirs(OUT, exist_ok=True)
 find = lambda k: next(f for f in glob.glob(SRC + '/*.mp3') if k in f)
 run = lambda *a: subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-y', *a], capture_output=True, text=True).stderr

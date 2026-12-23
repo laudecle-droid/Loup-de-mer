@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 27.3 — Trailer 3D, écran de chargement, ambiance de Noël
+- **Trailer** de 43 secondes en vraie 3D, calé sur la musique, proposé une fois par appareil à la première visite ; bouton Passer, et à revoir depuis la page Pass.
+- **Écran de chargement** de la saison : tout le monde s'envole du tremplin gelé. Une image pour l'ordinateur, une pour le téléphone.
+- **Accueil** : une guirlande lumineuse et quelques flocons, le temps de la saison.
+- **Jungle** : liseré clair autour des personnages, qui se détachent nettement du décor.
+- **Taille** : en partie, habits et chapeaux sont un peu réduits ; un personnage habillé ne paraît plus plus gros. La zone de contact n'a jamais changé, elle est la même pour tous.
+- **Podium** : plus d'acclamations.
+
 ## 27.2 — Récompenses des défis
 - **Défis de la semaine** : les deux premiers rapportent des points de ligue (40 et 30), qui font aussi avancer le pass. Le troisième, vraiment dur, rapporte 5 coraux. Les trois réussis : un coffre. Relancer `supabase/4-defis.sql`.
 

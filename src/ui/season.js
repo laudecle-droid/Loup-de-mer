@@ -9,6 +9,7 @@ import { closeModal, modalOpen, openModal } from './modal.js';
 import { colorsFor, fitOn } from '../cosmetics/looks.js';
 import { drawMini } from './minis.js';
 import { openAccount } from '../account/ui.js';
+import { playTrailer } from './intro.js';
 import { sfx } from '../core/sfx.js';
 import { show, showHooks } from './screens.js';
 import { toast } from './toast.js';
@@ -99,7 +100,7 @@ function pass() {
   const lv = levelAt(s.pts), next = levelPts(lv + 1), prev = lv ? levelPts(lv) : 0, last = Math.max(PASS.length + 3, lv + 2), got = new Set(s.claims), due = s.pass ? [...Array(lv).keys()].map(k => k + 1).filter(n => !got.has(n)) : [];
   const X = n => 7 + (n - 1) * 8.6, Y = n => 50 + Math.sin(n * .9) * 19, W = X(last) + 9;
   let p = ''; for (let q = 1; q <= last; q += .25) p += `${q === 1 ? 'M' : 'L'}${X(q).toFixed(2)} ${(Y(q) * .19).toFixed(2)} `;
-  box.innerHTML = `${chestBar()}<section class="psHead"><div><small>Saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2></div>
+  box.innerHTML = `${chestBar()}<section class="psHead"><div><small>Saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2><button class="gv psFilm" data-film>🎬 Revoir le trailer</button></div>
     <div class="psBar"><b>${lv ? `Palier ${lv}` : 'Départ'}</b><span><i style="width:${Math.min(100, (s.pts - prev) / (next - prev) * 100).toFixed(1)}%"></i></span><small>${Math.floor(s.pts).toLocaleString('fr')} points · palier ${lv + 1} à ${next.toLocaleString('fr')}</small></div>
     ${s.pass ? due.length ? `<button class="big" data-claim="all">Tout récupérer (${due.length})</button>` : '<span class="psOk">✓ Pass débloqué</span>' : s.over ? '' : `<button class="big" data-buypass>Débloquer le pass ${coral(s.price)}</button>`}</section>
     <div class="psTrack" id="psTrack"><div class="psIn" style="width:${W}rem"><canvas id="psBg"></canvas><svg viewBox="0 0 ${W} 19" preserveAspectRatio="none"><path d="${p}" class="p0"/><path d="${p}" class="p1"/></svg>
@@ -267,7 +268,7 @@ export function initSeasonUI() {
     else if (d.slot) { slot = d.slot; sfx.tap(); locker(); }
     else if ('wear' in d) { const id = d.wear; if (id && !has(id) && !(ACC.admin && peek)) return; if (id) D[slot] = id; else delete D[slot]; dirty = !same(D, SEA.worn); sfx.tap(); if (slot === 'dance') danceT = performance.now() / 1000; const y = p.scrollTop; locker(); p.scrollTop = y; }
     else if (d.quest) run(b, async () => { const w = SEA.week.list.find(q => q.n === +d.quest), g = (await act('claim_quest', { p_n: +d.quest })).gift; if (g[0] && g[0].b) reveal(g); else { sfx.coin(); toast(`<b>Défi réussi !</b> +${w.coral ? `${w.coral} coraux` : `${w.pts} points de ligue`}`, [], 4000); } });
-    else if (d.give) giveTo(d.give);
+    else if (d.give) giveTo(d.give); else if ('film' in d) run(b, async () => { await playTrailer(); b.disabled = false; });
     else if ('peek' in d) { peek = !peek; if (!peek) { D = { ...SEA.worn }; dirty = false; } sfx.tap(); locker(); } else if (d.goto) { sfx.tap(); show(d.goto); }
     else if ('try' in d) danceT = performance.now() / 1000; else if ('save' in d) run(b, () => keep());
     else if (d.set) { D = { ...SEA.sets[+d.set] }; dirty = !same(D, SEA.worn); sfx.tap(); locker(); }
