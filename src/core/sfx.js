@@ -29,3 +29,12 @@ export const sfx = {
     [277, 349, 415, 554, 698, 831, 1109].forEach((f, i) => bell(f, 1.55 + i * .07, 2.8, .15)); [69, 139, 208, 277].forEach(f => note(f, 1.55, 3, .13, 'sawtooth')); for (let i = 0; i < 10; i++) bell(1661 + (i * 397) % 1400, 2 + i * .13, .7, .06);
   },
 };
+// sons enregistrés (dossier audio/) : chargés à la première demande, gardés décodés
+const files = {};
+export function sample(name) { return files[name] = files[name] || (async () => { const a = ac(); if (!a) return null; try { const r = await fetch(`./audio/${name}.mp3`); return r.ok ? await a.decodeAudioData(await r.arrayBuffer()) : null; } catch (e) { return null; } })(); }
+let lastPlay = {};
+sfx.play = async (name, v = .8, at = 0, gap = 0) => {   // at : départ dans n secondes ; gap : pas deux fois en moins de n secondes
+  const a = ac(), now = performance.now() / 1000; if (!a || !vol() || (gap && now - (lastPlay[name] || -99) < gap)) return; lastPlay[name] = now; const t0 = a.currentTime;
+  const b = await sample(name); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = v * vol(); s.connect(g).connect(a.destination); s.start(Math.max(a.currentTime, t0 + at));
+};
+export const audioCtx = () => ac();

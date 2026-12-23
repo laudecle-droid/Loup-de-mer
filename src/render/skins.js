@@ -9,7 +9,10 @@ import { rr } from '../core/util.js';
 /* =========================================================
    PERSONNAGES (le "skin" dépend de la carte)
    ========================================================= */
-export function eye(c, x, y, r, look = 1.5) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.fillStyle = '#0b1a2a'; c.beginPath(); c.arc(x + look, y, r * 0.52, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + look + 0.8, y - 1, r * 0.18, 0, Math.PI * 2); c.fill(); }
+export function eye(c, x, y, r, look = 1.5) {
+  const d = (X, Y, R, f) => { c.fillStyle = f; c.beginPath(); c.arc(X, Y, R, 0, Math.PI * 2); c.fill(); };
+  d(x + .1, y + .25, r + .35, 'rgba(12,14,44,.28)'); d(x, y, r, '#cfdcf2'); d(x, y - r * .1, r * .93, '#fff'); d(x + look, y, r * .54, '#0b1a2a'); d(x + look * 1.1, y + r * .16, r * .3, '#24425f'); d(x + look + r * .2, y - r * .24, r * .2, '#fff'); d(x + look - r * .2, y + r * .24, r * .09, 'rgba(255,255,255,.8)');
+}
 
 export function drawSkin(c, skin, col, dark, face, o) {
   c.save(); c.scale(face * (o.sx || 1), o.sy || 1);

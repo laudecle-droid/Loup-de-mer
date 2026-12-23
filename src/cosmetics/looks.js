@@ -5,7 +5,6 @@ import { NET, devicePlayers } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { SEA, myLook } from '../account/season.js';
 import { SEATS } from '../account/seats.js';
-import { drawFit } from './draw.js';
 import { drawLook } from './extras.js';
 import { drawSkin } from '../render/skins.js';
 import { hexRgb } from '../core/util.js';
@@ -54,11 +53,10 @@ export const LOOKS = [];
 export const gameLook = p => LOOKS[G.players.indexOf(p)] || null;
 
 /* ---------- dessin commun (salon, podium, miniatures) : e = { skin, look, color, dark } ---------- */
-// skin : ancien personnage de la carte ; il ne sert plus que pour le chat et la souris, ou tant que la saison n'est pas ouverte
+// skin : personnage de la carte ; il ne sert plus que pour le chat et la souris. Sans tenue (invités, bots) : le personnage de base.
 export const roleSkin = s => s === 'cat' || s === 'mouse';
 export function drawWho(c, e, s, face, t, o = {}) {
-  if (!SEA.live || roleSkin(e.skin)) { const d = o.dance && SEA.live ? null : o; drawSkin(c, e.skin, e.color, e.dark, face, { sx: s * ((d && d.sx) || o.sx || 1), sy: s * (o.sy || 1), wag: o.wag, wolf: o.wolf }); return; }
+  if (roleSkin(e.skin)) { drawSkin(c, e.skin, e.color, e.dark, face, { sx: s * (o.sx || 1), sy: s * (o.sy || 1), wag: o.wag, wolf: o.wolf }); return; }
   drawLook(c, { ...(e.look || {}), color: e.color, dark: e.dark }, face, s, t, o);
 }
 export const lookFor = (worn, col, mapId) => look(worn, col, mapId);
-export function drawBase(c, color, dark, face, o) { drawFit(c, {}, color, dark, face, o); }

@@ -1,8 +1,8 @@
 import { ITEMS, RAR } from './catalog.js';
-import { drawFit, drawPet } from './draw.js';
+import { drawFit, drawPet, form, mix } from './draw.js';
 import { mulberry32, rr } from '../core/util.js';
 // Le reste de la personnalisation : danses, traînées, blasons, cadres, coffres, icône d'un objet.
-const TAU = Math.PI * 2, RED = '#d8343f', SNOW = '#f7fbff', GOLD = '#ffcf4a';
+const TAU = Math.PI * 2, RED = '#d8343f', SNOW = '#f7fbff', GOLD = '#ffc93d';
 const disc = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.fill(); };
 const starP = (c, x, y, r, f, n = 5, k = .45, rot = 0) => { c.fillStyle = f; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot - Math.PI / 2 + i * Math.PI / n, q = i % 2 ? r * k : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); };
 const flake = (c, x, y, r, col, lw, rot = 0) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 3; i++) { const a = rot + i * Math.PI / 3, X = Math.cos(a) * r, Y = Math.sin(a) * r; c.moveTo(x - X, y - Y); c.lineTo(x + X, y + Y); } c.stroke(); };
@@ -42,11 +42,11 @@ export function drawLook(c, look, face, s, t, o = {}) {
 /* ---------- traînées : une bouffée posée derrière les pieds ; k : 0 (naissance) → 1 (fin) ; q : hasard fixe de la particule ---------- */
 export const TRAIL_LIFE = { 't-flocon': .9, 't-bulle': 1, 't-miettes': .8, 't-confettis': .85, 't-rubans': .8, 't-pas': 1.6 };
 export function drawPuff(c, id, k, q, dir) {
-  const a = 1 - k; c.save(); c.globalAlpha *= a * .85;
-  if (id === 't-flocon') flake(c, (q - .5) * 8, -3 - q * 9 + k * 6, 2.4, '#fff', 1, k * 2 + q * 6);
-  else if (id === 't-bulle') { c.strokeStyle = '#e6fbff'; c.lineWidth = 1; c.beginPath(); c.arc((q - .5) * 8, -4 - k * 16, 1.6 + q * 1.6, 0, TAU); c.stroke(); disc(c, (q - .5) * 8 - .6, -4.6 - k * 16, .5, '#fff'); }
-  else if (id === 't-miettes') disc(c, (q - .5) * 9, -1.4 - hopY(cl(k * 1.4)) * 5, 1.1 + q * .7, q < .5 ? '#c07a3c' : '#e8b27a');
-  else if (id === 't-confettis') { c.translate((q - .5) * 12, -3 - hopY(cl(k * 1.2)) * 9 * (.5 + q)); c.rotate(k * 6 + q * 6); c.fillStyle = ['#ff5a5a', GOLD, '#5fe08a', '#5fb8ff'][q * 4 | 0]; c.fillRect(-1.3, -.8, 2.6, 1.6); }
+  const a = 1 - k; c.save(); c.globalAlpha *= Math.min(1, a * 1.7);
+  if (id === 't-flocon') { const X = (q - .5) * 8, Y = -3 - q * 9 + k * 6; flake(c, X, Y, 2.9, 'rgba(60,120,190,.55)', 2.1, k * 2 + q * 6); flake(c, X, Y, 2.9, '#fff', 1.1, k * 2 + q * 6); }
+  else if (id === 't-bulle') { const X = (q - .5) * 8, Y = -4 - k * 16, R = 2 + q * 1.8; disc(c, X, Y, R, 'rgba(150,225,255,.4)'); c.strokeStyle = '#eafcff'; c.lineWidth = .9; c.beginPath(); c.arc(X, Y, R, 0, TAU); c.stroke(); disc(c, X - R * .35, Y - R * .4, R * .26, '#fff'); }
+  else if (id === 't-miettes') disc(c, (q - .5) * 9, -1.4 - hopY(cl(k * 1.4)) * 5, 1.5 + q * .8, q < .5 ? '#b56a2c' : '#f0bd85');
+  else if (id === 't-confettis') { c.translate((q - .5) * 12, -3 - hopY(cl(k * 1.2)) * 9 * (.5 + q)); c.rotate(k * 6 + q * 6); c.fillStyle = ['#ff5a5a', GOLD, '#5fe08a', '#5fb8ff'][q * 4 | 0]; c.fillRect(-1.8, -1.1, 3.6, 2.2); }
   else if (id === 't-rubans') { c.strokeStyle = q < .5 ? RED : GOLD; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(-dir * i * 1.7, -5 - q * 8 + Math.sin(i * 1.1 + k * 6) * 1.8); c.stroke(); }
   else if (id === 't-pas') { c.fillStyle = 'rgba(235,245,255,.9)'; c.beginPath(); c.ellipse(0, -.4, 3, 1, 0, 0, TAU); c.fill(); }
   c.restore();
@@ -74,31 +74,49 @@ export function drawFrame(c, id, W, H, e, t) {
 
 /* ---------- coffre : à la couleur de sa rareté ; open : 0 → 1 ; posé en (0, 0), large de 64 ---------- */
 export function drawChest(c, rank, open, t) {
-  const r = RAR[rank], g = c.createLinearGradient(0, -30, 0, 0); g.addColorStop(0, r.color); g.addColorStop(1, r.dark); c.save(); c.lineJoin = 'round';
-  c.fillStyle = 'rgba(0,10,18,.4)'; c.beginPath(); c.ellipse(0, 1, 38, 5, 0, 0, TAU); c.fill();
-  if (open > 0) { const b = c.createLinearGradient(0, -90, 0, -26); b.addColorStop(0, 'rgba(255,255,255,0)'); b.addColorStop(1, r.color); c.globalAlpha = open * .75; c.fillStyle = b; c.beginPath(); c.moveTo(-26, -27); c.lineTo(-58, -100); c.lineTo(58, -100); c.lineTo(26, -27); c.fill(); c.globalAlpha = 1; }
-  c.save(); c.translate(0, -28); c.translate(0, -open * 9); c.scale(1, 1 - open * .35);   // le couvercle se lève
-  c.beginPath(); c.moveTo(-32, 0); c.quadraticCurveTo(-32, -22, 0, -22); c.quadraticCurveTo(32, -22, 32, 0); c.closePath(); const q = c.createLinearGradient(0, -22, 0, 0); q.addColorStop(0, '#fff'); q.addColorStop(.25, r.color); q.addColorStop(1, r.dark); c.fillStyle = q; c.fill(); c.strokeStyle = 'rgba(6,16,26,.85)'; c.lineWidth = 2.4; c.stroke(); c.fillStyle = GOLD; c.fillRect(-20, -19.4, 6, 19.4); c.fillRect(14, -19.4, 6, 19.4); c.fillStyle = SNOW; c.beginPath(); c.moveTo(-27, -11); c.quadraticCurveTo(-22, -25, 0, -25.4); c.quadraticCurveTo(22, -25, 27, -11); c.quadraticCurveTo(20, -15, 14, -11); c.quadraticCurveTo(6, -17, -2, -12); c.quadraticCurveTo(-12, -17, -17, -10); c.quadraticCurveTo(-22, -14, -27, -11); c.fill(); c.restore();
-  rr(c, -32, -28, 64, 28, 5); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(6,16,26,.85)'; c.lineWidth = 2.4; c.stroke(); c.fillStyle = GOLD; c.fillRect(-20, -27, 6, 26); c.fillRect(14, -27, 6, 26); rr(c, -7, -33, 14, 15, 3.4); c.fill(); c.stroke(); disc(c, 0, -27, 2.4, '#4a3208'); c.fillStyle = '#4a3208'; c.fillRect(-1, -26, 2, 5);
-  const k = (t * .6) % 1; starP(c, -25, -20, 3.4 * Math.sin(k * Math.PI), '#fff', 4, .25); c.restore();
+  const r = RAR[rank], W = { w: 7, lw: 2.2 }, gold = (d, w = 3) => form(c, d, GOLD, { w, lw: 1.6 }); c.save();
+  c.fillStyle = 'rgba(0,10,18,.4)'; c.beginPath(); c.ellipse(0, 1, 40, 5.5, 0, 0, TAU); c.fill();
+  if (open > 0) { const b = c.createLinearGradient(0, -96, 0, -24); b.addColorStop(0, r.color + '00'); b.addColorStop(1, r.color); c.globalAlpha = open * .8; c.fillStyle = b; c.beginPath(); c.moveTo(-28, -26); c.lineTo(-60, -104); c.lineTo(60, -104); c.lineTo(28, -26); c.fill(); c.globalAlpha = 1; form(c, 'M-31 -30 L31 -30 L27 -20 L-27 -20 Z', '#2a1a10', { lw: 0, lo: 0 }); for (let i = 0; i < 9; i++) disc(c, -24 + i * 6, -27 - (i % 3) * 2, 3.4, i % 2 ? '#ffe08a' : GOLD); }
+  c.save(); c.translate(0, -26 - open * 15); c.scale(1, 1 - open * .3);   // le couvercle se lève
+  form(c, 'M-34 1 L-34 -7 Q-33 -25 -14 -25 L14 -25 Q33 -25 34 -7 L34 1 Z', r.color, W); line2(c, 'M-33 -8 Q0 -13 33 -8', mix(r.color, -.3), 1.4);
+  gold('M-23 1 L-23 -23.6 L-15 -25 L-15 1 Z M15 1 L15 -25 L23 -23.6 L23 1 Z'); for (const x of [-19, 19]) for (const y of [-19, -4]) disc(c, x, y, 1.3, '#8a5a08');
+  form(c, 'M-31 -12 Q-33 -28 -14 -29.4 Q0 -32 14 -29.4 Q33 -28 31 -12 Q28 -8.6 24.4 -13 Q21 -18 17 -12.6 Q13.6 -7 9.6 -13.4 Q5 -18.6 1 -13 Q-3.4 -6.6 -8 -13.6 Q-12 -19 -16 -13 Q-20 -8 -23.6 -13 Q-27.6 -17.6 -31 -12 Z', SNOW, { w: 5, lw: 1.5, lo: .12, hi: .9, line: '#8c9cc2' }); c.restore();
+  form(c, 'M-33 -26 L33 -26 L31 -3 Q30.6 0 27.6 0 L-27.6 0 Q-30.6 0 -31 -3 Z', r.color, W); line2(c, 'M-31.6 -13 H31.6', mix(r.color, -.3), 1.4);
+  gold('M-23 -26 L-15 -26 L-15 0 L-22 0 Z M15 -26 L23 -26 L22 0 L15 0 Z'); for (const x of [-19, 19]) for (const y of [-21, -5]) disc(c, x, y, 1.3, '#8a5a08');
+  gold('M-33.6 -28 H33.6 V-23.4 H-33.6 Z', 2.4); gold('M-8 -32 Q-8 -34 -6 -34 L6 -34 Q8 -34 8 -32 L8 -20 Q7 -14.6 0 -13 Q-7 -14.6 -8 -20 Z', 3); disc(c, 0, -26, 3, '#4a2f06'); c.fillStyle = '#4a2f06'; c.beginPath(); c.moveTo(-1.4, -25); c.lineTo(1.4, -25); c.lineTo(2.2, -18.6); c.lineTo(-2.2, -18.6); c.fill();
+  const k = (t * .6) % 1; starP(c, -26, -20, 4 * Math.sin(k * Math.PI), '#fff', 4, .2); c.restore();
 }
-// le corail, monnaie du jeu
-export function coralIcon(c, x, y, s) {
-  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const [col, w] of [['#8f1f35', 5.4], ['#ff6b6b', 3.5], ['#ffb3a6', 1.1]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(0, 9); c.lineTo(0, -7); c.moveTo(0, 4); c.quadraticCurveTo(-7, 3, -7, -4); c.moveTo(0, 1); c.quadraticCurveTo(7, 0, 7, -6); c.moveTo(-7, 0); c.lineTo(-10, -3); c.moveTo(7, -2); c.lineTo(10, -4); c.stroke(); } c.restore();
+const line2 = (c, d, s, w) => { c.strokeStyle = s; c.lineWidth = w; c.stroke(new Path2D(d)); };
+
+/* ---------- la monnaie : une pièce émaillée bleue, un corail orange en relief ; rayon ≈ 11 × s ---------- */
+const CORAL = 'M.2 8.2 C.6 4 -.4 1.6 .1 -1.4 C.4 -4 .2 -5.6 .6 -7.4 M.1 3.8 C-2.6 3.4 -5 2.2 -5.2 -.8 C-5.3 -2.6 -5 -3.6 -5.8 -5 M-5 .4 C-6.4 .2 -7.2 -.6 -7.6 -1.8 M.1 1 C2.8 .8 4.8 -.4 5 -3 C5 -4.4 4.8 -5 5.4 -6.2 M4.6 -1.2 C6.2 -1.2 7.2 -1.8 7.7 -3.2 M.4 -3 C-1 -3.6 -1.9 -4.4 -2.1 -5.8 M.4 -4.4 C1.6 -5 2.2 -5.8 2.4 -6.8';
+let coralP = null;
+export function coralIcon(c, x, y, s, t = 0) {
+  coralP = coralP || new Path2D(CORAL); c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = c.lineJoin = 'round';
+  disc(c, 0, .9, 11.6, '#7a3d06'); let g = c.createLinearGradient(-8, -11, 8, 11); g.addColorStop(0, '#fff0b0'); g.addColorStop(.45, '#ffc93d'); g.addColorStop(1, '#c87a12'); disc(c, 0, 0, 11.6, g);   // tranche et bord doré
+  disc(c, 0, 0, 9.9, '#0a2f78'); g = c.createRadialGradient(-3, -4.4, 1, 0, 0, 10.4); g.addColorStop(0, '#49b8ff'); g.addColorStop(.55, '#1668d8'); g.addColorStop(1, '#0c3a96'); disc(c, 0, .25, 9.4, g);   // émail bleu
+  c.save(); c.translate(0, .1); c.scale(.9, .9);
+  for (const [dx, dy, col, w] of [[.5, .9, 'rgba(3,18,60,.55)', 3.7], [0, 0, '#8e2406', 3.5], [0, 0, '#ff7a2b', 2.35], [-.35, -.4, '#ffb169', .85]]) { c.save(); c.translate(dx, dy); c.strokeStyle = col; c.lineWidth = w; c.stroke(coralP); c.restore(); }
+  c.restore(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .8; c.beginPath(); c.arc(0, 0, 10.75, Math.PI * 1.08, Math.PI * 1.5); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.1; c.beginPath(); c.arc(0, .2, 8.3, Math.PI * 1.12, Math.PI * 1.42); c.stroke();
+  if (t) { c.beginPath(); c.arc(0, 0, 11.6, 0, TAU); c.clip(); const X = -26 + (t * 16) % 74; c.fillStyle = 'rgba(255,255,255,.32)'; c.beginPath(); c.moveTo(X, -12); c.lineTo(X + 5, -12); c.lineTo(X - 3, 12); c.lineTo(X - 8, 12); c.fill(); }
+  c.restore();
+}
+// un tas de pièces, d'autant plus haut que le gain est gros
+export function drawCoins(c, n, x, y, s, t) {
+  const L = n >= 30 ? [[-8.4, 5], [8.4, 5], [0, 7.4], [-4.4, -5.6], [4.6, -5.8], [0, -1]] : n >= 10 ? [[-5.6, -2.4], [5.8, -1.6], [0, 4]] : [[0, 0]], k = n >= 30 ? .6 : n >= 10 ? .72 : 1; L.forEach(([a, b], i) => coralIcon(c, x + a * s, y + b * s, s * k, i === L.length - 1 ? t : 0));
 }
 
 /* ---------- vignette d'un objet (casier, boutique, pass) : dessinée au centre d'une case W × H ---------- */
 export function drawItem(c, id, W, H, t, base = { color: '#5fb8ff', dark: '#1d5a92' }) {
   const it = ITEMS[id], k = Math.min(W, H); if (!it || k < 2) return; c.save();
-  const me = (fit, s = k / 46, y = .84, o = {}) => { c.translate(W / 2 - s, H * y); drawLook(c, { ...base, ...o.look, fit }, 1, s, t, o); };
+  const me = (fit, s = k / 46, y = .84, o = {}) => { c.translate(W / 2 - s * (it.slot === 'neck' || it.slot === 'head' && id !== 'a-casquette' ? 0 : 1), H * y); drawLook(c, { ...base, ...o.look, fit }, 1, s, t, o); };
   if (it.slot === 'color') me({}, k / 40, .84, { look: { color: it.hex, dark: it.dk } });
-  else if (it.slot === 'pet') { const z = k / (id === 'p-renne' ? 25 : id === 'p-mini' ? 22 : 20); c.translate(W / 2, H * .82); c.scale(z, z); drawPet(c, id, t, 1, 0); }
-  else if (it.slot === 'dance') me({ head: id === 'd-chapeau' ? 'a-bonnet' : null }, k / 74, .86, { dance: id, dt: t });
+  else if (it.slot === 'pet') { const z = k / (id === 'p-renne' ? 27 : id === 'p-mini' ? 23 : 22); c.translate(W / 2, H * .82); c.scale(z, z); drawPet(c, id, t, 1, 0); }
+  else if (it.slot === 'dance') me({ head: id === 'd-chapeau' ? 'a-bonnet' : null }, k / (id === 'd-feu' || id === 'd-chapeau' ? 72 : 56), .88, { dance: id, dt: t });
   else if (it.slot === 'badge') { const w = W * .86, h = Math.min(H * .34, w * .3), x = (W - w) / 2, y = (H - h) / 2; drawBadge(c, id, x, y, w, h, t); rr(c, x, y, w, h, h / 2); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, h * .06); c.stroke(); }
   else if (it.slot === 'frame') { const w = W * .82, h = Math.min(H * .74, w * .7); c.translate((W - w) / 2, (H - h) / 2); c.fillStyle = '#2b8e96'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9cf9c'; c.fillRect(0, h * .72, w, h * .28); drawFrame(c, id, w, h, k * .09, t); }
   else if (it.slot === 'trail') { const s = k / 52; c.translate(W * .64, H * .8); for (let i = 0; i < 7; i++) { const a = ((t * .9 + i / 7) % 1); c.save(); c.translate(-(8 + a * 34) * s, 0); c.scale(s * 1.25, s * 1.25); drawPuff(c, id, a, (i * .37) % 1, 1); c.restore(); } drawLook(c, { ...base, fit: {} }, 1, s, t, { wag: Math.sin(t * 8) * 3 }); }
-  else if (it.slot === 'body') me({ body: id }, k / (it.id === 's-casse' ? 50 : 40), .88);
-  else me({ [it.slot]: id }, k / (it.slot === 'head' ? 48 : 38), it.slot === 'head' ? .92 : .88);
+  else if (it.slot === 'body') me({ body: id }, k / (it.id === 's-casse' ? 50 : it.skin ? 43 : 38), .9);
+  else me({ [it.slot]: id }, k / (['a-berger', 'a-aureole', 'a-persapin', 'a-cheminee'].includes(id) ? 51 : it.slot === 'head' ? 45 : 36), it.slot === 'head' ? .94 : .9);
   c.restore();
 }

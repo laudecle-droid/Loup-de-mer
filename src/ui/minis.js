@@ -1,5 +1,6 @@
 import { MAPS } from '../maps/index.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { drawFit } from '../cosmetics/draw.js';
 import { drawSkin, drawSmallFlag } from '../render/skins.js';
 import { paintScene } from './scenes.js';
 // Miniatures : le décor de la carte et une scène du mode (qui fait quoi, d'un coup d'œil). Redessinées seulement si la carte ou la taille change.
@@ -7,7 +8,7 @@ const HZ = .64;
 const who = (c, skin, i, x, y, k, face, o = {}) => {
   const d = PLAYER_DEFS[i]; c.save(); c.translate(x, y);
   if (!o.air) { c.fillStyle = 'rgba(0,10,18,.42)'; c.beginPath(); c.ellipse(0, 0, 12 * k, 3 * k, 0, 0, Math.PI * 2); c.fill(); }
-  if (o.rot) c.rotate(o.rot); drawSkin(c, skin, d.color, d.dark, face, { sx: k, sy: k, wolf: o.wolf, wag: o.wag || 0 }); c.restore();
+  if (o.rot) c.rotate(o.rot); if (skin === 'cat' || skin === 'mouse') drawSkin(c, skin, d.color, d.dark, face, { sx: k, sy: k, wag: o.wag || 0 }); else { c.scale(k, k); drawFit(c, {}, d.color, d.dark, face, { wolf: o.wolf && skin === 'bird' ? 'hawk' : o.wolf, wag: o.wag || 0 }); } c.restore();
   if (o.wolf) { c.fillStyle = '#ff3d3d'; c.strokeStyle = '#fff'; c.lineWidth = k * .8; c.beginPath(); c.moveTo(x - 4.5 * k, y - 43 * k); c.lineTo(x + 4.5 * k, y - 43 * k); c.lineTo(x, y - 36 * k); c.closePath(); c.stroke(); c.fill(); }
 };
 const speed = (c, x, y, k, d) => { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.5 * k; c.lineCap = 'round'; for (const [a, l] of [[-6, 9], [-13, 14], [-20, 8]]) { c.beginPath(); c.moveTo(x - d * 15 * k, y + a * k); c.lineTo(x - d * (15 + l) * k, y + a * k); c.stroke(); } };

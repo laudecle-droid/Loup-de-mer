@@ -76,4 +76,4 @@ export const TH = 16;
               // épaisseur d'une plateforme
 export const WT = 14;
 
-export const SKIN_SCALE = PW / 22;
+export const SKIN_SCALE = PH / 25;   // le corps (25 de haut) remplit exactement la zone de contact, pas plus
