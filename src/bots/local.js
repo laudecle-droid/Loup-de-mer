@@ -97,6 +97,7 @@ export function localSearch(p, mode, info) {
 // Épervier : l'oiseau serré de près essaie en pensée ses sauts et ses courses, et garde celui qui passe le plus loin des éperviers
 // (prévus : en l'air ils continuent leur saut, au sol ils courent sur lui). dir : sens du nid d'arrivée.
 export function dodgeSearch(p, hawks, dir) {
+  const lag = .1;
   const x = p.x + PW / 2, cands = [], t0 = performance.now(); let best = null;
   for (const d of [dir, -dir]) for (const pl of [[d, 1, -1, 0], [d, 0, -1, 0], [d, 1, .3, -d], [d, 1, .18, 0]]) cands.push(pl);
   cands.push([0, 1, -1, 0]);
@@ -105,7 +106,9 @@ export function dodgeSearch(p, hawks, dir) {
     let near = 1e9, tn = 0;
     const r = dynSim(p, { xs: x, dA: 0, pl }, 0.95, (q, t) => {
       for (const h of hawks) {
-        const wait = Math.max(0, h.frozenT), tt = Math.max(0, t - wait), v = h.onGround ? Math.sign(q.x - h.x) * RUN : (h.mvx || 0), hx = h.x + (h.onGround ? Math.sign(v) * Math.min(Math.abs(q.x - h.x), RUN * tt) : v * tt), hy = h.onGround ? h.y : h.y + h.vy * tt + 700 * tt * tt;
+        const tt = Math.max(0, t - Math.max(0, h.frozenT) - lag), v = h.mvx || 0;
+        // au sol, il court sur nous ; en l'air, il finit son saut
+        const hx = h.onGround ? h.x + Math.sign(q.x - h.x) * Math.min(Math.abs(q.x - h.x), RUN * tt) : h.x + v * t, hy = h.onGround ? h.y : h.y + h.vy * t + 700 * t * t;
         const dd = Math.hypot(Math.max(0, Math.abs(q.x - hx) - PW), Math.max(0, Math.abs(q.y - hy) - PH)); if (dd < near) { near = dd; tn = t; }
       }
       return near < 3 ? tn : null;
@@ -113,6 +116,20 @@ export function dodgeSearch(p, hawks, dir) {
     const out = r.y > G.map.fallY ? 90 : 0;   // tomber fait revenir au centre : pas dramatique, mais du temps perdu
     const score = (r.hit !== undefined ? -900 + r.hit * 300 : Math.min(near, 150)) + (r.x - x) * dir * .25 - out;
     if (!best || score > best.score) best = { score, sc: { xs: x, dA: 0, pl } };
+  }
+  return best;
+}
+
+// Épervier : le bond (ou la course) qui touche l'oiseau le plus tôt, en supposant qu'il continue sur sa lancée
+export function pounceSearch(p, q) {
+  const x = p.x + PW / 2, d = Math.sign(q.x - p.x) || p.face || 1, t0 = performance.now(); let best = null;
+  for (const pl of [[d, 1, -1, 0], [d, 0, -1, 0], [d, 1, .2, 0], [0, 1, -1, 0], [d, 1, .35, -d], [0, 1, .12, d]]) {
+    if (performance.now() - t0 > 4) break;
+    const r = dynSim(p, { xs: x, dA: 0, pl }, 0.8, (h, t) => {
+      const bx = q.x + (q.mvx || 0) * t, by = q.onGround ? q.y : q.y + q.vy * t + 700 * t * t;
+      return Math.abs(h.x - bx) < PW - 3 && Math.abs(h.y - by) < PH - 3 ? t : null;
+    });
+    if (r.hit !== undefined && (!best || r.hit < best.t)) best = { t: r.hit, sc: { xs: x, dA: 0, pl } };
   }
   return best;
 }

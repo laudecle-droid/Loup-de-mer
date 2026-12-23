@@ -91,13 +91,9 @@ export const ModeDropper = {
     const zMax = Math.min(Z_MAX, VW / m.W), tz = clamp((VH - 60) / (y1 - y0 + 420), 0.42, zMax);   // on dézoome pour garder tout le monde, jusqu'à un certain point
     return { x: m.W / 2, y: (y0 + y1) / 2 + VH * 0.14 / tz, z: tz };
   },
-  views() {   // trop d'écart : l'écran se partage, une case par joueur encore en course (deux rangées au-delà de 3)
+  views() {   // écran toujours partagé (demande de Clément) : une case par joueur encore en course, deux rangées au-delà de 3
     const m = G.map, act = G.players.filter(p => !p.finished);
-    if (act.length < 2) { G.split = false; return null; }
-    let y0 = 1e9, y1 = -1e9; for (const p of act) { const y = p.y + PH / 2; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const fit = (VH - 60) / (y1 - y0 + 420);
-    if (!G.split && fit < 0.5) G.split = true; else if (G.split && fit > 0.62) G.split = false;
-    if (!G.split) return null;
+    if (act.length < 2) return null;
     const n = act.length, rows = n > 3 ? 2 : 1, cols = Math.ceil(n / rows), w = VW / cols, h = VH / rows, zz = clamp(w / m.W, 0.45, Math.min(Z_MAX, VW / m.W));
     G.vcams = G.vcams || {};
     return act.map((p, i) => {

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 26.4 — Bots de l'Épervier, écran partagé du Dropper
+- **Épervier** : les quatre niveaux de bots se valaient presque. L'épervier calcule maintenant ses bonds, d'autant plus souvent que son niveau est haut, et les oiseaux forts esquivent mieux.
+- **Dropper** : l'écran reste partagé du début à la fin, une case par joueur encore en course.
+
 ## 26.3 — Décors du salon et miniatures
 - **Salon** : un vrai décor dessiné pour chacune des 8 cartes (navire et trésor, favelas sur la baie, lac gelé, arbre de la chouette, salle des machines, salon de la souris, volcan, gouffre), net sur tous les écrans et légèrement animé, à la place d'une vignette agrandie et floutée.
 - **Modes** : chaque bouton est une miniature, avec le décor de la carte et une scène du mode. Même miniature dans le résumé de la partie.
