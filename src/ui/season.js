@@ -97,26 +97,31 @@ async function keep(sets) { const w = {}; for (const [k] of SLOTS) if (D[k]) w[k
 /* ---------- pass ---------- */
 function pass() {
   const box = $('psBox'), s = SEA.season; if (gate(box, 'Le pass')) return; if (!s) { box.innerHTML = '<section class="pn lone"><h2>Entre deux saisons</h2><p>La prochaine arrive bientôt. Tes objets restent dans ton casier.</p></section>'; return; }
-  const lv = levelAt(s.pts), next = levelPts(lv + 1), prev = lv ? levelPts(lv) : 0, last = Math.max(PASS.length + 3, lv + 2), got = new Set(s.claims), due = s.pass ? [...Array(lv).keys()].map(k => k + 1).filter(n => !got.has(n)) : [];
-  const X = n => 7 + (n - 1) * 8.6, Y = n => 50 + Math.sin(n * .9) * 19, W = X(last) + 9;
-  let p = ''; for (let q = 1; q <= last; q += .25) p += `${q === 1 ? 'M' : 'L'}${X(q).toFixed(2)} ${(Y(q) * .19).toFixed(2)} `;
+  const lv = levelAt(s.pts), next = levelPts(lv + 1), prev = lv ? levelPts(lv) : 0, last = Math.max(PASS.length + 3, lv + 2), gold = s.pass && lv >= 30, got = new Set(s.claims), due = s.pass ? [...Array(lv).keys()].map(k => k + 1).filter(n => !got.has(n)) : [];
+  // un sentier de paliers, de « from » à « to » ; les bonus d'après le 30e ont le leur, doré, invisible tant qu'on n'y est pas
+  const track = (from, to) => {
+    const X = n => 7 + (n - from) * 8.6, Y = n => 50 + Math.sin(n * .9) * 19, W = X(to) + 9, au = from > 30; let p = ''; for (let q = from; q <= to; q += .25) p += `${q === from ? 'M' : 'L'}${X(q).toFixed(2)} ${(Y(q) * .19).toFixed(2)} `;
+    return `<div class="psTrack${au ? ' au' : ''}"><div class="psIn" style="width:${W}rem"><canvas class="psBg"${au ? ' data-au' : ''}></canvas><svg viewBox="0 0 ${W} 19" preserveAspectRatio="none"><path d="${p}" class="p0"/><path d="${p}" class="p1"/></svg>
+    ${Array.from({ length: to - from + 1 }, (_, k) => { const n = from + k, g = levelGift(n), e = g[0], st = got.has(n) ? 'got' : n <= lv ? s.pass ? 'due' : 'open' : ''; return `<button class="nd r${giftRar(e)} ${st}${n === 30 ? ' top' : ''}" style="left:${X(n)}rem;top:${Y(n)}%" data-lv="${n}">${cell(giftId(e))}${g.length > 1 ? `<em>+${g.length - 1}</em>` : e.c ? `<em>${e.c}</em>` : ''}<b class="no${au ? ' s' : ''}">${au ? levelPts(n).toLocaleString('fr') : n}</b>${st === 'got' ? '<u>✓</u>' : st === 'due' ? '<u class="go">Ouvrir</u>' : ''}</button>`; }).join('')}</div></div>`;
+  };
   box.innerHTML = `${chestBar()}<section class="psHead"><div><small>Saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2><button class="gv psFilm" data-film>🎬 Revoir le trailer</button></div>
     <div class="psBar"><b>${lv ? `Palier ${lv}` : 'Départ'}</b><span><i style="width:${Math.min(100, (s.pts - prev) / (next - prev) * 100).toFixed(1)}%"></i></span><small>${Math.floor(s.pts).toLocaleString('fr')} points · palier ${lv + 1} à ${next.toLocaleString('fr')}</small></div>
     ${s.pass ? due.length ? `<button class="big" data-claim="all">Tout récupérer (${due.length})</button>` : '<span class="psOk">✓ Pass débloqué</span>' : s.over ? '' : `<button class="big" data-buypass>Débloquer le pass ${coral(s.price)}</button>`}</section>
-    <div class="psTrack" id="psTrack"><div class="psIn" style="width:${W}rem"><canvas id="psBg"></canvas><svg viewBox="0 0 ${W} 19" preserveAspectRatio="none"><path d="${p}" class="p0"/><path d="${p}" class="p1"/></svg>
-    ${Array.from({ length: last }, (_, k) => { const n = k + 1, g = levelGift(n), e = g[0], st = got.has(n) ? 'got' : n <= lv ? s.pass ? 'due' : 'open' : ''; return `<button class="nd r${giftRar(e)} ${st}${n === 30 ? ' top' : ''}" style="left:${X(n)}rem;top:${Y(n)}%" data-lv="${n}">${cell(giftId(e))}${g.length > 1 ? `<em>+${g.length - 1}</em>` : e.c ? `<em>${e.c}</em>` : ''}<b class="no${n > 99 ? ' s' : ''}">${n > 30 ? levelPts(n).toLocaleString('fr') : n}</b>${st === 'got' ? '<u>✓</u>' : st === 'due' ? '<u class="go">Ouvrir</u>' : ''}</button>`; }).join('')}</div></div>
+    ${track(1, 30)}
+    ${gold ? `<section class="psGold" id="psGold"><h3><i>✦</i> Section dorée <i>✦</i></h3><p>Réservée à ceux qui ont fini les 30 paliers.</p>${track(31, last)}</section>` : ''}
     ${quests()}<p class="hint psHint">${s.pass ? 'Joue à n’importe quel mode : tes points de ligue font avancer le pass.' : 'Tes points comptent déjà : en prenant le pass, tu récupères tout de suite les paliers atteints.'} Touche une récompense pour la voir.</p>`;
-  icons(box); box.querySelectorAll('.qM').forEach(cv => drawMini(cv, cv.dataset.mode, MODES[cv.dataset.mode].maps[0])); snowBg($('psBg')); const tr = $('psTrack'), at = tr.querySelector(`[data-lv="${Math.max(1, due[0] || lv)}"]`); if (at) tr.scrollLeft = at.offsetLeft - tr.clientWidth / 2;
+  icons(box); box.querySelectorAll('.qM').forEach(cv => drawMini(cv, cv.dataset.mode, MODES[cv.dataset.mode].maps[0])); box.querySelectorAll('.psBg').forEach(snowBg); const at = box.querySelector(`[data-lv="${Math.max(1, due[0] || lv)}"]`) || box.querySelector('[data-lv="30"]'), tr = at && at.closest('.psTrack'); if (tr) tr.scrollLeft = at.offsetLeft - tr.clientWidth / 2;
+  if (gold && !R && !queue.length) { const key = 'ldm-dore-' + s.id + SEA.tag; let vu = true; try { vu = !!localStorage.getItem(key); localStorage.setItem(key, '1'); } catch (e) { /* stockage bloqué */ } if (!vu) { queue.push({ kind: 'gold' }); nextReveal(); } }
   wakeSeason();
 }
 // le sentier : collines, sapins et guirlandes, jusqu'au bonhomme de neige
 function snowBg(cv) {
   const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(1, 4000 / W); cv.width = Math.round(W * k); cv.height = Math.round(H * k); const c = cv.getContext('2d'), r = mulberry32(12); c.scale(k, k);
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1b2f73'); g.addColorStop(.6, '#6f86cf'); g.addColorStop(1, '#e6d7f0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, H); (cv.dataset.au === undefined ? ['#1b2f73', '#6f86cf', '#e6d7f0'] : ['#4a2a06', '#c98a1c', '#ffe9a6']).forEach((v, i) => g.addColorStop([0, .6, 1][i], v)); c.fillStyle = g; c.fillRect(0, 0, W, H);
   for (let i = 0; i < W / 12; i++) { c.fillStyle = `rgba(255,255,255,${.3 + r() * .6})`; c.beginPath(); c.arc(r() * W, r() * H * .5, .6 + r() * 1.3, 0, 7); c.fill(); }
   const hill = (y, a, f, ph, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 12) c.lineTo(x, y - a * Math.sin(x * f + ph) - a * .4 * Math.sin(x * f * 2.7 + ph)); c.lineTo(W, H); c.fill(); };
   const tree = (x, y, h) => { for (let q = 0; q < 3; q++) { const w = h * (.32 - q * .07), yy = y - h * q * .26; c.fillStyle = '#2b7a62'; c.beginPath(); c.moveTo(x - w, yy); c.lineTo(x, yy - h * .46); c.lineTo(x + w, yy); c.fill(); c.fillStyle = '#f7fbff'; c.beginPath(); c.moveTo(x - w * .5, yy - h * .23); c.lineTo(x, yy - h * .46); c.lineTo(x + w * .5, yy - h * .23); c.quadraticCurveTo(x, yy - h * .14, x - w * .5, yy - h * .23); c.fill(); } for (let q = 0; q < 6; q++) { c.fillStyle = ['#ff5a5a', '#ffd34d', '#5fb8ff'][q % 3]; c.beginPath(); c.arc(x + (r() - .5) * h * .36, y - r() * h * .55, h * .022, 0, 7); c.fill(); } };
-  hill(H * .62, 26, .006, 1, '#a9b6ea'); hill(H * .74, 20, .009, 3, '#cfd8f7'); for (let x = 40; x < W; x += 90 + r() * 190) tree(x, H * (.78 + r() * .08), H * (.2 + r() * .16)); hill(H * .9, 12, .011, 5, '#f4f8ff');
+  const au = cv.dataset.au !== undefined; hill(H * .62, 26, .006, 1, au ? '#e8b440' : '#a9b6ea'); hill(H * .74, 20, .009, 3, au ? '#ffd976' : '#cfd8f7'); for (let x = 40; x < W; x += 90 + r() * 190) tree(x, H * (.78 + r() * .08), H * (.2 + r() * .16)); hill(H * .9, 12, .011, 5, au ? '#fff3cf' : '#f4f8ff');
 }
 
 /* ---------- boutique ---------- */
@@ -127,14 +132,20 @@ function shop() {
   box.innerHTML = `${chestBar()}<section class="shHd"><div><small>Boutique de la saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2></div><p>Des objets qu’on ne trouve ni dans le pass, ni dans les coffres.</p></section>
     <div class="shop">${L.map(o => `<article class="sc r${rar(o)}${o.price >= 70 ? ' wide' : ''}"><button class="see" data-see="${o.id}" aria-label="Voir ${esc(o.name)}">${cell(o.id, true)}</button>${chip(rar(o))}<b>${esc(o.name)}</b>${o.chest ? `<small>${CHESTS[o.chest].n} élément${CHESTS[o.chest].n > 1 ? 's' : ''} au hasard, jamais un objet que tu as déjà · <button class="link inl" data-odds="${o.chest}">chances</button></small>` : o.pack ? `<small>${o.pack.map(giftName).join(' + ')}</small>` : ''}
       ${owned(o) ? '<button class="ghost got" disabled>✓ Obtenu</button>' : `<button class="big sm${SEA.coral < o.price ? ' poor' : ''}" data-buy="${o.id}">Obtenir ${coral(o.price)}</button>`}${SEA.week && ITEMS[o.id] ? `<button class="gv" data-give="${o.id}">🎁 Offrir à un ami</button>` : ''}</article>`).join('')}</div>`;
-  icons(box); wakeSeason();
+  icons(box); goAim(box); wakeSeason();
+}
+// venu du raccourci du salon : on va droit à l'objet, qui s'illumine un instant
+let aim = null;
+function goAim(box) {
+  if (!aim || Date.now() - aim.t > 3000) return; const el = [...box.querySelectorAll('[data-see]')].find(e => e.dataset.see === aim.id), art = el && el.closest('.sc'); if (!art) return;
+  art.classList.add('aim'); if (aim.go) { aim.go = false; requestAnimationFrame(() => art.scrollIntoView({ block: 'center' })); }
 }
 /* ---------- coraux ---------- */
 const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', gift: 'Cadeau offert', league: 'Podium de la ligue' };
 function coralPage() {
   const box = $('coBox'); if (gate(box, 'Tes coraux')) return;
   box.innerHTML = `<div class="co"><section class="pn coBig"><canvas class="it" data-it="c1" data-live></canvas><b>${SEA.coral.toLocaleString('fr')}</b><p>Acheter des coraux : pas encore possible.</p></section>
-    <section class="pn"><h2>En gagner</h2><ul class="coHow"><li><b>100</b> en finissant le pass (il en coûte ${SEASON.price})</li><li><b>5, 10 ou 20</b> parfois dans un coffre</li><li><b>5, 4 et 3</b> pour le podium de la ligue de la semaine</li><li><b>15, 12 et 9</b> pour celui du mois</li><li><b>5</b> tous les 120 points une fois le pass fini</li></ul></section>
+    <section class="pn"><h2>En gagner</h2><ul class="coHow"><li><b>100</b> en finissant le pass (il en coûte ${SEASON.price})</li><li><b>5, 10 ou 20</b> parfois dans un coffre</li><li><b>5, 4 et 3</b> pour le podium de la ligue de la semaine</li><li><b>15, 12 et 9</b> pour celui du mois</li>${SEA.season && SEA.season.pass && levelAt(SEA.season.pts) >= 30 ? '<li><b>5</b> tous les 120 points dans la section dorée</li>' : ''}</ul></section>
     <section class="pn"><h2>Derniers mouvements</h2><ul class="coLog">${SEA.log.map(l => `<li><span>${LOG[l.why] || l.why}${(l.why === 'shop' || l.why === 'gift') && l.ref ? ' : ' + esc((ITEMS[l.ref] || OFFERS.find(o => o.id === l.ref) || { name: '' }).name) : l.why === 'pass' && l.d > 0 ? ` : palier ${l.ref}` : ''}</span><b class="${l.d > 0 ? 'up' : ''}">${l.d > 0 ? '+' : '−'}${Math.abs(l.d)}</b></li>`).join('')}</ul></section></div>`;
   icons(box); wakeSeason();
 }
@@ -156,11 +167,13 @@ function nextReveal() {
   const n = queue.shift(); R = n || null; $('reveal').hidden = !n; if (!n) { const f = PAGES[(document.querySelector('.screen.sea.on') || {}).id]; if (f) redraw(); return; }
   R.t0 = performance.now() / 1000;
   if (n.kind === 'level') { const me = R; sfx.play('boule-de-neige', .9, .62); setTimeout(() => sfx.rare(Math.min(3, n.rar)), 760); setTimeout(() => { if (R === me) nextReveal(); }, 1750); }
+  if (n.kind === 'gold') { sfx.shake(0); setTimeout(() => sfx.rare(5), 500); }
   if (n.kind === 'item') { if (n.e.b && !n.look) { R = { kind: 'chest', id: n.e.id, rank: n.e.b, t0: R.t0 }; } else if (!n.look) sfx.rare(giftRar(n.e)); }
   buttons(); wakeSeason();
 }
 function buttons() {
   const b = $('rvTxt'), e = R.e;
+  if (R.kind === 'gold') { b.innerHTML = '<span class="rar r4">Secret</span><h2>Section dorée débloquée !</h2><p>Tu as fini les 30 paliers. Voilà ce qui se cachait derrière.</p><div class="row"><button class="big" data-rv="next">Entrer</button></div>'; return; }
   if (R.kind === 'level') { b.innerHTML = `<h2>Palier ${R.n}</h2><p>${R.n === 1 ? 'Tes premiers cadeaux de la saison !' : 'Il s’ouvre…'}</p><div class="row"><button class="ghost" data-rv="next">Passer</button></div>`; return; }
   if (R.kind === 'chest') { b.innerHTML = `${chip(R.rank)}<h2>${chestName(R.rank)}</h2><p>${CHESTS[R.rank].n} élément${CHESTS[R.rank].n > 1 ? 's' : ''} à découvrir</p><div class="row">${R.busy ? '' : '<button class="ghost" data-rv="skip">Plus tard</button><button class="big" data-rv="open">Ouvrir</button>'}</div>`; return; }
   const it = e.i && ITEMS[e.i], S = it && SLOTS.find(s => s[0] === it.slot), can = it && has(it.id) && !e.dup;
@@ -176,13 +189,14 @@ async function openChest() {
 }
 function drawReveal(t) {
   const cv = $('rvCv'), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!R || !W) return; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const c = cv.getContext('2d'), a = Math.max(0, t - R.t0), rk = R.kind === 'level' ? R.rar : R.kind === 'chest' ? R.rank : giftRar(R.e), q = RAR[rk], tall = H > W, cx = tall ? W / 2 : W * .36, cy = tall ? H * .4 : H * .54, k = Math.min(tall ? W : W * .62, H) ; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = cv.getContext('2d'), a = Math.max(0, t - R.t0), rk = R.kind === 'gold' ? 4 : R.kind === 'level' ? R.rar : R.kind === 'chest' ? R.rank : giftRar(R.e), q = RAR[rk], tall = H > W, cx = tall ? W / 2 : W * .36, cy = tall ? H * .4 : H * .54, k = Math.min(tall ? W : W * .62, H) ; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   // l'eau, de plus en plus profonde avec la rareté
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, q.dark); g.addColorStop(1, ['', '#23483f', '#08333c', '#061b38', '#1c1504', '#0c0424'][rk]); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const lit = R.kind === 'item' || R.open; if (lit) { c.save(); c.translate(cx, cy); c.rotate(t * .12); for (let i = 0; i < 14; i++) { c.rotate(Math.PI / 7); c.globalAlpha = .1 + .06 * (rk - 1); g = c.createLinearGradient(0, 0, 0, -k * .95); g.addColorStop(0, q.color); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-k * .02, 0); c.lineTo(-k * .11, -k); c.lineTo(k * .11, -k); c.lineTo(k * .02, 0); c.fill(); } c.restore(); }
   g = c.createRadialGradient(cx, cy, 0, cx, cy, k * .62); g.addColorStop(0, q.color); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = lit ? .6 : .25; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
   const r = mulberry32(8); for (let i = 0; i < 46 + rk * 14; i++) { const s = 1 + r() * 3.4, y = H - ((r() * H + t * (18 + r() * 50)) % (H + 20)), x = r() * W + Math.sin(t + i) * 9; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, s, 0, 7); c.stroke(); }
-  if (R.kind === 'level') drawLevel(c, R.n, q, a, t, cx, cy, k, W, H);
+  if (R.kind === 'gold') drawGold(c, a, t, cx, cy, Math.min(k, (tall ? W * .8 : W * .32) / .64));
+  else if (R.kind === 'level') drawLevel(c, R.n, q, a, t, cx, cy, k, W, H);
   else if (R.kind === 'chest') { const sh = R.shake && !R.open ? t - R.shake : 0, o = R.open ? Math.min(1, (t - R.open) / .5) : 0, up = Math.min(1, a / .8), y = cy + k * .2 + (1 - up) ** 3 * H * .7 + Math.sin(t * 2) * 5; c.save(); c.translate(cx + Math.sin(sh * 46) * sh * 7, y); c.rotate(Math.sin(sh * 39) * sh * .07); const z = k / 120 * (1 + (R.open ? Math.sin(o * Math.PI) * .12 : 0)); c.scale(z, z); drawChest(c, R.rank, o, t); c.restore(); if (R.open) { c.globalAlpha = Math.max(0, (t - R.open - .55) / .5); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
   else { const z = Math.min(1, a / .45), e = 1 + 2.2 * (z - 1) ** 3 + 1.2 * (z - 1) ** 2, S = Math.min(k * .86, tall ? W * .8 : W * .33) * e, id = giftId(R.e); c.save(); c.translate(cx - S / 2, cy - S * .52 + Math.sin(t * 1.6) * 5); if (/^c\d/.test(id)) { drawCoins(c, R.e.c, S / 2, S * .42, S / 33, t); c.fillStyle = '#fff'; c.font = `900 ${S * .17}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('+' + R.e.c, S / 2, S * .98); } else if (R.e.b) { c.translate(S / 2, S * .8); c.scale(S / 92, S / 92); drawChest(c, R.e.b, 0, t); } else if (OFFERS.some(o => o.id === R.offer)) { /* pack : montré par ses objets */ } else drawItem(c, id, S, S, t, mine()); c.restore(); if (!R.look && a < .35) { c.globalAlpha = 1 - a / .35; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
 }
@@ -198,6 +212,18 @@ function drawLevel(c, n, q, a, t, cx, cy, k, W, H) {
   for (let i = 0; i < 34; i++) { const an = r() * 6.28, d = z * (.4 + r() * 2.6) * e, s = z * (.08 + r() * .24), x = Math.cos(an) * d, y = Math.sin(an) * d + b * b * z * 1.6; c.save(); c.globalAlpha = Math.max(0, 1 - b / 1.05); c.translate(x, y); c.rotate(an + b * (r() * 9 - 4)); if (i % 3) { c.fillStyle = i % 2 ? 'rgba(214,243,255,.92)' : 'rgba(130,200,250,.85)'; c.beginPath(); c.moveTo(-s, s * .5); c.lineTo(s * .2, -s); c.lineTo(s, s * .7); c.fill(); } else { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, s * .6, 0, 7); c.fill(); } c.restore(); }
   const p = Math.min(1, b / .4), S = 1.15 + 1.1 * (1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2); num(z * S * (n > 9 ? .84 : 1), 1); c.restore();
   if (b < .16) { c.globalAlpha = 1 - b / .16; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+}
+
+// deux portes d'or qui s'ouvrent sur la lumière
+function drawGold(c, a, t, cx, cy, k) {
+  const o = Math.max(0, Math.min(1, (a - .55) / 1.1)), e = 1 - (1 - o) ** 3, w = k * .27, h = k * .72, sh = a < .55 ? Math.sin(a * 60) * a * 8 : 0; c.save(); c.translate(cx + sh, cy + h * .46);
+  const arch = (x0, x1) => { c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0, -h * .62); c.quadraticCurveTo(x0, -h, (x0 + x1) / 2, -h); c.quadraticCurveTo(x1, -h, x1, -h * .62); c.lineTo(x1, 0); c.closePath(); };
+  arch(-w * 1.16, w * 1.16); let g = c.createLinearGradient(-w, -h, w, 0); g.addColorStop(0, '#fff0b0'); g.addColorStop(.5, '#e2a01e'); g.addColorStop(1, '#8a5406'); c.fillStyle = g; c.fill(); c.lineWidth = k * .012; c.strokeStyle = '#5c3703'; c.stroke();
+  c.save(); arch(-w, w); c.clip(); g = c.createRadialGradient(0, -h * .5, 0, 0, -h * .5, h * .7); g.addColorStop(0, '#fffdf0'); g.addColorStop(.5, '#ffe27a'); g.addColorStop(1, '#f0a51e'); c.fillStyle = g; c.fillRect(-w, -h, 2 * w, h);
+  const r = mulberry32(5); for (let i = 0; i < 26; i++) { const q = (t * (.2 + r() * .3) + r()) % 1; c.globalAlpha = Math.sin(q * Math.PI); c.fillStyle = '#fff'; c.beginPath(); c.arc((r() - .5) * 2 * w, -q * h, k * (.004 + r() * .007), 0, 7); c.fill(); } c.globalAlpha = 1;
+  if (o > .2) { c.save(); c.globalAlpha = Math.min(1, (o - .2) * 2); const s = w * 1.5; c.translate(-s / 2, -h * .62 + Math.sin(t * 2) * 4); drawItem(c, 'a-badass', s, s, t, mine()); c.restore(); }
+  for (const d of [-1, 1]) { c.save(); c.translate(d * w, 0); c.transform(Math.max(.02, 1 - e * .93), d * -e * .22, 0, 1, 0, 0); c.translate(-d * w, 0); c.beginPath(); c.rect(d < 0 ? -w : 0, -h, w, h); g = c.createLinearGradient(d < 0 ? -w : 0, 0, d < 0 ? 0 : w, 0); g.addColorStop(0, '#f7c845'); g.addColorStop(.5, '#ffe58c'); g.addColorStop(1, '#c98513'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(110,64,4,.7)'; c.lineWidth = k * .008; c.stroke(); for (const y of [-.8, -.45]) { rr(c, (d < 0 ? -w : 0) + w * .16, h * y, w * .68, h * .27, k * .02); c.stroke(); } c.fillStyle = '#7a4803'; c.beginPath(); c.arc(d * w * .12, -h * .42, k * .014, 0, 7); c.fill(); c.restore(); }
+  c.restore(); c.restore();
 }
 
 /* ---------- carrousel du salon ---------- */
@@ -260,7 +286,7 @@ async function run(b, f) { if (b.disabled) return; b.disabled = true; try { awai
 export function initSeasonUI() {
   for (const id of Object.keys(PAGES)) showHooks[id] = () => { DRAW[id](); if (SEA.live) loadSeason(); };
   onSeason(redraw); redraw();
-  $('carou').onclick = () => { sfx.tap(); show('scrShop'); };
+  $('carou').onclick = () => { sfx.tap(); aim = { id: $('caCv').dataset.it, t: Date.now(), go: true }; show('scrShop'); };
   document.querySelectorAll('.screen.sea').forEach(p => p.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.acc) openAccount(d.acc); else if ('retry' in d) loadSeason();

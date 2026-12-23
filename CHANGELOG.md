@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 27.7 — Section dorée du pass
+- **Pass** : les bonus d'après le palier 30 ont leur propre section dorée, invisible tant qu'on ne l'a pas débloquée ; deux portes d'or s'ouvrent la première fois.
+- **Salon** : le raccourci de la boutique mène droit à l'objet cliqué, qui s'illumine.
+
 ## 27.6 — Le toit du bonhomme de neige
 - **Trailer** sans texte, et une histoire qui tient jusqu'au bout : le soleil fait fondre le bonhomme, ses amis font monter un toit de glace pour le protéger, puis tout le monde joue sur ces plateformes. Il est là dans chaque scène, avec l'étoile pour cœur.
 - **Écran d'obtention** : un blason ou un cadre ne touche plus son nom.
