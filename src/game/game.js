@@ -1,13 +1,13 @@
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
-import { NET, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
+import { NET, backToLobby, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
-import { drawMapPicker } from '../ui/menu.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
+import { localNames } from '../ui/online.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
@@ -42,14 +42,16 @@ export function stepGame(dt) {
    PARTIE
    ========================================================= */
 // partie : en ligne, c'est l'hôte qui lance (et l'invité attend son signal)
+// lancement : en ligne si des amis sont dans le salon (l'hôte lance, les invités attendent son signal), sinon sur cet écran
 export function startGame() {
-  if (NET.role === 'host') { hostStart(); return; }
   if (NET.role === 'client') return;
-  startLocalGame();
+  if (NET.role === 'host' && NET.lobby.some(l => l.peer && !l.away)) { hostStart(); return; }
+  startLocalGame(true);
 }
-export function startLocalGame() {
+// local : partie sur cet écran seulement (noms des joueurs de cet écran, places avec compte)
+export function startLocalGame(local = false) {
   fitPlayers(settings);
-  if (settings.format === 'tournament' && (!TOUR || TOUR.over)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, zones: shuffle([...Array(settings.players).keys()]) });
+  if (settings.format === 'tournament' && (!TOUR || TOUR.over || TOUR.round >= TOUR.bestOf)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, zones: shuffle([...Array(settings.players).keys()]) });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
   const m = MAP_BUILDERS[id]();
@@ -59,7 +61,7 @@ export function startLocalGame() {
   G.seed = seedGame(Number.isInteger(settings.seed) ? settings.seed : undefined);   // graine du hasard de la partie (affichée par F3)
   G.mode = MODES[settings.mode];
   G.mode.init();
-  if (!NET.role) G.players.forEach((p, i) => { const n = !p.bot && seatName(i); if (n) p.name = n; });   // comptes des joueurs de cet écran
+  if (local) { const names = localNames(); G.players.forEach((p, i) => { if (p.bot) return; const n = seatName(i) || names[i]; if (n) p.name = n; }); }   // joueurs de cet écran (et leurs comptes)
   setupBots();
   attachControllers(G.players);
   resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));
@@ -85,6 +87,7 @@ export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (T
 export function tourRecord(r) {
   if (!TOUR || G.counted) return; G.counted = true;
   TOUR.round++;
+  let nb = 0; TOUR.names = G.players.map(p => p.bot ? `Bot ${++nb}` : p.name);   // les pseudos (ou les noms de cet écran) ; les bots : Bot 1, Bot 2…
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
   const n = r.rows.length; r.rows.forEach((o, i) => TOUR.pts[o.p.id - 1] += typeof o.pts === 'number' ? o.pts : n - 1 - i);
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
@@ -98,4 +101,10 @@ export function resume() {
   if (isClient()) { show(null); return; }
   if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
 
-export function quitToMenu() { if (NET.role) leave(); hideTouch(); setG(null); setTOUR(null); show('scrMenu'); drawMapPicker(); }
+// quitter la partie : retour au salon. En ligne, l'invité quitte le salon de son ami ; l'hôte arrête la partie
+// pour tout le monde (chacun retrouve les résultats, puis le salon)
+export function quitToMenu() {
+  if (G && G.net && NET.role === 'client') leave();
+  else if (G && G.net && NET.role === 'host') { hostEnd('Partie arrêtée'); backToLobby(); }
+  hideTouch(); setG(null); setTOUR(null); show('scrOnline');
+}

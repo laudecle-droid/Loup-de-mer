@@ -38,10 +38,9 @@ async def main():
             errs.clear()
             await pg.click(f'#chMode button[data-v="{mode}"]')
             await pg.evaluate("document.querySelector('#chBots button[data-v=\"1\"]').click()")
-            await pg.evaluate("document.getElementById('btnNext').click()")
-            await pg.wait_for_timeout(1400)
-            if shots: await pg.screenshot(path=os.path.join(OUT, f'prep_{mode}.png'))
-            await pg.evaluate("document.getElementById('btnStart').click()")
+            await pg.wait_for_timeout(200)
+            if shots: await pg.screenshot(path=os.path.join(OUT, f'salon_{mode}.png'))
+            await pg.evaluate("document.getElementById('btnReady').click()")   # « Lancer la partie », depuis le salon
             await pg.wait_for_timeout(300)
             # on fait jouer le joueur 1 par un bot aussi, puis on avance le temps vite
             info = await pg.evaluate("""() => { const L = __ldm, G = L.G; G.cd = 0.01;

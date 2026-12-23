@@ -2,7 +2,7 @@
 # Vérifie que chacun bouge de son côté et que l'invité voit la même chose que l'hôte.
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _lib import serve, CHROME
+from _lib import serve, CHROME, salon_host, salon_join, salon_set
 async def main():
     global bad
     bad = 0
@@ -15,10 +15,10 @@ async def main():
         H, C = await ctx.new_page(), await ctx.new_page()
         for n, pg in (('H', H), ('C', C)): pg.on('pageerror', lambda e, n=n: errs.append(f'{n}: {e}'))
         await H.goto(url); await C.goto(url); await H.wait_for_timeout(500)
-        await H.click('#btnOnline'); await H.fill('#onName', 'Clement'); await H.click('#btnHost'); await H.wait_for_timeout(300)
-        code = await H.inner_text('#onCodeShow')
-        await C.click('#btnOnline'); await C.fill('#onName', 'Tom'); await C.fill('#onCode', code); await C.click('#btnJoin'); await C.wait_for_timeout(600)
-        await H.select_option('#onMode', 'zone'); await H.wait_for_timeout(200)
+        for pg in (H, C): await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(500)
+        code = await salon_host(H, 'Clement')
+        await salon_join(C, 'Tom', code)
+        await salon_set(H, mode='zone', bots=0, format='single')
         await H.click('#btnAddLocal'); await H.wait_for_timeout(300)
         await H.fill('[data-name="1"]', 'Lea'); await H.press('[data-name="1"]', 'Enter'); await H.wait_for_timeout(300)
         await C.click('#btnAddLocal'); await C.wait_for_timeout(500)

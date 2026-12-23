@@ -38,3 +38,22 @@ async def game_page(viewport=(1100, 640)):
         try: yield pg
         finally:
             await b.close(); srv.shutdown()
+
+
+# ---------- le salon (écran d'accueil) ----------
+async def salon_set(pg, **o):
+    """Réglages du salon (mode, map, bots, botLevel, format…), comme si on cliquait dessus."""
+    import json
+    await pg.evaluate("o => { Object.assign(__ldm.settings, o); __ldm.salonChanged(); }", o)
+    await pg.wait_for_timeout(120)
+
+async def salon_host(pg, name):
+    """Ouvre son salon en ligne (« Inviter des amis ») ; rend le code."""
+    await pg.evaluate("n => { __ldm.settings.netName = n; __ldm.settings.localExtra = []; __ldm.salonChanged(); }", name)   # seul sur son écran
+    await pg.click('#btnHost'); await pg.wait_for_timeout(400)
+    return await pg.inner_text('#onCodeShow')
+
+async def salon_join(pg, name, code):
+    """Rejoint le salon d'un ami avec son code."""
+    await pg.evaluate("n => { __ldm.settings.netName = n; __ldm.settings.localExtra = []; __ldm.salonChanged(); }", name)
+    await pg.fill('#onCode', code); await pg.click('#btnJoin'); await pg.wait_for_timeout(700)

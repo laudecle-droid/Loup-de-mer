@@ -10,19 +10,19 @@ export const SEATS = {};   // place → { token, pseudo } (pour la durée de la 
 
 // nom affiché pour une place : le compte de l'écran pour J1, sinon le compte qui a rejoint la place
 export function seatName(i) {
-  if (NET.role) return null;
+  if (NET.role === 'client') return null;
   if (i === 0 && ACC.prof && !provisional(ACC.prof.pseudo)) return ACC.prof.pseudo;
   return SEATS[i] ? SEATS[i].pseudo : null;
 }
-// ligne sous la carte d'un joueur humain (écran « Préparez-vous ! »)
+// ligne sous le nom d'un joueur de cet écran (salon)
 export function seatHTML(i, humans) {
-  if (!ACC.on || NET.role || i >= humans) return '';
+  if (!ACC.on || NET.role === 'client' || i >= humans) return '';
   if (i === 0 && ACC.user) return '<div class="seat on">👤 ton compte</div>';
   if (SEATS[i]) return `<div class="seat on">👤 ${esc(SEATS[i].pseudo)} <button data-unseat="${i}" title="Quitter cette place" aria-label="Quitter cette place">✕</button></div>`;
   return `<button class="seat" data-seat="${i}">👤 Jouer avec mon compte</button>`;
 }
 export function initSeats(redraw) {
-  $('cards').addEventListener('click', e => {
+  $('onLocal').addEventListener('click', e => {
     const a = e.target.closest('[data-seat]'), b = e.target.closest('[data-unseat]');
     if (a) joinModal(+a.dataset.seat, redraw);
     if (b) { const i = +b.dataset.unseat, s = SEATS[i]; delete SEATS[i]; redraw(); if (s) rpc('seat_leave', { p_token: s.token }).catch(() => {}); }
@@ -55,7 +55,7 @@ export async function seatCodeModal(back) {
   let r; try { r = await rpc('seat_code'); } catch (e) { openModal(`<div class="acc"><h2>Jouer sur l’écran d’un ami</h2><p class="note">${esc(e.message)}</p></div>`); return; }
   let tick = 0;
   openModal(`<div class="acc"><h2>Jouer sur l’écran d’un ami</h2>
-    <p class="sub">Sur l’écran de jeu, à l’écran « Préparez-vous ! », touche « Jouer avec mon compte » sur ta place (J2, J3…) et tape :</p>
+    <p class="sub">Sur l’écran de jeu, dans le salon, touche « Jouer avec mon compte » sous ton joueur (J2, J3…) et tape :</p>
     <div class="bigCode">${r.code.slice(0, 3)} ${r.code.slice(3)}</div><p class="hint" id="scT"></p>
     <p class="hint">Tes points iront sur ton compte, et ton téléphone reste connecté.</p>
     <button class="ghost" id="scB">‹ Retour</button></div>`, box => {

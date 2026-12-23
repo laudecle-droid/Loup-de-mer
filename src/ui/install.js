@@ -22,7 +22,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export function refreshInstall() {
   const inst = standalone();
   $('btnInstall').hidden = inst;
-  $('installBar').hidden = inst || later() || !(DIP || isIOS || isAndroid) || !document.querySelector('#scrMenu.on');
+  $('installBar').hidden = inst || later() || !(DIP || isIOS || isAndroid) || !document.querySelector('#scrOnline.on');
 }
 export async function installApp() {
   if (standalone()) return;
@@ -111,7 +111,7 @@ async function checkUpdate() {
 }
 // on ne recharge qu'au menu ou à la préparation, hors salon en ligne (jamais en pleine partie)
 export function reloadIfIdle() {
-  if (!newer || NET.role || (current !== 'scrMenu' && current !== 'scrPrep')) return;
+  if (!newer || NET.role || current !== 'scrOnline') return;
   if (sessionStorage.getItem('ldm-reload') === newer) return;   // une seule tentative par version
   sessionStorage.setItem('ldm-reload', newer); freshReload();   // rechargement propre (pas de mélange de versions)
 }

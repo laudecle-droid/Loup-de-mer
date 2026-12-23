@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 24.0 — Un seul écran : le salon
+- Le menu et le salon en ligne ne font plus qu'un : le salon est l'écran d'accueil de tout le monde, avec ou sans compte. Réglages à gauche (mode, bots, durée, tournoi), scène avec les persos et joueurs de cet écran au centre, carte et amis à droite.
+- Joueurs de cet écran : « + Joueur sur cet écran », chacun avec son nom, ses commandes (clavier avec ses touches, manette, tactile) et, s'il a un compte, sa place (code à 6 chiffres). Une manette qui appuie sur A prend un joueur, ou en ajoute un. L'écran « Préparez-vous » disparaît : on essaie ses touches directement dans le salon.
+- Sans ami en ligne : « Lancer la partie » joue sur cet écran. Avec des amis : chacun clique « Prêt ! ». « Inviter des amis » ouvre le salon en ligne (code, lien, QR) ; « Rejoindre un ami » est toujours là. Dans le salon d'un ami, on voit ses réglages sans pouvoir les changer.
+- Tournoi en ligne : plusieurs manches entre amis à distance, classement au cumul des points avec les pseudos, podium sur chaque appareil, « Prêt ! » entre les manches.
+
 ## 23.6 — Épervier équilibré
 - Une plateforme qui descend aussi à droite (à la place des deux marches) : les deux arrivées du haut se méritent pareil.
 - Une paire de perles par manche, selon le côté de départ : du palier du haut de la niche de départ au bas de l'arrivée.

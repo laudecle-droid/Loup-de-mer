@@ -11,7 +11,8 @@ const SAVED = {
   epRound: v => v >= 15 && v <= 120, bestOf: v => [3, 5, 7].includes(v), sens: v => v >= 1 && v <= 10,
   botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
   devices: v => Array.isArray(v) && v.length >= 4 && v.length <= 6 && v.every(d => typeof d === 'string'),
-  netName: v => typeof v === 'string' && v.length <= 12,
+  netName: v => typeof v === 'string' && v.length <= 13,
+  localExtra: v => Array.isArray(v) && v.length <= 5 && v.every(n => typeof n === 'string' && n.length <= 13),   // joueurs ajoutés sur cet écran (noms)
   touchInit: v => typeof v === 'boolean',
 };
 let data = null, timer = 0;
@@ -43,6 +44,8 @@ export function loadSettings() {
   const s = load().settings;
   for (const k in SAVED) if (k in s && SAVED[k](s[k])) settings[k] = Array.isArray(s[k]) ? s[k].slice() : s[k];
   while (settings.devices.length < 6) settings.devices.push('kb');   // réglages d'avant les 6 joueurs
+  // avant le salon unique (24.0), on choisissait « Joueurs » et « Dont bots » : les humains deviennent des joueurs de cet écran
+  if (!Array.isArray(settings.localExtra)) settings.localExtra = Array(Math.max(0, Math.min(5, (s.players || 2) - (s.bots || 0) - 1))).fill('');
 }
 export function saveSettings() {
   const d = load(); d.settings = {};

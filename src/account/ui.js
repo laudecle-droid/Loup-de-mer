@@ -1,11 +1,13 @@
 import { $, esc } from '../core/util.js';
 import { ACC, acceptTerms, ackWarning, deleteAccount, forgotPassword, modCheck, onAccount, provisional, rpc, setInLeague, setPassword, setPseudo, signIn, signInGoogle, signOut, signUp, submitAppeal } from './account.js';
+import { G } from '../core/state.js';
 import { MODE_INFO } from '../modes/index.js';
 import { NET, leave } from '../net/session.js';
 import { closeModal, modalOpen, openModal } from '../ui/modal.js';
 import { guestChosen, setGuest } from '../core/storage.js';
 import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
+import { refreshSalon } from '../ui/online.js';
 import { seatCodeModal } from './seats.js';
 import { show } from '../ui/screens.js';
 import { showNotes } from './suggest.js';
@@ -42,11 +44,10 @@ export function initAccountUI() {
   $('btnLeague').onclick = () => openLeague();
   onAccount(why => {
     drawButton();
-    // l'accueil change avec le compte : connecté → son salon ; déconnecté → le menu habituel
+    // le salon suit le compte : connecté → ouvert en ligne à son pseudo ; déconnecté → on ferme son salon en ligne
     const cur = (document.querySelector('.screen.on') || {}).id;
-    if ((why === 'in' || why === 'profile' || why === 'unbanned') && cur === 'scrMenu') show('scrMenu');
-    if ((why === 'out' || why === 'kicked' || why === 'banned') && cur === 'scrOnline' && $('scrOnline').classList.contains('home')) { if (NET.role) leave(true); NET.status = ''; show('scrMenu'); }
-    menuOnlineLabel();
+    if ((why === 'in' || why === 'profile' || why === 'unbanned') && cur === 'scrOnline') show('scrOnline');
+    if ((why === 'out' || why === 'kicked' || why === 'banned') && NET.role === 'host' && !NET.lobby.some(l => l.peer) && !(G && G.net)) { leave(true); NET.status = ''; if (cur === 'scrOnline') show('scrOnline'); }
     if (why === 'kicked') openAccount('login', 'Ton compte vient d’être ouvert sur un autre appareil : un seul appareil à la fois. Reconnecte-toi ici pour reprendre (l’autre sera déconnecté).');
     if (why === 'terms') termsModal();
     if (why === 'pseudo') pseudoModal('Choisis le pseudo que les autres joueurs verront.');
@@ -64,8 +65,6 @@ export function initAccountUI() {
   drawButton();
 }
 let pendingAccount = false;
-// dans le menu habituel, « 🌐 En ligne » ramène un joueur connecté vers son salon
-function menuOnlineLabel() { const b = $('btnOnline'); if (b) b.textContent = ACC.prof && !provisional(ACC.prof.pseudo) ? '‹ Mon salon' : '🌐 En ligne'; }
 function drawButton() {
   const b = $('btnAcc'); if (!b) return;
   b.hidden = ACC.state === 'off';
@@ -74,11 +73,7 @@ function drawButton() {
   b.classList.toggle('logged', !!ACC.prof);
 }
 // en ligne, le pseudo du compte remplace le nom tapé à la main (personne ne peut prendre le tien dans un salon)
-export function syncOnlineName() {
-  const i = $('onName'); if (!i) return;
-  const p = ACC.prof && !provisional(ACC.prof.pseudo) ? ACC.prof.pseudo : null;
-  if (p) { i.value = p; i.readOnly = true; i.title = 'Le pseudo de ton compte'; } else { i.readOnly = false; i.title = ''; }
-}
+export function syncOnlineName() { refreshSalon(); }
 
 /* ---------- accueil : se connecter, créer un compte ou jouer en invité ---------- */
 export const GUEST_TXT = 'En invité, tu joues à tout, mais rien n’est gardé sur un compte : ni points de ligue, ni progression, ni casier, ni cartes créées.';

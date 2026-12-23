@@ -35,17 +35,18 @@ export function rankOf(r) { return r.rows.map((o, i) => { const w = r.winners.in
 
 // Début de la partie (fin du compte à rebours) : chez l'hôte en ligne ou sur l'écran local
 export function reportStart() {
-  if (!ACC.on || settings.demo || !G || NET.role === 'client') return;
-  const seated = !NET.role && G.players.some((p, i) => SEATS[i] && !p.bot);
+  const net = !!(G && G.net);   // partie en ligne (sinon sur cet écran, même si le salon est ouvert)
+  if (!ACC.on || settings.demo || !G || (net && NET.role === 'client')) return;
+  const seated = !net && G.players.some((p, i) => SEATS[i] && !p.bot);
   if (!ACC.user && !seated) return;   // sans compte ni place : pas de ticket (la partie sera notée pour les statistiques)
-  const g = G, me = NET.role === 'host' ? 0 : Math.max(0, G.players.findIndex(p => !p.bot));
+  const g = G, me = net ? 0 : Math.max(0, G.players.findIndex(p => !p.bot));
   g.tk = (async () => {
-    const r = await ACC.sb.rpc('start_game', { p: { mode: settings.mode, map: g.map.id, online: !!NET.role, slot: me,
+    const r = await ACC.sb.rpc('start_game', { p: { mode: settings.mode, map: g.map.id, online: net, slot: me,
       humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length, level: settings.botLevel } });
     const id = r.error ? null : r.data;
     if (!id) return null;
-    if (NET.role === 'host' && G === g) { NET.ticket = id; NET.link && NET.link.broadcast({ t: 'tk', id }); }
-    if (!NET.role) for (const [i, s] of Object.entries(SEATS)) if (g.players[i] && !g.players[i].bot) await ACC.sb.rpc('seat_game', { tk: id, slot: +i, seat: s.token });
+    if (net && G === g) { NET.ticket = id; NET.link && NET.link.broadcast({ t: 'tk', id }); }
+    if (!net) for (const [i, s] of Object.entries(SEATS)) if (g.players[i] && !g.players[i].bot) await ACC.sb.rpc('seat_game', { tk: id, slot: +i, seat: s.token });
     return id;
   })().catch(() => null);
 }
@@ -61,16 +62,16 @@ export function initReport() {
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
-  const g = G;
+  const g = G, net = !!g.net, client = net && NET.role === 'client';
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
-  const rows = NET.role && NET.lastRank ? NET.lastRank : rankOf(r);
-  const info = { format: TOUR ? 'tournoi' : 'partie', seconds: Math.round(g.elapsed), extra, log: NET.role !== 'client' };
+  const rows = net && NET.lastRank ? NET.lastRank : rankOf(r);
+  const info = { format: TOUR ? 'tournoi' : 'partie', seconds: Math.round(g.elapsed), extra, log: !client };
   (async () => {
-    if (NET.role === 'client') return clientResult(g, rows);
+    if (client) return clientResult(g, rows);
     const id = g.tk ? await g.tk : null;
     if (!id) {
       // sans compte : la partie est notée (anonyme) pour les statistiques du site
-      if (!ACC.user) await ACC.sb.rpc('finish_game', { p: Object.assign({ mode: settings.mode, map: g.map.id, online: !!NET.role, humans: g.players.filter(p => !p.bot).length,
+      if (!ACC.user) await ACC.sb.rpc('finish_game', { p: Object.assign({ mode: settings.mode, map: g.map.id, online: net, humans: g.players.filter(p => !p.bot).length,
         bots: g.players.filter(p => p.bot).length, level: settings.botLevel }, info) }).catch(() => {});
       return ACC.user ? [{ who: '', res: { pts: 0, why: g.tk ? 'nostart' : 'ticket' } }] : null;
     }
@@ -81,7 +82,7 @@ export function reportEnd(r, box) {
     // le compte de cet écran d'abord, avec le détail de son calcul
     const mine = list.findIndex(x => ACC.prof && x.who === ACC.prof.pseudo);
     if (mine >= 0) list[mine].res = Object.assign({}, list[mine].res, res);
-    if (NET.role && mine >= 0) return [list[mine]];   // en ligne : chacun voit ses propres points (les invités lisent les leurs)
+    if (net && mine >= 0) return [list[mine]];   // en ligne : chacun voit ses propres points (les invités lisent les leurs)
     return mine > 0 ? [list[mine], ...list.filter((_, i) => i !== mine)] : list;
   })().then(list => showPts(box, list), () => showPts(box, null));
 }

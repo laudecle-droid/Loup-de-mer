@@ -9,7 +9,7 @@ Usage : python3 tools/online_test.py [retard_ms]     (par défaut 60 ms dans cha
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _lib import serve, CHROME
+from _lib import serve, CHROME, salon_host, salon_join, salon_set
 
 async def main():
     from playwright.async_api import async_playwright
@@ -25,21 +25,12 @@ async def main():
             pg.on('pageerror', lambda e, n=n: errs.append(f'{n} : {e}'))
             pg.on('console', lambda m, n=n: m.type == 'error' and errs.append(f'{n} : {m.text}'))
         await H.goto(url); await C.goto(url); await H.wait_for_timeout(500)
-        await H.click('#btnOnline'); await H.fill('#onName', 'Hôte'); await H.click('#btnHost'); await H.wait_for_timeout(300)
-        code = await H.inner_text('#onCodeShow')
-        await C.click('#btnOnline'); await C.fill('#onName', 'Invité'); await C.fill('#onCode', code); await C.click('#btnJoin'); await C.wait_for_timeout(600)
-        modes = await H.evaluate("[...document.querySelectorAll('#onMode option')].map(o => o.value)")
-        combos = []
-        for mode in modes:   # chaque carte de chaque mode
-            await H.select_option('#onMode', mode); await H.wait_for_timeout(100)
-            mps = await H.evaluate("[...document.querySelectorAll('#onMap option')].map(o => o.value)")
-            combos += [(mode, mp) for mp in mps] if len(mps) > 1 else [(mode, None)]
+        code = await salon_host(H, 'Hôte')
+        await salon_join(C, 'Invité', code)
+        combos = await H.evaluate("Object.values(__ldm.MODES).flatMap(m => m.maps.length > 1 ? m.maps.map(x => [m.id, x]) : [[m.id, null]])")   # chaque carte de chaque mode
         for mode, mp in combos:
             errs.clear()
-            await H.select_option('#onMode', mode); await H.wait_for_timeout(100)
-            if mp: await H.select_option('#onMap', mp)
-            if await H.is_enabled('#onBots'): await H.select_option('#onBots', '0')
-            await H.wait_for_timeout(200)
+            await salon_set(H, **({'mode': mode, 'bots': 0, 'format': 'single'} | ({'map': mp} if mp else {})))
             await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3600)   # tous prêts : compte à rebours de 3 s
             await H.evaluate("__ldm.G.cd = 0.05"); await C.wait_for_timeout(1200)
             await H.evaluate("__ldm.G.players.forEach(p => p.frozenT = 0)")
@@ -62,7 +53,7 @@ async def main():
         ok = n == 2 and scr == 'scrOnline'; bad += not ok
         print(f"{'OK ' if ok else 'ERR'} rechargement dans le salon : {n} joueurs, écran {scr}")
         # puis en pleine partie : un bot le remplace le temps de revenir, puis il reprend son personnage
-        await H.select_option('#onMode', 'loup'); await H.wait_for_timeout(100); await H.select_option('#onBots', '0'); await H.wait_for_timeout(200)
+        await salon_set(H, mode='loup', bots=0)
         await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3600)
         await H.evaluate("__ldm.G.cd = 0.05"); await C.wait_for_timeout(800)
         me = await C.evaluate("__ldm.NET.you")

@@ -85,10 +85,9 @@ async def main():
             await A.screenshot(path=OUT + '3-fiche.png')
             await A.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()")
             await A.wait_for_timeout(1200)
-            check(await A.is_visible('#scrOnline.home') and await A.evaluate("__ldm.NET.role === 'host' && __ldm.NET.lobby[0].name === 'Clément'"), 'connecté : l’accueil est son salon, ouvert à son nom')
+            check(await A.is_visible('#scrOnline') and await A.evaluate("__ldm.NET.role === 'host' && __ldm.NET.lobby[0].name === 'Clément'"), 'connecté : l’accueil est son salon, ouvert à son nom')
             await A.screenshot(path=OUT + '3b-salon-accueil.png')
-            await A.click('#btnLocal'); await A.wait_for_timeout(400)
-            check(await A.is_visible('#scrMenu') and await A.evaluate("__ldm.NET.role === null"), '« Jouer sur cet écran » : menu habituel')
+            check('Lancer' in await A.inner_text('#btnReady') and 'Clément' in await A.inner_text('#onLocal'), 'salon sans ami : « Lancer la partie », J1 au nom du compte')
             # une partie : 2 min, contre 3 bots impossibles, gagnée
             await A.evaluate("""() => { const L = __ldm; Object.assign(L.settings, { mode: 'loup', map: 'favelas', players: 4, bots: 3, botLevel: 'impossible', format: 'single' }); L.startGame();
               L.G.cd = 0; L.step(1/120); }""")
@@ -136,14 +135,13 @@ async def main():
             check(len(code) == 6 and code.isdigit(), 'code de place affiché sur le téléphone : ' + code)
             await C.screenshot(path=OUT + '8b-code.png'); await C.click('#modal .mX')
             await A.click('#btnAdBack'); await A.wait_for_timeout(300)
-            if await A.is_visible('#btnLocal'): await A.click('#btnLocal'); await A.wait_for_timeout(300)
-            await A.evaluate("Object.assign(__ldm.settings, { mode: 'zone', players: 3, bots: 1, botLevel: 'avance', format: 'single' })")
-            await A.click('#btnNext'); await A.wait_for_timeout(500)
-            check('ton compte' in await A.inner_text('#cards'), 'J1 = le compte de l’écran')
+            await A.evaluate("() => { Object.assign(__ldm.settings, { mode: 'zone', bots: 1, botLevel: 'avance', format: 'single', localExtra: ['', ''] }); __ldm.salonChanged(); }")   # 3 joueurs sur cet écran + 1 bot
+            await A.wait_for_timeout(500)
+            check('ton compte' in await A.inner_text('#onLocal'), 'J1 = le compte de l’écran')
             await A.click('[data-seat="1"]'); await A.fill('#stI', '000000'); await A.click('#stF button'); await A.wait_for_timeout(800)
             check('inconnu' in await A.inner_text('#stM'), 'mauvais code refusé')
             await A.fill('#stI', code); await A.click('#stF button'); await A.wait_for_timeout(1000)
-            check('Léa' in await A.inner_text('#cards'), 'Léa a rejoint la place J2')
+            check('Léa' in await A.inner_text('#onLocal'), 'Léa a rejoint la place J2')
             await A.screenshot(path=OUT + '8c-places.png')
             sql("update public.tickets set started_at = started_at - interval '1 hour';")
             await A.evaluate("""() => { const L = __ldm; L.startGame(); L.G.cd = 0; L.step(1/120); }""")
@@ -190,11 +188,11 @@ async def main():
             # jeu en ligne : le pseudo du compte remplace le nom
             await A.click('#btnAdBack'); await A.wait_for_timeout(300)
             if await A.is_visible('#btnOnline'): await A.click('#btnOnline'); await A.wait_for_timeout(1200)   # « ‹ Mon salon »
-            check(await A.is_visible('#scrOnline.home') and await A.evaluate("__ldm.NET.lobby[0] && __ldm.NET.lobby[0].name === 'Clément'"), 'retour au salon, au nom du compte')
+            check(await A.is_visible('#scrOnline') and await A.evaluate("__ldm.NET.lobby[0] && __ldm.NET.lobby[0].name === 'Clément'"), 'retour au salon, au nom du compte')
             # Léa (sur C), connectée aussi : son accueil est son propre salon, avec « Rejoindre un ami »
             await C.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()")
             await C.wait_for_timeout(800)
-            check(await C.is_visible('#scrOnline.home') and await C.is_visible('#onCode2'), 'accueil de Léa : son salon')
+            check(await C.is_visible('#scrOnline') and await C.is_visible('#onCode') and await C.evaluate("__ldm.NET.role === 'host'"), 'accueil de Léa : son salon')
             await C.screenshot(path=OUT + '16-salon-lea.png')
             # en ligne avec deux comptes (deux onglets du même navigateur) : points vérifiés pour les deux
             ctx2 = await b.new_context(viewport={'width': 1100, 'height': 680}, service_workers='block')
@@ -213,8 +211,9 @@ async def main():
                 await pg.fill('#aMail', mail); await pg.fill('#aPw', 'motdepasse1'); await pg.click('#aGo'); await pg.wait_for_timeout(1800)
                 await pg.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()"); await pg.wait_for_timeout(800)
             code = await O['a'].inner_text('#onCodeShow')
-            await O['c'].fill('#onCode2', code); await O['c'].click('#btnJoin2'); await O['c'].wait_for_timeout(1200)
-            await O['a'].select_option('#onMode', 'zone'); await O['a'].wait_for_timeout(300)
+            await O['c'].fill('#onCode', code); await O['c'].click('#btnJoin'); await O['c'].wait_for_timeout(1200)
+            for k in ('a', 'c'): await O[k].evaluate("() => { __ldm.settings.localExtra = []; __ldm.salonChanged(); }")
+            await O['a'].evaluate("() => { Object.assign(__ldm.settings, { mode: 'zone', bots: 0, format: 'single' }); __ldm.salonChanged(); }"); await O['a'].wait_for_timeout(300)
             sql("update public.tickets set started_at = started_at - interval '1 hour';")
             await O['a'].click('#btnReady'); await O['c'].click('#btnReady'); await O['a'].wait_for_timeout(3800)
             await O['a'].evaluate("__ldm.G.cd = 0.01"); await O['a'].wait_for_timeout(1500)

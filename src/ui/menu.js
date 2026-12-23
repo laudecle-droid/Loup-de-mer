@@ -1,57 +1,66 @@
-import { $, clamp, esc } from '../core/util.js';
+import { $, clamp } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
-import { FONT, PLAYER_DEFS, VERSION } from '../core/config.js';
+import { FONT, MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
+import { NET } from '../net/session.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
-import { current, nextOrAgain, show, stopOrMenu } from './screens.js';
+import { current, nextOrAgain, stopOrMenu } from './screens.js';
 import { desktopOnly, isTouchDevice } from '../input/touch.js';
 import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
-import { drawSkin } from '../render/skins.js';
-import { fitPlayers, mapIdFor } from '../modes/common.js';
-import { layersFor } from '../render/layers.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
+import { mapIdFor } from '../modes/common.js';
 import { openModal } from './modal.js';
 import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
-import { seatHTML, seatName } from '../account/seats.js';
+// le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
+export const menuHooks = { changed: () => {} };
+const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
 export function setupChoices(id, cb) {
   const el = $(id);
   el.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
-    el.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); cb(b.dataset.v); saveSettings();
+    const b = e.target.closest('button'); if (!b || b.disabled || locked()) return;
+    el.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); cb(b.dataset.v); saveSettings(); menuHooks.changed();
   });
 }
 
 export function selectBtn(id, v) { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('sel', x.dataset.v === String(v))); }
 
-export function refreshMenu() {
-  const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id;
+// Réglages de la partie dans le salon. s : les réglages montrés (les miens, ou ceux du chef pour un invité) ;
+// humans : joueurs humains présents (sur cet écran et en ligne). Les bots complètent jusqu'au maximum du mode.
+export function paintCfg(s, lock, humans) {
+  const md = MODES[s.mode] || MODE_LIST[0];
   $('modeDesc').textContent = md.desc;
-  // joueurs : ce qu'accepte le mode ; bots : au plus un de moins que le nombre de joueurs (il reste toujours un humain)
-  fitPlayers(settings);
-  $('chPlayers').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v < md.players.min || +b.dataset.v > md.players.max);
-  selectBtn('chPlayers', settings.players); selectBtn('chBots', settings.bots);
-  $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > settings.players - 1);
-  $('chLevel').style.display = $('lblLevel').style.display = settings.bots > 0 ? '' : 'none';
+  $('sCfg').classList.toggle('locked', !!lock); $('cfgLock').hidden = !lock;
+  selectBtn('chMode', md.id); selectBtn('chBots', s.bots || 0); selectBtn('chLevel', s.botLevel); selectBtn('chFormat', s.format || 'single'); selectBtn('chBest', s.bestOf || 3);
+  const maxBots = botRoom(md, humans);
+  $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > maxBots);
+  $('chLevel').style.display = $('lblLevel').style.display = s.bots > 0 ? '' : 'none';
   // qui joue, en clair
-  const hum = settings.players - (settings.bots || 0);
-  $('whoSum').innerHTML = `${hum} humain${hum > 1 ? 's' : ''}` + (settings.bots ? ` + <b>${settings.bots} bot${settings.bots > 1 ? 's' : ''} ${BOT_LVL[settings.botLevel].label.toLowerCase()}${settings.bots > 1 ? 's' : ''}</b>` : ' · aucun bot');
+  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : ' · aucun bot');
   // durée de la partie, ou temps par manche, ou rien
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
     $('chTime').dataset.kind = kind;
     $('lblTime').textContent = kind === 'round' ? 'Temps / manche' : 'Durée';
     $('chTime').innerHTML = (kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
-    selectBtn('chTime', kind === 'round' ? settings.epRound : settings.duration);
   }
+  selectBtn('chTime', kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
-  $('chBest').style.display = $('lblBest').style.display = settings.format === 'tournament' ? '' : 'none';
-  drawMapPicker();
+  $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
+  drawMapPicker(s);
+}
+// places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
+export const botRoom = (md, humans) => Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
+// mes réglages remis d'aplomb pour ces joueurs : mode existant, bots dans les places libres, total de joueurs
+export function fitSettings(humans) {
+  const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id;
+  settings.bots = Math.max(0, Math.min(settings.bots || 0, botRoom(md, humans)));
+  settings.players = humans + settings.bots;
 }
 
 export function setSens(v) { settings.sens = clamp(Math.round(+v) || 5, 1, 10); $('sens').value = settings.sens; $('sensVal').textContent = settings.sens; saveSettings(); }
@@ -103,8 +112,8 @@ export function mapCells(md) {
 }
 
 // sélecteur de carte : une case par carte jouable dans le mode (clic pour choisir)
-export function drawMapPicker() {
-  const c = $('mapCv').getContext('2d'), md = MODES[settings.mode], ids = md.maps, sel = mapIdFor(settings);
+export function drawMapPicker(s = settings) {
+  const c = $('mapCv').getContext('2d'), md = MODES[s.mode] || MODES[settings.mode], ids = md.maps, sel = mapIdFor(s);
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#071c21'; c.fillRect(0, 0, 600, 600);
   c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'top';
   const label = (txt, y, on) => { c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(txt, 20, y); c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(txt, 20, y); };
@@ -123,7 +132,7 @@ export function drawMapPicker() {
     const q = cells.find(q => q.id === sel);
     if (q) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.strokeRect(q.x + 3, q.y + 3, q.w - 6, q.h - 6); }
     c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
-    $('mapLbl').textContent = 'Clique sur une carte pour la choisir';
+    $('mapLbl').textContent = locked() ? 'Carte choisie par le chef du salon' : 'Clique sur une carte pour la choisir';
   } else {
     const t = thumbFor(sel), h = Math.min(600, t.height);
     if (t.width === 200) { const sh = Math.ceil(t.height / 3); for (let i = 0; i < 3; i++) c.drawImage(t, 0, i * sh, 200, sh, i * 200, Math.max(0, (600 - sh) / 2), 200, Math.min(600, sh)); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(199, 0, 2, 600); c.fillRect(399, 0, 2, 600); }
@@ -134,15 +143,12 @@ export function drawMapPicker() {
 }
 
 /* =========================================================
-   PRÉPARATION
+   COMMANDES DES JOUEURS DE CET ÉCRAN
    ========================================================= */
 
-export let loadTimers = [];
-
-// carte d'un joueur sur l'écran de préparation : personnage + choix de la manière de jouer (Clavier, Manette, Tactile)
+// commandes d'un joueur de cet écran (dans le salon) : Clavier (avec ses touches), Manette ou Tactile
 const DEV_TABS = [['kb', '⌨️', 'Clavier'], ['pad', '🎮', 'Manette'], ['touch', '✋', 'Tactile']];
-function deviceHTML(i, d) {
-  if (i >= settings.players - (settings.bots || 0)) return `<div class="keys"><div class="kc"><div class="key" style="width:auto;padding:0 10px">BOT</div>${BOT_LVL[settings.botLevel].label}</div></div>`;
+export function deviceHTML(i, d) {
   const dev = deviceOf(i), kind = dev.startsWith('pad') ? 'pad' : dev;
   const tabs = DEV_TABS.map(([id, ic, lb]) => `<button data-p="${i}" data-d="${id}" class="${id === kind ? 'on' : ''}"${id === 'touch' && desktopOnly() ? ' disabled title="Pas d\'écran tactile sur cet appareil"' : ''}><b>${ic}</b>${lb}</button>`).join('');
   let info;
@@ -153,76 +159,38 @@ function deviceHTML(i, d) {
   return `<div class="devPick">${tabs}</div><div class="devInfo">${info}</div>`;
 }
 // choix manuel : un seul joueur au tactile (un seul jeu de boutons à l'écran), une manette par joueur
-export function chooseDevice(i, kind) {
+export function chooseDevice(i, kind, count = settings.devices.length) {
   const devs = settings.devices, cur = deviceOf(i);
   if (kind === 'kb') devs[i] = 'kb';
   else if (kind === 'touch') { devs.forEach((d, j) => { if (j !== i && d === 'touch') devs[j] = 'kb'; }); devs[i] = 'touch'; }
   else {
     const mine = cur.startsWith('pad') && cur !== 'pad' ? +cur.slice(3) : -1;
-    const others = new Set(); for (let j = 0; j < settings.players; j++) if (j !== i) { const o = deviceOf(j); if (/^pad\d$/.test(o)) others.add(+o.slice(3)); }
+    const others = new Set(); for (let j = 0; j < count; j++) if (j !== i) { const o = deviceOf(j); if (/^pad\d$/.test(o)) others.add(+o.slice(3)); }
     const free = connectedPads().filter(k => !others.has(k) || k === mine);
     // déjà sur une manette : on passe à la manette libre suivante ; sinon la première libre (ou « en attente »)
     const next = mine >= 0 ? free[(free.indexOf(mine) + 1) % free.length] : free[0];
     devs[i] = next === undefined ? 'pad' : 'pad' + next;
     if (next !== undefined) devs.forEach((d, j) => { if (j !== i && d === devs[i]) devs[j] = 'pad'; });
   }
-  saveSettings(); renderCards();
+  saveSettings(); menuHooks.changed();
 }
-export function flashCard(i) { const c = document.querySelector(`#cards canvas[data-p="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
-export function renderCards() {
-  const wrap = $('cards'); wrap.innerHTML = ''; wrap.classList.toggle('many', settings.players > 4);
-  const md = MODES[settings.mode], skin = MAPS[mapIdFor(settings)].skin;
-  for (let i = 0; i < settings.players; i++) {
-    const d = PLAYER_DEFS[i], card = document.createElement('div');
-    card.className = 'card'; card.style.setProperty('--c', d.color);
-    const humans = settings.players - (settings.bots || 0), nm = seatName(i);
-    card.innerHTML = `<div class="nm">${nm ? esc(nm) : d.name}</div><div class="role">${md.roleName ? md.roleName(i) : md.name}</div><canvas width="128" height="112" data-p="${i}"></canvas>${deviceHTML(i, d)}${seatHTML(i, humans)}`;
-    wrap.appendChild(card);
-    const c = card.querySelector('canvas').getContext('2d');
-    c.scale(2, 2); c.translate(32, 50);
-    drawSkin(c, md.skinFor ? md.skinFor(i) : skin, d.color, d.dark, 1, { sx: 1.6, sy: 1.6 });
-  }
-}
-export function goPrep() {
-  fitPlayers(settings);
-  saveSettings();
-  const id = mapIdFor(settings);
-  renderCards();
-  $('prepTitle').textContent = `${settings.format === 'tournament' ? 'Tournoi · ' : ''}${MODES[settings.mode].name} · ${MAPS[id].name}`;
-  $('rules').innerHTML = MODES[settings.mode].rules();
-  show('scrPrep');
-  const bar = $('loadBar'), txt = $('loadTxt'), btn = $('btnStart');
-  btn.disabled = true; loadTimers.forEach(clearTimeout);
-  bar.style.transition = 'none'; bar.style.width = '0%'; void bar.offsetWidth;
-  bar.style.transition = 'width 1.2s cubic-bezier(.4,.1,.3,1)'; bar.style.width = '100%';
-  txt.textContent = 'Préparation de la carte…';
-  // on prépare les couches pendant la barre de chargement
-  setTimeout(() => { const m = MAP_BUILDERS[id](); layersFor(m); }, 30);
-  loadTimers = [setTimeout(() => { btn.disabled = false; txt.textContent = connectedPads().length ? 'Prêt ! A pour prendre une manette, Start pour lancer' : isTouchDevice() ? 'Prêt ! Touche « Lancer la partie »' : 'Prêt ! Teste tes touches, puis Entrée'; }, 1250)];
-}
+export function flashCard(i) { const c = document.querySelector(`#onLocal [data-lc="${i}"]`); if (c) { c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
 
 // Manettes dans les menus : A choisit / prend la manette, Start lance ou met en pause.
 let padsSeen = '';
 export function padUiTick() {
   pollPads();
-  const now = connectedPads().join();   // une manette branchée ou débranchée : les cartes se mettent à jour
-  if (now !== padsSeen) { padsSeen = now; if (current === 'scrPrep') renderCards(); }
+  const now = connectedPads().join();   // une manette branchée ou débranchée : les commandes affichées se mettent à jour
+  if (now !== padsSeen) { padsSeen = now; if (current === 'scrOnline') menuHooks.changed(); }
   for (const i of connectedPads()) {
     const a = takePad(i, 'a'), st = takePad(i, 'start');
     if (G && (G.state === 'play' || G.state === 'countdown')) { if (st) pause(); continue; }   // en jeu, A sert à sauter
     if (current === 'scrPause') { if (a || st) resume(); continue; }
-    if (current === 'scrMenu') { if (a || st) goPrep(); continue; }
-    if (current === 'scrEnd' || current === 'scrPodium') { if (a || st) nextOrAgain(); continue; }
-    if (current === 'scrPrep') {
-      const humans = settings.players - (settings.bots || 0);
-      let mine = -1; for (let j = 0; j < humans; j++) if (deviceOf(j) === 'pad' + i) mine = j;
-      if (a) {
-        if (mine >= 0) flashCard(mine);
-        else {   // manette sans joueur : elle rejoint le premier joueur encore au clavier (jamais un joueur au tactile)
-          for (let j = 0; j < humans; j++) if (deviceOf(j) === 'kb') { settings.devices[j] = 'pad' + i; saveSettings(); renderCards(); flashCard(j); break; }
-        }
-      }
-      if (st && !$('btnStart').disabled) startGame();
+    if (current === 'scrEnd') { if (a || st) $('btnEndReady').hidden ? nextOrAgain() : $('btnEndReady').click(); continue; }
+    if (current === 'scrPodium') { if (a || st) $('btnPodAgain').click(); continue; }
+    if (current === 'scrOnline') {
+      if (a && menuHooks.padJoin) menuHooks.padJoin(i);   // A : la manette prend un joueur de cet écran (ou en ajoute un)
+      if (st) $('btnReady').click();
     }
   }
 }
@@ -230,34 +198,32 @@ export function padUiTick() {
 export function initMenu() {
   loadSettings();
   // téléphone ou tablette sans souris : le joueur 1 joue au doigt (on peut changer sur sa carte)
-  if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; saveSettings(); }
-  $('scrMenu').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
+  // (et seul sur son écran : sur un téléphone, on joue rarement à deux sur le même écran ; un bot pour commencer)
+  if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; settings.localExtra = []; settings.bots = Math.max(1, settings.bots || 0); saveSettings(); }
+  $('scrOnline').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}">${m.name}</button>`).join('');
-  $('cards').addEventListener('click', e => { const b = e.target.closest('.devPick button'); if (b && !b.disabled) chooseDevice(+b.dataset.p, b.dataset.d); });
-  setupChoices('chMode', v => { settings.mode = v; refreshMenu(); });
-  setupChoices('chPlayers', v => { settings.players = +v; refreshMenu(); });
-  setupChoices('chBots', v => { settings.bots = +v; refreshMenu(); });
+  setupChoices('chMode', v => { settings.mode = v; });
+  setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);
   setupChoices('chTime', v => { if (MODES[settings.mode].time === 'round') settings.epRound = +v; else settings.duration = +v; });
   $('sens').addEventListener('input', e => setSens(e.target.value));
   setSens(settings.sens);
-  setupChoices('chKeys', v => { applyKeyLayout(v); refreshMenu(); });
+  setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
   // boutons du menu alignés sur les réglages sauvegardés
-  for (const [id, k] of [['chMode', 'mode'], ['chPlayers', 'players'], ['chBots', 'bots'], ['chLevel', 'botLevel'], ['chFormat', 'format'], ['chBest', 'bestOf']]) selectBtn(id, settings[k]);
-  setupChoices('chFormat', v => { settings.format = v; refreshMenu(); });
+  for (const [id, k] of [['chMode', 'mode'], ['chBots', 'bots'], ['chLevel', 'botLevel'], ['chFormat', 'format'], ['chBest', 'bestOf']]) selectBtn(id, settings[k]);
+  setupChoices('chFormat', v => { settings.format = v; });
   setupChoices('chBest', v => settings.bestOf = +v);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');
   $('mapCv').addEventListener('click', e => {
-    const md = MODES[settings.mode]; if (md.maps.length < 2) return;
+    const md = MODES[settings.mode]; if (md.maps.length < 2 || locked()) return;
     const r = e.currentTarget.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 600, py = (e.clientY - r.top) / r.height * 600;
     const cells = mapCells(md), d = q => Math.hypot(Math.max(q.x - px, 0, px - q.x - q.w), Math.max(q.y - py, 0, py - q.y - q.h));
     const hit = cells.reduce((a, q) => d(q) < d(a) ? q : a);   // la case touchée, ou la plus proche (clic entre deux cases)
     settings.map = hit.id;
-    saveSettings(); drawMapPicker();
+    saveSettings(); menuHooks.changed();
   });
-  $('btnNext').onclick = goPrep;
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
     const box = $('cfgBox');
@@ -266,13 +232,12 @@ export function initMenu() {
       b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur
     }, () => $('cfgHold').appendChild(box));
   };
-  $('btnBack').onclick = () => show('scrMenu');
-  $('btnStart').onclick = startGame;
   $('btnResume').onclick = resume;
   $('btnQuit').onclick = quitToMenu;
   $('btnAgain').onclick = nextOrAgain;
   $('btnMenu').onclick = () => { if (TOUR && tourDecided()) quitToMenu(); else stopOrMenu(); };
-  $('btnPodMenu').onclick = quitToMenu;
-  $('btnPodAgain').onclick = () => { setTOUR(null); startGame(); };
+  // podium : en ligne, chacun retourne au salon (le prochain tournoi part quand tout le monde est prêt)
+  $('btnPodMenu').onclick = () => { if (NET.role && menuHooks.toLobby) menuHooks.toLobby(); else quitToMenu(); };
+  $('btnPodAgain').onclick = () => { if (NET.role && menuHooks.toLobby) { menuHooks.toLobby(); return; } setTOUR(null); startGame(); };
   $('btnPause').onclick = () => pause();
 }

@@ -1,4 +1,4 @@
-import { G, setG, settings } from '../core/state.js';
+import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAX_PLAYERS, PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { MODES } from '../modes/index.js';
 import { NEUTRAL, makeController } from '../input/index.js';
@@ -12,6 +12,7 @@ import { newRoomCode, openClient, openHost } from './transport.js';
 import { rotVerts, setContactHook } from '../engine/geometry.js';
 import { saveRoom } from '../core/storage.js';
 import { stepRot, updateMovers } from '../engine/world.js';
+import { tourRecord } from '../game/game.js';
 import { updatePlayer } from '../engine/player.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
 // les autres envoient leurs commandes et reçoivent l'état ~30 fois par seconde.
@@ -171,7 +172,7 @@ export function setReady(on) {
   if (NET.role === 'host') hostSetReady(0, on);
   else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.ready = on; NET.link.send({ t: 'ready', on: !!on }); NET.onChange(); }
 }
-export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel } = settings; return { mode, map, duration, epRound, bots, botLevel }; }
+export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel, format, bestOf } = settings; return { mode, map, duration, epRound, bots, botLevel, format, bestOf }; }
 // chacun reçoit la liste et sa propre place (me) ; les jetons ne circulent pas
 export function hostBroadcastLobby() {
   if (NET.role !== 'host') return;
@@ -231,7 +232,8 @@ function resumeFor(l) {
   G.banner = { text: `${l.name} est de retour`, t: 1.6 };
 }
 // en ligne, tout le monde roule avec la sensibilité de l'hôte : sinon l'invité prédit ses déplacements autrement et il est recalé sans cesse
-const startMsg = () => ({ t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name), sens: G.netSens });
+// le tournoi en cours voyage avec chaque départ (manche, points cumulés, zones de départ…) : données simples
+const startMsg = () => ({ t: 'start', settings: Object.assign(pickSettings(), { players: settings.players, bots: settings.bots }), seed: G.seed, names: G.players.map(p => p.name), sens: G.netSens, tour: TOUR ? JSON.parse(JSON.stringify(TOUR)) : null });
 // lance la partie : l'hôte est J1, les invités suivent, les bots complètent
 export function hostStart() {
   if (NET.role !== 'host') return;
@@ -242,7 +244,7 @@ export function hostStart() {
   const humans = Math.min(MAX_PLAYERS, slots.length);
   NET.go = 0; clearInterval(goTimer);
   settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0));
-  settings.bots = settings.players - humans; settings.format = 'single'; settings.seed = undefined;
+  settings.bots = settings.players - humans; settings.seed = undefined;   // le format (partie ou tournoi) est celui du chef
   hooks.startLocal();
   G.net = { role: 'host' };
   G.players.forEach((p, i) => {
@@ -284,9 +286,12 @@ export function hostEnd(text) {
   if (NET.role !== 'host' || !G || !G.net) return;
   // le classement de l'hôte, envoyé à tous : chaque invité le renverra au serveur (contrôle des points)
   let rank = null;
-  try { const r = G.mode.results(); rank = r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; }); } catch (e) { /* sans classement */ }
+  try {
+    const r = G.mode.results(); rank = r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; });
+    tourRecord(r);   // tournoi : la manche est comptée ici, chez l'hôte, et le classement cumulé part avec la fin
+  } catch (e) { /* sans classement */ }
   NET.lastRank = rank;
-  hostTick(Infinity); NET.link.broadcast({ t: 'end', text, rank });
+  hostTick(Infinity); NET.link.broadcast({ t: 'end', text, rank, tour: TOUR ? JSON.parse(JSON.stringify(TOUR)) : null });
   for (const l of NET.lobby) if (l.where === 'game') { l.where = 'end'; l.ready = false; }   // chacun choisira : retour au salon ou quitter
   hostBroadcastLobby();
 }
@@ -344,14 +349,19 @@ function clientData(_, m) {
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'start') { clientStart(m); return; }
   if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
-  if (m.t === 'end') { NET.lastRank = Array.isArray(m.rank) ? m.rank : null; if (G && G.net) hooks.endLocal(m.text); return; }
+  if (m.t === 'end') {
+    NET.lastRank = Array.isArray(m.rank) ? m.rank : null;
+    if (G && G.net) { if (m.tour) { setTOUR(m.tour); G.counted = true; } hooks.endLocal(m.text); }   // le tournoi tel que compté chez l'hôte
+    return;
+  }
   if (m.t === 'tk') { NET.ticket = m.id; if (NET.onTicket && G && G.net) NET.onTicket(m.id); return; }
   if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
 }
 function clientStart(m) {
   NET.ticket = null; NET.lastRank = null;
   NET.status = '';
-  Object.assign(settings, m.settings); settings.format = 'single'; settings.seed = m.seed;
+  Object.assign(settings, m.settings); settings.seed = m.seed;
+  setTOUR(m.tour || null); settings.format = m.tour ? 'tournament' : 'single';
   hooks.startLocal();
   settings.seed = undefined;
   G.net = { role: 'client' };

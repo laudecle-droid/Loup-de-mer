@@ -1,11 +1,10 @@
 import { $ } from '../core/util.js';
-import { G, setTOUR } from '../core/state.js';
-import { NET } from '../net/session.js';
+import { G } from '../core/state.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeModal, modalOpen } from '../ui/modal.js';
-import { current, nextOrAgain, show } from '../ui/screens.js';
-import { flashCard, goPrep } from '../ui/menu.js';
-import { pause, quitToMenu, resume, startGame } from '../game/game.js';
+import { current, nextOrAgain } from '../ui/screens.js';
+import { flashCard } from '../ui/menu.js';
+import { pause, resume } from '../game/game.js';
 import { toggleEndReady } from '../ui/online.js';
 // Clavier : état des touches et raccourcis des écrans.
 // Les sauts sont mémorisés à l'appui (un saut par appui) et consommés par la simulation.
@@ -26,16 +25,15 @@ export function initKeyboard() {
     if (k.startsWith('Arrow') || k === 'Space' || PLAYER_DEFS.some(d => Object.values(d.keys).includes(k))) e.preventDefault();
     if (e.repeat) return;
     held[k] = true;
-    if (current === 'scrPrep') {
+    // salon : on essaie ses touches (elles s'allument sur sa carte), Entrée lance la partie (ou « Prêt ! »)
+    if (current === 'scrOnline') {
       keyEls(k).forEach(el => el.classList.add('on'));
       PLAYER_DEFS.forEach((d, i) => { if (d.keys.jump === k) flashCard(i); });
-      if (isEnter(k) && !$('btnStart').disabled) startGame();
-      else if (k === 'Escape') show('scrMenu');
+      if (isEnter(k) && !$('btnReady').disabled) $('btnReady').click();
       return;
     }
-    if (current === 'scrMenu') { if (isEnter(k)) goPrep(); return; }
-    if (current === 'scrEnd') { if (isEnter(k)) { if (NET.role) toggleEndReady(); else nextOrAgain(); } else if (k === 'Escape') $('btnMenu').click(); return; }
-    if (current === 'scrPodium') { if (isEnter(k)) { setTOUR(null); startGame(); } else if (k === 'Escape') quitToMenu(); return; }
+    if (current === 'scrEnd') { if (isEnter(k)) { if (!$('btnEndReady').hidden) toggleEndReady(); else nextOrAgain(); } else if (k === 'Escape' && !$('btnMenu').hidden) $('btnMenu').click(); return; }
+    if (current === 'scrPodium') { if (isEnter(k)) $('btnPodAgain').click(); else if (k === 'Escape') $('btnPodMenu').click(); return; }
     if (current === 'scrPause') { if (k === 'Escape' || isEnter(k)) resume(); return; }
     if (G && (G.state === 'play' || G.state === 'countdown')) {
       if (k === 'Escape') { pause(); return; }
