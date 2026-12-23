@@ -41,7 +41,12 @@ JS = r"""([mapId, variant])=>{
    cuts.sort((a,c)=>a[0]-c[0]); let x=s.x;
    for(const [a,c] of cuts){ if(a-x>8) surf.push([0,x,s.y,a,s.y]); x=Math.max(x,c); }
    if(s.x+s.w-x>8) surf.push([0,x,s.y,s.x+s.w,s.y]); });
- m.slopes.forEach(sl=>surf.push([1,sl.x1,sl.y1,sl.x2,sl.y2]));
+ // pentes : seulement les parties où un joueur passe (une branche ou un plafond trop bas au-dessus coupe la pente)
+ m.slopes.forEach(sl=>{ const yy=x=>sl.y1+(x-sl.x1)*(sl.y2-sl.y1)/(sl.x2-sl.x1), at=x=>Math.min(Math.max(x,sl.x1),sl.x2);
+   if(mapId!=='epervier'){ surf.push([1,sl.x1,sl.y1,sl.x2,sl.y2]); return; }
+   let s0=null, last=sl.x1; const end=x=>{ if(s0!==null && x-s0>8) surf.push([1,s0,yy(s0),x,yy(x)]); s0=null; };
+   for(let x=sl.x1;x<=sl.x2+0.1;x+=3){ const ok=[1,9,17].some(d=>Lq.freeAt(m, x-PW/2, yy(at(x))-28-d)); if(ok){ if(s0===null) s0=x; last=x; } else end(last); }
+   if(s0!==null) end(sl.x2); });
  const find=(x,y)=>{ for(let i=0;i<surf.length;i++){const [t,x1,y1,x2,y2]=surf[i];
     if(t===1){ if(x>=x1-1&&x<=x2+1){const yy=y1+(x-x1)*(y2-y1)/(x2-x1); if(Math.abs(yy-y)<2) return i;} }
     else if(Math.abs(y1-y)<1&&x>=x1-PW/2-1&&x<=x2+PW/2+1) return i; } return -1; };

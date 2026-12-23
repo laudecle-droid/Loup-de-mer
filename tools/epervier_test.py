@@ -16,7 +16,8 @@ GRAPH = r"""() => { const g = __ldm.NAV.epervier_runner, m = __ldm.MAP_BUILDERS.
   const at = (x, k) => g.S.findIndex(s => x * 100 > s[1] && x * 100 < s[3] && Math.abs(s[2] - m.L(k)) < 2);
   const reach = a => { const s = new Set([a]), q = [a]; while (q.length) for (const v of out[q.pop()]) if (!s.has(v)) { s.add(v); q.push(v); } return s; };
   const nl = at(0.5, 3), nr = at(13.5, 3), high = at(2.4, 6), bad = [];   // high : atteinte par la branche mouvante
-  for (let i = 0; i < n; i++) { const r = reach(i); if (!r.has(nl) || !r.has(nr)) bad.push('impasse ' + i); if (i !== high && (!reach(nl).has(i) || !reach(nr).has(i))) bad.push('inatteignable ' + i); }
+  const tiny = i => g.S[i][3] - g.S[i][1] < 16;   // bout de pente sous une autre branche : personne n'y tient
+  for (let i = 0; i < n; i++) { if (tiny(i)) continue; const r = reach(i); if (!r.has(nl) || !r.has(nr)) bad.push('impasse ' + i); if (i !== high && (!reach(nl).has(i) || !reach(nr).has(i))) bad.push('inatteignable ' + i); }
   return bad; }"""
 START = """const L = __ldm, st = (n, bots, sd, lvl) => { Object.assign(L.settings, { mode: 'epervier', map: 'epervier', players: n, bots, botLevel: lvl || 'avance', demo: bots === n, seed: sd, format: 'single', epRound: 30 }); L.startGame(); L.settings.demo = false; };
   const run = s => { for (let i = 0; i < s * 120 && L.G.state !== 'over'; i++) L.step(1 / 120); }, C = d => ({ kind: 't', sample: () => ({ dir: d, jump: false }) });"""

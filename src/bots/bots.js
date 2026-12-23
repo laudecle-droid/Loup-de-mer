@@ -95,16 +95,18 @@ export function botGoal(p) {
         if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return L.smart && dropWorth(p, hawks) ? { drop: true } : { wait: true };
       }
     }
+    // même un débutant ne fonce pas dans l'épervier : tout près, il fait demi-tour
+    if (!L.smart && hawk && p.leftPocket && G.ep.time > 6 && Math.hypot(hawk.x - p.x, hawk.y - p.y) < (L.ant ? 3 : 2.4) * U && (hawk.x - p.x) * G.ep.dir > -20) return { flee: hawk, avoid: hawk };
     const goal = { x: s.x, y: s.y, avoid: hawk, race: hawks };
     if (L.smart && hawk) {
       const g = navGraph(navNameFor(p)), cur = g && p.onGround ? surfAt(g, p.x + PW / 2, p.y + PH, false) : -1, gs = g ? surfAt(g, s.x, s.y, false) : -1;
       if (cur >= 0 && gs >= 0) {
         const near = Math.min(...hawks.map(h => Math.hypot(h.x - p.x, h.y - p.y))), x = p.x + PW / 2;
         const pen = racePen(g, p, cur, hawks), direct = navPlan(g, cur, x, gs, s.x).cost, safe = navPlan(g, cur, x, gs, s.x, { pen }).cost;
-        const stuck = safe - direct > 1.2;   // aucun chemin sans croiser un épervier
+        const stuck = safe - direct > 0.7;   // aucun chemin sans croiser un épervier
         if (stuck && !p.leftPocket) return dropWorth(p, hawks) || settings.epRound - G.ep.time > md.PUSH_T - 1.5 ? { drop: true } : { wait: true };   // encore au nid : on choisit son moment
         if (stuck && near < 3 * U && dropWorth(p, hawks)) return { drop: true };
-        if (stuck && p.leftPocket && near < 4 * U && G.ep.time > direct + 2) return { flee: hawk, avoid: hawk };   // on l'attire ailleurs avant de retenter
+        if (stuck && p.leftPocket && near < 5 * U && G.ep.time > direct + 2) return { flee: hawk, avoid: hawk };   // on l'attire ailleurs avant de retenter
       }
     }
     return goal;
@@ -199,7 +201,9 @@ export function orbEdges(p, g) {   // perles de téléportation : un raccourci d
 // Épervier : tomber ramène au centre, protégé un instant. Utile si on est encore du côté du départ et si aucun épervier n'est au centre
 function dropWorth(p, hawks) {
   const c = G.map.W / 2, d = G.ep.dir;
-  return (c - p.x - PW / 2) * d > 1.2 * U && hawks.every(h => h.frozenT > 0.8 || Math.abs(h.x + PW / 2 - c) > 1.7 * U);
+  if ((c - p.x - PW / 2) * d < 1.2 * U) return false;
+  const g = navGraph('epervier'), to = g ? surfAt(g, c, G.map.L(3), false) : -1;   // assez loin du tronc pour ne pas nous y attendre (temps de trajet)
+  return hawks.every(h => { const hs = to >= 0 ? feetSurf(g, h) : -1; return (hs >= 0 ? navPlan(g, hs, h.x + PW / 2).dist[to] : Math.abs(h.x + PW / 2 - c) / 220) + Math.max(0, h.frozenT) > 1.7; });
 }
 // bord de la surface d'où l'on tombe dans le vide (rien en dessous), au plus près ; 0 si aucun
 function voidSide(g, cur, x) {
