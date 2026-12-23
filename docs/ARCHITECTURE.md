@@ -134,6 +134,11 @@ Le socle (`core/`, `input/`, `ui/`, `game/loop.js`) ne dépend pas du moteur de 
 - **Reconnexion** : chaque joueur reçoit un jeton (`token`). Une déconnexion sans `bye` (page fermée, téléphone en veille, réseau coupé) garde la place 2 min ; en partie, un bot joue à sa place. L'invité réessaie seul, et en rouvrant la page (salon gardé 10 min dans `storage.js` : `saveRoom`/`loadRoom`), il retrouve sa place, en pleine partie comprise. L'hôte qui recharge rouvre le même code.
 - Limites : l'onglet de l'hôte doit rester visible (un onglet caché est ralenti par le navigateur) ; certains réseaux très fermés (4G de certains opérateurs, réseaux d'entreprise) empêchent la connexion directe et demanderaient un relais TURN.
 
+### Plusieurs joueurs sur un appareil
+- Une entrée du salon porte `extra` : les noms des joueurs ajoutés sur cet appareil (`setExtra`, message `extra`). `devicePlayers(l)` = principal + ajoutés ; `humansIn()` compte les joueurs, pas les appareils.
+- Au lancement, chaque joueur reçoit `p.slot` (0 = principal). L'invité reçoit `mine` (tous ses indices) et envoie `{t:'in', s, k}` par joueur ; l'hôte route sur `peer` + `slot`.
+- Seul sur son appareil : `onlineController()` (tout pilote le même perso). À plusieurs : `localController(k, n)` donne à chacun les commandes de la carte J(k+1) (`settings.devices[k]`).
+
 ## Comptes, ligues, administration (`src/account/`, `supabase/`)
 
 - Mise en route (projet Supabase, Google, e-mails, administrateur) : `docs/COMPTES.md`.

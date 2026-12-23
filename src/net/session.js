@@ -1,7 +1,7 @@
 import { G, setG, settings } from '../core/state.js';
 import { MAX_PLAYERS, PH, PLAYER_DEFS, PW, STEP, VERSION } from '../core/config.js';
 import { MODES } from '../modes/index.js';
-import { NEUTRAL } from '../input/index.js';
+import { NEUTRAL, makeController } from '../input/index.js';
 import { addPart } from '../engine/fx.js';
 import { applyState, captureState, dec, diffState, enc, patchState } from './codec.js';
 import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
@@ -24,7 +24,8 @@ export const NET = {
   lobby: [],         // [{ peer, name, token, ready, where, away }] — l'hôte en premier (peer null) ; where : 'lobby', 'game' ou 'end'
   token: '',         // identifiant de ce joueur pour le salon : permet de reprendre sa place après une coupure
   go: 0,             // compte à rebours avant le lancement (tout le monde est prêt)
-  you: 0,            // indice de mon joueur dans la partie
+  you: 0,            // indice de mon joueur (le principal) dans la partie
+  mine: [],          // tous mes joueurs (principal, puis ceux ajoutés sur mon écran)
   me: 0,             // ma place dans la liste du salon
   status: '',        // message pour l'écran du salon
   ping: 0,           // aller-retour mesuré (ms), côté client
@@ -35,7 +36,7 @@ export const NET = {
 };
 const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.06;
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
-let mirror = null, snaps = [], clockOff = null, seq = 0, hist = [], pending = [], acc = 0, pingAt = 0;
+let mirror = null, snaps = [], clockOff = null, seqs = [], hists = [], acc = 0, pingAt = 0;   // seqs/hists : un par joueur local de l'invité
 let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
 export function setNetHooks(h) { Object.assign(hooks, h); }
 
@@ -56,6 +57,17 @@ export function onlineController() {
     },
   };
 }
+// plusieurs joueurs sur le même appareil en ligne : chacun ses commandes (comme sur la carte de préparation :
+// clavier avec ses touches, manette, tactile) ; seul, on garde onlineController (tout pilote le même personnage)
+export function localController(k, n) {
+  if (n <= 1) return onlineController();
+  let dev = (settings.devices && settings.devices[k]) || 'kb';
+  if (dev === 'bot') dev = 'kb';
+  return makeController(dev, { keys: PLAYER_DEFS[k].keys });
+}
+// joueurs d'un appareil dans le salon : son joueur principal, puis ceux ajoutés sur le même écran
+export const devicePlayers = l => [l.name, ...(l.extra || [])];
+export const humansIn = list => list.reduce((a, l) => a + devicePlayers(l).length, 0);
 // chez l'hôte : un joueur distant joue les commandes reçues, une par pas de simulation
 function remoteController() {
   return {
@@ -114,7 +126,7 @@ export async function hostRoom(name, code) {
   }
   NET.onChange(); return false;
 }
-function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => ({ name: l.name, ready: !!l.ready, where: l.where, away: !!l.away })), settings: pickSettings(), code: NET.code, go: Math.ceil(NET.go) }; }
+function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => ({ name: l.name, extra: l.extra || [], ready: !!l.ready, where: l.where, away: !!l.away })), settings: pickSettings(), code: NET.code, go: Math.ceil(NET.go) }; }
 // joueurs présents dans le salon (pas ceux qui se reconnectent)
 export const activeLobby = () => NET.lobby.filter(l => !l.away);
 // l'hôte a changé un réglage : chacun doit reconfirmer « Prêt »
@@ -124,7 +136,7 @@ let goTimer = 0;
 export function hostCheckGo() {
   if (NET.role !== 'host') return;
   const act = activeLobby(), md = MODES[settings.mode];
-  const ok = !(G && G.net && G.state !== 'over') && act.length && act.every(l => l.ready && l.where === 'lobby') && act.length <= md.players.max && act.length + (settings.bots || 0) >= md.players.min;
+  const hum = humansIn(act), ok = !(G && G.net && G.state !== 'over') && act.length && act.every(l => l.ready && l.where === 'lobby') && hum <= Math.min(md.players.max, MAX_PLAYERS) && hum + (settings.bots || 0) >= md.players.min;
   if (!ok) { if (NET.go) { NET.go = 0; clearInterval(goTimer); } return; }
   if (NET.go) return;
   NET.go = 3; clearInterval(goTimer);
@@ -140,6 +152,17 @@ export function hostSetReady(i, on) { const l = NET.lobby[i]; if (!l) return; l.
 export function backToLobby() {
   if (NET.role === 'host') { const l = NET.lobby[0]; if (l) { l.where = 'lobby'; l.ready = false; } hostBroadcastLobby(); }
   else if (NET.role === 'client' && NET.link) NET.link.send({ t: 'where', w: 'lobby' });
+}
+// joueurs ajoutés sur cet écran (noms) : au plus 3 de plus, et 6 humains en tout dans le salon
+export function setExtra(names) {
+  names = names.slice(0, 3).map((n, i) => String(n || '').trim().slice(0, 13) || `${NET.name || 'Joueur'} ${i + 2}`.slice(0, 13));
+  if (NET.role === 'host') { const l = NET.lobby[0]; if (!l) return; hostSetExtra(l, names); }
+  else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.extra = names; NET.link.send({ t: 'extra', names }); NET.onChange(); }
+}
+function hostSetExtra(l, names) {
+  const others = humansIn(NET.lobby.filter(q => q !== l && !q.away));
+  l.extra = names.slice(0, Math.max(0, Math.min(3, MAX_PLAYERS - others - 1)));
+  hostResetReady(); hostCheckGo(); hostBroadcastLobby();
 }
 export function setReady(on) {
   if (NET.role === 'host') hostSetReady(0, on);
@@ -170,12 +193,12 @@ function hostData(peer, m) {
   }
   if (m.t === 'ready') { const i = NET.lobby.findIndex(l => l.peer === peer); if (i > 0) hostSetReady(i, m.on); return; }
   if (m.t === 'where') { const l = NET.lobby.find(q => q.peer === peer); if (l) { l.where = m.w === 'lobby' ? 'lobby' : 'end'; l.ready = false; hostCheckGo(); hostBroadcastLobby(); } return; }
+  if (m.t === 'extra') { const l = NET.lobby.find(q => q.peer === peer); if (l && Array.isArray(m.names)) hostSetExtra(l, m.names.map(n => String(n || '').slice(0, 13))); return; }
   if (m.t === 'bye') { const l = NET.lobby.find(q => q.peer === peer); if (l) l.bye = true; return; }
-  if (m.t === 'in' && G && G.net) { const p = G.players.find(q => q.peer === peer); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!j }); return; }
+  if (m.t === 'in' && G && G.net) { const k = m.k || 0, p = G.players.find(q => q.peer === peer && (q.slot || 0) === k); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!j }); return; }
   if (m.t === 'ping') {
     NET.link.send(peer, { t: 'pong', c: m.c });
-    const p = G && G.net ? G.players.find(q => q.peer === peer) : null;
-    if (p && p.ctrl && p.ctrl.kind === 'net' && m.r > 0) p.ctrl.rtt = Math.min(0.5, m.r / 1000);
+    if (G && G.net && m.r > 0) for (const p of G.players) if (p.peer === peer && p.ctrl && p.ctrl.kind === 'net') p.ctrl.rtt = Math.min(0.5, m.r / 1000);
     return;
   }
 }
@@ -184,20 +207,22 @@ function hostData(peer, m) {
 const GRACE = 120000;
 function hostLeave(peer) {
   const l = NET.lobby.find(q => q.peer === peer); if (!l) return;
-  const p = G && G.net ? G.players.find(q => q.peer === peer) : null;
-  if (l.bye) { NET.lobby.splice(NET.lobby.indexOf(l), 1); if (p) { makeBot(p); p.peer = null; G.banner = { text: `${l.name} est parti : un bot le remplace`, t: 2 }; } }
+  const ps = G && G.net ? G.players.filter(q => q.peer === peer) : [];   // tous les joueurs de cet appareil
+  if (l.bye) { NET.lobby.splice(NET.lobby.indexOf(l), 1); for (const p of ps) { makeBot(p); p.peer = null; } if (ps.length) G.banner = { text: `${l.name} est parti : un bot le remplace`, t: 2 }; }
   else {
     l.away = true; l.peer = null; l.ready = false;
-    if (p) { makeBot(p); p.peer = null; G.banner = { text: `${l.name} a perdu la connexion : un bot joue pour lui`, t: 2 }; }
+    for (const p of ps) { makeBot(p); p.peer = null; }
+    if (ps.length) G.banner = { text: `${l.name} a perdu la connexion : un bot joue pour lui`, t: 2 };
     setTimeout(() => { if (l.away && NET.lobby.includes(l)) { NET.lobby.splice(NET.lobby.indexOf(l), 1); hostCheckGo(); hostBroadcastLobby(); } }, GRACE);
   }
   hostCheckGo(); hostBroadcastLobby();
 }
 // un joueur revient pendant la partie : il reprend son personnage (le bot s'arrête) et reçoit la partie en cours
 function resumeFor(l) {
-  const i = G.players.findIndex(p => p.tok === l.token); if (i < 0) return;
-  const p = G.players[i]; p.peer = l.peer; p.bot = null; p.ctrl = remoteController(); p.name = l.name; l.where = 'game';
-  NET.link.send(l.peer, Object.assign({ you: i, resume: true }, startMsg()));
+  const mine = G.players.map((p, i) => p.tok === l.token ? i : -1).filter(i => i >= 0); if (!mine.length) return;
+  for (const i of mine) { const p = G.players[i]; p.peer = l.peer; p.bot = null; p.ctrl = remoteController(); }
+  l.where = 'game';
+  NET.link.send(l.peer, Object.assign({ you: mine[0], mine, resume: true }, startMsg()));
   lastSent = null;   // prochaine image complète
   G.banner = { text: `${l.name} est de retour`, t: 1.6 };
 }
@@ -206,22 +231,32 @@ const startMsg = () => ({ t: 'start', settings: Object.assign(pickSettings(), { 
 // lance la partie : l'hôte est J1, les invités suivent, les bots complètent
 export function hostStart() {
   if (NET.role !== 'host') return;
-  const act = activeLobby(), humans = act.length;
+  const act = activeLobby();
+  // une place par joueur : chaque appareil apporte son joueur principal et ceux ajoutés sur son écran
+  const slots = []; act.forEach(l => devicePlayers(l).forEach((name, k) => slots.push({ l, k, name })));
+  const humans = Math.min(MAX_PLAYERS, slots.length);
   NET.go = 0; clearInterval(goTimer);
   settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0));
   settings.bots = settings.players - humans; settings.format = 'single'; settings.seed = undefined;
   hooks.startLocal();
   G.net = { role: 'host' };
   G.players.forEach((p, i) => {
-    const l = act[i];
-    if (l) { p.name = l.name; p.peer = l.peer; p.tok = l.token; p.ctrl = l.peer ? remoteController() : onlineController(); p.bot = null; l.where = 'game'; l.ready = false; }
+    const sl = slots[i]; if (!sl || i >= humans) return;
+    const l = sl.l, n = devicePlayers(l).length;
+    p.name = sl.name; p.peer = l.peer; p.tok = l.token; p.slot = sl.k; p.bot = null;
+    p.ctrl = l.peer ? remoteController() : localController(sl.k, n);
+    l.where = 'game'; l.ready = false;
   });
   showTouchPad(isTouchDevice() || touchSeen, true);
   hostContacts(true);
   lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
   G.netSens = settings.sens;
   const base = startMsg();
-  act.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ you: i }, base)); });
+  act.forEach(l => {
+    if (!l.peer) return;
+    const mine = slots.map((sl, i) => sl.l === l && i < humans ? i : -1).filter(i => i >= 0);
+    if (mine.length) NET.link.send(l.peer, Object.assign({ you: mine[0], mine }, base));
+  });
   hostBroadcastLobby();
 }
 // appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
@@ -310,11 +345,11 @@ function clientStart(m) {
   settings.seed = undefined;
   G.net = { role: 'client' };
   G.netSens = m.sens;
-  NET.you = m.you;
-  G.players.forEach((p, i) => { p.name = m.names[i] || p.name; p.ctrl = i === m.you ? onlineController() : null; p.cmd = NEUTRAL; p.bot = null; });
+  NET.mine = m.mine || [m.you]; NET.you = NET.mine[0];
+  G.players.forEach((p, i) => { const k = NET.mine.indexOf(i); p.name = m.names[i] || p.name; p.ctrl = k >= 0 ? localController(k, NET.mine.length) : null; p.cmd = NEUTRAL; p.bot = null; });
   G.bots = false;
   showTouchPad(isTouchDevice() || touchSeen, true);
-  mirror = null; snaps = []; clockOff = null; seq = 0; hist = []; pending = []; acc = 0;
+  mirror = null; snaps = []; clockOff = null; seqs = NET.mine.map(() => 0); hists = NET.mine.map(() => []); acc = 0;
   NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
 }
 function clientSnap(d, B) {
@@ -326,24 +361,27 @@ function clientSnap(d, B) {
   clockOff = clockOff === null ? off : Math.min(off, clockOff + 0.002);   // l'écart le plus favorable, qui dérive doucement
   snaps.push({ ck: mirror.ck, s: mirror }); if (snaps.length > 30) snaps.shift();
   if (d.F) for (const o of d.F) addPart(Object.assign({}, o));
-  // ma position : celle de l'hôte, puis on rejoue mes commandes qu'il n'a pas encore reçues
-  const me = G.players[NET.you];
-  if (!me) return;
-  const ack = mirror.A && mirror.A[NET.you] !== undefined ? mirror.A[NET.you] : 0;
-  const ox = me.x, oy = me.y;
-  applyState(mirror, null);   // l'état le plus récent (y compris le mien, recalé)
-  // l'hôte attend encore certaines de mes commandes et m'a fait avancer en devinant : je repars de ma vraie position
-  if (B && B[NET.you]) { const o = B[NET.you]; for (const k in o) me[k] = dec(o[k]); }
+  // mes joueurs : la position de l'hôte, puis on rejoue leurs commandes qu'il n'a pas encore reçues
+  const mine = (NET.mine || [NET.you]).map(i => G.players[i]).filter(Boolean);
+  if (!mine.length) return;
+  const old = mine.map(me => [me.x, me.y]);
+  applyState(mirror, null);   // l'état le plus récent (y compris les miens, recalés)
   if (G.rot) rotVerts(G.rot);
-  hist = hist.filter(h => h.seq > ack);
-  if (G.state === 'play' || G.state === 'countdown') {
-    NET.mute = true;
-    for (const h of hist) { me.cmd = { dir: h.dir, jump: h.jump }; clientWorld(me); updatePlayer(me, STEP); }
-    NET.mute = false;
-  }
-  const dx = ox - me.x, dy = oy - me.y;   // écart avec ce que j'affichais : rattrapé en douceur
-  const st = NET.stats; st.corr.push(Math.round(Math.hypot(dx, dy) * 10) / 10); if (st.corr.length > 300) st.corr.shift(); if (!(Math.abs(dx) < 48 && Math.abs(dy) < 48)) { st.hard++; (st.hardLog = st.hardLog || []).push({ t: +G.elapsed.toFixed(2), x: Math.round(me.x), y: Math.round(me.y), dx: Math.round(dx), dy: Math.round(dy), travel: !!me.travel, out: !!me.out, ack: hist.length }); if (st.hardLog.length > 20) st.hardLog.shift(); }
-  if (Math.abs(dx) < 48 && Math.abs(dy) < 48) { me.vox = (me.vox || 0) + dx; me.voy = (me.voy || 0) + dy; } else me.vox = me.voy = 0;
+  mine.forEach((me, k) => {
+    const i = NET.mine[k], ack = mirror.A && mirror.A[i] !== undefined ? mirror.A[i] : 0;
+    // l'hôte attend encore certaines de ses commandes et l'a fait avancer en devinant : on repart de sa vraie position
+    if (B && B[i]) { const o = B[i]; for (const key in o) me[key] = dec(o[key]); }
+    hists[k] = (hists[k] || []).filter(h => h.seq > ack);
+    if (G.state === 'play' || G.state === 'countdown') {
+      NET.mute = true;
+      for (const h of hists[k]) { me.cmd = { dir: h.dir, jump: h.jump }; clientWorld(me); updatePlayer(me, STEP); }
+      NET.mute = false;
+    }
+    const dx = old[k][0] - me.x, dy = old[k][1] - me.y;   // écart avec ce que j'affichais : rattrapé en douceur
+    const st = NET.stats; st.corr.push(Math.round(Math.hypot(dx, dy) * 10) / 10); if (st.corr.length > 300) st.corr.shift();
+    if (!(Math.abs(dx) < 48 && Math.abs(dy) < 48)) { st.hard++; (st.hardLog = st.hardLog || []).push({ t: +G.elapsed.toFixed(2), k, x: Math.round(me.x), y: Math.round(me.y), dx: Math.round(dx), dy: Math.round(dy), travel: !!me.travel, out: !!me.out }); if (st.hardLog.length > 20) st.hardLog.shift(); }
+    if (Math.abs(dx) < 48 && Math.abs(dy) < 48) { me.vox = (me.vox || 0) + dx; me.voy = (me.voy || 0) + dy; } else me.vox = me.voy = 0;
+  });
 }
 // chez l'invité : plateformes mobiles et carré tournant avancent aussi chez lui, au rythme de sa prédiction,
 // et portent son personnage comme chez l'hôte (sinon il glissait puis était recalé à chaque instantané)
@@ -367,19 +405,24 @@ function onSupport(p, pa, pb, k, a, b) {
 // à chaque image chez l'invité, à la place de la simulation complète
 export function clientFrame(dt) {
   if (!G || !G.net || !NET.link) return;
-  const me = G.players[NET.you];
+  const mine = (NET.mine || [NET.you]).map(i => G.players[i]), mineSet = new Set(mine);
+  const pend = mine.map(() => []);
   acc += dt;
   let n = 0;
   while (acc >= STEP && n < 12) {
     acc -= STEP; n++;
     if (G.state !== 'play' && G.state !== 'countdown') continue;
-    const c = me.ctrl.sample(me); seq++;
-    hist.push({ seq, dir: c.dir, jump: c.jump }); pending.push([seq, c.dir, c.jump ? 1 : 0]);
-    me.cmd = c; NET.mute = true; clientWorld(me); updatePlayer(me, STEP); NET.mute = false;
+    pollPads();
+    mine.forEach((me, k) => {
+      if (!me || !me.ctrl) return;
+      const c = me.ctrl.sample(me), s = ++seqs[k];
+      hists[k].push({ seq: s, dir: c.dir, jump: c.jump }); pend[k].push([s, c.dir, c.jump ? 1 : 0]);
+      me.cmd = c; NET.mute = true; clientWorld(me); updatePlayer(me, STEP); NET.mute = false;
+    });
   }
   if (n >= 12) acc = 0;
-  if (pending.length) { NET.link.send({ t: 'in', s: pending }); pending = []; }
-  if (hist.length > 600) hist.splice(0, hist.length - 600);
+  pend.forEach((s, k) => { if (s.length) NET.link.send(k ? { t: 'in', s, k } : { t: 'in', s }); });
+  hists.forEach(h => { if (h.length > 600) h.splice(0, h.length - 600); });
   // les autres : affichés un peu dans le passé, entre deux instantanés (mouvement régulier)
   if (snaps.length >= 2 && clockOff !== null) {
     const rt = performance.now() / 1000 + clockOff - INTERP;
@@ -388,22 +431,22 @@ export function clientFrame(dt) {
     const a = snaps[Math.max(0, i - 1)], b = snaps[i], gap = b.ck - a.ck, k = gap > 0 ? Math.max(0, Math.min(1 + Math.min(0.05, Math.max(0, rt - b.ck)) / gap, (rt - a.ck) / gap)) : 1;
     const jump = 1500 * Math.max(gap, 0.033) + 24;   // plus loin que ce qu'on parcourt dans l'intervalle : téléportation
     G.players.forEach((p, j) => {
-      if (p === me) return;
+      if (mineSet.has(p)) return;
       const pa = a.s.P[j], pb = b.s.P[j]; if (!pa || !pb) return;
       if (Math.abs(pb.x - pa.x) > jump || Math.abs(pb.y - pa.y) > jump || pb.travel || pa.travel) { p.x = pb.x; p.y = pb.y; }
       else { p.x = pa.x + (pb.x - pa.x) * k; p.y = pa.y + (pb.y - pa.y) * k; onSupport(p, pa, pb, k, a, b); }
     });
   }
-  const f = Math.exp(-dt * 14); if (me) { me.vox = (me.vox || 0) * f; me.voy = (me.voy || 0) * f; }
+  const f = Math.exp(-dt * 14); for (const me of mine) if (me) { me.vox = (me.vox || 0) * f; me.voy = (me.voy || 0) * f; }
   if (G.state === 'pause') G.banner = { text: "Pause (l'hôte)", t: 0.2 };
   const now = performance.now(); if (now - pingAt > 1000) { pingAt = now; NET.link.send({ t: 'ping', c: now, r: NET.ping || 0 }); }
 }
 // à l'affichage : mon personnage décalé du reste de rattrapage
 export function withMyOffset(draw) {
-  const me = G && G.net && G.net.role === 'client' ? G.players[NET.you] : null;
-  if (!me || (!me.vox && !me.voy)) return draw();
-  me.x += me.vox; me.y += me.voy;
-  try { draw(); } finally { me.x -= me.vox; me.y -= me.voy; }
+  const mine = G && G.net && G.net.role === 'client' ? (NET.mine || [NET.you]).map(i => G.players[i]).filter(me => me && (me.vox || me.voy)) : [];
+  if (!mine.length) return draw();
+  for (const me of mine) { me.x += me.vox; me.y += me.voy; }
+  try { draw(); } finally { for (const me of mine) { me.x -= me.vox; me.y -= me.voy; } }
 }
 
 // état physique d'un joueur (pour le rejouer quand ses commandes arrivent en retard)

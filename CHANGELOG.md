@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 23.3 — Plusieurs joueurs sur un même appareil en ligne
+- Dans un salon en ligne, chaque appareil peut accueillir jusqu'à 3 joueurs de plus : « + Joueur sur cet écran » sous la scène. Par exemple deux sur l'ordinateur et un sur son téléphone. Chacun choisit son nom et ses commandes (clavier avec ses propres touches, manette, tactile) ; 6 joueurs au plus dans le salon.
+- Les joueurs ajoutés apparaissent sur la scène du salon, partagent le « Prêt ! » de leur appareil et jouent comme les autres (prédiction et recalage chez l'invité, bot de remplacement si l'appareil se déconnecte, reprise à la reconnexion).
+- Les points vont au compte de l'appareil (son joueur principal) ; les joueurs ajoutés jouent en invités.
+
 ## 23.2 — Versions mélangées
 - Corrigé : « Oups, une erreur » au démarrage quand le navigateur gardait une ancienne page avec des scripts récents (juste après une mise à jour, ou réseau coupé pendant le chargement). La page porte maintenant sa version : si elle ne correspond pas aux scripts, le site vide ses copies et recharge tout depuis le réseau ; si les serveurs ne sont pas encore à jour, il affiche « Mise à jour en cours… » avec « Réessayer » au lieu de planter. Les rechargements automatiques vers une nouvelle version passent aussi par ce rechargement propre.
 - Corrigé : au retour de « Continuer avec Google » ou d'un lien de confirmation par e-mail, le nettoyage de l'adresse plantait (le nom de l'historique du navigateur était confondu avec une fonction du jeu).

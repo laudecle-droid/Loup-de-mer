@@ -4,12 +4,13 @@ import { BOT_LVL } from '../bots/bots.js';
 import { G, setG, settings } from '../core/state.js';
 import { HOME, lobbyHome } from './home.js';
 import { MAPS } from '../maps/index.js';
+import { MAX_PLAYERS, PLAYER_DEFS } from '../core/config.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
-import { NET, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, joinRoom, leave, setNetHooks, setReady } from '../net/session.js';
+import { NET, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, setExtra, setNetHooks, setReady } from '../net/session.js';
 import { NET_KIND } from '../net/transport.js';
-import { PLAYER_DEFS } from '../core/config.js';
 import { endGame, startLocalGame } from '../game/game.js';
 import { hideTouch } from '../input/index.js';
+import { isTouchDevice } from '../input/touch.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
@@ -30,6 +31,33 @@ function summary(s) {
   const t = md.time === 'round' ? `${s.epRound} s par manche` : md.time ? `${s.duration / 60} min` : '';
   return [md.name, MAPS[mapIdFor(s)].name, t, s.bots ? `${s.bots} bot${s.bots > 1 ? 's' : ''} ${BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : ''}` : ''].filter(Boolean).join(' · ');
 }
+// « Sur cet écran » : les joueurs ajoutés sur cet appareil (nom et commandes de chacun) ; redessiné seulement
+// quand ça change et qu'on n'est pas en train d'écrire un nom (sinon chaque message du salon effaçait la saisie)
+let localsKey = '';
+const DEV_LBL = { kb: 'Clavier', pad: 'Manette', touch: 'Tactile' };
+function devOf(k) { const d = (settings.devices && settings.devices[k]) || 'kb'; return d.startsWith('pad') ? 'pad' : d === 'touch' ? 'touch' : 'kb'; }
+function drawLocals(me, humans, cap) {
+  const box = $('onLocal'); if (!box) return;
+  const extra = (me && me.extra) || [], names = me ? devicePlayers(me) : [];
+  const can = !!me && extra.length < 3 && humans < cap && me.where === 'lobby';
+  const key = JSON.stringify([names, extra.length ? names.map((_, k) => devOf(k)) : [], can]);
+  const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+  if (key === localsKey || typing) return;
+  localsKey = key;
+  const devSel = k => `<select data-dev="${k}" aria-label="Commandes">${['kb', 'pad'].concat(isTouchDevice() ? ['touch'] : []).map(d => `<option value="${d}" ${devOf(k) === d ? 'selected' : ''}>${DEV_LBL[d]}${d === 'kb' ? ' ' + PLAYER_DEFS[k].labels.join(' ') : ''}</option>`).join('')}</select>`;
+  box.innerHTML = (extra.length ? `<div class="locHead">Sur cet écran</div>` + names.map((nm, k) => `<div class="locRow" style="--c:${PLAYER_DEFS[Math.min(5, k)].color}">
+      ${k === 0 ? `<b>${esc(nm)}</b>` : `<input data-name="${k}" maxlength="13" value="${esc(nm)}" aria-label="Nom du joueur">`}${devSel(k)}
+      ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`).join('') : '')
+    + (can ? `<button class="ghost" id="btnAddLocal">+ Joueur sur cet écran</button>` : '');
+}
+function onLocalsEvent(e) {
+  const me = NET.lobby[NET.role === 'host' ? 0 : NET.me]; if (!me) return;
+  const extra = [...(me.extra || [])], t = e.target;
+  if (t.id === 'btnAddLocal') { extra.push(''); setExtra(extra); localsKey = ''; return; }
+  if (t.dataset.del) { extra.splice(+t.dataset.del - 1, 1); setExtra(extra); localsKey = ''; return; }
+  if (e.type === 'change' && t.dataset.name) { extra[+t.dataset.name - 1] = t.value; setExtra(extra); localsKey = ''; return; }
+  if (e.type === 'change' && t.dataset.dev) { const k = +t.dataset.dev; settings.devices = settings.devices || []; settings.devices[k] = t.value; saveSettings(); localsKey = ''; renderOnline(); }
+}
 const STATE_TXT = { ok: 'prêt', wait: 'pas prêt', end: 'aux résultats', away: 'reconnexion' };
 const STATE = l => l.away ? ['Reconnexion…', 'away'] : l.where === 'game' ? ['En partie', 'end'] : l.where === 'end' ? ['Aux résultats', 'end'] : l.ready ? ['Prêt', 'ok'] : ['Pas prêt', 'wait'];
 export function renderOnline() {
@@ -45,20 +73,21 @@ export function renderOnline() {
   if (!inRoom) return;
   $('onCodeShow').textContent = NET.code;
   const host = NET.role === 'host', s = host ? settings : (NET.remoteSettings || settings), md = MODES[s.mode] || MODES[settings.mode];
-  const act = NET.lobby.filter(l => !l.away), humans = act.length, max = md.players.max, bots = s.bots || 0;
+  const act = NET.lobby.filter(l => !l.away), humans = humansIn(act), max = md.players.max, bots = s.bots || 0;
   const meI = host ? 0 : NET.me, me = NET.lobby[meI];
   // la scène : chacun sur sa flaque, moi devant ; les persos suivent la carte choisie
   const mapId = mapIdFor(s), skinFor = MODES[s.mode] && MODES[s.mode].skinFor, skinOf = k => skinFor ? skinFor(k) : MAPS[mapId].skin;
-  let n = 0;   // numéro de joueur : seuls les présents comptent
-  const people = NET.lobby.map((l, i) => {
-    const k = l.away ? -1 : n++, d = PLAYER_DEFS[Math.max(0, k)];
-    return { name: l.name, color: k >= 0 ? d.color : '#8899aa', dark: k >= 0 ? d.dark : '#445566', skin: skinOf(Math.max(0, k)), chef: i === 0, me: i === meI, state: STATE(l)[1] === 'ok' ? 'ok' : l.away ? 'away' : l.where !== 'lobby' ? 'end' : 'wait' };
-  });
+  let n = 0;   // numéro de joueur : seuls les présents comptent ; chaque appareil apporte ses joueurs (principal + ajoutés)
+  const people = NET.lobby.flatMap((l, i) => devicePlayers(l).map((name, j) => {
+    const k = l.away ? -1 : n++, d = PLAYER_DEFS[Math.max(0, Math.min(5, k))];
+    return { name, color: k >= 0 ? d.color : '#8899aa', dark: k >= 0 ? d.dark : '#445566', skin: skinOf(Math.max(0, k)), chef: i === 0 && j === 0, me: i === meI, main: j === 0, state: STATE(l)[1] === 'ok' ? 'ok' : l.away ? 'away' : l.where !== 'lobby' ? 'end' : 'wait' };
+  }));
   const lvl = BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : '';
   const botsShown = [...Array(Math.max(0, Math.min(bots, max - humans))).keys()].map(j => { const k = humans + j, d = PLAYER_DEFS[k]; return { name: `Bot ${j + 1}`, color: d.color, dark: d.dark, skin: skinOf(k), bot: true, label: lvl, state: 'ok' }; });
   const mine = people.filter(e => e.me);
   setStage($('onStage'), [...mine, ...people.filter(e => !e.me), ...botsShown], mapId);
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''} : ${e.bot ? 'bot' : STATE_TXT[e.state]}</li>`).join('');   // pour les lecteurs d'écran
+  drawLocals(me, humans, Math.min(max, MAX_PLAYERS));
   $('onHostCfg').hidden = !host; $('onGuestCfg').hidden = host;
   if (host) {
     const maxBots = Math.max(0, max - humans);   // les places libres (et non « joueurs locaux − 1 »)
@@ -115,6 +144,9 @@ export function initOnline() {
   $('btnLeave').onclick = async () => { await leave(); NET.status = ''; show('scrMenu'); };   // quitter le salon : retour à l'accueil (connecté : un salon neuf)
   $('btnOnBack').onclick = async () => { await leave(true); NET.status = ''; show('scrMenu'); };
   $('btnLocal').onclick = goLocal;
+  $('onLocal').addEventListener('click', onLocalsEvent);
+  $('onLocal').addEventListener('change', onLocalsEvent);
+  $('onLocal').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
   $('btnJoin2').onclick = joinFriend;
   $('onCode2').addEventListener('keydown', e => { if (e.key === 'Enter') joinFriend(); e.stopPropagation(); });
   showHooks.scrOnline = enterHome;
