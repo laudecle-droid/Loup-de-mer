@@ -68,6 +68,9 @@ async def main():
             check('invité' in await G0.inner_text('#endPts'), 'fin de partie en invité : ' + await G0.inner_text('#endPts'))
             await G0.reload(); await G0.wait_for_function("__ldm.ACC.state === 'ready'"); await G0.wait_for_timeout(400)
             check(not await G0.is_visible('#modal .welcome'), 'accueil pas reproposé à l’invité')
+            # retour d'un lien (confirmation d'e-mail ou Google) : ?code= dans l'adresse, nettoyée sans erreur
+            L0 = await page(b, url + '&code=abc123', errs, 'L', close=False)
+            check('Lien ouvert' in (await L0.inner_text('#modal') if await L0.is_visible('#modal') else '') and 'code=' not in L0.url, 'retour d’un lien : adresse nettoyée, invitation à se connecter')
             A = await page(b, url, errs, 'A')
             await A.click('#btnAcc'); await A.wait_for_timeout(300); await A.screenshot(path=OUT + '1-connexion.png')
             await A.click('#modal .seg button[data-t=signup]'); await A.wait_for_timeout(200); await A.screenshot(path=OUT + '2-inscription.png')

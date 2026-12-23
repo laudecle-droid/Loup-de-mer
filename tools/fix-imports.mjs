@@ -44,4 +44,11 @@ for (const r of await eslint.lintFiles(files)) {
   fs.writeFileSync(r.filePath, (lines.length ? lines.join('\n') + '\n' : '') + t);
 }
 if (missing.length) { console.error('Introuvables :\n  ' + [...new Set(missing)].join('\n  ')); process.exit(1); }
+// index.html porte la version du jeu (src/core/fresh.js s'en sert pour détecter une page et des scripts mélangés)
+{
+  const ver = (/VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/core/config.js'), 'utf8')) || [])[1];
+  const ip = path.join(ROOT, 'index.html'), html = fs.readFileSync(ip, 'utf8');
+  const next = html.replace(/<meta name="ldm-version" content="[^"]*">/, `<meta name="ldm-version" content="${ver}">`);
+  if (ver && next !== html) { fs.writeFileSync(ip, next); console.log(`index.html : version ${ver}`); }
+}
 console.log(`imports recalculés pour ${files.length} modules`);

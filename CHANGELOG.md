@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 23.2 — Versions mélangées
+- Corrigé : « Oups, une erreur » au démarrage quand le navigateur gardait une ancienne page avec des scripts récents (juste après une mise à jour, ou réseau coupé pendant le chargement). La page porte maintenant sa version : si elle ne correspond pas aux scripts, le site vide ses copies et recharge tout depuis le réseau ; si les serveurs ne sont pas encore à jour, il affiche « Mise à jour en cours… » avec « Réessayer » au lieu de planter. Les rechargements automatiques vers une nouvelle version passent aussi par ce rechargement propre.
+- Corrigé : au retour de « Continuer avec Google » ou d'un lien de confirmation par e-mail, le nettoyage de l'adresse plantait (le nom de l'historique du navigateur était confondu avec une fonction du jeu).
+
 ## 23.1 — Audit
 - En ligne : quand l'onglet de l'hôte n'était pas au premier plan (autre fenêtre, autre onglet), le navigateur figeait sa boucle de jeu et la partie se bloquait ou sautait pour tout le monde (décalages de 80 à 600 px mesurés sur la Neige). La partie continue maintenant d'avancer chez l'hôte même onglet caché : l'écart retombe à quelques pixels.
 - En ligne : un invité qui passe sur une autre appli en tenant une direction ne fonce plus indéfiniment chez les autres ; il s'arrête après 0,3 s sans nouvelles.

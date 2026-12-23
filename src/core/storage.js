@@ -58,7 +58,8 @@ export function recordGame(r) {
   persist();
 }
 export function stats() { return load().stats; }
-export function history() { return load().history; }
+// (pas « history » : ce nom est celui de l'historique du navigateur, et fix-imports les confondait)
+export function playHistory() { return load().history; }
 // salon en ligne en cours (pour y revenir après avoir quitté ou rechargé la page) : { role, code, name, token, t }
 // gardé pour l'onglet (sessionStorage, prioritaire : deux onglets ne se mélangent pas) et pour l'appareil (onglet fermé puis rouvert)
 export function saveRoom(r) {

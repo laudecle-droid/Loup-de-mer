@@ -2,13 +2,14 @@ import { ACC, initAccount } from './account/account.js';
 import { BOT_LVL, botGoal } from './bots/bots.js';
 import { BOT_PLANS } from './bots/plans.js';
 import { G, cam, setG, settings } from './core/state.js';
-import { JUMP_V, PH, PLAYER_DEFS, PW } from './core/config.js';
+import { JUMP_V, PH, PLAYER_DEFS, PW, VERSION } from './core/config.js';
 import { MAP_BUILDERS, registerMaps } from './maps/index.js';
 import { MODES, registerModes } from './modes/index.js';
 import { NAV } from './bots/nav-data.js';
 import { NET } from './net/session.js';
 import { botDropper } from './bots/dropper.js';
 import { endGame, startGame, stepGame } from './game/game.js';
+import { ensureFresh } from './core/fresh.js';
 import { fpsAvg, frame, initBackgroundBeat, perf } from './game/loop.js';
 import { free, surfaceAt } from './engine/geometry.js';
 import { hazardHits, hazardShape } from './modes/dropper.js';
@@ -36,6 +37,7 @@ export function boot() {
 }
 
 // démarrage : erreurs visibles d'abord, puis menu, entrées et boucle
+await ensureFresh(VERSION);   // page et scripts de la même version, sinon on recharge proprement (avant tout le reste)
 initDebug();
 registerMaps();
 registerModes();

@@ -3,6 +3,7 @@ import { G } from '../core/state.js';
 import { NET } from '../net/session.js';
 import { VERSION } from '../core/config.js';
 import { current } from './screens.js';
+import { freshReload } from '../core/fresh.js';
 import { openModal } from './modal.js';
 import { qrPng, qrSvg } from './qr.js';
 // Installation sur l'écran d'accueil et QR codes (le site, ou un salon en ligne).
@@ -112,7 +113,7 @@ async function checkUpdate() {
 export function reloadIfIdle() {
   if (!newer || NET.role || (current !== 'scrMenu' && current !== 'scrPrep')) return;
   if (sessionStorage.getItem('ldm-reload') === newer) return;   // une seule tentative par version
-  sessionStorage.setItem('ldm-reload', newer); location.reload();
+  sessionStorage.setItem('ldm-reload', newer); freshReload();   // rechargement propre (pas de mélange de versions)
 }
 export function initInstall() {
   document.addEventListener('visibilitychange', checkUpdate);

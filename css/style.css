@@ -306,3 +306,4 @@ h1.title small{font-size:21px}
 #scrOnline.home .head{display:none}
 @media (max-width:900px){#scrOnline.home .onBox{grid-template-columns:minmax(0,1fr) 168px;column-gap:12px;padding:12px 14px;margin-top:40px}#scrOnline.home .onSide{padding-left:12px}#scrOnline.home .onSide .big{font-size:15px;padding:10px 12px}}
 @media (max-width:560px){#scrOnline.home .onBox{grid-template-columns:1fr}#scrOnline.home .onSide{grid-column:1;grid-row:auto;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:10px}}
+.freshNote{position:fixed;inset:0;z-index:200;background:rgba(4,16,22,.96);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}.freshNote h2{margin:0 0 8px}.freshNote p{opacity:.85;margin:0 0 16px}

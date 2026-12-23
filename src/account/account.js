@@ -1,5 +1,5 @@
 import { SUPA_KEY, SUPA_LIB, SUPA_URL, TERMS_V } from './config.js';
-import { firstVisitToday, history, setClaim, setGuest, takeClaim } from '../core/storage.js';
+import { firstVisitToday, setClaim, setGuest, takeClaim } from '../core/storage.js';
 import { siteUrl } from '../ui/install.js';
 // Comptes (Supabase) : connexion par e-mail ou Google, un seul appareil à la fois, fiche du joueur,
 // points de ligue envoyés à la fin de chaque partie (le serveur les calcule), modération.
@@ -72,7 +72,7 @@ function cleanUrl() {
   const u = new URL(location.href); let dirty = false;
   for (const k of ['code', 'error', 'error_code', 'error_description', 'type']) if (u.searchParams.has(k)) { u.searchParams.delete(k); dirty = true; }
   if (/access_token|error_description/.test(u.hash)) { u.hash = ''; dirty = true; }
-  if (dirty) history.replaceState(null, '', u.pathname + u.search + u.hash);
+  if (dirty) window.history.replaceState(null, '', u.pathname + u.search + u.hash);
 }
 
 /* ---------- un seul appareil à la fois ---------- */
