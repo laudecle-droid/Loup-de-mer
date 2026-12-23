@@ -8,7 +8,7 @@ import { MODES } from '../modes/index.js';
 import { NET, backToLobby, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, setExtra, setNetHooks, setReady } from '../net/session.js';
 import { NET_KIND } from '../net/transport.js';
 import { SEATS, seatHTML } from '../account/seats.js';
-import { chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg, thumbFor } from './menu.js';
+import { botRoom, chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg, thumbFor } from './menu.js';
 import { closeToast, toast } from './toast.js';
 import { connectedPads } from '../input/gamepad.js';
 import { deviceOf, hideTouch } from '../input/index.js';
@@ -102,7 +102,7 @@ function drawLocal(humans, cap, skinOf, off) {
       <div class="lcDev">${deviceHTML(k, d)}</div>
       ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`;
   }).join('') + (canAdd ? '<button class="ghost" data-add>+ Ajouter un joueur</button>' : '');
-  $('dkPl').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${PLAYER_DEFS[Math.min(5, off + k)].color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
+  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${PLAYER_DEFS[Math.min(5, off + k)].color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
   box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 25); drawSkin(c, skinOf(k), d.color, d.dark, 1, { sx: 0.95, sy: 0.95 }); });
 }
 function onLocalEvent(e) {
@@ -135,7 +135,7 @@ export function renderOnline() {
   const humans = shared ? humansIn(act) : localNames().length, cap = Math.min(md.players.max, MAX_PLAYERS);
   if (!client) fitSettings(Math.min(humans, cap));
   paintCfg(s, client, humans);
-  // la scène : chacun sur sa flaque, moi devant ; les persos suivent la carte choisie
+  // la scène : chacun posé au sol, moi devant ; les persos suivent la carte choisie
   const mapId = mapIdFor(s), skinFor = md.skinFor, skinOf = k => skinFor ? skinFor(k) : MAPS[mapId].skin;
   let people;
   if (NET.role) {
@@ -151,6 +151,10 @@ export function renderOnline() {
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''}${e.bot ? ' : bot' : STATE_TXT[e.state] ? ' : ' + STATE_TXT[e.state] : ''}</li>`).join('');   // pour les lecteurs d'écran
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;
   drawLocal(humans, cap, skinOf, off);
+  // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
+  $('dkBots').hidden = client; $('dkBots').classList.toggle('none', !bots);
+  $('botN').textContent = bots ? `🤖 ${bots} bot${bots > 1 ? 's' : ''}` : '🤖 Bot';
+  $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
   drawParty(s, md, mapId, bots, lvl, client);
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
@@ -227,6 +231,7 @@ export function initOnline() {
   $('btnParty').onclick = () => openSheet('shCfg');
   $('roomChip').onclick = () => show('scrFriends');
   $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk')) openSheet('shLoc'); });
+  for (const [id, d] of [['botLess', -1], ['botMore', 1]]) $(id).onclick = () => { settings.bots = Math.max(0, (settings.bots || 0) + d); saveSettings(); menuHooks.changed(); };
   $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };
   // la connexion coupe ou revient : on prévient, puis on rouvre le salon et les comptes tout seuls
   addEventListener('offline', () => { if (!G || G.net) offlineNote(); });

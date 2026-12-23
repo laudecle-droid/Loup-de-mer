@@ -1,6 +1,6 @@
 import { drawSkin } from '../render/skins.js';
 import { thumbFor } from './menu.js';
-// Scène du salon en ligne (façon Fortnite) : les joueurs en vrai, debout chacun sur sa flaque, en perspective.
+// Scène du salon en ligne (façon Fortnite) : les joueurs en vrai, debout sur un sol poli (ombre et reflet), en perspective.
 // Moi au premier plan au centre, les autres de chaque côté ; au-dessus de chacun, son nom, une couronne pour le chef
 // du salon, une petite tête de robot pour les bots, et son état (prêt, pas prêt…). Les persos suivent la carte choisie.
 
@@ -23,6 +23,7 @@ function frame(ts) {
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
+const floorK = (W, H) => H > W ? .52 : .7;   // hauteur du sol sous le joueur principal
 // le fond ne bouge pas : dessiné une fois par taille d'écran (le flou est obtenu en réduisant puis en agrandissant : léger,
 // et il marche aussi sur iPhone, où le filtre du canvas n'existe pas)
 function backdrop(W, H, dpr) {
@@ -37,9 +38,12 @@ function backdrop(W, H, dpr) {
   }
   let g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(4,16,26,.62)'); g.addColorStop(.2, 'rgba(4,16,26,.18)'); g.addColorStop(.52, 'rgba(4,18,28,.34)'); g.addColorStop(1, 'rgba(3,12,20,.93)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const hz = H * .5; g = c.createRadialGradient(W / 2, H * .66, 10, W / 2, H * .66, W * .5); g.addColorStop(0, 'rgba(120,220,255,.26)'); g.addColorStop(1, 'rgba(120,220,255,0)');
-  c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.lineWidth = 1; for (let k = -12; k <= 12; k++) { g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, 'rgba(160,230,255,0)'); g.addColorStop(1, 'rgba(160,230,255,.13)'); c.strokeStyle = g; c.beginPath(); c.moveTo(W / 2 + k * W * .025, hz); c.lineTo(W / 2 + k * W * .16, H); c.stroke(); }
+  // le sol : un plan sombre et poli qui commence derrière les persos, éclairé sous eux
+  const fl = H * floorK(W, H), hz = fl - H * .15;
+  g = c.createLinearGradient(0, hz - H * .03, 0, H); g.addColorStop(0, 'rgba(9,40,54,0)'); g.addColorStop(.09, 'rgba(9,40,54,.82)'); g.addColorStop(.45, 'rgba(6,28,40,.94)'); g.addColorStop(1, 'rgba(3,14,22,.98)');
+  c.fillStyle = g; c.fillRect(0, hz - H * .03, W, H);
+  c.save(); c.translate(W / 2, fl); c.scale(1, .2); g = c.createRadialGradient(0, 0, 10, 0, 0, W * .5); g.addColorStop(0, 'rgba(120,215,240,.34)'); g.addColorStop(.55, 'rgba(90,190,220,.13)'); g.addColorStop(1, 'rgba(90,190,220,0)');
+  c.fillStyle = g; c.fillRect(-W / 2, -W * .5, W, W); c.restore();
   return bgCv;
 }
 // Place des joueurs : moi au centre, devant ; les autres de chaque côté, un peu plus loin à chaque pas. Des places
@@ -50,42 +54,43 @@ function draw(t) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H);
   const list = (data || []).slice(0, 6), n = list.length, tall = H > W, room = W * (tall ? .96 : .84);
-  const k = Math.min(H / (tall ? 150 : 96), room / Math.max(n, tall ? 3 : 3.6) / 31), gap = Math.min(room / n, k * 48), mid = n % 2 ? 0 : .5, floor = H * (tall ? .52 : .7);
+  const k = Math.min(H / (tall ? 150 : 96), room / Math.max(n, tall ? 3 : 3.6) / 31), gap = Math.min(room / n, k * 48), mid = n % 2 ? 0 : .5, floor = H * floorK(W, H);
   list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
     .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * H * .035, k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
 }
 
+let rf = null;
+function reflect(c, e, x, y, k, face, pose, hop) {   // le perso retourné, estompé vers le bas (dessiné à part pour le fondu)
+  const w = Math.ceil(44 * k), h = Math.ceil(17 * k); rf = rf || document.createElement('canvas');
+  if (rf.width !== w || rf.height !== h) { rf.width = w; rf.height = h; }
+  const r = rf.getContext('2d'); r.setTransform(1, 0, 0, 1, 0, 0); r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, w, h);
+  r.save(); r.translate(w / 2, hop); r.scale(1, -1); drawSkin(r, e.skin, e.color, e.dark, face, pose); r.restore();
+  r.globalCompositeOperation = 'destination-in'; const g = r.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); r.fillStyle = g; r.fillRect(0, 0, w, h);
+  c.drawImage(rf, x - w / 2, y);
+}
+
 function drawOne(c, e, x, y, k, t, face, room) {
   const away = e.state === 'away';
-  // flaque : eau qui brille, rides qui s'étalent ; anneau vert quand le joueur est prêt
-  const rx = 21 * k, ry = 6.5 * k;
   c.save(); c.globalAlpha = away ? 0.45 : 1;
-  let g = c.createRadialGradient(x, y, 1, x, y, rx);
-  g.addColorStop(0, 'rgba(150,235,255,.95)'); g.addColorStop(0.55, 'rgba(60,170,220,.8)'); g.addColorStop(1, 'rgba(20,90,140,.15)');
-  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
-  for (let r = 0; r < 2; r++) {
-    const ph = (t * 0.6 + r * 0.5) % 1;
-    c.strokeStyle = `rgba(220,250,255,${0.5 * (1 - ph)})`; c.lineWidth = 1.2;
-    c.beginPath(); c.ellipse(x, y, rx * (0.35 + 0.6 * ph), ry * (0.35 + 0.6 * ph), 0, 0, Math.PI * 2); c.stroke();
-  }
-  if (e.state === 'ok' && !e.bot) { c.strokeStyle = 'rgba(90,230,120,.9)'; c.lineWidth = 2.5; c.shadowColor = '#5ae678'; c.shadowBlur = 10; c.beginPath(); c.ellipse(x, y, rx + 3, ry + 1.5, 0, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0; }
-  // perso : il respire, saute de joie de temps en temps s'il est prêt
-  const hop = e.state === 'ok' ? Math.max(0, Math.sin(t * 2.4)) ** 8 * 7 * k : 0;
-  const bob = Math.sin(t * 2) * 0.6 * k;
-  c.fillStyle = 'rgba(0,20,30,.35)'; c.beginPath(); c.ellipse(x, y, 9 * k * (1 - hop / (30 * k)), 2.4 * k, 0, 0, Math.PI * 2); c.fill();
-  c.save(); c.translate(x, y - hop - Math.max(0, bob));
-  drawSkin(c, e.skin, e.color, e.dark, face, { sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 });
-  c.restore();
+  const hop = e.state === 'ok' && !e.bot ? Math.max(0, Math.sin(t * 2.4)) ** 8 * 7 * k : 0;   // il saute de joie de temps en temps s'il est prêt
+  const pose = { sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 };
+  // posé sur le sol : reflet qui s'efface, ombre de contact sous les pieds ; anneau vert quand le joueur est prêt
+  reflect(c, e, x, y, k, face, pose, hop);
+  if (e.state === 'ok' && !e.bot) { c.strokeStyle = 'rgba(90,230,120,.9)'; c.lineWidth = 2.5; c.shadowColor = '#5ae678'; c.shadowBlur = 10; c.beginPath(); c.ellipse(x, y, 17 * k, 4 * k, 0, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0; }
+  const sh = 1 - hop / (14 * k); c.save(); c.translate(x, y); c.scale(1, .24); const g = c.createRadialGradient(0, 0, 0, 0, 0, 14 * k * sh);
+  g.addColorStop(0, `rgba(0,8,14,${.85 * sh})`); g.addColorStop(.55, `rgba(0,8,14,${.55 * sh})`); g.addColorStop(1, 'rgba(0,8,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14 * k * sh, 0, Math.PI * 2); c.fill(); c.restore();
+  c.save(); c.translate(x, y - hop); drawSkin(c, e.skin, e.color, e.dark, face, pose); c.restore();
   // étiquette : icône (couronne, robot), nom, état
   let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const ty = y - 31 * k - hop - fs;
-  const icon = e.chef || e.bot ? fs * 1.15 : 0, wide = () => { c.font = `800 ${fs}px system-ui, sans-serif`; return c.measureText(name).width + icon + (icon ? 6 : 0) + 16; };
+  let icon = e.chef || e.bot ? fs * 1.15 : 0; const wide = () => { c.font = `800 ${fs}px system-ui, sans-serif`; return c.measureText(name).width + icon + (icon ? 6 : 0) + 16; };
   c.textBaseline = 'middle'; while (wide() > room && fs > 10) fs -= .5;
+  if (e.bot && wide() > room) icon = 0;   // à l'étroit : « Bot 2 » en entier plutôt que la tête de robot
   while (wide() > room && name.length > 3) name = name.replace(/…$/, '').slice(0, -1) + '…';   // jamais plus large que sa place
   const w = wide(), h = fs + 9;
   c.fillStyle = 'rgba(6,22,32,.78)'; rr(c, x - w / 2, ty - h / 2, w, h, h / 2); c.fill();
   c.strokeStyle = e.me ? '#fff' : e.color; c.lineWidth = e.me ? 2 : 1.5; c.stroke();
   let ix = x - w / 2 + 8;
-  if (e.chef) { crown(c, ix + icon / 2, ty, icon); ix += icon + 6; } else if (e.bot) { robot(c, ix + icon / 2, ty, icon); ix += icon + 6; }
+  if (e.chef) { crown(c, ix + icon / 2, ty, icon); ix += icon + 6; } else if (icon) { robot(c, ix + icon / 2, ty, icon); ix += icon + 6; }
   c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(name, ix, ty + 0.5);
   const st = { ok: ['Prêt', '#6be38a'], wait: ['Pas prêt', '#ff8a7a'], end: ['Aux résultats', '#c5d3dc'], away: ['Reconnexion…', '#c5d3dc'], bot: [e.label || 'Bot', '#9fd8ff'] }[e.bot ? 'bot' : e.state] || ['', '#fff'];
   c.font = `700 ${Math.max(10, fs - 3)}px system-ui, sans-serif`; c.textAlign = 'center'; c.fillStyle = st[1];

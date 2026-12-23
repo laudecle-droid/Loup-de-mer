@@ -263,10 +263,15 @@ h1.title span{display:inline-block}h1.title small{font-size:.9rem;letter-spacing
 .party{justify-self:start;display:flex;align-items:center;gap:.8rem;max-width:100%;min-width:0;text-align:left;color:var(--foam);background:rgba(4,24,34,.86);border:2px solid var(--line);border-radius:1.1rem;padding:.55rem 1rem .55rem .55rem;transition:border-color .15s,background .15s}
 .party:hover{border-color:var(--aqua);background:rgba(8,40,52,.92)}
 .party canvas{width:7.4rem;height:4.93rem;border-radius:.7rem;flex:none}
-.ptTxt{display:flex;flex-direction:column;gap:.06rem;min-width:0;font-size:.86rem;line-height:1.25}.ptTxt span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptTxt{display:flex;flex-direction:column;gap:.06rem;min-width:0;font-size:.86rem;line-height:1.25}.ptTxt span{opacity:.85;text-wrap:balance}
 .ptTxt small{margin-bottom:.12rem;color:var(--aqua);font-weight:800;font-size:.8rem}.ptTxt b{font-size:1.4rem;line-height:1.1}
 .dkPl{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;max-width:26rem}
 .dk{display:flex;align-items:center;gap:.4rem;color:var(--foam);font-weight:800;font-size:.9rem;background:rgba(4,24,34,.86);border:2px solid var(--c,var(--line));border-radius:999px;padding:.35rem .85rem}
+.dkLoc{display:contents}
+.dkBots{display:flex;align-items:center;gap:.1rem;color:var(--foam);font-weight:800;font-size:.9rem;background:rgba(4,24,34,.86);border:2px solid var(--line);border-radius:999px;padding:0 .1rem;white-space:nowrap}
+.dkBots[hidden],.dkBots [hidden]{display:none}.dkBots.none{border-style:dashed;padding-left:.75rem}
+.dkBots button{width:2.1rem;height:2.1rem;border-radius:50%;background:none;color:var(--aqua);font-size:1.3rem;font-weight:800;line-height:1;padding:0}
+.dkBots button:hover:not(:disabled){background:rgba(95,227,232,.2)}.dkBots button:disabled{opacity:.3}
 .dk i{font-style:normal}.dk:hover{background:rgba(20,60,74,.92)}.dk.add{border-style:dashed}
 .dkGo{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem;min-width:0}
 .dkGo .big{font-size:1.4rem;padding:.8rem 2.1rem}.dkGo .ghost{background:rgba(4,24,34,.8)}

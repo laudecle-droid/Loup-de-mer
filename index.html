@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="25.0">
+<meta name="ldm-version" content="25.1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -43,7 +43,10 @@
     <button class="roomChip" id="roomChip" hidden></button>
     <div class="dock">
       <button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button>
-      <div class="dkPl" id="dkPl"></div>
+      <div class="dkPl" id="dkPl">
+        <div class="dkLoc" id="dkLoc"></div>
+        <div class="dkBots" id="dkBots" role="group" aria-label="Bots"><button id="botLess" aria-label="Retirer un bot">−</button><span id="botN" aria-live="polite"></span><button id="botMore" aria-label="Ajouter un bot">+</button></div>
+      </div>
       <div class="dkGo"><p id="onHint" class="hint"></p><div class="row"><button class="ghost" id="btnLeave" hidden>Quitter</button><button class="big" id="btnReady">Lancer la partie</button></div></div>
     </div>
     <div class="sheet" id="shCfg" role="dialog" aria-label="La partie"><div class="shBox">

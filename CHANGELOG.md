@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 25.1 — Les bots depuis le salon
+- « 🤖 − / + » en bas du salon : on ajoute ou on retire un bot sans ouvrir les réglages. Leur niveau se choisit toujours dans « Modifier la partie ». Chez un ami, seul le chef du salon y a accès.
+- Salon : les persos sont posés sur un vrai sol, avec leur ombre et leur reflet, au lieu de flotter sur des flaques.
+
 ## 25.0 — Le grand salon et les amis
 - Accueil refait : le salon et ses persos occupent tout l'écran. La partie est résumée en bas à gauche (un appui ouvre les réglages), « Lancer » est en bas à droite, rien à faire défiler.
 - Écrans de téléphone : l'interface est dessinée à la vraie taille de l'écran (elle était réduite, ce qui pouvait la couper et laisser un grand vide). Vérifié en huit formats, à l'horizontale et à la verticale.
