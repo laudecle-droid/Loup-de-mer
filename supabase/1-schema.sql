@@ -568,16 +568,16 @@ begin
     r := (select e from jsonb_array_elements(v_rows) e where (e->>0)::int = x.slot limit 1);
     select * into pr from public.profiles where id = x.user_id;
     if pr.id is null or pr.banned then v_why := 'banned';
-    elsif v_sec < s.min_seconds or n < 2 then v_why := 'short';
+    elsif v_sec < s.min_seconds or (n < 2 and t.mode <> 'dropper') then v_why := 'short';
     elsif r is null then v_why := 'rows';
     elsif (select count(*) from public.ticket_players tp join public.tickets tt on tt.id = tp.ticket
            where tp.user_id = x.user_id and tt.done_at > now() - interval '1 hour' and coalesce(tp.pts, 0) > 0) >= s.hour_games then v_why := 'hour';
     else
-      won := (r->>2) = '1';
+      won := (r->>2) = '1' and n > 1;
       -- adversaires : un compte compte plein, un humain sans compte à moitié, un bot selon son niveau
       strength := (acc - 1) * s.human_w + guests * s.guest_w + t.bots * coalesce((s.bot_w->>t.level)::numeric, 0.5);
-      avg := round(strength / (n - 1), 2);
-      nbk := 1 + (n - 2) * (bar->>'nb')::numeric;   -- plus on est nombreux, plus ça rapporte
+      avg := case when n > 1 then round(strength / (n - 1), 2) else 0.2 end;   -- Dropper en solo : presque rien (1 point en arrivant au fond)
+      nbk := 1 + greatest(0, n - 2) * (bar->>'nb')::numeric;   -- plus on est nombreux, plus ça rapporte
       lines := public.ldm_score(t.mode, v_rows, r, n, v_sec, bar);
       select coalesce(sum((e->>2)::numeric), 0) into sub from jsonb_array_elements(lines) e;
       trn := public.ldm_tour(t, x.slot, x.user_id, s, bar);

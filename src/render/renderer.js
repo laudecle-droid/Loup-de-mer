@@ -27,6 +27,7 @@ export function render() {
       ctx.restore();
       ctx.setTransform(RES, 0, 0, RES, 0, 0);
       if (v.p) { ctx.fillStyle = v.p.color; ctx.fillRect(v.x, vy + vh - 5, v.w, 5); }
+      if (v.label) { const fs = Math.min(26, v.w / 9), X = v.x + v.w / 2, Y = vy + vh * .3; ctx.font = `900 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lw = ctx.measureText(v.label).width + fs * 1.6; ctx.fillStyle = 'rgba(6,24,38,.78)'; rr(ctx, X - lw / 2, Y - fs, lw, fs * 2, fs); ctx.fill(); ctx.fillStyle = '#ffe9a8'; ctx.fillText(v.label, X, Y); }
       ctx.fillStyle = 'rgba(0,0,0,.85)';
       if (v.x > 0) ctx.fillRect(v.x - 2, vy, 4, vh);
       if (vy > 0) ctx.fillRect(v.x, vy - 2, v.w, 4);

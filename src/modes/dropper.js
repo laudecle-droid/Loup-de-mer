@@ -38,7 +38,7 @@ export const ModeDropper = {
   // —— fiche du mode (menu, préparation) ——
   id: 'dropper', name: 'Dropper',
   desc: "Une course en chute libre dans la fosse : évite coraux, murènes, méduses et ancres. Si tu touches un obstacle, tu repars du dernier palier. Le premier arrivé au fond gagne. On peut pousser les autres.",
-  timed: false, maps: ['dropper'], players: { min: 2, max: 6 }, time: null,
+  timed: false, maps: ['dropper'], players: { min: 1, max: 6 }, time: null,
   rules: () => `À <b>« Plongez ! »</b> la trappe s’ouvre : c’est une <b>course en chute</b> jusqu’au fond de la fosse. Dirige-toi à gauche et à droite pour éviter les <b>coraux</b>, les <b>murènes</b> qui glissent, les <b>méduses</b> et les <b>ancres</b> qui tournent. Si tu en touches un, tu repars du dernier <b>palier</b> franchi. Tu peux <b>pousser</b> les autres en les cognant. Le <b>premier au fond</b> gagne ; dès qu’un joueur arrive, les autres ont 20 s.`,
   // —— déroulement ——
   maxFall: DROP_FALL,
@@ -83,7 +83,7 @@ export const ModeDropper = {
   isWolf: () => false,
   cdText: () => ['Premier au fond !', '#bff7ff'],
   center: () => ({ text: G.lastT !== null ? `Encore ${Math.max(0, Math.ceil(G.lastT))} s` : fmtFloor(G.elapsed), low: G.lastT !== null && G.lastT <= 5 }),
-  chips: () => chipsBasic(p => ({ hot: false, val: p.finished ? `${G.finishOrder.indexOf(p) + 1}e · ${p.finished.toFixed(1)} s` : `palier ${p.cp}` })),
+  chips: () => chipsBasic(p => ({ hot: false, val: p.finished ? `${G.finishOrder.indexOf(p) ? G.finishOrder.indexOf(p) + 1 + 'e' : '1er'} · ${p.finished.toFixed(1)} s` : `palier ${p.cp}` })),
   camera() {
     const m = G.map, act = G.players.filter(p => !p.finished);
     const list = act.length ? act : G.players;
@@ -91,16 +91,16 @@ export const ModeDropper = {
     const zMax = Math.min(Z_MAX, VW / m.W), tz = clamp((VH - 60) / (y1 - y0 + 420), 0.42, zMax);   // on dézoome pour garder tout le monde, jusqu'à un certain point
     return { x: m.W / 2, y: (y0 + y1) / 2 + VH * 0.14 / tz, z: tz };
   },
-  views() {   // écran toujours partagé (demande de Clément) : une case par joueur encore en course, deux rangées au-delà de 3
-    const m = G.map, act = G.players.filter(p => !p.finished);
+  views() {   // écran toujours partagé (demande de Clément) : une case par joueur, du départ à la fin, même arrivé ; deux rangées au-delà de 3
+    const m = G.map, act = G.players;
     if (act.length < 2) return null;
     const n = act.length, rows = n > 3 ? 2 : 1, cols = Math.ceil(n / rows), w = VW / cols, h = VH / rows, zz = clamp(w / m.W, 0.45, Math.min(Z_MAX, VW / m.W));
     G.vcams = G.vcams || {};
     return act.map((p, i) => {
-      const half = w / 2 / zz, tx = half * 2 >= m.W ? m.W / 2 : clamp(p.x + PW / 2, half, m.W - half), ty = p.y + PH / 2 + h * 0.14 / zz;
+      const half = w / 2 / zz, tx = half * 2 >= m.W ? m.W / 2 : clamp(p.x + PW / 2, half, m.W - half), ty = Math.min(p.y + PH / 2 + h * 0.14 / zz, m.H - h / 2 / zz);
       let c = G.vcams[p.id]; if (!c) c = G.vcams[p.id] = { x: tx, y: ty, z: zz };
       c.x += (tx - c.x) * 0.2; c.y += (ty - c.y) * 0.2; c.z += (zz - c.z) * 0.2;
-      return { x: (i % cols) * w, y: Math.floor(i / cols) * h, w, h, cam: c, p };
+      return { x: (i % cols) * w, y: Math.floor(i / cols) * h, w, h, cam: c, p, label: p.finished ? `${G.finishOrder.indexOf(p) + 1}${G.finishOrder.indexOf(p) ? 'e' : 'er'} · ${p.finished.toFixed(1)} s` : '' };
     });
   },
   drawWorld(c) {
@@ -142,7 +142,7 @@ export const ModeDropper = {
   results() {
     const arr = [...G.players].sort((a, b) => (a.finished === null) - (b.finished === null) || (a.finished || 0) - (b.finished || 0) || b.deepest - a.deepest);
     const top = arr[0], winners = top.finished !== null ? [top] : arr.filter(p => p.deepest === top.deepest);
-    return { winners, title: `${top.name} gagne !`, color: top.color, sub: 'Le premier au fond de la fosse',
-      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? `${i + 1}e` : '', txt: (p.finished !== null ? `${p.finished.toFixed(1)} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
+    const solo = arr.length === 1; return { winners, title: solo ? top.finished !== null ? 'Arrivé au fond !' : 'Raté, recommence !' : `${top.name} gagne !`, color: top.color, sub: solo ? 'Refais-le plus vite' : 'Le premier au fond de la fosse',
+      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? i ? `${i + 1}e` : '1er' : '', txt: (p.finished !== null ? `${p.finished.toFixed(1)} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
   },
 };

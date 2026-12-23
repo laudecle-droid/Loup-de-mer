@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 27.5 — Dropper en solo
+- **Dropper** : l'écran reste partagé jusqu'à la fin, même quand quelqu'un est arrivé ; sa case affiche sa place et son temps. Jouable seul, pour 1 point de ligue au plus par descente (relancer `supabase/1-schema.sql`).
+
 ## 27.4 — Une étoile est tombée du ciel
 - **Trailer** refait, plus vivant : formes rondes, aurore boréale, igloos, pingouins ; les personnages ont des bras, une bouche et des expressions. L'histoire suit une étoile de mer : elle donne un cœur au bonhomme de neige, gèle l'eau en terrain de jeu, puis tout le monde saute pour la rattraper.
 - **Écran de chargement** festif et animé, en trois couches.

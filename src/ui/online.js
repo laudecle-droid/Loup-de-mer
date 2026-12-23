@@ -175,7 +175,7 @@ export function renderOnline() {
   $('btnCopy').hidden = $('btnRoomQr').hidden = !host;
   $('btnLeave').hidden = !client;
   // le bouton principal : « Lancer la partie » sur cet écran, « Prêt ! » avec des amis
-  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < md.players.min;
+  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, settings.format === 'tournament' ? 2 : 1);
   const go = $('btnReady');
   if (shared) { go.textContent = ready ? 'Pas prêt' : 'Prêt !'; go.classList.toggle('on', ready); go.disabled = !me || me.where === 'game'; }
   else { go.textContent = inTour ? `Jouer la manche ${TOUR.round + 1}` : settings.format === 'tournament' ? 'Lancer le tournoi' : 'Lancer la partie'; go.classList.remove('on'); go.disabled = tooMany || few; }
