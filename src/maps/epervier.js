@@ -51,7 +51,9 @@ export function mapEpervier() {
   // tout en bas : à plat sous la branche décalée (il reste un passage), puis deux branches penchées qui remontent jusqu'au bout de l'étage 3
   B(7.5, 10, 1);
   const lean = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'branch', TH * Math.hypot(1, (k2 - k1) / (x2 - x1)));   // même grosseur, quelle que soit l'inclinaison
-  lean(10, 1, 11.1, 1.75); lean(11.1, 1.75, 11.75, 3);
+  lean(10, 1, 11.1, 1.75);
+  // la seconde, presque verticale, est un mur : en pente praticable, on la montait en courant, le corps au travers
+  { const x1 = 11.1 * U, y1 = L(1.75), x2 = 11.75 * U, y2 = L(3), t = TH * Math.hypot(1, (y2 - y1) / (x2 - x1)); m.polys.push({ verts: [[x1, y1], [x2, y2], [x2, y2 + t], [x1, y1 + t]], mat: 'lean', t }); }
   B(7.5, 9.5, 4); R(7, 4 + 1 / 3, 8, 5);
   R(10, 4, 11.5, 3.5);
   B(8.75, 10.25, 5); B(10.75, 11.5, 5); R(11.5, 5, 12.25, 4.5);
@@ -115,6 +117,7 @@ function paintBranch(g, r, x1, y1, x2, y2, o = {}) {
   for (let i = 0; i < w / 20; i++) { const t = r(), l = (14 + r() * 26) / w, d = 6 + r() * 8; g.beginPath(); g.moveTo(x1 + w * t, at(t) + d); g.quadraticCurveTo(x1 + w * (t + l / 2), at(t + l / 2) + d + r() * 3 - 1, x1 + w * (t + l), at(t + l) + d); g.stroke(); }
   if (w > 90) { const t = .2 + r() * .6, x = x1 + w * t, y = at(t) + 9; g.fillStyle = 'rgba(70,38,20,.55)'; g.beginPath(); g.ellipse(x, y, 5, 3, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(70,38,20,.5)'; g.beginPath(); g.ellipse(x, y, 8, 5, 0, 0, Math.PI * 2); g.stroke(); }
   g.restore(); g.strokeStyle = BARK.line; g.lineWidth = 2; g.lineJoin = 'round'; path(); g.stroke();
+  if (o.wall) return;   // un mur : pas de mousse, on ne marche pas dessus
   // liseré clair et mousse : le dessus se lit d'un coup d'œil
   g.lineCap = 'round'; g.strokeStyle = '#a9cf5f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x1 + 4, at(4 / w) + 2); g.lineTo(x2 - 4, at(1 - 4 / w) + 2); g.stroke();
   g.fillStyle = '#8fbb4c'; for (let x = x1 + 8; x < x2 - 8; x += 9 + r() * 12) { const t = (x - x1) / w; g.beginPath(); g.ellipse(x, at(t) + 4, 4 + r() * 3, 2.5 + r() * 2, 0, 0, Math.PI * 2); g.fill(); }
@@ -285,6 +288,7 @@ export function decorEpervier(m) {
     for (const s of m.solids) if (s.mat === 'post') paintPost(g, r, s.x, s.y + 6, s.y + s.h + 6);
     // branches praticables
     for (const sl of [...m.slopes].reverse()) paintBranch(g, r, sl.x1, sl.y1, sl.x2, sl.y2, { t: TH + (sl.t - TH) * .7 });
+    for (const w of m.polys) paintBranch(g, r, ...w.verts[0], ...w.verts[1], { t: TH + (w.t - TH) * .7, wall: true });
     for (const s of m.solids) if (s.mat === 'branch') paintBranch(g, r, s.x, s.y, s.x + s.w, s.y);
     // un peu de jungle dans les deux coins du bas seulement : le reste est laissé libre
     const JF = ['#4f8a3e', '#3f7436', '#67a04a', '#356330'], low = k => dusk(JF[k % 4], .34);

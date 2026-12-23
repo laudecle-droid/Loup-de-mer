@@ -6,7 +6,7 @@
 - Fin de partie : le détail des points, action par action. Les plafonds ne sont plus montrés qu'à l'administrateur, qui règle aussi tout le barème.
 - Tournoi : podium animé après chaque manche (la caméra s'approche, les marches montent, les persos tombent dessus, les points s'ajoutent) et grand final avec couronne et confettis. Au salon : manche en cours et points de chacun bien en vue ; quitter une partie ne perd plus le tournoi.
 - Drapeau : sur la carte Neige, la glace accélérait le poursuivant (jusqu'à deux fois la vitesse normale) et freinait le porteur. Dans ce mode, elle ne glisse plus : tout le monde va à la même vitesse. En ligne, un joueur en retard rattrape plus doucement.
-- Épervier : une planche devant le nid de départ empêche les oiseaux de tomber en sortant ; elle change de côté à chaque manche et les éperviers passent au travers.
+- Épervier : une planche devant le nid de départ empêche les oiseaux de tomber en sortant ; elle change de côté à chaque manche et les éperviers passent au travers. En bas à droite, la branche presque verticale est maintenant un vrai mur : on ne passe plus au travers.
 - Arrière-plans refaits : Favelas (baie, colline habitée, téléphérique), Neige (aurore, montagnes, village), Épave (rayons doux, baleine, cité engloutie). Le bonhomme de neige a retrouvé son cou. Orbes redessinées, lisibles sur tous les fonds.
 
 ## 25.1 — Les bots depuis le salon
