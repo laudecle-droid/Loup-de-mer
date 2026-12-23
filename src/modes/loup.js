@@ -51,6 +51,8 @@ export const ModeLoup = {
   cdText: () => [`Le loup : ${G.wolf.name}`, G.wolf.color],
   center: () => ({ text: fmtCeil(G.time), low: G.time <= 10 }),
   chips: () => chipsBasic(p => ({ hot: p === G.wolf, val: fmtFloor(p.wolfTime) })),
+  // chiffres pour les points de ligue (barème dans supabase/1-schema.sql, ldm_score)
+  stats: p => [p.tags, p === G.wolf ? 1 : 0, Math.round(p.wolfTime * 10)],
   results() {
     const arr = [...G.players].sort((a, b) => (a.wolfTime - b.wolfTime) || ((a === G.wolf) - (b === G.wolf)));
     return { winners: [arr[0]], title: `${arr[0].name} gagne !`, color: arr[0].color, sub: 'Le moins longtemps loup l’emporte',

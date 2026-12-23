@@ -29,7 +29,7 @@ tk = start(A); ok(tk is None, 'nouveau ticket moins de 8 s après : refusé')
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(A); age(tk, 180)
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1], [1, 2, 0], [2, 3, 0], [3, 4, 0]], 'seconds': 3000}}, A)
-ok(r['pts'] == 21.0 and r['detail']['min'] == 3.0, f"victoire 3 min contre 3 bots Impossible = 3 + 12 + 6 = 21 (reçu {r['pts']}, durée {r['detail']['min']} min malgré 50 min annoncées)")
+ok(r['pts'] == 18.0 and int(sql(f"select sec from public.tickets where id = {F.q(tk)}")) < 200, f"Zone gagnée contre 3 bots Impossible = (10 + 5) × 1,2 = 18 (reçu {r['pts']}), durée mesurée malgré 50 min annoncées")
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1]]}}, A)
 ok(r['why'] == 'done', 'même ticket renvoyé une 2e fois : refusé')
 r, _ = rpc('finish_game', {'p': {'mode': 'zone', 'humans': 6, 'bots': 0, 'place': 1, 'win': True, 'seconds': 300, 'n': 6}}, A)
@@ -51,21 +51,58 @@ ok(rpc('join_game', {'tk': tk, 'slot': 0}, B)[0] == 'taken', 'invité sur la pla
 ok(rpc('join_game', {'tk': tk, 'slot': 5}, B)[0] == 'slot', 'invité sur une place inexistante : refusé')
 ok(rpc('join_game', {'tk': tk, 'slot': 1}, B)[0] == 'ok', 'invité avec compte inscrit')
 ok(rpc('join_game', {'tk': tk, 'slot': 1}, C)[0] == 'taken', 'troisième compte sur la même place : refusé')
-rk = [[0, 2, 0], [1, 1, 1]]
+# Alice : 2 touches, loup à la fin, 150 s en loup ; Bob : 1 touche, 90 s en loup
+rk = [[0, 2, 0, 2, 1, 1500], [1, 1, 1, 1, 0, 900]]
 w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B); ok(w['why'] == 'wait', 'invité : attend la fin chez l’hôte')
 age(tk, 240)
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': rk}}, A)
 w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B)
-ok(r['pts'] == 4.0 and w['pts'] == 14.0 and w['detail']['verified'], f"en ligne : Alice 2e = 4, Bob vainqueur = 4 + 4 + 6 = 14 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
+ok(r['pts'] == 11.0 and w['pts'] == 18.0 and w['detail']['verified'], f"Loup en ligne : Alice = 2 × 3 + 5 = 11, Bob = 3 + 5 + 10 = 18 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
 # contestation : l'hôte se donne la victoire alors que Bob a reçu l'inverse
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(A, online=True, humans=2, bots=0, mode='loup'); rpc('join_game', {'tk': tk, 'slot': 1}, B); age(tk, 240)
 before = float(sql(f"select coalesce(sum(pts),0) from public.points where user_id = {F.q(A['sub'])}"))
-r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1], [1, 2, 0]]}}, A)
-w, _ = rpc('confirm_game', {'tk': tk, 'r': [[0, 2, 0], [1, 1, 1]]}, B)
+r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1, 2, 0, 100], [1, 2, 0, 0, 1, 900]]}}, A)
+w, _ = rpc('confirm_game', {'tk': tk, 'r': [[0, 2, 0, 0, 1, 900], [1, 1, 1, 2, 0, 100]]}, B)
 after = float(sql(f"select coalesce(sum(pts),0) from public.points where user_id = {F.q(A['sub'])}"))
 ok(r['pts'] > 0 and w['why'] == 'dispute' and after == before, f"hôte qui ment sur le classement : points annulés après contrôle (+{r['pts']} puis retirés)")
 ok(sql("select count(*) from public.admin_log where action = 'dispute'") == '1', 'contestation signalée à l’administrateur')
+# hôte qui gonfle ses touches : l'invité a reçu les vrais chiffres
+F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
+tk = start(A, online=True, humans=2, bots=0, mode='loup'); rpc('join_game', {'tk': tk, 'slot': 1}, B); age(tk, 240)
+r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1, 40, 0, 100], [1, 2, 0, 1, 1, 2300]]}}, A)
+w, _ = rpc('confirm_game', {'tk': tk, 'r': [[0, 1, 1, 2, 0, 100], [1, 2, 0, 1, 1, 2300]]}, B)
+ok(r['pts'] > 0 and w['why'] == 'dispute', 'hôte qui gonfle ses touches : partie annulée')
+# barème de Clément, mode par mode (ldm_score) : [[clé, nombre, points]…]
+def sc(mode, rows, slot, n=None, sec=120):
+    q = f"with r as (select public.ldm_rows({F.q(json.dumps(rows))}::jsonb) j) select coalesce(sum((e->>2)::numeric), 0) from r, jsonb_array_elements(public.ldm_score({F.q(mode)}, j, (select x from jsonb_array_elements(j) x where (x->>0)::int = {slot}), {n or len(rows)}, {sec}, public.ldm_bar())) e"
+    return float(sql(q))
+L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
+ok([sc('loup', L, k) for k in range(3)] == [24.0, 13.0, 5.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×3+5+10, 3+5+5, 0+0+5")
+E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
+ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
+ok(sc('epervier', E3, 2) == 7.5 and sc('epervier', EF, 1) == 14.3 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 3 + 4,5, 3 nids = 14,25 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
+D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
+ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
+ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
+ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 75, 'touches impossibles : ramenées à la durée')
+ok(sc('dropper', [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]], 1) == 10 and sc('parcours', [[0, 1, 1], [1, 2, 0]], 0) == 10, 'Dropper et Parcours')
+# tournoi : bonus à la dernière manche seulement, classement refait par le serveur
+def tournoi(of, wins, c=A, skip=None):
+    tid, r = str(uuid.uuid4()), None
+    for k in range(1, of + 1):
+        if k == skip: continue
+        F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
+        tk = start(c, mode='parcours', bots=1, tour=tid, tour_n=k, tour_of=of); age(tk, 60)
+        w = k <= wins; r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1 if w else 2, int(w)], [1, 2 if w else 1, int(not w)]]}}, c)
+        if k < of and r['detail']['tour'] != []: return 'bonus trop tôt'
+    return [x[2] for x in r['detail']['tour']] if r else None
+F.run("update public.league_settings set hour_games = 999, solo_cap = 9999, daily_cap = 9999;")
+ok(tournoi(3, 3) == [5, 10], 'tournoi de 3 manches gagné : +5 et +10'); ok(tournoi(3, 1) == [5], 'tournoi perdu : +5 seulement')
+ok(tournoi(5, 5) == [5, 12] and tournoi(7, 7) == [5, 15], 'multiplicateur : × 1,2 en 5 manches, × 1,5 en 7')
+ok(tournoi(3, 3, skip=2) == [], 'manche manquante : pas de bonus')
+F.run("update public.league_settings set hour_games = 20;")
+rl, _ = rpc('league_rules', {}, A); ok('daily_cap' not in rl and rl['bar']['loup_touch'] == 3, 'les plafonds ne sont pas envoyés aux joueurs')
 # plafond des parties non vérifiées
 F.run("update public.league_settings set solo_cap = 30;")
 for k in range(4):

@@ -122,11 +122,16 @@ async function drawUser(id) {
 }
 
 /* ---------- réglages des ligues ---------- */
+const BAR = { loup_touch: 'Loup : par touche', loup_free: 'Loup : pas loup à la fin', loup_time: 'Loup : le moins longtemps loup (max)', ep_catch: 'Épervier : par prise', ep_all: 'Épervier : tout le monde en 1 manche', ep_nest: 'Épervier : nid rejoint', ep_mult: 'Épervier : × par manche de plus',
+  dr_div: 'Drapeau : score divisé par', dr_flag: 'Drapeau : en main à la fin', dr_best: 'Drapeau : meilleur score', zo_hit: 'Zone : par touche', zo_place: 'Zone : place (max)', zo_last: 'Zone : vainqueur', dp_place: 'Dropper : place (max)', dp_end: 'Dropper : arrivé au fond', pa_win: 'Parcours : victoire',
+  nb: 'Par joueur au-delà de 2 (0,1 = + 10 %)', to_play: 'Tournoi : participation', to_win: 'Tournoi : vainqueur', to_mult5: 'Tournoi : × en 5 manches', to_mult7: 'Tournoi : × en 7 manches' };
+const BAR_DEF = { loup_touch: 3, loup_free: 5, loup_time: 10, ep_catch: 3, ep_all: 10, ep_nest: 3, ep_mult: 1.5, dr_div: 2, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5, dp_place: 10, dp_end: 5, pa_win: 10, nb: 0.1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
 function drawLeague(s) {
   const num = (id, v, l, step) => `<label>${l}<input type="number" id="${id}" value="${v}" min="0" step="${step || 1}"></label>`;
   $('adBox').innerHTML = `<div class="adForm">
-    <p class="adSm">Points d’une partie = présence (points par minute, jusqu’au maximum de minutes) + adversaires battus × points par adversaire × leur force moyenne + bonus de victoire × force moyenne, le tout × le coefficient du mode, puis plafonné. Force : compte = force d’un humain, joueur sans compte = force d’un invité, bot = force de son niveau. Une partie « vérifiée » se joue en ligne avec au moins deux comptes sur deux appareils ; les autres (bots, même écran) ont leur propre plafond par jour.</p>
-    <div class="adGrid">${num('lsMinP', s.minute_pts, 'Points par minute', 0.1)}${num('lsMaxM', s.max_minutes, 'Minutes comptées au plus')}${num('lsBeat', s.beat_pts, 'Points par adversaire battu', 0.5)}${num('lsWin', s.win_bonus, 'Bonus de victoire', 0.5)}</div>
+    <p class="adSm">Points d’une partie = les actions du mode (ci-dessous) × force moyenne des adversaires × nombre de joueurs × coefficient du mode, puis plafonnés ; le bonus de tournoi s’ajoute. Une partie « vérifiée » se joue en ligne avec au moins deux comptes sur deux appareils ; les autres ont leur propre plafond du jour. Les joueurs ne voient pas les plafonds.</p>
+    <h4>Barème</h4><div class="adGrid">${Object.entries(BAR).map(([k, l]) => num('lsR_' + k, (s.bar || {})[k] ?? BAR_DEF[k], l, k === 'nb' ? 0.05 : 0.1)).join('')}</div>
+    <h4>Plafonds et force</h4>
     <div class="adGrid">${num('lsDay', s.daily_cap, 'Plafond par jour')}${num('lsSolo', s.solo_cap, 'dont parties non vérifiées')}${num('lsGame', s.game_cap, 'Plafond par partie')}${num('lsHour', s.hour_games, 'Parties comptées par heure')}${num('lsMin', s.min_seconds, 'Durée minimale (s)')}${num('lsHum', s.human_w, 'Force d’un humain (compte)', 0.05)}${num('lsGuest', s.guest_w, 'Force d’un invité', 0.05)}</div>
     <h4>Force d’un bot selon son niveau</h4><div class="adGrid">${Object.keys(BOT_LVL).map(k => num('lsB_' + k, (s.bot_w || {})[k] ?? 0.5, lvlName(k), 0.05)).join('')}</div>
     <h4>Coefficient de chaque mode (0 = ne compte pas)</h4><div class="adGrid">${MODE_LIST.map(m => num('lsM_' + m.id, (s.mode_mult || {})[m.id] ?? 1, m.name, 0.1)).join('')}</div>
@@ -191,7 +196,7 @@ async function onClick(e) {
     if (a === 'saveLeague') {
       const n = id => +($(id) || {}).value || 0;
       await rpc('admin_settings', { p: { daily_cap: n('lsDay'), game_cap: n('lsGame'), min_seconds: n('lsMin'), human_w: n('lsHum'),
-        guest_w: n('lsGuest'), minute_pts: n('lsMinP'), max_minutes: n('lsMaxM'), beat_pts: n('lsBeat'), win_bonus: n('lsWin'), solo_cap: n('lsSolo'), hour_games: n('lsHour'),
+        guest_w: n('lsGuest'), bar: Object.fromEntries(Object.keys(BAR).map(k => [k, n('lsR_' + k)])), solo_cap: n('lsSolo'), hour_games: n('lsHour'),
         bot_w: Object.fromEntries(Object.keys(BOT_LVL).map(k => [k, n('lsB_' + k)])), mode_mult: Object.fromEntries(MODE_LIST.map(m => [m.id, n('lsM_' + m.id)])) } });
       say('Réglages enregistrés ✓', true); return;
     }

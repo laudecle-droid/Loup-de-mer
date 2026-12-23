@@ -142,6 +142,7 @@ export const ModeDropper = {
       c.beginPath(); if (up) { c.moveTo(sx, y - 10); c.lineTo(sx - 9, y + 4); c.lineTo(sx + 9, y + 4); } else { c.moveTo(sx, y + 10); c.lineTo(sx - 9, y - 4); c.lineTo(sx + 9, y - 4); } c.closePath(); c.fill(); c.stroke();
     }
   },
+  stats: p => [p.finished !== null ? 1 : 0, 0, 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => (a.finished === null) - (b.finished === null) || (a.finished || 0) - (b.finished || 0) || b.deepest - a.deepest);
     const top = arr[0], winners = top.finished !== null ? [top] : arr.filter(p => p.deepest === top.deepest);

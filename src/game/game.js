@@ -53,7 +53,7 @@ export function startGame() {
 // local : partie sur cet écran seulement (noms des joueurs de cet écran, places avec compte)
 export function startLocalGame(local = false) {
   fitPlayers(settings);
-  if (settings.format === 'tournament' && (!TOUR || TOUR.over || TOUR.round >= TOUR.bestOf)) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, zones: shuffle([...Array(settings.players).keys()]) });
+  if (settings.format === 'tournament' && !tourOpen()) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, id: crypto.randomUUID ? crypto.randomUUID() : null, mode: settings.mode, last: Array(6).fill(0), zones: shuffle([...Array(settings.players).keys()]) });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
   const m = MAP_BUILDERS[id]();
@@ -65,6 +65,7 @@ export function startLocalGame(local = false) {
   G.mode.init();
   if (local) { const names = localNames(); G.players.forEach((p, i) => { if (p.bot) return; const n = seatName(i) || names[i]; if (n) p.name = n; }); }   // joueurs de cet écran (et leurs comptes)
   setupBots();
+  let nb = 0; for (const p of G.players) if (p.bot) p.name = `Bot ${++nb}`;   // même nom au salon, en jeu et dans les résultats
   attachControllers(G.players);
   resetClock(); setFlagRGB(hexRgb(G.wolfColor || '#ebe6d7'));
   layersFor(m);
@@ -86,12 +87,18 @@ export function tourDecided() { return TOUR.round >= TOUR.bestOf; }
 
 export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.pts[b] - TOUR.pts[a]) || (TOUR.wins[b] - TOUR.wins[a])); }
 
+// le résultat de la partie, tel qu'envoyé au serveur (en ligne : celui de l'hôte, reçu par tous) :
+// [[indice du joueur, place, victoire 1/0, chiffres du mode…], …]. Les gagnants à égalité partagent la 1re place.
+export function rankOf(r) { const st = G.mode.stats || (() => [0, 0, 0]); return r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0, ...st(o.p)]; }); }
+
 export function tourRecord(r) {
   if (!TOUR || G.counted) return; G.counted = true;
   TOUR.round++;
   let nb = 0; TOUR.names = G.players.map(p => p.bot ? `Bot ${++nb}` : p.name);   // les pseudos (ou les noms de cet écran) ; les bots : Bot 1, Bot 2…
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
-  const n = r.rows.length; r.rows.forEach((o, i) => TOUR.pts[o.p.id - 1] += typeof o.pts === 'number' ? o.pts : n - 1 - i);
+  // (même calcul que le serveur, ldm_tour : il refait le classement pour le bonus du vainqueur)
+  const rk = rankOf(r); TOUR.last = Array(6).fill(0);
+  for (const [i, place, , a] of rk) { const v = settings.mode === 'drapeau' ? a : rk.length - place; TOUR.last[i] = v; TOUR.pts[i] += v; }
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 
@@ -103,10 +110,14 @@ export function resume() {
   if (isClient()) { show(null); return; }
   if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
 
+// un tournoi est en cours, et les réglages n'ont pas changé depuis (sinon le prochain départ en commence un nouveau)
+export function tourOpen() { return !!TOUR && !TOUR.over && TOUR.round < TOUR.bestOf && TOUR.bestOf === settings.bestOf && TOUR.mode === settings.mode && TOUR.n === settings.players; }
+
 // quitter la partie : retour au salon. En ligne, l'invité quitte le salon de son ami ; l'hôte arrête la partie
 // pour tout le monde (chacun retrouve les résultats, puis le salon)
 export function quitToMenu() {
   if (G && G.net && NET.role === 'client') leave();
   else if (G && G.net && NET.role === 'host') { hostEnd('Partie arrêtée'); backToLobby(); }
-  hideTouch(); setG(null); setTOUR(null); show('scrOnline');
+  hideTouch(); setG(null); if (!TOUR || !TOUR.round || TOUR.over || tourDecided()) setTOUR(null);   // tournoi commencé : il attend au salon
+  show('scrOnline');
 }

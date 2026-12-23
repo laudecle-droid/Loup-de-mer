@@ -79,7 +79,7 @@ export const ModeEpervier = {
     for (const p of G.players) {
       if (p.hawk || p.safe || p.travel) continue;
       if (ep.dir > 0 ? p.x >= out - 0.5 : p.x + PW <= W - out + 0.5) p.leftPocket = true;
-      if (p.leftPocket && (ep.dir > 0 ? p.x >= W - NEST_IN * U : p.x + PW <= NEST_IN * U)) { p.safe = true; burst(p.x + PW / 2, p.y + PH / 2, [p.color, '#fff']); G.banner = { text: `${p.name} est à l'abri !`, t: 1 }; }
+      if (p.leftPocket && (ep.dir > 0 ? p.x >= W - NEST_IN * U : p.x + PW <= NEST_IN * U)) { p.safe = true; p.nests = (p.nests || 0) + 1; burst(p.x + PW / 2, p.y + PH / 2, [p.color, '#fff']); G.banner = { text: `${p.name} est à l'abri !`, t: 1 }; }
     }
     if (!ep.warned && settings.epRound - ep.time >= PUSH_T - 3 && G.players.some(p => !p.hawk && !p.leftPocket)) { ep.warned = true; G.banner = { text: 'Sortez ! La branche arrive dans 3 s', t: 1.6 }; }
     for (const h of G.players) {
@@ -109,6 +109,8 @@ export const ModeEpervier = {
   cdText: () => G.ep.round === 1 ? [`L'épervier : ${G.players.find(p => p.origin).name} · départ ${G.ep.dir > 0 ? 'à gauche' : 'à droite'}`, G.players.find(p => p.origin).color] : [`Manche ${G.ep.round} : départ ${G.ep.dir > 0 ? 'à gauche' : 'à droite'}`, '#fff'],
   center: () => ({ text: G.state === 'countdown' ? `Manche ${G.ep.round}` : fmtCeil(G.ep.time), low: G.state === 'play' && G.ep.time <= 8 }),
   chips: () => chipsBasic(p => ({ hot: p.hawk, val: p.hawk ? (p.origin ? `${p.catches} prise${p.catches > 1 ? 's' : ''}` : 'épervier') : (p.safe ? 'à l’abri' : 'en vol') })),
+  // points de ligue : prises et manche où tout le monde est pris (épervier du début) ; nids rejoints (les autres)
+  stats: p => p.origin ? [p.catches, 1, G.players.every(q => q.hawk) ? G.ep.round : 0] : [p.catches, 0, p.nests || 0],
   results() {
     const free = G.players.filter(p => !p.hawk);
     const arr = [...G.players].sort((a, b) => (b.caughtRound - a.caughtRound) || (b.catches - a.catches));

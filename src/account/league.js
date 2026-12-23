@@ -29,17 +29,25 @@ async function load() {
 }
 // « Comment sont comptés les points ? » : le barème réel (réglé par l'administrateur), avec un exemple
 const n1 = v => String(Math.round(v * 100) / 100).replace('.', ',');
+const RULES = b => [
+  ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_time)}</b> : tout pour le moins longtemps loup, puis de moins en moins`]],
+  ['epervier', '🦅', 'Épervier', [`Épervier du début : <b>+${n1(b.ep_catch)}</b> par prise`, `<b>+${n1(b.ep_all)}</b> s’il prend tout le monde en une manche, puis 1 de moins par manche`, `Oiseaux : <b>+${n1(b.ep_nest)}</b> par nid rejoint, × ${n1(b.ep_mult)} à chaque manche de plus`]],
+  ['drapeau', '🚩', 'Drapeau', [`Ton score <b>÷ ${n1(b.dr_div)}</b>`, `<b>+${n1(b.dr_flag)}</b> si tu as le drapeau à la fin`, `<b>+${n1(b.dr_best)}</b> pour le meilleur score`]],
+  ['zone', '❤️', 'Zone', [`<b>+${n1(b.zo_hit)}</b> par saut sur la tête`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],
+  ['dropper', '🪂', 'Dropper', [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`, `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
+  ['parcours', '🧀', 'Parcours', [`<b>+${n1(b.pa_win)}</b> au vainqueur`]],
+  ['', '🏆', 'Tournoi', [`<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
+];
 function rulesHTML(R) {
-  if (!R) return '';
-  const bw = R.bot_w || {}, ex = R.minute_pts * 3 + 3 * R.beat_pts * R.human_w + R.win_bonus * R.human_w;
+  if (!R || !R.bar) return '';
+  const bw = R.bot_w || {}, mm = R.mode_mult || {};
   return `<section class="pn lgRules"><h2>Comment gagner des points</h2>
-    <ul class="lgHow"><li><i>⏱️</i><span><b>${n1(R.minute_pts)} point par minute</b> jouée (${R.max_minutes} minutes au plus ; la partie doit durer ${R.min_seconds} s)</span></li>
-      <li><i>🥊</i><span><b>${n1(R.beat_pts)} points par adversaire battu</b>, multipliés par sa force</span></li>
-      <li><i>🏆</i><span><b>${n1(R.win_bonus)} points de bonus</b> si tu gagnes, multipliés par la force moyenne de tes adversaires</span></li></ul>
-    <h3>Force d’un adversaire</h3>
-    <div class="lgForce">${[['Joueur avec compte', R.human_w], ['Joueur sans compte', R.guest_w], ['Bot Impossible', bw.impossible ?? 1], ['Bot Avancé', bw.avance ?? 0.8], ['Bot Intermédiaire', bw.intermediaire ?? 0.5], ['Bot Débutant', bw.debutant ?? 0.25]].map(([t, v]) => `<span>${t}<b>× ${n1(v)}</b></span>`).join('')}</div>
-    <p class="ex">Exemple : 3 minutes, victoire contre 3 amis qui ont un compte = ${n1(R.minute_pts * 3)} + ${n1(3 * R.beat_pts * R.human_w)} + ${n1(R.win_bonus * R.human_w)} = <b>${n1(ex)} points</b>.</p>
-    <p class="hint">Plafonds : ${R.game_cap} points par partie, ${R.daily_cap} par jour, dont ${R.solo_cap} sans autre joueur en ligne ; ${R.hour_games} parties comptées par heure. Une partie trafiquée est annulée.</p></section>`;
+    <div class="lgModes">${RULES(R.bar).filter(x => !x[0] || mm[x[0]] !== 0).map(([, ic, t, l]) => `<div><h3><i>${ic}</i>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+    <h3>Puis on multiplie</h3>
+    <p>par la <b>force moyenne</b> de tes adversaires, et par le <b>nombre de joueurs</b> (+ ${n1(R.bar.nb * 100)} % par joueur au-delà de 2). Le bonus de tournoi s’ajoute après.</p>
+    <div class="lgForce">${[['Joueur avec compte', R.human_w], ['Joueur sans compte', R.guest_w], ['Bot Impossible', bw.impossible ?? 1], ['Bot Avancé', bw.avance ?? 0.8], ['Bot Intermédiaire', bw.intermediaire ?? 0.5], ['Bot Débutant', bw.debutant ?? 0.25]].map(([t, v]) => `<span>${t} <b>× ${n1(v)}</b></span>`).join('')}</div>
+    <p class="hint">Le détail de tes points s’affiche à la fin de chaque partie. Une partie trafiquée est annulée.</p>
+    ${R.daily_cap ? `<p class="hint adm">🔒 Visible par l’admin seulement : plafonds de ${R.game_cap} points par partie (hors bonus de tournoi), ${R.daily_cap} par jour, dont ${R.solo_cap} sans autre joueur en ligne ; ${R.hour_games} parties comptées par heure.</p>` : ''}</section>`;
 }
 // où j'en suis : ma place, mes points de la période, et ma journée
 function meHTML(c, S, R) {
@@ -47,7 +55,7 @@ function meHTML(c, S, R) {
   const m = (c.rows || []).find(x => x.me), bar = (v, max, t) => `<div class="lgBar"><span>${t}</span><b>${fpts(v)} / ${max}</b><i style="--p:${Math.min(100, Math.round(100 * v / Math.max(1, max)))}%"></i></div>`;
   return `<section class="pn lgMe"><h2>Toi</h2>${ACC.prof && !ACC.prof.in_league ? '<p class="note">Tu ne participes pas aux ligues : change-le dans ta fiche (👤).</p>'
     : m ? `<div class="lgBig"><b>${m.rank}<sup>${m.rank === 1 ? 'er' : 'e'}</sup></b><span>${fpts(m.pts)} points<small>${m.games} partie${m.games > 1 ? 's' : ''}</small></span></div>` : '<p>Pas encore de points sur cette période : joue une partie !</p>'}
-    ${S && R ? bar(S.today, R.daily_cap, 'Aujourd’hui') + bar(S.solo || 0, R.solo_cap, 'dont sans joueur en ligne') : ''}</section>`;
+    ${S && R ? (R.daily_cap ? bar(S.today, R.daily_cap, 'Aujourd’hui') + bar(S.solo || 0, R.solo_cap, 'dont sans joueur en ligne') : `<div class="lgBar"><span>Aujourd’hui</span><b>+${fpts(S.today)}</b></div>`) : ''}</section>`;
 }
 const dLab = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const ini = p => esc(String(p || '?').trim().charAt(0).toUpperCase());

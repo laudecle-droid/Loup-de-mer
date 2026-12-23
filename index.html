@@ -41,6 +41,7 @@
     <canvas id="onStage" aria-hidden="true"></canvas>
     <ul id="onPlayers" class="sr"></ul>
     <button class="roomChip" id="roomChip" hidden></button>
+    <section class="tourCard" id="tourCard" hidden></section>
     <div class="dock">
       <button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button>
       <div class="dkPl" id="dkPl">
@@ -102,23 +103,28 @@
     <p class="hint">Échap pour reprendre</p>
   </div>
 
-  <div class="screen" id="scrPodium">
+  <div class="screen podLay" id="scrPodium">
+    <canvas class="podCv" id="podCv" aria-hidden="true"></canvas>
+    <div class="endCol">
     <h2 class="head" id="podTitle">Podium</h2>
     <p class="sub2" id="podSub"></p>
-    <div class="podium" id="podium"></div>
     <div class="ranks small" id="podRanks"></div>
     <div class="row"><button class="ghost" id="btnPodMenu">Menu</button><button class="big" id="btnPodAgain">Nouveau tournoi</button></div>
+    </div>
   </div>
 
   <div class="screen" id="scrEnd">
+    <canvas class="podCv" id="endCv" aria-hidden="true"></canvas>
+    <div class="endCol">
+    <p class="tourTag" id="tourBox"></p>
     <h2 class="head" id="winner">Fin !</h2>
     <p class="sub2" id="endSub"></p>
-    <p class="endPts" id="endPts"></p>
+    <div class="endPts" id="endPts"></div>
     <div class="ranks" id="ranks"></div>
-    <div class="tour" id="tourBox"></div>
     <p class="endReady" id="endReady" hidden></p>
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="ghost" id="btnEndReady" hidden>Prêt !</button><button class="big" id="btnAgain">Rejouer</button></div>
     <p class="hint" id="endHint">Entrée pour rejouer</p>
+    </div>
   </div>
 </div>
 <div id="installBar" hidden><span>📲 Installer le jeu ?</span><button id="installAdd">Ajouter</button><button id="installLater">Plus tard</button></div>

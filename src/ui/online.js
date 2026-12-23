@@ -1,7 +1,7 @@
 import { $ } from '../core/util.js';
 import { ACC, initAccount, provisional } from '../account/account.js';
 import { BOT_LVL } from '../bots/bots.js';
-import { G, setG, settings } from '../core/state.js';
+import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAPS } from '../maps/index.js';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../core/config.js';
 import { MODES } from '../modes/index.js';
@@ -21,7 +21,7 @@ import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
 import { renderFriends, syncFriends } from '../account/friends.js';
 import { setStage } from './stage.js';
-import { show, showHooks } from './screens.js';
+import { show, showHooks, showPodium, tourCardHTML } from './screens.js';
 import { testNetwork } from '../net/ice.js';
 // Le salon : l'écran d'accueil de tout le monde, avec ou sans compte.
 // - La scène prend tout l'écran ; en bas à gauche, la partie en résumé (un clic ouvre tous les réglages, ou ceux du chef chez un ami).
@@ -66,7 +66,7 @@ export function toggleEndReady() { const me = myEntry(); setReady(!(me && me.rea
 export function renderEndReady() {
   const on = !!(NET.role && sharedGame()), b = $('btnEndReady'), p = $('endReady');
   b.hidden = p.hidden = !on;
-  $('endHint').textContent = on ? 'Entrée : prêt pour la suivante' : 'Entrée pour rejouer';
+  $('endHint').textContent = on ? 'Entrée : prêt pour la suivante' : TOUR ? 'Entrée pour continuer' : 'Entrée pour rejouer';
   if (!on) return;
   const me = myEntry(), act = NET.lobby.filter(l => !l.away);
   const ready = !!(me && me.ready), n = act.filter(l => l.ready).length;
@@ -156,6 +156,10 @@ export function renderOnline() {
   $('botN').textContent = bots ? `🤖 ${bots} bot${bots > 1 ? 's' : ''}` : '🤖 Bot';
   $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
   drawParty(s, md, mapId, bots, lvl, client);
+  // tournoi en cours : manche et points bien en vue ; on peut l'arrêter (podium)
+  const inTour = !!TOUR && TOUR.round > 0 && !TOUR.over && TOUR.round < TOUR.bestOf && s.format === 'tournament' && s.mode === TOUR.mode && +s.bestOf === TOUR.bestOf && humans + bots === TOUR.n;
+  $('tourCard').hidden = !inTour; $('scrOnline').classList.toggle('inTour', inTour);
+  if (inTour) $('tourCard').innerHTML = tourCardHTML() + (client ? '' : '<button class="link" data-stop>Arrêter le tournoi</button>');
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
   const chip = $('roomChip'), others = act.length - 1;
@@ -167,7 +171,7 @@ export function renderOnline() {
   const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < md.players.min;
   const go = $('btnReady');
   if (shared) { go.textContent = ready ? 'Pas prêt' : 'Prêt !'; go.classList.toggle('on', ready); go.disabled = !me || me.where === 'game'; }
-  else { go.textContent = settings.format === 'tournament' ? 'Lancer le tournoi' : 'Lancer la partie'; go.classList.remove('on'); go.disabled = tooMany || few; }
+  else { go.textContent = inTour ? `Jouer la manche ${TOUR.round + 1}` : settings.format === 'tournament' ? 'Lancer le tournoi' : 'Lancer la partie'; go.classList.remove('on'); go.disabled = tooMany || few; }
   const waitEnd = act.filter(l => l.where !== 'lobby').length, waitReady = act.filter(l => l.where === 'lobby' && !l.ready).length;
   $('onHint').textContent = NET.go ? `La partie commence dans ${NET.go}…`
     : tooMany ? `${md.name} se joue à ${cap} au plus : retire un joueur.`
@@ -232,6 +236,7 @@ export function initOnline() {
   $('roomChip').onclick = () => show('scrFriends');
   $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk')) openSheet('shLoc'); });
   for (const [id, d] of [['botLess', -1], ['botMore', 1]]) $(id).onclick = () => { settings.bots = Math.max(0, (settings.bots || 0) + d); saveSettings(); menuHooks.changed(); };
+  $('tourCard').onclick = e => { if (e.target.closest('[data-stop]')) { if (NET.role) { setTOUR(null); menuHooks.changed(); } else showPodium(); } };
   $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };
   // la connexion coupe ou revient : on prévient, puis on rouvre le salon et les comptes tout seuls
   addEventListener('offline', () => { if (!G || G.net) offlineNote(); });

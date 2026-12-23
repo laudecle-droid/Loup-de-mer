@@ -9,10 +9,10 @@ import { held, takeKey } from '../input/keyboard.js';
 import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchSeen } from '../input/touch.js';
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
+import { rankOf, tourRecord } from '../game/game.js';
 import { rotVerts, setContactHook } from '../engine/geometry.js';
 import { saveRoom } from '../core/storage.js';
 import { stepRot, updateMovers } from '../engine/world.js';
-import { tourRecord } from '../game/game.js';
 import { updatePlayer } from '../engine/player.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
 // les autres envoient leurs commandes et reçoivent l'état ~30 fois par seconde.
@@ -287,7 +287,7 @@ export function hostEnd(text) {
   // le classement de l'hôte, envoyé à tous : chaque invité le renverra au serveur (contrôle des points)
   let rank = null;
   try {
-    const r = G.mode.results(); rank = r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; });
+    const r = G.mode.results(); rank = rankOf(r);
     tourRecord(r);   // tournoi : la manche est comptée ici, chez l'hôte, et le classement cumulé part avec la fin
   } catch (e) { /* sans classement */ }
   NET.lastRank = rank;

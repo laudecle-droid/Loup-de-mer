@@ -105,6 +105,7 @@ export const ModeDrapeau = {
   cdText: () => ['Ramenez le drapeau dans votre zone', '#fff'],
   center: () => ({ text: fmtCeil(G.time), low: G.time <= 10 }),
   chips: () => chipsBasic(p => ({ hot: G.flag.carrier === p, flag: true, val: `${p.score} pt${p.score > 1 ? 's' : ''}` })),
+  stats: p => [p.score, G.flag.carrier === p ? 1 : 0, 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => b.hold - a.hold);
     const tie = arr.length > 1 && arr[0].score === arr[1].score;

@@ -4,6 +4,7 @@ import { NET } from '../net/session.js';
 import { SEATS } from './seats.js';
 import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
+import { rankOf } from '../game/game.js';
 // Points de ligue, sans pouvoir tricher en trafiquant ce que le jeu envoie :
 // - au début de la partie, le serveur ouvre un ticket (mode, carte, adversaires fixés ; heure de départ notée par lui) ;
 //   en ligne, chaque invité avec compte s'y inscrit ; sur un même écran, les places J2, J3… aussi ;
@@ -21,17 +22,14 @@ const EXTRA = {
   parcours: () => ({ souris_gagne: G.won === 'mouse' ? 1 : 0 }),
 };
 const WHY = {
-  cap: 'plafond du jour atteint', solo: 'plafond du jour des parties sans autre joueur en ligne atteint',
-  hour: 'trop de parties comptées cette heure-ci', short: 'partie trop courte pour compter', banned: 'compte suspendu',
+  cap: 'assez de points pour aujourd’hui, ça repart demain', solo: 'assez de points sans autre joueur en ligne pour aujourd’hui',
+  hour: 'beaucoup de parties cette heure-ci, fais une pause', short: 'partie trop courte pour compter', banned: 'compte suspendu',
   other: 'compte ouvert sur un autre appareil', off: 'ce mode ne compte pas en ce moment', dispute: 'résultats différents d’un appareil à l’autre : partie annulée',
   rows: 'classement manquant', expired: 'partie trop longue', done: 'partie déjà comptée', ticket: 'partie non enregistrée', nostart: 'partie non enregistrée au départ',
   old: 'recharge la page pour la dernière version', wait: 'en attente de l’hôte', none: 'pas inscrit à cette partie',
 };
-const f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+const f1 = n => String(Math.round(n * 10) / 10).replace('.', ','), f2 = n => String(Math.round(n * 100) / 100).replace('.', ',');
 
-// le classement de la partie : [[indice du joueur, place, victoire 1/0], …] (en ligne : celui de l'hôte, reçu par tous)
-// (les gagnants à égalité partagent la 1re place : ils ne se « battent » pas entre eux)
-export function rankOf(r) { return r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; }); }
 
 // Début de la partie (fin du compte à rebours) : chez l'hôte en ligne ou sur l'écran local
 export function reportStart() {
@@ -42,7 +40,8 @@ export function reportStart() {
   const g = G, me = net ? 0 : Math.max(0, G.players.findIndex(p => !p.bot));
   g.tk = (async () => {
     const r = await ACC.sb.rpc('start_game', { p: { mode: settings.mode, map: g.map.id, online: net, slot: me,
-      humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length, level: settings.botLevel } });
+      humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length, level: settings.botLevel,
+      ...(TOUR && TOUR.id ? { tour: TOUR.id, tour_n: TOUR.round + 1, tour_of: TOUR.bestOf } : {}) } });
     const id = r.error ? null : r.data;
     if (!id) return null;
     if (net && G === g) { NET.ticket = id; NET.link && NET.link.broadcast({ t: 'tk', id }); }
@@ -100,14 +99,24 @@ async function clientResult(g, rows) {
   return [{ who: '', res: { pts: 0, why: 'wait' } }];
 }
 
-// une ligne lisible : « +21 points de ligue (3 min · 3 adversaires battus · victoire) »
-function detailTxt(d) {
-  if (!d) return '';
-  const p = [`${f1(d.min)} min`];
-  if (d.beaten > 0) p.push(`${d.beaten} adversaire${d.beaten > 1 ? 's' : ''} battu${d.beaten > 1 ? 's' : ''}`);
-  if (d.win > 0) p.push('victoire');
-  if (d.mult !== undefined && +d.mult !== 1) p.push(`× ${f1(+d.mult)} pour ce mode`);
-  return p.join(' · ');
+// le détail du calcul, action par action (les clés viennent du serveur : ldm_score et ldm_tour)
+const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`, th = n => n === 1 ? '1re place' : `${n}e place`;
+const LINE = {
+  loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_time: n => `loup pendant ${n} s`,
+  ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
+  dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
+  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_end: () => 'arrivé au fond', pa_win: () => 'victoire',
+  to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
+};
+export function detailHTML(d) {
+  if (!d || !Array.isArray(d.lines)) return '';
+  const row = ([k, n, p], c = '') => `<li class="${c}"><span>${esc(LINE[k] ? LINE[k](+n) : k)}</span><b>+${f1(+p)}</b></li>`, k = [];
+  if (d.lines.length) {
+    if (+d.force !== 1) k.push(`<li class="k"><span>force des adversaires</span><b>× ${f2(+d.force)}</b></li>`);
+    if (+d.nb !== 1) k.push(`<li class="k"><span>${d.n} joueurs</span><b>× ${f2(+d.nb)}</b></li>`);
+    if (+d.mult !== 1) k.push(`<li class="k"><span>ce mode</span><b>× ${f2(+d.mult)}</b></li>`);
+  }
+  return `<ul class="ptd">${d.lines.map(l => row(l)).join('') || '<li><span>aucune action qui rapporte</span></li>'}${k.join('')}${(d.tour || []).map(l => row(l, 't')).join('')}</ul>`;
 }
 function showPts(box, list) {
   if (!box) return;
@@ -115,13 +124,11 @@ function showPts(box, list) {
     if (!ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); }
     return;
   }
-  const many = list.length > 1, parts = [];
-  for (const { who, res } of list) {
-    if (!res) continue;
-    const name = many && who ? `${esc(who)} ` : '';
-    if (res.pts > 0) parts.push(`${name}<b>+${f1(res.pts)}</b>` + (!many ? ` point${res.pts >= 2 ? 's' : ''} de ligue` : '')
-      + (res.detail && !many ? ` <small>(${esc(detailTxt(res.detail))})</small>` : '') + (res.why === 'cap' || res.why === 'solo' ? ` <small>(${WHY[res.why]})</small>` : ''));
-    else parts.push(`${name}pas de points (${WHY[res.why] || 'partie non comptée'})`);
-  }
-  box.innerHTML = parts.length ? `🏆 ${parts.join(' · ')}` : '';
+  const many = list.length > 1;
+  box.innerHTML = list.filter(x => x.res).map(({ who, res }, i) => {
+    const pts = +res.pts || 0, why = res.why === 'cap' || res.why === 'solo' ? ` <small>${WHY[res.why]}</small>` : '', nil = pts <= 0 && res.why !== 'ok';
+    const head = `🏆 ${many && who ? `${esc(who)} ` : ''}${nil ? `pas de points (${WHY[res.why] || 'partie non comptée'})` : `<b>+${f1(pts)}</b>${many ? '' : ` point${pts >= 2 ? 's' : ''} de ligue`}${why}`}`;
+    const det = nil ? '' : detailHTML(res.detail);
+    return many && det ? `<details${i ? '' : ' open'}><summary>${head}</summary>${det}</details>` : `<div>${head}</div>${det}`;
+  }).join('');
 }

@@ -44,12 +44,6 @@ h2.head{font-size:2rem;font-weight:900;letter-spacing:1px;text-shadow:0 .25rem 0
 .tour .lbl{opacity:.8;letter-spacing:1px;text-transform:uppercase;font-size:.6875rem}
 .tour .tp{display:flex;align-items:center;gap:.375rem;background:var(--panel);border:1px solid var(--line);border-left:.3125rem solid var(--c);border-radius:.625rem;padding:.3125rem .625rem;font-weight:800;color:var(--c)}
 .tour .st{color:#ffd60a;letter-spacing:2px}.tour .st i{color:rgba(255,255,255,.25);font-style:normal}
-.podium{display:flex;align-items:flex-end;gap:.875rem;height:11.88rem;margin-top:.25rem}
-.pod{display:flex;flex-direction:column;align-items:center;gap:.25rem;width:9.375rem}
-.pod canvas{width:3.75rem;height:3.25rem}
-.pod .nm{font-weight:900;font-size:1rem;color:var(--c)}
-.pod .wn{font-size:.75rem;opacity:.85}
-.pod .blk{width:100%;border-radius:.75rem .75rem .25rem .25rem;background:linear-gradient(180deg,var(--c),rgba(0,0,0,.35));display:flex;align-items:flex-start;justify-content:center;font-size:2.125rem;font-weight:900;color:#fff;text-shadow:0 .1875rem 0 rgba(0,0,0,.35);padding-top:.375rem;border:2px solid rgba(255,255,255,.25)}
 .ranks.small{min-width:26.25rem}.ranks.small .rk{padding:.3125rem .75rem;font-size:.875rem}
 .sub2{font-size:.9375rem;opacity:.85;margin-top:-6px}
 
@@ -343,7 +337,7 @@ body.ingame #installBar{display:none}
   .dock{bottom:calc(var(--sb) + .7rem);gap:.7rem}.party canvas{width:5.6rem;height:3.73rem}.ptTxt b{font-size:1.2rem}.dkPl{max-width:17rem}
   .dkGo .big{font-size:1.2rem;padding:.7rem 1.5rem}
   .shBox{padding:.6rem 1rem .7rem;gap:.5rem}.sCfg{gap:.4rem .8rem}.sCfg .desc{display:none}.mapPick canvas{width:min(calc(100vh - 7rem),36vw)}
-  .podium{height:9.2rem}.ranks{gap:.35rem}.rk{padding:.35rem .8rem}
+  .ranks{gap:.35rem}.rk{padding:.35rem .8rem}
 }
 @media (max-width:720px) and (orientation:landscape){.mapPick canvas{width:29vw}.sCfg .choices{gap:.25rem}.sCfg .choices button{padding:.36rem .66rem;font-size:.88rem}}
 /* tablette ou téléphone à la verticale */
@@ -367,3 +361,31 @@ body.ingame #installBar{display:none}
 .auth form .msg{margin:0;min-height:0}
 .auth .or{margin:0}
 }
+/* détail des points en fin de partie */
+.endPts{text-align:center;max-width:46rem}
+.ptd{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem;color:var(--foam);font-size:.82rem}
+.ptd li{display:flex;gap:.45rem;align-items:baseline;background:rgba(255,224,138,.1);border:1px solid rgba(255,224,138,.28);border-radius:999px;padding:.18rem .65rem}
+.ptd li b{color:#ffe08a}.ptd li.k{background:rgba(95,227,232,.1);border-color:rgba(95,227,232,.3)}.ptd li.k b{color:var(--aqua)}
+.ptd li.t{background:rgba(255,200,60,.22);border-color:#ffd34d}
+.endPts summary{cursor:pointer}
+.lgModes{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.7rem 1.1rem}
+.lgModes h3{margin:0 0 .2rem;display:flex;gap:.45rem;align-items:center}.lgModes h3 i{font-style:normal}.lgModes ul{margin:0;padding-left:1.1rem;font-size:.88rem;line-height:1.45}
+/* tournoi : podium animé à gauche, résultats à droite ; au salon, la manche et les points en haut */
+.endCol>*{flex:none}
+.endCol{display:flex;flex-direction:column;align-items:center;gap:.75rem;max-width:100%}
+.podCv{display:none}
+.screen.podLay.on{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:1rem;padding:1rem 1.4rem}
+.podLay .podCv{display:block;width:100%;height:100%;min-height:0;max-height:88vh}
+.podLay .endCol{max-height:100%;overflow:auto;padding:.3rem}
+.podLay .ranks,.podLay .ranks.small{min-width:0;width:100%}.podLay .rk{padding:.32rem .75rem;font-size:.88rem}.podLay .head{font-size:1.7rem;text-align:center}
+.tourTag{margin:0;font-weight:800;color:#ffe08a;background:rgba(255,211,77,.14);border:1px solid rgba(255,211,77,.4);border-radius:999px;padding:.25rem .9rem;font-size:.88rem}
+.tourTag[hidden]{display:none}
+.tourCard{position:absolute;z-index:2;left:50%;translate:-50% 0;top:calc(var(--bar) + var(--st) + .3rem);width:max-content;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.35rem .9rem;max-width:min(94vw,52rem);padding:.45rem 1rem;color:var(--foam);background:rgba(40,28,4,.82);border:2px solid #ffd34d;border-radius:1.1rem;font-size:.86rem}
+.tourCard[hidden]{display:none}.tcT{color:#ffe08a;font-size:1rem}.tcM{display:flex;align-items:center;gap:.25rem;font-weight:800}
+.tcM i{width:.62rem;height:.62rem;border-radius:50%;background:rgba(255,255,255,.2)}.tcM i.ok{background:#ffd34d}.tcM i.now{background:none;box-shadow:inset 0 0 0 2px #ffd34d;animation:tcp 1.2s infinite alternate}
+@keyframes tcp{to{background:rgba(255,211,77,.5)}}
+.tcP{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center}.tcP span{border-left:.25rem solid var(--c);background:rgba(4,24,34,.75);border-radius:.45rem;padding:.12rem .55rem;font-weight:700}.tcP em{font-style:normal;opacity:.6;margin-right:.35rem}.tcP b{color:#ffe08a}
+@media (max-height:480px) and (orientation:landscape){.screen.podLay.on{padding:.4rem .8rem;gap:.6rem}.podLay .endCol{gap:.4rem}.podLay .head{font-size:1.25rem}.podLay #endSub,.podLay #endHint{display:none}.podLay .rk{padding:.18rem .6rem;font-size:.8rem}.podLay .rk b{font-size:.95rem;width:1rem}.podLay .rk .t{font-size:.74rem}.podLay .ranks{gap:.22rem}
+.tourCard{top:auto;bottom:auto;top:calc(var(--bar) + var(--st) + .2rem);font-size:.78rem;padding:.25rem .8rem}}
+.inTour .roomChip{display:none}
+@media (orientation:portrait){.screen.podLay.on{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40vh) auto;align-content:center}.podLay .podCv{height:40vh}}
