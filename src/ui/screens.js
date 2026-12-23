@@ -98,6 +98,11 @@ export function buildResults() {
    ========================================================= */
 // écrans qui ont besoin d'être prévenus quand on les affiche (le salon : accueil des joueurs connectés)
 export const showHooks = {};
+// barre du haut : si le titre ou les boutons touchent les onglets, on ne garde que les icônes, puis on resserre
+export function fitBar() {
+  const b = $('topBar'); if (b.hidden) return; const R = e => e.getBoundingClientRect(), hit = () => { const a = R($('title')), t = R($('tabs')), r = R($('btnAcc').hidden ? $('btnMus') : $('btnAcc')), same = t.top < a.bottom - 4; return a.right + 6 > r.left || (same && (a.right + 6 > t.left || t.right + 6 > r.left)); };
+  b.classList.remove('tight', 'tighter'); if (hit()) b.classList.add('tight'); if (hit()) b.classList.add('tighter');
+}
 export function show(id) {
   if (id === 'scrMenu') id = 'scrOnline';   // l'accueil, c'est le salon (pour tout le monde ; ancien nom gardé pour les retours « Menu »)
   if (id !== current || id === null) closeSheets();   // un panneau du salon ne reste jamais ouvert par-dessus autre chose
@@ -105,6 +110,6 @@ export function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; document.body.classList.toggle('ingame', id === null); $('topBar').hidden = !['scrOnline', 'scrFriends', 'scrLeague', 'scrLocker', 'scrPass', 'scrShop', 'scrCoral'].includes(id); $('topBar').classList.toggle('solid', id !== 'scrOnline'); $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === id)); $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrOnline') reloadIfIdle();
   // podium en ligne : chacun retourne au salon (pas de « nouveau tournoi » lancé d'un seul appareil)
   if (id === 'scrPodium') { const on = !!NET.role && !!(G && G.net); $('btnPodAgain').textContent = on ? 'Retour au salon' : 'Nouveau tournoi'; $('btnPodMenu').hidden = on; }
-  renderWatch();
+  renderWatch(); fitBar();
   if (showHooks[id]) showHooks[id]();
 }

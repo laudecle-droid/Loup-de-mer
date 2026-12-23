@@ -3,7 +3,7 @@ import { settings } from './state.js';
 let ctx = null;
 function ac() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; } return ctx; }
 export const sfxVol = () => vol();
-const vol = () => (settings.sfx ?? 6) / 10;
+const vol = () => ((settings.sfx ?? 5) / 10) ** 2 * .75;   // l'oreille entend en puissance : le bas du curseur doit être vraiment bas
 function note(f, at, len, v = .2, type = 'sine', to) {
   const a = ac(); if (!a || !vol()) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
@@ -20,6 +20,7 @@ export const sfx = {
   coin() { note(988, 0, .09, .14, 'square'); note(1319, .08, .28, .12, 'square'); },
   no() { note(220, 0, .14, .16, 'triangle', 150); },
   shake(k = 0) { note(90 + k * 40, 0, .12, .24, 'triangle', 60); noise(0, .12, .1, 500, 900); },
+  poum(v = 1) { note(120, 0, .22, .3 * v, 'sine', 42); noise(0, .16, .16 * v, 900, 200); },
   // plus c'est rare, plus c'est long, grave et brillant
   rare(r) {
     if (r <= 1) { bell(659, 0, .5, .15); bell(880, .12, .6, .15); return; }

@@ -46,16 +46,15 @@ function rulesHTML(R) {
     <h3>Puis on multiplie</h3>
     <p>par la <b>force moyenne</b> de tes adversaires, et par le <b>nombre de joueurs</b> (+ ${n1(R.bar.nb * 100)} % par joueur au-delà de 2). Le bonus de tournoi s’ajoute après.</p>
     <div class="lgForce">${[['Joueur avec compte', R.human_w], ['Joueur sans compte', R.guest_w], ['Bot Impossible', bw.impossible ?? 1], ['Bot Avancé', bw.avance ?? 0.8], ['Bot Intermédiaire', bw.intermediaire ?? 0.5], ['Bot Débutant', bw.debutant ?? 0.25]].map(([t, v]) => `<span>${t} <b>× ${n1(v)}</b></span>`).join('')}</div>
-    <p class="hint">Le détail de tes points s’affiche à la fin de chaque partie. Une partie trafiquée est annulée.</p>
-    ${R.daily_cap ? `<p class="hint adm">🔒 Visible par l’admin seulement : plafonds de ${R.game_cap} points par partie (hors bonus de tournoi), ${R.daily_cap} par jour, dont ${R.solo_cap} sans autre joueur en ligne ; ${R.hour_games} parties comptées par heure.</p>` : ''}</section>`;
+    <p class="hint">Le détail de tes points s’affiche à la fin de chaque partie. Une partie trafiquée est annulée.</p></section>`;
 }
 // où j'en suis : ma place, mes points de la période, et ma journée
 function meHTML(c, S, R) {
   if (!ACC.user) return `<section class="pn lgMe"><h2>Entre dans le classement</h2><p>Crée un compte : chaque partie terminée rapporte des points.</p><div class="row wrap"><button class="big sm" data-a="acc" data-t="signup">Créer un compte</button><button class="ghost sm" data-a="acc" data-t="login">Se connecter</button></div></section>`;
-  const m = (c.rows || []).find(x => x.me), bar = (v, max, t) => `<div class="lgBar"><span>${t}</span><b>${fpts(v)} / ${max}</b><i style="--p:${Math.min(100, Math.round(100 * v / Math.max(1, max)))}%"></i></div>`;
+  const m = (c.rows || []).find(x => x.me);
   return `<section class="pn lgMe"><h2>Toi</h2>${ACC.prof && !ACC.prof.in_league ? '<p class="note">Tu ne participes pas aux ligues : change-le dans ta fiche (👤).</p>'
     : m ? `<div class="lgBig"><b>${m.rank}<sup>${m.rank === 1 ? 'er' : 'e'}</sup></b><span>${fpts(m.pts)} points<small>${m.games} partie${m.games > 1 ? 's' : ''}</small></span></div>` : '<p>Pas encore de points sur cette période : joue une partie !</p>'}
-    ${S && R ? (R.daily_cap ? bar(S.today, R.daily_cap, 'Aujourd’hui') + bar(S.solo || 0, R.solo_cap, 'dont sans joueur en ligne') : `<div class="lgBar"><span>Aujourd’hui</span><b>+${fpts(S.today)}</b></div>`) : ''}</section>`;
+    ${S && R ? `<div class="lgBar"><span>Aujourd’hui</span><b>+${fpts(S.today)}</b></div>` : ''}</section>`;
 }
 const dLab = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const nm = x => x.pseudo ? esc(x.pseudo) + (x.private ? ' 🔒' : '') : '<i>Joueur privé</i>';   // compte privé : son pseudo n'arrive même pas jusqu'ici

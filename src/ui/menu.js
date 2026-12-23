@@ -187,10 +187,10 @@ export function initMenu() {
   setupChoices('chTime', v => { if (MODES[settings.mode].time === 'round') settings.epRound = +v; else settings.duration = +v; });
   $('sens').addEventListener('input', e => setSens(e.target.value));
   setSens(settings.sens);
-  const showVol = () => { $('sfxV').value = settings.sfx ?? 6; $('sfxVal').textContent = settings.sfx ?? 6; }; showVol();
+  const showVol = () => { $('sfxV').value = settings.sfx ?? 5; $('sfxVal').textContent = settings.sfx ?? 5; }; showVol();
   $('sfxV').addEventListener('input', e => { settings.sfx = +e.target.value; showVol(); saveSettings(); });
   $('sfxV').addEventListener('change', () => sfx.coin());   // on entend le nouveau volume en lâchant le curseur
-  const showMus = () => { $('musV').value = settings.music ?? 5; $('musVal').textContent = settings.music ?? 5; }; showMus();
+  const showMus = () => { $('musV').value = settings.music ?? 4; $('musVal').textContent = settings.music ?? 4; }; showMus();
   $('musV').addEventListener('input', e => { settings.music = +e.target.value; showMus(); setVol(); saveSettings(); });
   setupChoices('chPlain', v => { settings.plain = v === '1'; saveSettings(); }); selectBtn('chPlain', settings.plain ? '1' : '0');
   setupChoices('chKeys', v => { applyKeyLayout(v); });

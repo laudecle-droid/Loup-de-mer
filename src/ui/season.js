@@ -8,10 +8,10 @@ import { SEA, act, has, loadSeason, onSeason, saveOutfit } from '../account/seas
 import { closeModal, modalOpen, openModal } from './modal.js';
 import { colorsFor, fitOn } from '../cosmetics/looks.js';
 import { drawMini } from './minis.js';
+import { fitBar, show, showHooks } from './screens.js';
 import { openAccount } from '../account/ui.js';
 import { playTrailer } from './intro.js';
 import { sfx } from '../core/sfx.js';
-import { show, showHooks } from './screens.js';
 import { toast } from './toast.js';
 // Casier, pass, boutique, coraux : quatre pages entières, plus l'écran d'ouverture des coffres et d'obtention d'un objet.
 const PAGES = { scrLocker: 'lkBox', scrPass: 'psBox', scrShop: 'shpBox', scrCoral: 'coBox' };
@@ -54,11 +54,11 @@ function gate(box, what) {
   icons(box); wakeSeason(); return true;
 }
 // défis de la semaine : trois cartes et le coffre de ceux qui les réussissent tous
-const QT = { wins: q => `Gagne ${q.goal} parties`, games: q => `Joue ${q.goal} parties`, winmodes: q => `Gagne dans ${q.goal} modes différents`, days: q => `Joue ${q.goal} jours différents`, allwins: q => `Gagne ${q.goal} parties, tous modes`, pts: q => `Gagne ${q.goal} points de ligue` };
-const QI = { winmodes: '🎲', days: '📅', allwins: '🏆', pts: '⭐' };
+const QT = { wins: q => `Gagne ${q.goal} parties`, games: q => `Joue ${q.goal} parties`, modes: q => `Joue à ${q.goal} modes différents`, winmodes: q => `Gagne dans ${q.goal} modes différents`, days: q => `Joue ${q.goal} jours différents`, allwins: q => `Gagne ${q.goal} parties, tous modes`, pts: q => `Gagne ${q.goal} points de ligue` };
+const QI = { modes: '🎲', winmodes: '🎲', days: '📅', allwins: '🏆', pts: '⭐' };
 function quests() {
   const w = SEA.week; if (!w || !w.list) return ''; const all = w.list.every(q => q.got), left = Math.max(0, Math.ceil((new Date(w.ends_at) - Date.now()) / 864e5));
-  return `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind]}</span>`}<div><b>${QT[q.kind](q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : 'défi difficile'}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" data-quest="${q.n}"${done ? '' : ' disabled'}>${q.coral ? coral('+' + q.coral) : `+${q.pts} pts`}</button>`}</article>`; }).join('')}
+  return `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind] || '🎯'}</span>`}<div><b>${(QT[q.kind] || (() => 'Défi'))(q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : 'défi difficile'}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" data-quest="${q.n}"${done ? '' : ' disabled'}>${q.coral ? coral('+' + q.coral) : `+${q.pts || 0} pts`}</button>`}</article>`; }).join('')}
     <article class="q chest${w.chest ? ' got' : all ? ' due' : ''}">${cell('x2', all && !w.chest)}<div><b>Les trois réussis</b><small>un coffre mésopélagique</small></div>${w.chest ? '<span class="qOk">✓</span>' : `<button class="${all ? 'big' : 'ghost'} sm" data-quest="4"${all ? '' : ' disabled'}>${all ? 'Prendre' : `${w.list.filter(q => q.got).length} / 3`}</button>`}</article></div></section>`;
 }
 const chestBar = () => SEA.chests.length ? `<button class="chestBar" data-open>${cell('x' + SEA.chests[0].rank)}<b>${SEA.chests.length > 1 ? `${SEA.chests.length} coffres à ouvrir` : 'Un coffre à ouvrir'}</b><span class="big sm">Ouvrir</span></button>` : '';
@@ -227,7 +227,7 @@ async function showGifts() {
 /* ---------- mise à jour ---------- */
 const DRAW = { scrLocker: locker, scrPass: pass, scrShop: shop, scrCoral: coralPage };
 function redraw() {
-  const on = SEA.live && ACC.on; document.querySelectorAll('#tabs [data-sea]').forEach(b => { b.hidden = !on; }); document.body.classList.toggle('season', on);
+  const on = SEA.live && ACC.on; document.querySelectorAll('#tabs [data-sea]').forEach(b => { b.hidden = !on; }); document.body.classList.toggle('season', on); requestAnimationFrame(fitBar);
   { const c = $('coIco').getContext('2d'); c.clearRect(0, 0, 44, 44); coralIcon(c, 22, 22, 1.82); }
   $('coN').textContent = SEA.ready ? SEA.coral.toLocaleString('fr') : '0'; const s = SEA.season, lv = s ? levelAt(s.pts) : 0, due = s && s.pass ? [...Array(lv).keys()].filter(k => !s.claims.includes(k + 1)).length : 0;
   const qd = SEA.week && SEA.week.list ? SEA.week.list.filter(q => !q.got && q.have >= q.goal).length + (SEA.week.list.every(q => q.got) && !SEA.week.chest ? 1 : 0) : 0; $('psN').hidden = !(due + qd); $('psN').textContent = due + qd; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;

@@ -119,7 +119,7 @@ const S = {
       box(g, w, lin(g, 0, -TOP, 0, 0, [[0, '#1e2a78'], [.4, '#4a57ae'], [.72, '#8f86d2'], [1, '#efc0d8']]));
       for (let i = 0; i < 170; i++) disc(g, (r() - .5) * 2 * w, -TOP + r() * 330, r() < .07 ? 2.3 : .6 + r() * 1.1, `rgba(255,255,255,${.3 + r() * .6})`);
       g.save(); g.globalCompositeOperation = 'lighter';
-      for (const [y0, amp, f, ph, h, c] of [[-350, 34, .0052, .4, 190, '90,255,200'], [-400, 26, .0068, 2.3, 160, '120,190,255'], [-320, 22, .0045, 4, 140, '200,130,255']]) for (let x = -w; x < w; x += 5) { const y = y0 + Math.sin(x * f + ph) * amp, a = .07 + .13 * (Math.sin(x * f * 1.9 + ph * 2) * .5 + .5) * (.75 + .25 * Math.sin(x * .09)), hh = h * (.75 + .25 * Math.sin(x * .021 + ph)); g.fillStyle = lin(g, 0, y - hh, 0, y + 14, [[0, `rgba(${c},0)`], [.8, `rgba(${c},${a.toFixed(3)})`], [1, `rgba(${c},0)`]]); g.fillRect(x, y - hh, 5.6, hh + 14); }
+      for (const [y0, amp, col] of [[-400, 40, 'rgba(110,255,200,.12)'], [-335, 32, 'rgba(150,200,255,.1)']]) for (let k = 0; k < 6; k++) { g.strokeStyle = col; g.lineWidth = 46 - k * 6; g.beginPath(); for (let x = -w - 20; x <= w + 20; x += 10) g.lineTo(x, y0 + Math.sin(x * .0045 + k * .4 + y0) * amp + k * 6); g.stroke(); }
       g.restore();
       const mx = 40; glow(g, mx, -440, 250, '255,246,216', .6); disc(g, mx, -440, 46, '#fdf5d8'); for (const [a, b, q] of [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 18, 6]]) disc(g, mx + a, -440 + b, q, 'rgba(214,198,162,.45)');
       // montagnes à facettes

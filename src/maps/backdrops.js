@@ -67,10 +67,9 @@ export function farNeige(g, m) {
   const { W, H, L } = m, r = mulberry32(2), mx = 7.2 * U, my = 1.15 * U;
   g.fillStyle = lin(g, 0, 0, 0, L(1), [[0, '#26317c'], [.35, '#4a57ae'], [.65, '#8481cd'], [.85, '#c3a6da'], [1, '#efc0d8']]); g.fillRect(0, 0, W, H);
   for (let i = 0; i < 210; i++) { const x = r() * W, y = r() * L(5.2), s = r() < .06 ? 2.2 : .5 + r() * 1.1; g.fillStyle = `rgba(255,255,255,${.25 + r() * .6})`; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); if (s > 2) { g.fillRect(x - 6, y - .5, 12, 1); g.fillRect(x - .5, y - 6, 1, 12); } }
-  // aurore : rideaux verticaux qui ondulent
+  // aurore : le large bandeau doux des débuts de la carte (Clément le préfère aux rideaux verticaux)
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (const [k0, amp, f, ph, h, c] of [[1.75, 34, .0052, .4, 190, '90,255,200'], [1.35, 26, .0068, 2.3, 150, '120,190,255'], [2.25, 22, .0045, 4, 130, '200,130,255']])
-    for (let x = -10; x < W + 10; x += 5) { const y = k0 * U + Math.sin(x * f + ph) * amp + Math.sin(x * f * 2.7 + ph) * amp * .4, a = (.05 + .09 * (Math.sin(x * f * 1.9 + ph * 2) * .5 + .5)) * (.75 + .25 * Math.sin(x * .09)), hh = h * (.75 + .25 * Math.sin(x * .021 + ph)); g.fillStyle = lin(g, 0, y - hh, 0, y + 14, [[0, `rgba(${c},0)`], [.8, `rgba(${c},${a.toFixed(3)})`], [1, `rgba(${c},0)`]]); g.fillRect(x, y - hh, 5.6, hh + 14); }
+  for (const [y0, amp, col] of [[1.6, .5, 'rgba(110,255,200,.11)'], [2.4, .4, 'rgba(150,200,255,.09)']]) for (let k = 0; k < 6; k++) { g.strokeStyle = col; g.lineWidth = 46 - k * 6; g.beginPath(); for (let x = -20; x <= W + 20; x += 10) g.lineTo(x, y0 * U + Math.sin(x * .004 + k * .4 + y0) * amp * U + k * 6); g.stroke(); }
   g.restore();
   g.fillStyle = rad(g, mx, my, 2.8 * U, [[0, 'rgba(255,248,220,.6)'], [.2, 'rgba(255,242,220,.2)'], [1, 'rgba(255,240,220,0)']]); g.fillRect(0, 0, W, H);
   g.fillStyle = rad(g, mx - 12, my - 12, 62, [[0, '#fffdf0'], [.7, '#fbf1d2'], [1, '#e8d9b4']]); g.beginPath(); g.arc(mx, my, 46, 0, TAU); g.fill();

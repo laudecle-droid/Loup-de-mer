@@ -6,12 +6,14 @@ import { VIEW } from './renderer.js';
    ========================================================= */
 export const layerCache = {};
 
-export function buildLayer(m, paint, sc) {
+// pale : voile clair posé sur le décor seul (0 à 1), pour que les personnages ressortent
+export function buildLayer(m, paint, sc, pale = 0) {
   const c = document.createElement('canvas');
   c.width = Math.ceil((m.W + 2 * MARGIN) * sc); c.height = Math.ceil((m.H + 2 * MARGIN) * sc);
   const g = c.getContext('2d');
   g.setTransform(sc, 0, 0, sc, MARGIN * sc, MARGIN * sc);
   paint(g);
+  if (pale) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(250,234,232,${pale})`; g.fillRect(0, 0, c.width, c.height); g.restore(); }
   c.g = g;
   // Android peut vider un canvas quand l'appli passe en arrière-plan (la carte devenait noire) : on le refait
   c.addEventListener('contextrestored', () => { for (const k in layerCache) delete layerCache[k]; });
@@ -34,7 +36,7 @@ export function layersFor(m) {
     const keys = Object.keys(layerCache).sort((a, b) => layerCache[a].used - layerCache[b].used);
     while (keys.length >= KEEP) delete layerCache[keys.shift()];
     const fs = Math.min(FS, Math.sqrt(LAYER_PX / ((m.W + 2 * MARGIN) * (m.H + 2 * MARGIN))));   // pas de calque géant
-    layerCache[key] = { far: buildLayer(m, m.paintFar, fs * 0.45), back: buildLayer(m, m.paintBack, fs * 0.7), fore: buildLayer(m, m.paintFore, fs) };
+    layerCache[key] = { far: buildLayer(m, m.paintFar, fs * 0.45, m.pale && m.pale[0]), back: buildLayer(m, m.paintBack, fs * 0.7, m.pale && m.pale[1]), fore: buildLayer(m, m.paintFore, fs) };
   }
   layerCache[key].used = performance.now();
   return layerCache[key];

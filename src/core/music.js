@@ -8,6 +8,7 @@ const T = (f, title, by) => ({ f, title, by });
 export const LISTS = {
   salon: { name: 'Salon', icon: '🏠', map: 'neige', l: [T('salon-1', 'Cozy Christmas', 'Artur Aravidi'), T('salon-2', 'Christmas Lofi', 'SigmaMusicArt'), T('salon-3', 'Nostalgic Lofi Jazz', 'Yulius2Tudio'), T('salon-4', 'Christmas Magic', 'StudioKolomna'), T('salon-5', 'Christmas Lofi II', 'ZephiraMusic'), T('salon-6', 'Christmas Background', 'Nastelbom')] },
   boutique: { name: 'Boutique', icon: '🎁', map: 'neige', l: [T('boutique-1', 'Christmas Jazz Cafe Bossa', 'OpenMindAudio'), T('boutique-2', 'Christmas Morning', 'MiromaxMusic')] },
+  neige: { name: 'Neige', icon: '❄️', map: 'neige', l: [T('salon-1', 'Cozy Christmas', 'Artur Aravidi'), T('boutique-2', 'Christmas Morning', 'MiromaxMusic'), T('salon-4', 'Christmas Magic', 'StudioKolomna'), T('salon-6', 'Christmas Background', 'Nastelbom')] },   // plus douce que celle du mode
   loup: { name: 'Loup', icon: '🐺', map: 'epave', l: [T('loup-1', 'Funny Chase Music', 'Tunetank'), T('loup-2', 'Crazy Chase', 'Grand_Project'), T('loup-3', 'Cartoon Chase', 'Echo_Media')] },
   epervier: { name: 'Épervier', icon: '🦅', map: 'epervier', l: [T('epervier-1', 'Jungle Tribe, Action Tribal Drums', 'VasilYatsevich'), T('epervier-2', 'Running Through the Jungle', 'Moodmode'), T('epervier-3', 'Jungle Forest Wildlife', 'HitsLab')] },
   drapeau: { name: 'Drapeau', icon: '🚩', map: 'drapeau', l: [T('drapeau-1', 'A Cinematic Epic Heroic Battle', 'Alex_Besss'), T('drapeau-2', 'Battle for the Sun', 'VasilYatsevich'), T('drapeau-3', 'Epic Heroic Adventure', 'PlaySound')] },
@@ -15,11 +16,11 @@ export const LISTS = {
   zone: { name: 'Zone', icon: '🌋', map: 'zone', l: [T('zone-1', 'Lava', 'SoulProdMusic'), T('zone-2', 'Lavabrook', 'DMASSAIII'), T('zone-3', 'Dark Fight', 'MontogoRonto')] },
   dropper: { name: 'Dropper', icon: '🫧', map: 'dropper', l: [T('dropper-1', 'Space Ship Journal: Under Water', 'TheFealdoProject'), T('dropper-2', 'Atmospheric Soundscape Under Water', 'Onaldin_Music')] },
 };
-export const SOUND_BY = [['Rires d’enfants', 'freesound_community'], ['Rire', 'Marta Valentinyi'], ['Boule de neige', 'Alex_Jauk'], ['Pas dans la neige', 'RobMosCreative'], ['Luge sur la neige', 'SSPSurvival']];
+export const SOUND_BY = [['Rires d’enfants', 'freesound_community'], ['Rire', 'Marta Valentinyi'], ['Applaudissements', 'ScottishPerson'], ['Boule de neige', 'Alex_Jauk'], ['Pas dans la neige', 'RobMosCreative'], ['Luge sur la neige', 'SSPSurvival']];
 export const MUS = { list: 'salon', i: 0, on: false, auto: true, loop: false, off: false, an: null, hold: false };   // off : le joueur a mis en pause ; hold : le trailer a la main
 const subs = new Set(); export const onMusic = f => { subs.add(f); return () => subs.delete(f); }; const tell = () => subs.forEach(f => f());
 let A = [], cur = 0, order = [], ready = false, master = null, seq = 0;
-const vol = () => ((settings.music ?? 5) / 10) ** 1.5;
+const vol = () => ((settings.music ?? 4) / 10) ** 2 * .7;
 const duck = () => G && G.state === 'pause' ? .4 : 1;
 export const track = () => LISTS[MUS.list].l[MUS.i];
 export const player = () => A[cur] && A[cur].el;
@@ -50,7 +51,7 @@ export function toggle(on = !MUS.on) {
 export function setLoop(v) { MUS.loop = v; A.forEach(a => { a.el.loop = v; }); tell(); }
 export function setAuto(v) { MUS.auto = v; if (v) follow(); tell(); }
 export function setVol() { if (master) ramp(master, vol() * duck(), .12); }
-const wanted = () => G && (current === null || ['scrPause', 'scrEnd', 'scrPodium'].includes(current)) ? G.mode.id : ['scrLocker', 'scrPass', 'scrShop', 'scrCoral'].includes(current) ? 'boutique' : 'salon';
+const wanted = () => G && (current === null || ['scrPause', 'scrEnd', 'scrPodium'].includes(current)) ? G.map.id === 'neige' ? 'neige' : G.mode.id : ['scrLocker', 'scrPass', 'scrShop', 'scrCoral'].includes(current) ? 'boutique' : 'salon';
 let lastDuck = 1;
 function follow(force) {
   if (!ready || document.hidden || MUS.hold) return; const d = duck(); if (d !== lastDuck) { lastDuck = d; ramp(master, vol() * d, .5); }

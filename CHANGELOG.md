@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 27.4 — Une étoile est tombée du ciel
+- **Trailer** refait, plus vivant : formes rondes, aurore boréale, igloos, pingouins ; les personnages ont des bras, une bouche et des expressions. L'histoire suit une étoile de mer : elle donne un cœur au bonhomme de neige, gèle l'eau en terrain de jeu, puis tout le monde saute pour la rattraper.
+- **Écran de chargement** festif et animé, en trois couches.
+- **Volumes** : musique et sons nettement plus doux, et le bas des curseurs est vraiment bas.
+- **Neige** : retour du large bandeau d'aurore boréale ; playlist de Noël douce propre à la carte ; le canon s'entend tirer et ses boules font un bruit quand elles nous touchent.
+- **Épervier** : décor plus pâle pour que les personnages ressortent ; plus de halo autour d'eux.
+- **Tenues** : bec de l'oiseau redessiné ; la huppe et les oreilles passent derrière les chapeaux.
+- **Podium** : applaudissements courts et discrets ; la couronne suit le vainqueur quand il danse.
+- **Ligues** : les plafonds de points ne s'affichent plus, ils se règlent seulement dans l'administration.
+- **Barre du haut** : le titre ne passe plus sur les onglets, quelle que soit la largeur.
+
 ## 27.3 — Trailer 3D, écran de chargement, ambiance de Noël
 - **Trailer** de 43 secondes en vraie 3D, calé sur la musique, proposé une fois par appareil à la première visite ; bouton Passer, et à revoir depuis la page Pass.
 - **Écran de chargement** de la saison : tout le monde s'envole du tremplin gelé. Une image pour l'ordinateur, une pour le téléphone.

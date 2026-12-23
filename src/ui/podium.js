@@ -1,5 +1,7 @@
 import { SEA } from '../account/season.js';
+import { dance } from '../cosmetics/extras.js';
 import { drawWho } from '../cosmetics/looks.js';
+import { sfx } from '../core/sfx.js';
 // Podium du tournoi, animé (entre les manches et à la fin) : la caméra s'approche, les marches montent de la 3e à la 1re,
 // les persos tombent dessus, les points s'ajoutent. À la fin du tournoi : couronne et confettis.
 
@@ -13,6 +15,7 @@ export function playPodium(canvas, l, fin) {
   cv = canvas; list = l; final = fin; t0 = performance.now();
   conf = fin ? Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: -Math.random() * 1.1, v: .16 + Math.random() * .2, a: Math.random() * 6, c: l[i % l.length].color, s: 3 + Math.random() * 4 })) : [];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) t0 -= 6000;
+  sfx.play('foule', fin ? .4 : .22, 1, 3);   // bref et discret
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function frame(now) {
@@ -66,7 +69,8 @@ function draw(t) {
     if (p.e.pts !== null) label(c, `${shown} pt${shown > 1 ? 's' : ''}`, p.x, top, 9.4, '#ffe08a', 900);
     if (p.e.last > 0 && since > .15 && since < 2.2) { const r = (since - .15) / 2.05; c.globalAlpha = 1 - r ** 3; label(c, `+${p.e.last}`, p.x + 21, top - 5 - r * 16, 9.5, '#8ff0a4', 900); }
     c.globalAlpha = 1;
-    if (final && p.i === 0 && since > .5) { const cr = back(clamp01((since - .5) / .4)); c.save(); c.translate(p.x, hop - 30 * s + 3); c.scale(cr, cr); c.fillStyle = '#ffd34d'; c.strokeStyle = '#a5741a'; c.lineWidth = .9; c.beginPath(); [[-9, 1], [-10, -8], [-5, -3.5], [0, -11], [5, -3.5], [10, -8], [9, 1]].forEach(([a, b], j) => j ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    if (final && p.i === 0 && since > .5) { const cr = back(clamp01((since - .5) / .4)); const dp = dn ? dance(dn, since - 1) : null; c.save(); c.translate(p.x + (dp ? (dp.x || 0) * s : 0), hop + (dp ? (dp.y || 0) * s : 0) - 30 * s + 3); c.scale(cr, cr);   // la couronne suit la danse
+      c.fillStyle = '#ffd34d'; c.strokeStyle = '#a5741a'; c.lineWidth = .9; c.beginPath(); [[-9, 1], [-10, -8], [-5, -3.5], [0, -11], [5, -3.5], [10, -8], [9, 1]].forEach(([a, b], j) => j ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); c.stroke(); c.restore(); }
   }
   c.restore();
   if (final && t > 1.9) for (const f of conf) { const y = (f.y + (t - 1.9) * f.v * 2) % 1.15; if (y < 0) continue; c.save(); c.translate(f.x * W + Math.sin(t * 2 + f.a) * 14, y * H); c.rotate(t * 3 + f.a); c.fillStyle = f.c; c.fillRect(-f.s / 2, -f.s / 4, f.s, f.s / 2); c.restore(); }

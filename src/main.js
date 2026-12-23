@@ -10,6 +10,7 @@ import { NET } from './net/session.js';
 import { botDropper } from './bots/dropper.js';
 import { endGame, startGame, stepGame } from './game/game.js';
 import { ensureFresh } from './core/fresh.js';
+import { fitBar, show } from './ui/screens.js';
 import { fpsAvg, frame, initBackgroundBeat, perf } from './game/loop.js';
 import { free, surfaceAt } from './engine/geometry.js';
 import { hazardHits, hazardShape } from './modes/dropper.js';
@@ -33,11 +34,10 @@ import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
 import { render } from './render/renderer.js';
 import { resize } from './render/canvas.js';
-import { show } from './ui/screens.js';
 import { sim } from './engine/sim.js';
 export function boot() {
   addEventListener('resize', resize);
-  resize();
+  resize(); addEventListener('resize', fitBar); new ResizeObserver(fitBar).observe(document.getElementById('btnAcc'));
   show('scrOnline');   // l'accueil : le salon
   requestAnimationFrame(frame);
   window.__tour = () => TOUR;   // tests : le tournoi en cours

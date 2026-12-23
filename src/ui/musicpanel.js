@@ -24,7 +24,7 @@ export function openMusic() {
   openModal(`<div class="mus"><div class="muDeck"><canvas id="muCv"></canvas><div class="muNow"><b id="muT"></b><span id="muBy"></span></div></div>
     <div class="muBar"><span id="muA">0:00</span><input type="range" id="muP" min="0" max="1000" value="0" aria-label="Position dans le morceau"><span id="muB">0:00</span></div>
     <div class="muBtns"><button class="muS" id="muLoop" title="Répéter ce morceau" aria-label="Répéter ce morceau">${ic('loop')}</button><button class="muM" id="muPrev" title="Morceau précédent" aria-label="Morceau précédent">${ic('prev')}</button><button class="muL" id="muPlay" aria-label="Lecture ou pause"></button><button class="muM" id="muNext" title="Morceau suivant" aria-label="Morceau suivant">${ic('next')}</button><button class="muS" id="muCred" title="Crédits" aria-label="Crédits">©</button></div>
-    <div class="muVols"><label><span>🎵 Musique</span><input type="range" id="muV" min="0" max="10" value="${settings.music ?? 5}"></label><label><span>🔔 Sons</span><input type="range" id="muS" min="0" max="10" value="${settings.sfx ?? 6}"></label></div>
+    <div class="muVols"><label><span>🎵 Musique</span><input type="range" id="muV" min="0" max="10" value="${settings.music ?? 4}"></label><label><span>🔔 Sons</span><input type="range" id="muS" min="0" max="10" value="${settings.sfx ?? 5}"></label></div>
     <button class="muAuto" id="muAuto" role="switch"><i></i><span><b>Suivre le jeu</b><small>La musique change avec l’écran et le mode</small></span></button>
     <div class="muTabs" id="muTabs"></div><div class="muList" id="muList"></div></div>`, box => {
     box.classList.add('musBox'); const q = id => box.querySelector('#' + id);
@@ -44,7 +44,7 @@ function draw() {
   $('muList').innerHTML = LISTS[tab].l.map((x, i) => { const me = tab === MUS.list && i === MUS.i; return `<button data-i="${i}" class="${me ? 'on' : ''}"><i>${me && MUS.on ? '<s></s><s></s><s></s>' : i + 1}</i><span><b>${esc(x.title)}</b><small>${esc(x.by)}</small></span></button>`; }).join('');
 }
 function credits() {
-  openModal(`<div class="cred"><h2>Musiques et sons</h2><p>Merci à ces artistes. Morceaux et sons viennent de Pixabay (licence de contenu Pixabay).</p>${Object.values(LISTS).map(l => `<h3>${l.icon} ${l.name}</h3><ul>${l.l.map(t => `<li><b>${esc(t.title)}</b> ${esc(t.by)}</li>`).join('')}</ul>`).join('')}<h3>🎬 Trailer</h3><ul><li><b>One Last Time</b> ADMfreemusic</li></ul><h3>🔔 Sons</h3><ul>${SOUND_BY.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul><p class="hint">Les autres sons sont fabriqués par le jeu.</p><button class="big" id="crBack">Retour</button></div>`, b => { b.querySelector('#crBack').onclick = openMusic; });
+  openModal(`<div class="cred"><h2>Musiques et sons</h2><p>Merci à ces artistes. Morceaux et sons viennent de Pixabay (licence de contenu Pixabay).</p>${Object.entries(LISTS).filter(([k]) => k !== 'neige').map(([, l]) => `<h3>${l.icon} ${l.name}</h3><ul>${l.l.map(t => `<li><b>${esc(t.title)}</b> ${esc(t.by)}</li>`).join('')}</ul>`).join('')}<h3>🎬 Trailer</h3><ul><li><b>One Last Time</b> ADMfreemusic</li></ul><h3>🔔 Sons</h3><ul>${SOUND_BY.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('')}</ul><p class="hint">Les autres sons sont fabriqués par le jeu.</p><button class="big" id="crBack">Retour</button></div>`, b => { b.querySelector('#crBack').onclick = openMusic; });
 }
 function loop(now) {
   const cv = $('muCv'); if (!cv) { raf = 0; return; } raf = requestAnimationFrame(loop); const t = now / 1000, p = player();
