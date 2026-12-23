@@ -11,7 +11,8 @@ Le site marche sans comptes. Ils s'activent quand `src/account/config.js` contie
 
 1. **SQL Editor → New query** : colle tout le contenu de `supabase/1-schema.sql`, puis **Run**. Il doit répondre *Success*. Le script peut être relancé sans rien effacer, par exemple après une mise à jour.
 2. Même chose avec `supabase/3-saisons.sql` (casier, pass, boutique, coraux). Tant qu'il n'est pas lancé, ces pages restent cachées. Il est relançable lui aussi, à refaire si le catalogue change (`node tools/gen_items.mjs` le met à jour).
-3. Plus tard, une fois ton compte créé sur le site : nouvelle requête avec `supabase/2-admin.sql`, en mettant **ton adresse e-mail** à la place de `TON-ADRESSE@exemple.fr`, puis **Run**. La dernière ligne doit afficher ton pseudo avec le rôle `admin`.
+3. Puis `supabase/4-defis.sql` (défis de la semaine, cadeaux entre amis).
+4. Plus tard, une fois ton compte créé sur le site : nouvelle requête avec `supabase/2-admin.sql`, en mettant **ton adresse e-mail** à la place de `TON-ADRESSE@exemple.fr`, puis **Run**. La dernière ligne doit afficher ton pseudo avec le rôle `admin`.
 
 ## 3. Connexion par e-mail
 

@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 27.1 — Musique, défis, cadeaux, tenues redessinées
+- **Musique** : 24 morceaux, une playlist par lieu et par mode, fondus. Panneau ♪ (aussi dans la pause) : pause, suivant, précédent, répéter, volumes, choix d'une playlist, crédits.
+- **Sons** : rires quand le loup change, pas dans la neige, glisse sur la glace, applaudissements au podium.
+- **Tenues** : les 85 objets, les coffres et le personnage de base entièrement redessinés (matière, ombres, contours). Les bots n'ont jamais de tenue.
+- **Taille** : le corps remplit exactement la zone de contact sur toutes les cartes ; poisson et oiseau affinés.
+- **Coraux** : une vraie pièce, corail orange sur émail bleu.
+- **Pass** : numéros sur médailles, paliers pris dans la glace qu'une boule de neige brise ; le palier 1 s'ouvre tout seul après l'achat.
+- **Casier** : seulement ce qu'on possède. L'administrateur peut essayer tout le catalogue, sans le débloquer.
+- **Défis de la semaine** et **cadeaux entre amis** (après `supabase/4-defis.sql`).
+
 ## 27.0 — Saison 1 « Banquise Party » : casier, pass, boutique
 Visible une fois `supabase/3-saisons.sql` lancé dans Supabase ; avant, le jeu garde ses anciens personnages.
 - **Coraux** : la monnaie du jeu. 100 à la création du compte, puis par le pass, les coffres et le podium des ligues (5, 4, 3 par semaine ; 15, 12, 9 par mois).

@@ -8,7 +8,7 @@ from _lib import CHROME, salon_host, salon_join, salon_set, serve
 OUT = '/tmp/ldm-saison/'; os.makedirs(OUT, exist_ok=True); check = A.check
 async def main():
     from playwright.async_api import async_playwright
-    srv, url = serve(); url += '?net=local'; A.fresh_db(); t = '/tmp/ldm_3-saisons.sql'; open(t, 'w').write(open(os.path.join(HERE, '../supabase/3-saisons.sql')).read()); os.chmod(t, 0o644); A.psql(t)
+    srv, url = serve(); url += '?net=local'; A.fresh_db(); t = '/tmp/ldm_3-saisons.sql'; open(t, 'w').write(open(os.path.join(HERE, '../supabase/3-saisons.sql')).read()); os.chmod(t, 0o644); A.psql(t); t = '/tmp/ldm_4-defis.sql'; open(t, 'w').write(open(os.path.join(HERE, '../supabase/4-defis.sql')).read()); os.chmod(t, 0o644); A.psql(t)
     fs = subprocess.Popen(['python3', os.path.join(HERE, 'supa/fake_server.py'), '8790', 'ldm_test']); time.sleep(.8); errs = []
     try:
         A.sql("update public.seasons set starts_on = public.ldm_today() - 3, ends_on = public.ldm_today() + 30;")
@@ -25,10 +25,14 @@ async def main():
             P = await A.page(b, url, errs, 'Clem'); F = await P.context.new_page(); F.on('pageerror', lambda e: errs.append(f'Ami: {e}'))   # même navigateur : le réseau local relie les onglets ; ouvert avant la connexion, l'ami reste invité
             await F.goto(url + '&mk=ami'); await F.wait_for_function("__ldm.ACC.state === 'ready'"); await P.bring_to_front(); await A.signup(P, 'clem@x.fr', 'Clem'); await P.wait_for_timeout(800); await P.click('#modal .mX'); await P.wait_for_timeout(1500)
             check(await P.is_visible('.offer') and '100 coraux' in await P.inner_text('.offer'), 'le pass est proposé à la création du compte'); await P.screenshot(path=OUT + '2-offre.png')
-            await P.click('[data-of=yes]'); await P.wait_for_timeout(900); check(await P.is_visible('#scrPass') and await P.inner_text('#coN') == '0', 'pass pris : 0 corail, page du pass')
+            await P.click('[data-of=yes]'); await P.wait_for_timeout(1300); check('Palier 1' in await P.inner_text('#rvTxt'), 'palier 1 : il s’ouvre tout seul'); await P.screenshot(path=OUT + '2b-palier.png')
+            for _ in range(40):
+                if await P.is_hidden('#reveal'): break
+                await P.click('[data-rv=next],[data-rv=skip]'); await P.wait_for_timeout(120)
+            check(await P.is_visible('#scrPass') and await P.inner_text('#coN') == '0', 'pass pris : 0 corail, page du pass')
             uid = A.sql("select id from public.profiles where pseudo = 'Clem';")['data']; A.sql(f"insert into public.points (user_id, day, mode, pts) values ('{uid}', public.ldm_today(), 'loup', 1100);")
-            await P.click('#tabs [data-go=scrLocker]'); await P.wait_for_timeout(500); check('0 sur 85' in await P.inner_text('.lkN'), 'casier vide au début'); await P.screenshot(path=OUT + '3-vide.png')
-            await P.click('#tabs [data-go=scrPass]'); await P.wait_for_timeout(700); await P.click('[data-claim=all]'); await P.wait_for_timeout(2500); check(await P.is_visible('#reveal'), 'cadeaux montrés un par un'); await P.screenshot(path=OUT + '4-cadeau.png')
+            await P.click('#tabs [data-go=scrLocker]'); await P.wait_for_timeout(500); check('(9 en tout)' in await P.inner_text('.lkN') and not await P.locator('.cd.lock').count(), 'casier : les 9 cadeaux du palier 1, rien d’autre'); await P.screenshot(path=OUT + '3-vide.png')
+            await P.click('#tabs [data-go=scrPass]'); await P.wait_for_timeout(700); await P.click('[data-claim=all]'); await P.wait_for_timeout(6000); check(await P.is_visible('#reveal'), 'cadeaux montrés un par un'); await P.screenshot(path=OUT + '4-cadeau.png')
             n = 0
             while n < 60:
                 if not await P.is_visible('#reveal'):
@@ -38,12 +42,12 @@ async def main():
                 if await q.count(): await q.click(); await P.wait_for_timeout(3200)
                 else:
                     w = P.locator('[data-rv=wear]'); name = await P.inner_text('#rvTxt h2')
-                    if name in ('Bonnet de Noël', 'Pull de Noël', 'Neige', 'Flocons', 'Vert') and await w.count(): await w.click(); await P.wait_for_timeout(450)
+                    if name in ('Bonnet de Noël', 'Pull de Noël', 'Neige', 'Flocons') and await w.count(): await w.click(); await P.wait_for_timeout(450)
                     else: await P.click('[data-rv=next]'); await P.wait_for_timeout(120)
-            w = A.sql(f"select worn::text from public.wallets where user_id = '{uid}';")['data']; check(all(k in w for k in ('a-bonnet', 'h-noel', 'b-neige', 't-flocon', 'k-vert')), f'{n} cadeaux ouverts, cinq équipés : {w}')
+            w = A.sql(f"select worn::text from public.wallets where user_id = '{uid}';")['data']; check(all(k in w for k in ('a-bonnet', 'h-noel', 'b-neige', 't-flocon')), f'{n} écrans, quatre équipés : {w}')
             check(A.sql(f"select count(*) from public.pass_claims where user_id = '{uid}';")['data'] == '10', 'dix paliers récupérés à 1100 points')
             await P.screenshot(path=OUT + '4b-pass.png'); check(not errs, f'aucune erreur jusqu’ici {errs[:2]}')
-            await P.click('#tabs [data-go=scrLocker]', timeout=5000); await P.wait_for_timeout(500); await P.click('[data-slot=body]'); await P.click('[data-wear=s-poisson]'); await P.click('[data-keep="1"]'); await P.wait_for_timeout(500); await P.click('[data-wear=h-noel]'); await P.wait_for_timeout(200)
+            await P.click('#tabs [data-go=scrLocker]', timeout=5000); await P.wait_for_timeout(500); await P.click('[data-slot=color]'); await P.click('[data-wear=k-vert]'); await P.click('[data-save]'); await P.wait_for_timeout(500); await P.click('[data-slot=body]'); await P.click('[data-wear=s-poisson]'); await P.click('[data-keep="1"]'); await P.wait_for_timeout(500); await P.click('[data-wear=h-noel]'); await P.wait_for_timeout(200)
             check('s-poisson' in A.sql(f"select sets::text from public.wallets where user_id = '{uid}';")['data'] and 'h-noel' in A.sql(f"select worn::text from public.wallets where user_id = '{uid}';")['data'], 'tenue préenregistrée sans changer celle portée'); await P.screenshot(path=OUT + '5-casier.png')
             A.sql(f"update public.wallets set coral = 60 where user_id = '{uid}';"); await P.click('#tabs [data-go=scrShop]'); await P.wait_for_timeout(700); q = P.locator('[data-buy=s-epices]'); await q.click(); check(await P.is_hidden('#reveal'), 'achat : une confirmation est demandée'); await q.click(); await P.wait_for_timeout(900)
             check('Pain' in await P.inner_text('#rvTxt h2') and await P.inner_text('#coN') == '10', 'achat à 50 coraux, il en reste 10'); await P.click('[data-rv=next]'); await P.wait_for_timeout(300); check('Obtenu' in await P.inner_text('.shop'), 'bouton « Obtenu »'); await P.screenshot(path=OUT + '6-boutique.png')

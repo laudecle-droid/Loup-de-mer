@@ -1,5 +1,6 @@
 import { SEA } from '../account/season.js';
 import { drawWho } from '../cosmetics/looks.js';
+import { sfx } from '../core/sfx.js';
 // Podium du tournoi, animé (entre les manches et à la fin) : la caméra s'approche, les marches montent de la 3e à la 1re,
 // les persos tombent dessus, les points s'ajoutent. À la fin du tournoi : couronne et confettis.
 
@@ -13,6 +14,7 @@ export function playPodium(canvas, l, fin) {
   cv = canvas; list = l; final = fin; t0 = performance.now();
   conf = fin ? Array.from({ length: 90 }, (_, i) => ({ x: Math.random(), y: -Math.random() * 1.1, v: .16 + Math.random() * .2, a: Math.random() * 6, c: l[i % l.length].color, s: 3 + Math.random() * 4 })) : [];
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) t0 -= 6000;
+  sfx.play('foule', fin ? .6 : .32, fin ? 1.3 : .8, 3);
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function frame(now) {

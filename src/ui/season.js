@@ -1,10 +1,13 @@
 import { $, esc, mulberry32, rr } from '../core/util.js';
-import { ACC } from '../account/account.js';
+import { ACC, rpc } from '../account/account.js';
 import { BASE_DANCE, CHESTS, ITEMS, OFFERS, PASS, RAR, SEASON, SLOTS, levelAt, levelGift, levelPts } from '../cosmetics/catalog.js';
 import { DANCE_T, coralIcon, drawBadge, drawChest, drawCoins, drawFrame, drawItem, drawLook, drawPuff } from '../cosmetics/extras.js';
+import { FR } from '../account/friends.js';
+import { MODES } from '../modes/index.js';
 import { SEA, act, has, loadSeason, onSeason, saveOutfit } from '../account/season.js';
 import { closeModal, modalOpen, openModal } from './modal.js';
 import { colorsFor, fitOn } from '../cosmetics/looks.js';
+import { drawMini } from './minis.js';
 import { openAccount } from '../account/ui.js';
 import { sfx } from '../core/sfx.js';
 import { show, showHooks } from './screens.js';
@@ -14,8 +17,9 @@ const PAGES = { scrLocker: 'lkBox', scrPass: 'psBox', scrShop: 'shpBox', scrCora
 const coral = n => `<span class="cor"><canvas class="ci" width="44" height="44"></canvas>${n}</span>`;
 const chip = r => `<span class="rar r${r}">${RAR[r].name}</span>`;
 const cell = (id, live) => `<canvas class="it" data-it="${id}"${live ? ' data-live' : ''}></canvas>`;
+const chestName = r => 'Coffre ' + ['', 'épipélagique', 'mésopélagique', 'bathypélagique', 'abyssal', 'hadal'][r];
 const giftRar = e => e.i ? ITEMS[e.i].rar : e.b ? e.b : e.c >= 30 ? 4 : 3;
-const giftName = e => e.i ? ITEMS[e.i].name : e.b ? `Coffre ${RAR[e.b].name.toLowerCase()}` : `${e.c} coraux`;
+const giftName = e => e.i ? ITEMS[e.i].name : e.b ? chestName(e.b) : `${e.c} coraux`;
 const giftId = e => e.i || (e.b ? 'x' + e.b : 'c' + e.c);
 const mine = () => { const c = colorsFor([{ worn: SEA.worn }])[0]; return c; };
 const until = () => { const ms = new Date(SEA.season.ends_at) - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return ms < 0 ? 'Saison finie' : d > 1 ? `Encore ${d} jours` : `Encore ${d * 24 + h} h`; };
@@ -47,6 +51,14 @@ function gate(box, what) {
   box.innerHTML = ACC.user ? `<section class="pn lone"><h2>${what}</h2><p>${esc(SEA.err || 'Chargement…')}</p>${SEA.err ? '<button class="big" data-retry>Réessayer</button>' : ''}</section>`
     : `<section class="pn lone"><canvas class="it" data-it="s-bonhomme" data-live></canvas><h2>${what} : avec un compte</h2><p>Crée ton compte gratuit : tu commences avec <b>100 coraux</b>, de quoi prendre le pass de la saison ${SEASON.id}, « ${SEASON.name} ».</p><div class="row"><button class="big" data-acc="signup">Créer un compte</button><button class="ghost" data-acc="login">Se connecter</button></div></section>`;
   icons(box); wakeSeason(); return true;
+}
+// défis de la semaine : trois cartes et le coffre de ceux qui les réussissent tous
+const QT = { wins: q => `Gagne ${q.goal} parties`, games: q => `Joue ${q.goal} parties`, modes: q => `Joue à ${q.goal} modes différents`, days: q => `Joue ${q.goal} jours différents`, allwins: q => `Gagne ${q.goal} parties, tous modes`, pts: q => `Gagne ${q.goal} points de ligue` };
+const QI = { modes: '🎲', days: '📅', allwins: '🏆', pts: '⭐' };
+function quests() {
+  const w = SEA.week; if (!w || !w.list) return ''; const all = w.list.every(q => q.got), left = Math.max(0, Math.ceil((new Date(w.ends_at) - Date.now()) / 864e5));
+  return `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind]}</span>`}<div><b>${QT[q.kind](q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : 'cette semaine'}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" data-quest="${q.n}"${done ? '' : ' disabled'}>${coral('+' + q.coral)}</button>`}</article>`; }).join('')}
+    <article class="q chest${w.chest ? ' got' : all ? ' due' : ''}">${cell('x2', all && !w.chest)}<div><b>Les trois réussis</b><small>un coffre mésopélagique</small></div>${w.chest ? '<span class="qOk">✓</span>' : `<button class="${all ? 'big' : 'ghost'} sm" data-quest="4"${all ? '' : ' disabled'}>${all ? 'Prendre' : `${w.list.filter(q => q.got).length} / 3`}</button>`}</article></div></section>`;
 }
 const chestBar = () => SEA.chests.length ? `<button class="chestBar" data-open>${cell('x' + SEA.chests[0].rank)}<b>${SEA.chests.length > 1 ? `${SEA.chests.length} coffres à ouvrir` : 'Un coffre à ouvrir'}</b><span class="big sm">Ouvrir</span></button>` : '';
 
@@ -92,8 +104,8 @@ function pass() {
     ${s.pass ? due.length ? `<button class="big" data-claim="all">Tout récupérer (${due.length})</button>` : '<span class="psOk">✓ Pass débloqué</span>' : s.over ? '' : `<button class="big" data-buypass>Débloquer le pass ${coral(s.price)}</button>`}</section>
     <div class="psTrack" id="psTrack"><div class="psIn" style="width:${W}rem"><canvas id="psBg"></canvas><svg viewBox="0 0 ${W} 19" preserveAspectRatio="none"><path d="${p}" class="p0"/><path d="${p}" class="p1"/></svg>
     ${Array.from({ length: last }, (_, k) => { const n = k + 1, g = levelGift(n), e = g[0], st = got.has(n) ? 'got' : n <= lv ? s.pass ? 'due' : 'open' : ''; return `<button class="nd r${giftRar(e)} ${st}${n === 30 ? ' top' : ''}" style="left:${X(n)}rem;top:${Y(n)}%" data-lv="${n}">${cell(giftId(e))}${g.length > 1 ? `<em>+${g.length - 1}</em>` : e.c ? `<em>${e.c}</em>` : ''}<b class="no${n > 99 ? ' s' : ''}">${n > 30 ? levelPts(n).toLocaleString('fr') : n}</b>${st === 'got' ? '<u>✓</u>' : st === 'due' ? '<u class="go">Ouvrir</u>' : ''}</button>`; }).join('')}</div></div>
-    <p class="hint psHint">${s.pass ? 'Joue à n’importe quel mode : tes points de ligue font avancer le pass.' : 'Tes points comptent déjà : en prenant le pass, tu récupères tout de suite les paliers atteints.'} Touche une récompense pour la voir.</p>`;
-  icons(box); snowBg($('psBg')); const tr = $('psTrack'), at = tr.querySelector(`[data-lv="${Math.max(1, due[0] || lv)}"]`); if (at) tr.scrollLeft = at.offsetLeft - tr.clientWidth / 2;
+    ${quests()}<p class="hint psHint">${s.pass ? 'Joue à n’importe quel mode : tes points de ligue font avancer le pass.' : 'Tes points comptent déjà : en prenant le pass, tu récupères tout de suite les paliers atteints.'} Touche une récompense pour la voir.</p>`;
+  icons(box); box.querySelectorAll('.qM').forEach(cv => drawMini(cv, cv.dataset.mode, MODES[cv.dataset.mode].maps[0])); snowBg($('psBg')); const tr = $('psTrack'), at = tr.querySelector(`[data-lv="${Math.max(1, due[0] || lv)}"]`); if (at) tr.scrollLeft = at.offsetLeft - tr.clientWidth / 2;
   wakeSeason();
 }
 // le sentier : collines, sapins et guirlandes, jusqu'au bonhomme de neige
@@ -113,16 +125,16 @@ function shop() {
   const owned = o => o.pack ? o.pack.some(e => e.i && has(e.i)) : has(o.id);
   box.innerHTML = `${chestBar()}<section class="shHd"><div><small>Boutique de la saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2></div><p>Des objets qu’on ne trouve ni dans le pass, ni dans les coffres.</p></section>
     <div class="shop">${L.map(o => `<article class="sc r${rar(o)}${o.price >= 70 ? ' wide' : ''}"><button class="see" data-see="${o.id}" aria-label="Voir ${esc(o.name)}">${cell(o.id, true)}</button>${chip(rar(o))}<b>${esc(o.name)}</b>${o.chest ? `<small>${CHESTS[o.chest].n} élément${CHESTS[o.chest].n > 1 ? 's' : ''} au hasard, jamais un objet que tu as déjà · <button class="link inl" data-odds="${o.chest}">chances</button></small>` : o.pack ? `<small>${o.pack.map(giftName).join(' + ')}</small>` : ''}
-      ${owned(o) ? '<button class="ghost got" disabled>✓ Obtenu</button>' : `<button class="big sm${SEA.coral < o.price ? ' poor' : ''}" data-buy="${o.id}">Obtenir ${coral(o.price)}</button>`}</article>`).join('')}</div>`;
+      ${owned(o) ? '<button class="ghost got" disabled>✓ Obtenu</button>' : `<button class="big sm${SEA.coral < o.price ? ' poor' : ''}" data-buy="${o.id}">Obtenir ${coral(o.price)}</button>`}${SEA.week && ITEMS[o.id] ? `<button class="gv" data-give="${o.id}">🎁 Offrir à un ami</button>` : ''}</article>`).join('')}</div>`;
   icons(box); wakeSeason();
 }
 /* ---------- coraux ---------- */
-const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', league: 'Podium de la ligue' };
+const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', gift: 'Cadeau offert', league: 'Podium de la ligue' };
 function coralPage() {
   const box = $('coBox'); if (gate(box, 'Tes coraux')) return;
   box.innerHTML = `<div class="co"><section class="pn coBig"><canvas class="it" data-it="c1" data-live></canvas><b>${SEA.coral.toLocaleString('fr')}</b><p>Acheter des coraux : pas encore possible.</p></section>
     <section class="pn"><h2>En gagner</h2><ul class="coHow"><li><b>100</b> en finissant le pass (il en coûte ${SEASON.price})</li><li><b>5, 10 ou 20</b> parfois dans un coffre</li><li><b>5, 4 et 3</b> pour le podium de la ligue de la semaine</li><li><b>15, 12 et 9</b> pour celui du mois</li><li><b>5</b> tous les 120 points une fois le pass fini</li></ul></section>
-    <section class="pn"><h2>Derniers mouvements</h2><ul class="coLog">${SEA.log.map(l => `<li><span>${LOG[l.why] || l.why}${l.why === 'shop' && l.ref ? ' : ' + esc((ITEMS[l.ref] || OFFERS.find(o => o.id === l.ref) || { name: '' }).name) : l.why === 'pass' && l.d > 0 ? ` : palier ${l.ref}` : ''}</span><b class="${l.d > 0 ? 'up' : ''}">${l.d > 0 ? '+' : '−'}${Math.abs(l.d)}</b></li>`).join('')}</ul></section></div>`;
+    <section class="pn"><h2>Derniers mouvements</h2><ul class="coLog">${SEA.log.map(l => `<li><span>${LOG[l.why] || l.why}${(l.why === 'shop' || l.why === 'gift') && l.ref ? ' : ' + esc((ITEMS[l.ref] || OFFERS.find(o => o.id === l.ref) || { name: '' }).name) : l.why === 'pass' && l.d > 0 ? ` : palier ${l.ref}` : ''}</span><b class="${l.d > 0 ? 'up' : ''}">${l.d > 0 ? '+' : '−'}${Math.abs(l.d)}</b></li>`).join('')}</ul></section></div>`;
   icons(box); wakeSeason();
 }
 
@@ -131,8 +143,11 @@ let R = null;   // { kind: 'chest' | 'item', … } : ce qui est montré ; file d
 let queue = [];
 // un palier s'ouvre : son numéro pris dans la glace, une boule de neige le brise, puis ses cadeaux
 async function claim(list) {
-  const out = []; for (const n of list) { const g = (await act('claim_level', { p_n: n })).gift.filter(x => x.new !== false); out.push({ kind: 'level', n, rar: Math.max(1, ...g.map(giftRar)) }, ...g.map(e => ({ kind: 'item', e }))); }
-  queue.push(...out); if (!R) nextReveal();
+  try { for (const n of list) {   // le premier palier s'ouvre tout de suite, les suivants arrivent derrière
+    const r = await rpc('claim_level', { p_n: n }); if (!r || r.error) { if (r && r.error === 'owned') continue; throw new Error('Impossible pour le moment.'); }
+    const g = r.gift.filter(x => x.new !== false); g.forEach(e => { if (e.i) SEA.items.add(e.i); }); SEA.season.claims.push(n);
+    queue.push({ kind: 'level', n, rar: Math.max(1, ...g.map(giftRar)) }, ...g.map(e => ({ kind: 'item', e }))); if (!R) nextReveal(); else buttons();
+  } } finally { await loadSeason(); }
 }
 const dueNow = () => { const s = SEA.season; return s && s.pass ? [...Array(levelAt(s.pts)).keys()].map(k => k + 1).filter(n => !s.claims.includes(n)).slice(0, 40) : []; };
 export function reveal(gifts, o = {}) { queue.push(...gifts.map(e => ({ kind: 'item', e, ...o }))); if (!R) nextReveal(); }
@@ -146,9 +161,9 @@ function nextReveal() {
 function buttons() {
   const b = $('rvTxt'), e = R.e;
   if (R.kind === 'level') { b.innerHTML = `<h2>Palier ${R.n}</h2><p>${R.n === 1 ? 'Tes premiers cadeaux de la saison !' : 'Il s’ouvre…'}</p><div class="row"><button class="ghost" data-rv="next">Passer</button></div>`; return; }
-  if (R.kind === 'chest') { b.innerHTML = `${chip(R.rank)}<h2>Coffre ${RAR[R.rank].name.toLowerCase()}</h2><p>${CHESTS[R.rank].n} élément${CHESTS[R.rank].n > 1 ? 's' : ''} à découvrir</p><div class="row">${R.busy ? '' : '<button class="ghost" data-rv="skip">Plus tard</button><button class="big" data-rv="open">Ouvrir</button>'}</div>`; return; }
+  if (R.kind === 'chest') { b.innerHTML = `${chip(R.rank)}<h2>${chestName(R.rank)}</h2><p>${CHESTS[R.rank].n} élément${CHESTS[R.rank].n > 1 ? 's' : ''} à découvrir</p><div class="row">${R.busy ? '' : '<button class="ghost" data-rv="skip">Plus tard</button><button class="big" data-rv="open">Ouvrir</button>'}</div>`; return; }
   const it = e.i && ITEMS[e.i], S = it && SLOTS.find(s => s[0] === it.slot), can = it && has(it.id) && !e.dup;
-  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
+  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.from ? `<b class="gvBy">🎁 De la part de ${esc(e.from)}</b><br>${esc(e.note)}<br>` : ''}${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
     <div class="row">${R.look && !can ? '<button class="big" data-rv="next">Fermer</button>' : e.dup ? '<button class="ghost" data-rv="next">Plus tard</button><button class="big" data-rv="swap">Échanger</button>' : `<button class="ghost" data-rv="next">${queue.length ? 'Suivant' : 'Fermer'}</button>${can ? `<button class="big" data-rv="wear">Équiper</button>` : ''}`}</div>${queue.length ? `<small>Encore ${queue.length}</small>` : ''}`;
 }
 async function openChest() {
@@ -180,7 +195,7 @@ function drawLevel(c, n, q, a, t, cx, cy, k, W, H) {
     const v = Math.max(0, (a - .22) / .4), X = W * 1.1 + (cx - W * 1.1) * v, Y = H * .95 + (cy - H * .95) * v - Math.sin(v * Math.PI) * H * .28; if (v > 0) { c.save(); c.translate(X, Y); c.rotate(t * 14); const s = z * .34, w = c.createRadialGradient(-s * .4, -s * .4, 0, 0, 0, s); w.addColorStop(0, '#fff'); w.addColorStop(1, '#b9cdf2'); c.fillStyle = w; c.beginPath(); c.arc(0, 0, s, 0, 7); c.fill(); c.restore(); } return; }
   const r = mulberry32(n * 7 + 3), e = 1 - (1 - Math.min(1, b / .9)) ** 3;
   for (let i = 0; i < 34; i++) { const an = r() * 6.28, d = z * (.4 + r() * 2.6) * e, s = z * (.08 + r() * .24), x = Math.cos(an) * d, y = Math.sin(an) * d + b * b * z * 1.6; c.save(); c.globalAlpha = Math.max(0, 1 - b / 1.05); c.translate(x, y); c.rotate(an + b * (r() * 9 - 4)); if (i % 3) { c.fillStyle = i % 2 ? 'rgba(214,243,255,.92)' : 'rgba(130,200,250,.85)'; c.beginPath(); c.moveTo(-s, s * .5); c.lineTo(s * .2, -s); c.lineTo(s, s * .7); c.fill(); } else { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, s * .6, 0, 7); c.fill(); } c.restore(); }
-  const p = Math.min(1, b / .4), S = 1.15 + 1.1 * (1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2); num(z * S, 1); c.restore();
+  const p = Math.min(1, b / .4), S = 1.15 + 1.1 * (1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2); num(z * S * (n > 9 ? .84 : 1), 1); c.restore();
   if (b < .16) { c.globalAlpha = 1 - b / .16; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
 }
 
@@ -191,15 +206,32 @@ function carousel(t) {
   paint($('caCv'), t);
 }
 
+/* ---------- cadeaux entre amis ---------- */
+const NOTES = ['', 'Joyeux Noël ! 🎄', 'Bien joué ! 🏆', 'Pour toi ! 💙', 'On joue ? 🐺'];
+function giveTo(id) {
+  const it = ITEMS[id], L = (FR.data && FR.data.friends) || []; let who = null, note = 1;
+  openModal(`<div class="give"><div class="gvIt r${it.rar}">${cell(id)}</div><h2>Offrir : ${esc(it.name)}</h2>${L.length ? `<p>À qui ?</p><div class="gvF">${L.map(f => `<button data-f="${f.id}">${esc(f.pseudo)}</button>`).join('')}</div><p>Avec un mot</p><div class="gvF gvN">${NOTES.slice(1).map((n, i) => `<button data-n="${i + 1}"${i ? '' : ' class="on"'}>${n}</button>`).join('')}</div>
+    <p class="hint" id="gvM"></p><div class="row"><button class="ghost" data-close>Annuler</button><button class="big" id="gvGo" disabled>Offrir ${coral(it.price)}</button></div><p class="hint">3 cadeaux par jour au plus. Un cadeau offert ne se reprend pas.</p>` : '<p>Ajoute d’abord un ami dans l’onglet Amis.</p><div class="row"><button class="big" id="gvFr">Mes amis</button></div>'}</div>`, box => {
+    icons(box); const go = box.querySelector('#gvGo'); if (!go) { box.querySelector('#gvFr').onclick = () => { closeModal(); show('scrFriends'); }; return; }
+    box.querySelectorAll('.gvF').forEach(r => { r.onclick = e => { const b = e.target.closest('button'); if (!b) return; r.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.f) { who = b.dataset.f; go.disabled = false; } else note = +b.dataset.n; box.querySelector('#gvM').textContent = ''; sfx.tap(); }; });
+    go.onclick = async () => { go.disabled = true; try { await act('gift_item', { p_to: who, p_id: id, p_note: note }); const n = L.find(f => f.id === who).pseudo; closeModal(); sfx.rare(3); toast(`🎁 <b>${esc(it.name)}</b> est parti chez ${esc(n)} !`, [], 6000); } catch (e) { sfx.no(); box.querySelector('#gvM').textContent = e.message; go.disabled = false; } };
+  });
+}
+// un cadeau reçu : montré au salon, une seule fois
+async function showGifts() {
+  const w = SEA.week; if (!w || !w.gifts || !w.gifts.length || R || !document.querySelector('#scrOnline.on') || modalOpen()) return; const g = w.gifts; w.gifts = [];
+  try { await rpc('ack_gifts'); } catch (e) { return; } reveal(g.map(x => ({ i: x.i, from: x.from || 'Un ami', note: NOTES[x.note] || '' })));
+}
+
 /* ---------- mise à jour ---------- */
 const DRAW = { scrLocker: locker, scrPass: pass, scrShop: shop, scrCoral: coralPage };
 function redraw() {
   const on = SEA.live && ACC.on; document.querySelectorAll('#tabs [data-sea]').forEach(b => { b.hidden = !on; }); document.body.classList.toggle('season', on);
   { const c = $('coIco').getContext('2d'); c.clearRect(0, 0, 44, 44); coralIcon(c, 22, 22, 1.82); }
   $('coN').textContent = SEA.ready ? SEA.coral.toLocaleString('fr') : '0'; const s = SEA.season, lv = s ? levelAt(s.pts) : 0, due = s && s.pass ? [...Array(lv).keys()].filter(k => !s.claims.includes(k + 1)).length : 0;
-  $('psN').hidden = !due; $('psN').textContent = due; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;
+  const qd = SEA.week && SEA.week.list ? SEA.week.list.filter(q => !q.got && q.have >= q.goal).length + (SEA.week.list.every(q => q.got) && !SEA.week.chest ? 1 : 0) : 0; $('psN').hidden = !(due + qd); $('psN').textContent = due + qd; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;
   carL = Object.values(ITEMS).filter(i => i.src === 'shop' && !has(i.id)).concat(OFFERS.filter(o => o.pack)).sort((a, b) => b.rar - a.rar); $('carou').hidden = !on || !carL.length || !!(s && s.over);
-  if (!dirty) D = { ...SEA.worn }; const cur = document.querySelector('.screen.sea.on'); if (cur) DRAW[cur.id](); offerPass(); wakeSeason();
+  if (!dirty) D = { ...SEA.worn }; const cur = document.querySelector('.screen.sea.on'); if (cur) DRAW[cur.id](); offerPass(); showGifts(); wakeSeason();
 }
 // à la création du compte (ou à la première visite de la saison) : le pass est proposé, une seule fois
 let offering = false;
@@ -234,6 +266,8 @@ export function initSeasonUI() {
     else if ('open' in d) { queue.push(...SEA.chests.map(q => ({ kind: 'chest', id: q.id, rank: q.rank }))); nextReveal(); }
     else if (d.slot) { slot = d.slot; sfx.tap(); locker(); }
     else if ('wear' in d) { const id = d.wear; if (id && !has(id) && !(ACC.admin && peek)) return; if (id) D[slot] = id; else delete D[slot]; dirty = !same(D, SEA.worn); sfx.tap(); if (slot === 'dance') danceT = performance.now() / 1000; const y = p.scrollTop; locker(); p.scrollTop = y; }
+    else if (d.quest) run(b, async () => { const g = (await act('claim_quest', { p_n: +d.quest })).gift; if (g[0].b) reveal(g); else { sfx.coin(); toast(`<b>Défi réussi !</b> +${g[0].c} coraux`, [], 4000); } });
+    else if (d.give) giveTo(d.give);
     else if ('peek' in d) { peek = !peek; if (!peek) { D = { ...SEA.worn }; dirty = false; } sfx.tap(); locker(); } else if (d.goto) { sfx.tap(); show(d.goto); }
     else if ('try' in d) danceT = performance.now() / 1000; else if ('save' in d) run(b, () => keep());
     else if (d.set) { D = { ...SEA.sets[+d.set] }; dirty = !same(D, SEA.worn); sfx.tap(); locker(); }

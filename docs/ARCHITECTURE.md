@@ -152,6 +152,8 @@ Le socle (`core/`, `input/`, `ui/`, `game/loop.js`) ne dépend pas du moteur de 
 - `seats.js` : même écran, chacun son compte. Code à 6 chiffres (`seat_code`) pris sur le téléphone, tapé sur la place (`seat_join`), qui donne un jeton de place envoyé avec `finish_game` ; `SEATS`, `seatName`, `seatHTML`.
 - `ui.js` (fenêtre Compte, conditions, pseudo, avertissements, suspension), `league.js` (page Ligues), `friends.js` (onglet Amis : liste, demandes, présence, invitations), `admin.js` (écran Administration).
 - `supabase/1-schema.sql` : toute la base (tables, règles d'accès, fonctions). Relançable sans perte : pour changer une fonction, la modifier ici et relancer le script dans le SQL Editor. `supabase/2-admin.sql` : nommer l'administrateur.
+- **Musique** : `src/core/music.js` (playlists, lecteur, suit l'écran), `src/ui/musicpanel.js`, `src/core/sfx.js` (sons fabriqués et `sfx.play` pour ceux de `audio/`), `src/game/sounds.js` (sons de partie). `tools/make_audio.py` prépare les MP3.
+- `supabase/4-defis.sql` : défis de la semaine (tirés des points déjà comptés) et cadeaux entre amis.
 - `supabase/3-saisons.sql` : saisons, coraux, objets, pass, coffres. Le catalogue y est recopié par `node tools/gen_items.mjs` (à relancer après tout changement de `catalog.js`). Côté site : `src/account/season.js` (état `SEA`), `src/ui/season.js` (pages). Une tenue voyage en ligne par une étiquette que l'hôte fait vérifier au serveur (`worn_by`) : personne ne peut en inventer une. Tests : `tools/season_test.py` (base), `tools/season_ui_test.py` (parcours d'un joueur).
 - Test : `python3 tools/accounts_test.py` (faux Supabase qui exécute tout sur PostgreSQL avec le vrai script).
 

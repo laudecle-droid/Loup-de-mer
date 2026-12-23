@@ -4,7 +4,7 @@ import os, sys, json, uuid, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, 'supa'))
 import fake_server as F
 F.DB = 'ldm_t5'; S = f'{HERE}/../supabase'
-subprocess.run(f"cp {HERE}/supa/emul.sql /tmp/e5.sql; cp {S}/1-schema.sql /tmp/s5.sql; cp {S}/3-saisons.sql /tmp/t5.sql; chmod 644 /tmp/?5.sql; su postgres -c 'dropdb --if-exists ldm_t5; createdb ldm_t5; for f in e s t t; do psql -X -q -v ON_ERROR_STOP=1 -d ldm_t5 -f /tmp/${{f}}5.sql >/dev/null || exit 1; done'", shell=True, check=True)
+subprocess.run(f"cp {HERE}/supa/emul.sql /tmp/e5.sql; cp {S}/1-schema.sql /tmp/s5.sql; cp {S}/3-saisons.sql /tmp/t5.sql; cp {S}/4-defis.sql /tmp/u5.sql; chmod 644 /tmp/?5.sql; su postgres -c 'dropdb --if-exists ldm_t5; createdb ldm_t5; for f in e s t t u u; do psql -X -q -v ON_ERROR_STOP=1 -d ldm_t5 -f /tmp/${{f}}5.sql >/dev/null || exit 1; done'", shell=True, check=True)
 bad = 0
 def ok(c, t):
     global bad; bad += not c; print(('OK  ' if c else 'ÉCHEC ') + t)
@@ -67,6 +67,21 @@ wk = [int(sql(f"select coalesce(sum(delta), 0) from public.coral_log where user_
 # tables fermées, saison finie, compte suspendu
 for t in ('wallets', 'inventory', 'chests', 'pass_claims'):
     _, e = F.run(f"insert into public.{t} default values;", A, 'authenticated'); ok(bool(e) and 'permission denied' in str(e), f'écriture directe dans {t} : refusée')
+# défis de la semaine et cadeaux
+K, L, N = user('Kim'), user('Lou'), user('Noa'); m = rpc(K, 'my_quests'); ok(len(m['list']) == 3 and all(q['have'] == 0 and not q['got'] for q in m['list']) and not m['chest'], f"trois défis : {[(q['kind'], q['mode'], q['goal']) for q in m['list']]}")
+ok(rpc(K, 'claim_quest', p_n=1)['error'] == 'quest' and rpc(K, 'claim_quest', p_n=4)['error'] == 'quest' and rpc(K, 'claim_quest', p_n=9)['error'] == 'unknown', 'défi pas fini, coffre trop tôt, défi inconnu : refusés')
+for md in ('loup', 'epervier', 'drapeau', 'parcours', 'zone', 'dropper'): F.run(f"insert into public.points (user_id, day, mode, pts, wins, games) values ({F.q(K['sub'])}, public.ldm_week(), {F.q(md)}, 200, 9, 9);")
+F.run(f"insert into public.points (user_id, day, mode, pts, wins, games) select {F.q(K['sub'])}, public.ldm_week() + g, 'loup', 5, 0, 1 from generate_series(1, 4) g;")
+c0 = rpc(K, 'my_season')['coral']; t = [rpc(K, 'claim_quest', p_n=n) for n in (1, 2, 3)]; ok(t[2]['coral'] == c0 + 12, f'trois défis récupérés : 4, 3 et 5 coraux {c0} {t}'); ok(rpc(K, 'claim_quest', p_n=2)['error'] == 'owned', 'défi deux fois : refusé')
+ok(rpc(K, 'claim_quest', p_n=4)['gift'][0]['b'] == 2 and rpc(K, 'claim_quest', p_n=4)['error'] == 'owned' and len(rpc(K, 'my_season')['chests']) == 1, 'coffre des trois défis, une seule fois')
+al = {json.dumps(F.run(f"select json_agg(q)::text from public.ldm_quests(date '2026-12-21' + {7 * i}) q;")[0]) for i in range(12)}; ok(len(al) == 12, 'douze semaines, douze jeux de défis différents')
+G = lambda a, b, i, n=1: rpc(a, 'gift_item', p_to=b['sub'], p_id=i, p_note=n)
+ok(G(K, L, 'a-ski')['error'] == 'friend', 'cadeau à un inconnu : refusé'); fr = lambda a, b: F.run(f"insert into public.friendships (a, b, by_id, status) values (least({F.q(a['sub'])}::uuid, {F.q(b['sub'])}), greatest({F.q(a['sub'])}::uuid, {F.q(b['sub'])}), {F.q(a['sub'])}, 'ok');"); fr(K, L); fr(K, N)
+ok(G(L, K, 'a-ski')['error'] == 'young', 'compte qui n’a pas joué : pas de cadeau (comptes jetables)'); ok(G(K, L, 'a-berger')['error'] == 'unknown' and G(K, K, 'a-ski')['error'] == 'friend', 'objet hors boutique, cadeau à soi-même : refusés')
+c0 = rpc(K, 'my_season')['coral']; r = G(K, L, 'a-ski', 3); ok(r['coral'] == c0 - 30, 'cadeau payé par celui qui offre'); m = rpc(L, 'my_quests')['gifts']; ok(m[0]['i'] == 'a-ski' and m[0]['from'] == 'Kim' and m[0]['note'] == 3 and 'a-ski' in rpc(L, 'my_season')['items'], 'l’ami le reçoit, avec le nom et le mot')
+rpc(L, 'ack_gifts'); ok(rpc(L, 'my_quests')['gifts'] == [] and G(K, L, 'a-ski')['error'] == 'has', 'vu une fois ; objet déjà possédé : refusé')
+F.run(f"update public.wallets set coral = 500 where user_id = {F.q(K['sub'])};"); G(K, N, 'a-ski'); G(K, N, 'a-sucre'); ok(G(K, N, 'a-guirlande')['error'] == 'many', 'plus de 3 cadeaux en un jour : refusé')
+for t in ('gifts', 'quest_claims'): _, e = F.run(f"insert into public.{t} default values;", K, 'authenticated'); ok(bool(e) and 'permission denied' in str(e), f'écriture directe dans {t} : refusée')
 F.run("update public.seasons set ends_on = public.ldm_today() - 1;")
 ok(rpc(A, 'buy_item', p_id='t-miettes')['error'] == 'closed' and rpc(A, 'my_season')['season']['over'], 'saison finie : plus d’achats'); pts(B, 4300, 'public.ldm_today() - 2'); ok('gift' in rpc(B, 'claim_level', p_n=35), 'pendant 7 jours, on réclame encore ses paliers')
 F.run("update public.seasons set ends_on = public.ldm_today() - 9;"); m = rpc(A, 'my_season'); ok(m['season'] is None and 's-epices' in m['items'], 'saison passée : les objets restent')
