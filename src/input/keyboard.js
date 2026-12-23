@@ -2,6 +2,7 @@ import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeModal, modalOpen } from '../ui/modal.js';
+import { closeSheets, sheetOpen } from '../ui/sheet.js';
 import { current, nextOrAgain } from '../ui/screens.js';
 import { flashCard } from '../ui/menu.js';
 import { pause, resume } from '../game/game.js';
@@ -27,6 +28,7 @@ export function initKeyboard() {
     held[k] = true;
     // salon : on essaie ses touches (elles s'allument sur sa carte), Entrée lance la partie (ou « Prêt ! »)
     if (current === 'scrOnline') {
+      if (sheetOpen() && (k === 'Escape' || isEnter(k))) { closeSheets(); return; }
       keyEls(k).forEach(el => el.classList.add('on'));
       PLAYER_DEFS.forEach((d, i) => { if (d.keys.jump === k) flashCard(i); });
       if (isEnter(k) && !$('btnReady').disabled) $('btnReady').click();

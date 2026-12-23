@@ -4,6 +4,8 @@ import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MODES, MODE_INFO } from '../modes/index.js';
 import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { closeSheets } from './sheet.js';
+import { closeToast } from './toast.js';
 import { drawSkin } from '../render/skins.js';
 import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../game/game.js';
@@ -81,7 +83,9 @@ export function buildResults() {
 export const showHooks = {};
 export function show(id) {
   if (id === 'scrMenu') id = 'scrOnline';   // l'accueil, c'est le salon (pour tout le monde ; ancien nom gardé pour les retours « Menu »)
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrOnline') reloadIfIdle();
+  if (id !== current || id === null) closeSheets();   // un panneau du salon ne reste jamais ouvert par-dessus autre chose
+  if (id === null) closeToast();
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; document.body.classList.toggle('ingame', id === null); $('topBar').hidden = !['scrOnline', 'scrFriends', 'scrLeague'].includes(id); $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === id)); $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrOnline') reloadIfIdle();
   // podium en ligne : chacun retourne au salon (pas de « nouveau tournoi » lancé d'un seul appareil)
   if (id === 'scrPodium') { const on = !!NET.role && !!(G && G.net); $('btnPodAgain').textContent = on ? 'Retour au salon' : 'Nouveau tournoi'; $('btnPodMenu').hidden = on; }
   if (showHooks[id]) showHooks[id]();

@@ -20,7 +20,7 @@ async def main():
         await salon_join(C, 'Tom', code)
         await salon_set(H, mode='zone', bots=0, format='single')
         await H.click('#btnAddLocal'); await H.wait_for_timeout(300)
-        await H.fill('[data-name="1"]', 'Lea'); await H.press('[data-name="1"]', 'Enter'); await H.wait_for_timeout(300)
+        await H.click('#dkPl .dk'); await H.fill('[data-name="1"]', 'Lea'); await H.press('[data-name="1"]', 'Enter'); await H.wait_for_timeout(300); await H.click('#shLoc [data-shut]')
         await C.click('#btnAddLocal'); await C.wait_for_timeout(500)
         print('salon hôte :', await H.evaluate("__ldm.NET.lobby.map(l => [l.name, ...(l.extra||[])].join('+')).join(' | ')"))
         await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3700)

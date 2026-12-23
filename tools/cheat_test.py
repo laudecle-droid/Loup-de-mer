@@ -89,6 +89,29 @@ d, e = F.do_from({'table': 'tickets', 'op': 'insert', 'values': {'mode': 'loup',
 d, e = F.do_from({'table': 'points', 'op': 'insert', 'values': {'user_id': B['sub'], 'day': '2026-12-23', 'mode': 'loup', 'pts': 999}}, B); ok(e is not None, 'écrire des points à la main : refusé')
 d, e = F.do_from({'table': 'league_settings', 'op': 'update', 'values': {'daily_cap': 99999}, 'eq': [['id', 1]]}, B); ok(e is not None or d == [], 'changer les plafonds sans être admin : refusé')
 ok(rpc('ldm_dispute', {'tk': tk}, B)[1] is not None, 'outil interne (annulation) : inaccessible')
+# amis : personne ne voit le salon ni la présence d'un autre sans être son ami
+pid = lambda u: u['sub']
+add = lambda who, ps: rpc('friend_add', {'p_pseudo': ps}, who)[0]
+names = {k: sql(f"select pseudo from public.profiles where id = {F.q(u['sub'])}") for k, u in (('A', A), ('B', B), ('C', C))}
+rpc('friends_sync', {'p_room': 'ABCDE', 'p_state': 'home'}, A)
+ok(rpc('friends_sync', {'p_room': None, 'p_state': 'home'}, B)[0]['friends'] == [], 'amis : rien n’est montré à un inconnu')
+ok(rpc('friend_invite', {'p_id': pid(A), 'p_room': 'ABCDE'}, B)[0] == 'no', 'inviter quelqu’un qui n’est pas ami : refusé')
+ok(add(B, names['A']) == 'sent', 'demande d’ami envoyée')
+rpc('friend_answer', {'p_id': pid(A), 'p_yes': True}, B); ok(rpc('friends_sync', {'p_room': None, 'p_state': 'home'}, B)[0]['friends'] == [], 'accepter sa propre demande à la place de l’autre : sans effet')
+rpc('friend_answer', {'p_id': pid(B), 'p_yes': False}, A); rpc('friend_remove', {'p_id': pid(A)}, B)
+ok(add(B, names['A']) == 'sent' and rpc('friends_sync', {'p_room': 'ABCDE', 'p_state': 'home'}, A)[0]['asks'] == [], 'demande refusée : pas de relance pendant 7 jours, sans le dire')
+ok(add(A, names['B']) == 'sent', 'celui qui a refusé peut changer d’avis')
+rpc('friend_answer', {'p_id': pid(A), 'p_yes': True}, B); f = rpc('friends_sync', {'p_room': None, 'p_state': 'home'}, B)[0]['friends']
+ok(len(f) == 1 and f[0]['room'] == 'ABCDE' and set(f[0]) == {'id', 'pseudo', 'on', 'state', 'room'}, 'ami : salon visible, aucune autre donnée')
+ok(rpc('friend_invite', {'p_id': pid(A), 'p_room': '<b>x'}, B)[0] == 'no', 'code de salon trafiqué : refusé')
+ok([rpc('friend_invite', {'p_id': pid(A), 'p_room': 'ABCDE'}, B)[0] for _ in range(2)] == ['ok', 'wait'], 'invitations en rafale : bloquées')
+ok(rpc('friends_sync', {'p_room': None, 'p_state': 'home'}, {})[1] is not None, 'amis : fermé aux visiteurs sans compte')
+for _ in range(20): r = add(C, 'inconnu')
+ok(add(C, 'inconnu') == 'many', 'recherche de pseudos en rafale : bloquée')
+for t in ['friendships', 'presence', 'invites', 'friend_tries']: d, e = F.do_from({'table': t, 'op': 'select', 'eq': []}, B); ok(e is not None or d == [], f'lecture directe de {t} : rien')
+open_t = sql("select coalesce(string_agg(c.relname, ','), '') from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity"); ok(open_t == '', f'toutes les tables sont protégées {open_t}')
+naked = sql("select coalesce(string_agg(p.proname, ','), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and p.proconfig is null"); ok(naked == '', f'toutes les fonctions sensibles ont un chemin de recherche fixé {naked}')
+ok(sql("select string_agg(p.proname, ',' order by 1) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'admin%' and has_function_privilege('anon', p.oid, 'execute')") in ('', None), 'aucune fonction d’administration ouverte sans compte')
 # suggestions
 ok(rpc('submit_suggestion', {'p_kind': 'idee', 'p_msg': 'court'}, B)[1] is not None, 'suggestion trop courte : refusée')
 ok(rpc('submit_suggestion', {'p_kind': 'idee', 'p_msg': 'Ajouter une carte de Noël au Dropper'}, B)[1] is None, 'suggestion envoyée (compte)')

@@ -174,7 +174,7 @@ create table if not exists public.seats (
 -- amis (25.0) : une ligne par paire (a < b) ; by_id : qui a demandé ; 'no' : refusé (il ne peut pas redemander avant 7 jours)
 create table if not exists public.friendships (
   a uuid not null references public.profiles(id) on delete cascade, b uuid not null references public.profiles(id) on delete cascade,
-  by_id uuid not null, status text not null default 'wait' check (status in ('wait', 'ok', 'no')), at timestamptz not null default now(),
+  by_id uuid not null, hidden boolean not null default false, status text not null default 'wait' check (status in ('wait', 'ok', 'no')), at timestamptz not null default now(),
   primary key (a, b), check (a < b));
 create index if not exists friendships_b on public.friendships (b);
 -- présence : « en ligne » = vu il y a moins d'une minute ; le code du salon n'est montré qu'aux amis
@@ -642,7 +642,7 @@ begin
   delete from public.friend_tries where at < now() - interval '1 day';
   if (select count(*) from public.friend_tries where user_id = uid and at > now() - interval '1 hour') >= 20 then return 'many'; end if;
   insert into public.friend_tries (user_id) values (uid);
-  select id into t from public.profiles where lower(pseudo) = lower(btrim(coalesce(p_pseudo, ''))) and not banned;
+  select id into t from public.profiles where public.ldm_key(pseudo) = public.ldm_key(btrim(coalesce(p_pseudo, ''))) and not banned;
   if t is null then return 'none'; end if;
   if t = uid then return 'self'; end if;
   select * into f from public.friendships where a = least(uid, t) and b = greatest(uid, t) for update;
@@ -654,7 +654,7 @@ begin
   end if;
   if f.status = 'no' and f.by_id = uid and f.at > now() - interval '7 days' then return 'sent'; end if;
   insert into public.friendships (a, b, by_id) values (least(uid, t), greatest(uid, t), uid)
-    on conflict (a, b) do update set by_id = excluded.by_id, status = 'wait', at = now();
+    on conflict (a, b) do update set by_id = excluded.by_id, status = 'wait', hidden = false, at = now();
   return 'sent';
 end $$;
 create or replace function public.friend_answer(p_id uuid, p_yes boolean) returns void language sql security definer set search_path = public
@@ -666,6 +666,8 @@ as $$
 begin
   if not public.ldm_player_ok(auth.uid()) then return; end if;
   delete from public.friendships where a = least(auth.uid(), p_id) and b = greatest(auth.uid(), p_id) and (status = 'ok' or (status = 'wait' and by_id = auth.uid()));
+  -- demande refusée : on la cache seulement (l'effacer permettrait de redemander tout de suite)
+  update public.friendships set hidden = true where a = least(auth.uid(), p_id) and b = greatest(auth.uid(), p_id) and status = 'no' and by_id = auth.uid();
   delete from public.invites where (from_id = auth.uid() and to_id = p_id) or (from_id = p_id and to_id = auth.uid());
 end $$;
 create or replace function public.friend_invite(p_id uuid, p_room text) returns text language plpgsql security definer set search_path = public
@@ -698,7 +700,7 @@ begin
     'asks', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo) order by f.at), '[]'::jsonb)
       from public.friendships f join public.profiles pr on pr.id = f.by_id and not pr.banned where (f.a = uid or f.b = uid) and f.status = 'wait' and f.by_id <> uid),
     'sent', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo) order by f.at), '[]'::jsonb)
-      from public.friendships f join public.profiles pr on pr.id = case when f.a = uid then f.b else f.a end where (f.a = uid or f.b = uid) and f.by_id = uid
+      from public.friendships f join public.profiles pr on pr.id = case when f.a = uid then f.b else f.a end where (f.a = uid or f.b = uid) and f.by_id = uid and not f.hidden
         and (f.status = 'wait' or (f.status = 'no' and f.at > now() - interval '7 days'))),
     'invites', (select coalesce(jsonb_agg(jsonb_build_object('id', pr.id, 'pseudo', pr.pseudo, 'room', i.room) order by i.at desc), '[]'::jsonb)
       from public.invites i join public.profiles pr on pr.id = i.from_id and not pr.banned where i.to_id = uid and public.ldm_friends(uid, i.from_id)));

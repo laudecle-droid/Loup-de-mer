@@ -1,5 +1,5 @@
 import { $ } from '../core/util.js';
-import { ACC, provisional } from '../account/account.js';
+import { ACC, initAccount, provisional } from '../account/account.js';
 import { BOT_LVL } from '../bots/bots.js';
 import { G, setG, settings } from '../core/state.js';
 import { MAPS } from '../maps/index.js';
@@ -8,23 +8,26 @@ import { MODES } from '../modes/index.js';
 import { NET, backToLobby, devicePlayers, hostBroadcastLobby, hostCheckGo, hostResetReady, hostRoom, humansIn, joinRoom, leave, setExtra, setNetHooks, setReady } from '../net/session.js';
 import { NET_KIND } from '../net/transport.js';
 import { SEATS, seatHTML } from '../account/seats.js';
-import { chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg } from './menu.js';
+import { chooseDevice, deviceHTML, fitSettings, flashCard, menuHooks, paintCfg, thumbFor } from './menu.js';
+import { closeToast, toast } from './toast.js';
 import { connectedPads } from '../input/gamepad.js';
 import { deviceOf, hideTouch } from '../input/index.js';
 import { drawSkin } from '../render/skins.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
+import { initSheets, openSheet } from './sheet.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
+import { renderFriends, syncFriends } from '../account/friends.js';
 import { setStage } from './stage.js';
 import { show, showHooks } from './screens.js';
 import { testNetwork } from '../net/ice.js';
 // Le salon : l'écran d'accueil de tout le monde, avec ou sans compte.
-// - Réglages de la partie à gauche : chacun règle les siens ; dans le salon d'un ami, on voit ceux du chef.
-// - Au centre, la scène (les persos sur leurs flaques) et les joueurs de cet écran : J1, puis ceux qu'on ajoute,
+// - La scène prend tout l'écran ; en bas à gauche, la partie en résumé (un clic ouvre tous les réglages, ou ceux du chef chez un ami).
+// - En bas au centre, les joueurs de cet écran : J1, puis ceux qu'on ajoute (un clic ouvre leur panneau),
 //   chacun avec ses commandes (clavier, manette, tactile) et, s'il a un compte, sa place (code à 6 chiffres).
-// - À droite, la carte et les amis : « Inviter des amis » ouvre le salon en ligne (code, lien, QR), « Rejoindre ».
+// - L'onglet Amis (src/account/friends.js) : code du salon, lien, QR, rejoindre, liste d'amis.
 // Sans ami en ligne, « Lancer la partie » joue sur cet écran ; avec des amis, chacun clique « Prêt ! ».
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,7 +91,7 @@ function drawLocal(humans, cap, skinOf, off) {
   const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
   if (key === localKey || typing) return;
   localKey = key;
-  box.innerHTML = `<div class="locHead">Sur cet écran</div>` + names.map((nm, k) => {
+  box.innerHTML = names.map((nm, k) => {
     // couleur : celle de sa place dans la partie (chez un ami, ses joueurs viennent après ceux du chef…) ;
     // les touches restent celles de J1, J2… de cet écran
     const d = PLAYER_DEFS[k], col = PLAYER_DEFS[Math.min(5, off + k)], fixed = k === 0 ? account() : !!SEATS[k];   // pseudo du compte : pas modifiable ici
@@ -98,14 +101,15 @@ function drawLocal(humans, cap, skinOf, off) {
         ${seats ? seatHTML(k, names.length) : ''}</div>
       <div class="lcDev">${deviceHTML(k, d)}</div>
       ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`;
-  }).join('') + (canAdd ? `<button class="ghost addLocal" id="btnAddLocal">+ Joueur sur cet écran</button>` : '');
+  }).join('') + (canAdd ? '<button class="ghost" data-add>+ Ajouter un joueur</button>' : '');
+  $('dkPl').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${PLAYER_DEFS[Math.min(5, off + k)].color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
   box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 25); drawSkin(c, skinOf(k), d.color, d.dark, 1, { sx: 0.95, sy: 0.95 }); });
 }
 function onLocalEvent(e) {
   const t = e.target, ex = [...(settings.localExtra || [])];
   const done = () => { settings.localExtra = ex; saveSettings(); localKey = ''; syncLocal(); renderOnline(); };
   if (e.type === 'click') {
-    if (t.id === 'btnAddLocal') { ex.push(''); return done(); }
+    if (t.id === 'btnAddLocal' || t.closest('[data-add]')) { ex.push(''); return done(); }
     const del = t.closest('[data-del]'); if (del) { const k = +del.dataset.del; ex.splice(k - 1, 1); if (SEATS[k]) delete SEATS[k]; return done(); }
     const dv = t.closest('.devPick button'); if (dv && !dv.disabled) { chooseDevice(+dv.dataset.p, dv.dataset.d, localNames().length); localKey = ''; renderOnline(); return; }
   }
@@ -147,8 +151,11 @@ export function renderOnline() {
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''}${e.bot ? ' : bot' : STATE_TXT[e.state] ? ' : ' + STATE_TXT[e.state] : ''}</li>`).join('');   // pour les lecteurs d'écran
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;
   drawLocal(humans, cap, skinOf, off);
+  drawParty(s, md, mapId, bots, lvl, client);
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
+  const chip = $('roomChip'), others = act.length - 1;
+  chip.hidden = false; chip.innerHTML = NET.role ? `Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter des amis'}` : '👥 Inviter ou rejoindre un ami';
   $('onCodeShow').textContent = NET.code || '';
   $('btnCopy').hidden = $('btnRoomQr').hidden = !host;
   $('btnLeave').hidden = !client;
@@ -162,11 +169,37 @@ export function renderOnline() {
     : tooMany ? `${md.name} se joue à ${cap} au plus : retire un joueur.`
     : few ? (client ? 'Il faut au moins 2 joueurs : le chef du salon peut ajouter un bot.' : 'Il faut au moins 2 joueurs : ajoute un joueur sur cet écran, un bot, ou invite un ami.')
     : !shared ? ''
+    : client && /perdue|Reconnexion|reconnexion/.test(NET.status || '') ? NET.status
     : waitEnd ? `En attente de ${waitEnd} joueur${waitEnd > 1 ? 's' : ''} encore aux résultats.`
     : waitReady ? (waitReady === 1 && !ready ? 'Clique sur « Prêt ! » : on n’attend plus que toi.' : `En attente : ${waitReady} joueur${waitReady > 1 ? 's' : ''} pas encore prêt${waitReady > 1 ? 's' : ''}.`)
     : '';
   $('onHint').classList.toggle('go', !!NET.go);
   $('onStatus').textContent = NET.status || '';
+}
+
+// la partie en résumé, en bas à gauche
+let partyMap = '';
+function drawParty(s, md, mapId, bots, lvl, client) {
+  $('ptMode').textContent = md.name; $('ptEdit').textContent = client ? 'La partie du chef' : 'Modifier la partie';
+  const t = md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
+  $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
+  $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
+  if (partyMap === mapId) return; partyMap = mapId;
+  const c = $('ptCv').getContext('2d'), im = thumbFor(mapId), W = 264, H = 176, k = Math.max(W / im.width, H / im.height), h = H / k, w = W / k;
+  c.drawImage(im, (im.width - w) / 2, Math.max(0, Math.min(im.height - h, (im.height - h) * (MAPS[mapId].thumbY ?? 0.5))), w, h, 0, 0, W, H);
+}
+
+// jeu en ligne impossible faute d'Internet : on le dit une fois par coupure, et le reste du jeu continue
+let offTold = false;
+export function offlineNote(force) {
+  if (offTold && !force) return; offTold = true;
+  toast(navigator.onLine ? 'Le service en ligne ne répond pas : impossible de jouer avec des amis à distance pour l’instant. Tu peux jouer sur cet écran.' : '<b>Pas de connexion Internet</b> : impossible de jouer en ligne. Tu peux jouer sur cet écran.', [], 9000);
+}
+// ouvre mon salon en ligne ; prévient si le réseau manque
+async function openRoom() {
+  const ok = await hostRoom(mainName()); syncLocal();
+  if (ok) offTold = false; else offlineNote(true);
+  renderOnline(); return ok;
 }
 
 // « Lancer la partie » : sur cet écran (sans ami en ligne), avec les joueurs et les bots du salon
@@ -182,22 +215,32 @@ export function initOnline() {
   menuHooks.changed = () => { if (NET.role === 'host') { hostResetReady(); hostCheckGo(); hostBroadcastLobby(); } renderOnline(); };
   menuHooks.padJoin = padJoin;
   menuHooks.toLobby = () => { backToLobby(); showLobby(); };
-  NET.onChange = () => { if (document.querySelector('#scrOnline.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
+  NET.onChange = () => { if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
   $('btnEndReady').onclick = toggleEndReady;
   setNetHooks({
     startLocal: () => startLocalGame(),
     endLocal: text => endGame(text, true),
     toLobby: () => showLobby(),
-    toMenu: msg => { NET.status = msg; showLobby(); },
+    toMenu: msg => { NET.status = msg; showLobby(); toast(esc(msg)); },
   });
+  initSheets();
+  $('btnParty').onclick = () => openSheet('shCfg');
+  $('roomChip').onclick = () => show('scrFriends');
+  $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk')) openSheet('shLoc'); });
+  $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };
+  // la connexion coupe ou revient : on prévient, puis on rouvre le salon et les comptes tout seuls
+  addEventListener('offline', () => { if (!G || G.net) offlineNote(); });
+  addEventListener('online', () => { offTold = false; if (ACC.state === 'error') initAccount(); if (document.querySelector('#scrOnline.on')) enterHome(); });
+  if (!navigator.onLine) offlineNote();
   $('onLocal').addEventListener('click', onLocalEvent);
   $('onLocal').addEventListener('change', onLocalEvent);
   $('onLocal').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); });
   $('btnReady').onclick = launch;
   // inviter des amis : le salon s'ouvre en ligne (avec un compte, il est déjà ouvert)
-  $('btnHost').onclick = async () => { $('btnHost').disabled = true; await hostRoom(mainName()); syncLocal(); $('btnHost').disabled = false; renderOnline(); };
+  $('btnHost').onclick = async () => { $('btnHost').disabled = true; await openRoom(); $('btnHost').disabled = false; };
   $('btnJoin').onclick = joinFriend;
   $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinFriend(); e.stopPropagation(); });
+  showHooks.scrFriends = () => { renderOnline(); renderFriends(); syncFriends(); };
   $('btnLeave').onclick = async () => { await leave(); NET.status = ''; showLobby(); enterHome(); };   // retour dans son propre salon
   $('btnNetTest').onclick = async () => {
     $('btnNetTest').disabled = true; $('onNetTest').textContent = 'Test en cours…';
@@ -235,17 +278,20 @@ export async function enterHome() {
   renderOnline();
   if (!lobbyHome() || NET.role || autoBusy || resuming) return;
   autoBusy = true;
-  try { await hostRoom(mainName()); syncLocal(); } finally { autoBusy = false; }
-  renderOnline();
+  try { if (navigator.onLine) await openRoom(); else offlineNote(); } finally { autoBusy = false; }
 }
-async function joinFriend() {
-  const code = $('onCode').value.trim().toUpperCase();
-  if (code.length < 4) { NET.status = 'Entre le code du salon de ton ami.'; renderOnline(); return; }
-  if (code === NET.code) return;
-  $('btnJoin').disabled = true;
-  const ok = await joinRoom(code, mainName());   // quitte d'abord son propre salon
+const joinFriend = () => joinCode($('onCode').value.trim().toUpperCase());
+// rejoindre un salon (code tapé, lien, ou bouton « Rejoindre » d'un ami) : une fois dedans, on arrive au salon
+export async function joinCode(code) {
+  if (code.length < 4) { NET.status = 'Entre le code du salon de ton ami.'; renderOnline(); return false; }
+  if (code === NET.code) { show('scrOnline'); return true; }
+  if (!navigator.onLine) { offlineNote(true); return false; }
+  $('btnJoin').disabled = true; closeToast();
+  const ok = await joinRoom(code, mainName()), why = NET.status;   // quitte d'abord son propre salon
   $('btnJoin').disabled = false; $('onCode').value = '';
-  if (ok) syncLocal();
-  if (!ok) enterHome(); else renderOnline();
+  if (ok) { syncLocal(); show('scrOnline'); syncFriends(); return true; }
+  if (!document.querySelector('#scrFriends.on')) toast(esc(why || 'Salon injoignable.'), [], 9000);
+  if (lobbyHome() && !NET.role) await hostRoom(mainName());   // on retrouve son propre salon
+  NET.status = why; renderOnline(); return false;
 }
 export const inOnlineGame = () => !!(G && G.net);

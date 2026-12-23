@@ -50,10 +50,12 @@ async def salon_set(pg, **o):
 async def salon_host(pg, name):
     """Ouvre son salon en ligne (« Inviter des amis ») ; rend le code."""
     await pg.evaluate("n => { __ldm.settings.netName = n; __ldm.settings.localExtra = []; __ldm.salonChanged(); }", name)   # seul sur son écran
-    await pg.click('#btnHost'); await pg.wait_for_timeout(400)
-    return await pg.inner_text('#onCodeShow')
+    await pg.click('#btnFriends')
+    if await pg.is_visible('#btnHost'): await pg.click('#btnHost')
+    await pg.wait_for_timeout(400)
+    code = await pg.inner_text('#onCodeShow'); await pg.click('#tabs [data-go=scrOnline]'); return code
 
 async def salon_join(pg, name, code):
     """Rejoint le salon d'un ami avec son code."""
     await pg.evaluate("n => { __ldm.settings.netName = n; __ldm.settings.localExtra = []; __ldm.salonChanged(); }", name)
-    await pg.fill('#onCode', code); await pg.click('#btnJoin'); await pg.wait_for_timeout(700)
+    await pg.click('#btnFriends'); await pg.fill('#onCode', code); await pg.click('#btnJoin'); await pg.wait_for_timeout(700)

@@ -17,11 +17,14 @@ const LAG = Math.max(0, Math.min(500, +params.get('lag') || 0));
 const JIT = Math.max(0, Math.min(500, +params.get('jit') || 0));
 let nextAt = 0;
 
+// certains navigateurs retiennent l'échec d'un import (réseau coupé) : on redemande avec une autre adresse
+export const importRetry = url => import(url).catch(() => import(`${url}${url.includes('?') ? '&' : '?'}r=${Date.now()}`));
+
 /* ---------- PeerJS ---------- */
 let PeerClass = null;
 async function loadPeer() {
   if (PeerClass) return PeerClass;
-  const mod = await import(PEERJS_URL);
+  const mod = await importRetry(PEERJS_URL);
   PeerClass = mod.Peer || mod.default;
   return PeerClass;
 }

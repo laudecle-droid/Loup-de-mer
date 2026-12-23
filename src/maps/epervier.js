@@ -1,7 +1,7 @@
 import { G, settings } from '../core/state.js';
-import { MARGIN, PH, PW, TH, U } from '../core/config.js';
+import { MARGIN, PH, PW, TH, U, WT } from '../core/config.js';
 import { ModeEpervier } from '../modes/epervier.js';
-import { P, S, addS, newMap } from './kit.js';
+import { P, S, Wv, addS, newMap } from './kit.js';
 import { T } from '../game/loop.js';
 import { hexRgb, mulberry32 } from '../core/util.js';
 import { oscMover } from '../engine/world.js';
@@ -31,10 +31,10 @@ export function mapEpervier() {
   // le tronc : son sommet creux (étage 3) est le point de départ de l'épervier et le point de retour de ceux qui tombent
   addS(m, { x: 6.5 * U, y: L(3), w: U, h: m.H - L(3), kind: 'plat', mat: 'trunk', ...np });
   B(6, 6.5, 2); B(7.5, 8, 2);                       // deux moignons de branche, un de chaque côté du tronc
-  // à gauche du tronc
-  R(2.25, 2, 3.75, 3); R(4.75, 2.5, 5.5, 3);
-  R(2.25, 2, 3.75, 1); B(3.75, 6.5, 1);            // tout en bas : on ne peut plus tomber que devant les nids
-  B(3.75, 5, 2);
+  // à gauche du tronc : un montant ferme le côté du nid (on n'en sort que par l'étage 4), puis on circule en dessous
+  Wv(m, 2.25, 2, 4, 'post', 'L', { h: 2 * U + 4, ...np });
+  R(2.25, 2, 3.75, 1); B(3.75, 6.5, 1);            // tout en bas : on ne peut tomber que devant les nids
+  B(3.75, 5.5, 2); R(3, 2.5, 4.125, 3.25); R(5, 2.5, 5.75, 3);
   B(2.25, 3.5, 4); B(4, 5.75, 4);
   R(4.25, 4.5, 5, 5); B(5, 6.25, 5);
   B(1.75, 3, 6);
@@ -44,7 +44,7 @@ export function mapEpervier() {
   // au centre, tout en haut
   B(6.25, 7.75, 6);
   // à droite du tronc
-  B(9, 10.25, 2); B(9.25, 11.75, 3);
+  B(9, 10.25, 2); B(9.25, 10.25, 3); B(11, 11.75, 3);   // étage 3 coupé en deux : on y remonte par le trou
   // tout en bas : à plat sous la branche décalée (il reste un passage), puis deux branches penchées qui remontent jusqu'au bout de l'étage 3
   B(7.5, 10, 1);
   const lean = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'branch', TH * Math.hypot(1, (k2 - k1) / (x2 - x1)));   // même grosseur, quelle que soit l'inclinaison
@@ -116,6 +116,14 @@ function paintBranch(g, r, x1, y1, x2, y2, o = {}) {
   g.lineCap = 'round'; g.strokeStyle = '#a9cf5f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x1 + 4, at(4 / w) + 2); g.lineTo(x2 - 4, at(1 - 4 / w) + 2); g.stroke();
   g.fillStyle = '#8fbb4c'; for (let x = x1 + 8; x < x2 - 8; x += 9 + r() * 12) { const t = (x - x1) / w; g.beginPath(); g.ellipse(x, at(t) + 4, 4 + r() * 3, 2.5 + r() * 2, 0, 0, Math.PI * 2); g.fill(); }
   g.strokeStyle = 'rgba(246,255,205,.85)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x1 + 5, at(5 / w) + 1); g.lineTo(x2 - 5, at(1 - 5 / w) + 1); g.stroke();
+}
+// un montant vertical (mur) : tige d'écorce entre deux branches, feuilles sur les côtés seulement
+function paintPost(g, r, x, y0, y1) {
+  const w = WT, path = () => { g.beginPath(); g.moveTo(x, y0); for (let y = y0; y <= y1; y += 14) g.lineTo(x - 1 + Math.sin(y * .09) * 1.4, y); g.lineTo(x - 2, y1); g.lineTo(x + w + 2, y1); for (let y = y1; y >= y0; y -= 14) g.lineTo(x + w + 1 + Math.sin(y * .07 + 2) * 1.4, y); g.closePath(); };
+  for (let y = y0 + 34; y < y1 - 14; y += 30 + r() * 14) { const d = r() < .5 ? -1 : 1, ex = d < 0 ? x : x + w; for (let k = 0; k < 3; k++) leaf(g, ex, y + k * 4, 13 + r() * 7, (d < 0 ? Math.PI : 0) + (r() - .4) * 1.4, LEAF[Math.floor(r() * 4)]); }
+  path(); g.save(); const q = g.createLinearGradient(x, 0, x + w, 0); q.addColorStop(0, '#8d5d38'); q.addColorStop(.35, BARK.base); q.addColorStop(1, BARK.dark); g.fillStyle = q; g.fill(); g.clip();
+  g.strokeStyle = 'rgba(70,38,20,.5)'; g.lineWidth = 1.2; for (let i = 0; i < 9; i++) { const xx = x + 2 + r() * (w - 4), y = y0 + r() * (y1 - y0 - 40); g.beginPath(); g.moveTo(xx, y); g.quadraticCurveTo(xx + r() * 4 - 2, y + 18, xx, y + 36); g.stroke(); }
+  g.restore(); g.strokeStyle = BARK.line; g.lineWidth = 2; g.lineJoin = 'round'; path(); g.stroke();
 }
 // une grosse branche effilée le long d'une courbe de Bézier (p : 4 points en pixels) : volume, veines de l'écorce, nœuds,
 // et un liseré de lumière du couchant sur le dessus
@@ -232,7 +240,7 @@ export function decorEpervier(m) {
       [[7.05, 2.7], [6.75, 3.75], [6.1, 3.72], [4.1, 3.9], 52, 12], [[7.05, 3.8], [6.8, 4.7], [6.1, 4.78], [4.3, 4.45], 42, 9], [[5.2, 4.75], [4.2, 5.2], [3.4, 5.7], [1.8, 5.88], 18, 9],
       [[4.4, 3.85], [3.9, 3.6], [3.4, 3.8], [2.3, 3.88], 16, 9], [[6.95, 2.7], [7.25, 3.75], [8.1, 3.7], [9.45, 3.88], 52, 12], [[6.95, 3.9], [7.2, 4.8], [8.2, 4.62], [10.2, 4.88], 42, 11],
       [[10, 4.85], [10.6, 4.6], [11, 4.9], [12.1, 4.5], 14, 8], [[9.3, 3.85], [9.9, 3.9], [10.5, 3.8], [11.45, 3.4], 15, 8],
-      [[3.7, .5], [3.5, 1.7], [3.1, 2.4], [2.4, 2.0], 26, 9], [[3.9, .4], [3.9, 1.5], [4.2, 1.7], [4.9, 1.9], 26, 9], [[4.6, 1.85], [4.9, 2.1], [5.1, 2.4], [5.45, 2.85], 14, 7], [[3.3, 2.4], [3.4, 2.6], [3.5, 2.7], [3.7, 2.85], 14, 7],
+      [[3.7, .5], [3.3, 1.5], [2.9, 2], [3.2, 2.5], 26, 9], [[3.9, .4], [3.9, 1.5], [4.2, 1.7], [4.9, 1.9], 26, 9], [[4.6, 1.85], [5, 2.1], [5.3, 2.4], [5.65, 2.85], 14, 7], [[3.2, 2.4], [3.4, 2.6], [3.6, 2.8], [4.05, 3.1], 14, 7],
       [[10.2, .5], [10.3, 1.4], [10, 1.7], [9.1, 1.9], 26, 9], [[11.2, .8], [11.1, 2.1], [10.6, 2.6], [9.4, 2.88], 26, 9], [[11, 2.1], [11.1, 2.5], [11.2, 2.7], [11.7, 2.88], 16, 8],
     ];
     net.forEach((b, i) => bough(g, b.slice(0, 4).map(([x, k]) => pt(x, k)), b[4], b[5], i % 2 ? back : back2, r));
@@ -271,6 +279,7 @@ export function decorEpervier(m) {
     // un champignon en console et de la mousse au pied du creux
     for (const [x, k, s] of [[x0 + 13, 1.62, 1], [x0 + 20, 1.48, .8], [x1 - 14, 1.3, .9]]) { g.fillStyle = '#e8a25c'; g.beginPath(); g.ellipse(x, L(k), 13 * s, 6 * s, 0, Math.PI, 0); g.fill(); g.fillStyle = '#fbe3bd'; g.beginPath(); g.ellipse(x, L(k), 13 * s, 3 * s, 0, 0, Math.PI); g.fill(); g.strokeStyle = BARK.line; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, L(k), 13 * s, 6 * s, 0, Math.PI, 0); g.stroke(); }
     g.strokeStyle = '#a9cf5f'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0 + 7, y0 + 3); g.lineTo(x1 - 7, y0 + 3); g.stroke(); g.strokeStyle = 'rgba(246,255,205,.85)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 + 8, y0 + 1); g.lineTo(x1 - 8, y0 + 1); g.stroke();
+    for (const s of m.solids) if (s.mat === 'post') paintPost(g, r, s.x, s.y + 6, s.y + s.h + 6);
     // branches praticables
     for (const sl of [...m.slopes].reverse()) paintBranch(g, r, sl.x1, sl.y1, sl.x2, sl.y2, { t: TH + (sl.t - TH) * .7 });
     for (const s of m.solids) if (s.mat === 'branch') paintBranch(g, r, s.x, s.y, s.x + s.w, s.y);

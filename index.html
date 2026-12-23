@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="24.1">
+<meta name="ldm-version" content="25.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -16,68 +16,72 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="wrap"><div id="stage">
-  <canvas id="cv"></canvas>
-
+<div id="wrap"><div id="stage"><canvas id="cv"></canvas></div></div>
+<!-- L'interface est à la vraie taille de l'écran (pas dans #stage : la réduire d'un bloc la coupait sur certains téléphones). -->
+<div id="ui">
   <div id="cfgHold" hidden><div class="cfgBox" id="cfgBox">
         <h2>Sensibilité</h2>
-        <div class="choices sens"><span class="lo">1</span><input type="range" id="sens" min="1" max="10" step="1" value="5"><span class="lo">10</span><b id="sensVal">5</b></div>
+        <div class="choices sens"><span class="lo">1</span><input type="range" id="sens" min="1" max="10" step="1" value="5" aria-label="Sensibilité"><span class="lo">10</span><b id="sensVal">5</b></div>
         <h2>Touches J2</h2>
         <div class="choices" id="chKeys"><button data-v="azerty" class="sel">Q Z D (AZERTY)</button><button data-v="qwerty">A W D (QWERTY)</button></div>
+        <h2>Le site</h2>
+        <div class="choices"><button id="btnInstall" title="Ajouter à l’écran d’accueil">📲 Installer</button><button id="btnQr" title="QR code du site">▦ QR code</button></div>
   </div></div>
-  <!-- Le salon : l'écran d'accueil de tout le monde. Réglages à gauche (seul le chef du salon les change),
-       la scène et les joueurs de cet écran au centre, la carte et les amis à droite. -->
-  <div class="screen on" id="scrOnline">
-    <div class="menuTools left"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost" id="btnLeague" hidden>🏆 Ligues</button></div>
-    <div class="menuTools"><button class="ghost" id="btnCfg" title="Sensibilité, touches, suggestions">⚙️ Paramètres</button><button class="ghost" id="btnInstall" title="Ajouter à l’écran d’accueil">📲 Installer</button><button class="ghost" id="btnQr" title="QR code du site">▦ QR code</button></div>
+
+  <!-- barre du haut : commune à l'accueil, aux amis et aux ligues -->
+  <header id="topBar">
     <h1 class="title" id="title"></h1>
-    <div class="salon">
-      <section class="panel sCfg" id="sCfg">
-        <div class="grp">La partie</div>
-        <h2>Mode</h2>
-        <div class="choices" id="chMode"></div>
-        <h2 class="botLbl">Bots</h2>
-        <div class="choices bots" id="chBots"><button data-v="0" class="sel">Aucun</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
-        <h2 id="lblLevel" class="botLbl sub">Niveau</h2>
-        <div class="choices bots sub" id="chLevel"><button data-v="debutant">Débutant</button><button data-v="intermediaire" class="sel">Intermédiaire</button><button data-v="avance">Avancé</button><button data-v="impossible">Impossible</button></div>
-        <div class="who" id="whoSum"></div>
-        <div class="grp">Le déroulement</div>
-        <h2 id="lblTime">Durée</h2>
-        <div class="choices" id="chTime"><button data-v="60">1 min</button><button data-v="120" class="sel">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
-        <h2>Format</h2>
-        <div class="choices" id="chFormat"><button data-v="single" class="sel">Partie</button><button data-v="tournament">Tournoi</button></div>
-        <h2 id="lblBest" class="sub">Manches</h2>
-        <div class="choices sub" id="chBest"><button data-v="3" class="sel">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
-        <p class="cfgLock" id="cfgLock" hidden>Réglages choisis par le chef du salon</p>
-      </section>
-      <section class="sMid">
-        <canvas id="onStage" aria-hidden="true"></canvas>
-        <ul id="onPlayers" class="sr"></ul>
-        <div class="sLocal" id="onLocal"></div>
-        <p id="onHint" class="hint"></p>
-        <div class="row sGo"><button class="ghost" id="btnLeave" hidden>Quitter le salon</button><button class="big" id="btnReady">Lancer la partie</button></div>
+    <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i>Jouer</button><button data-go="scrFriends" id="btnFriends"><i>👥</i>Amis<b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i>Ligues</button></nav>
+    <div class="topR"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost ico" id="btnCfg" title="Paramètres : sensibilité, touches, installation, suggestions" aria-label="Paramètres">⚙️</button></div>
+  </header>
+
+  <!-- Le salon : l'accueil de tout le monde. La scène prend tout l'écran ; en bas, la partie (à gauche, un clic ouvre
+       tous les réglages), les joueurs de cet écran au centre, le bouton de lancement à droite. -->
+  <div class="screen on" id="scrOnline">
+    <canvas id="onStage" aria-hidden="true"></canvas>
+    <ul id="onPlayers" class="sr"></ul>
+    <button class="roomChip" id="roomChip" hidden></button>
+    <div class="dock">
+      <button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button>
+      <div class="dkPl" id="dkPl"></div>
+      <div class="dkGo"><p id="onHint" class="hint"></p><div class="row"><button class="ghost" id="btnLeave" hidden>Quitter</button><button class="big" id="btnReady">Lancer la partie</button></div></div>
+    </div>
+    <div class="sheet" id="shCfg" role="dialog" aria-label="La partie"><div class="shBox">
+      <div class="shHead"><h2>La partie</h2><p class="cfgLock" id="cfgLock" hidden>Réglages choisis par le chef du salon</p><button class="big sm" data-shut>OK</button></div>
+      <div class="cfgCols">
+        <section class="sCfg" id="sCfg">
+          <h2>Mode</h2><div class="choices" id="chMode"></div>
+          <h2 class="botLbl">Bots</h2><div class="choices bots" id="chBots"><button data-v="0" class="sel">Aucun</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
+          <h2 id="lblLevel" class="botLbl">Niveau</h2><div class="choices bots" id="chLevel"><button data-v="debutant">Débutant</button><button data-v="intermediaire" class="sel">Intermédiaire</button><button data-v="avance">Avancé</button><button data-v="impossible">Impossible</button></div>
+          <h2 id="lblTime">Durée</h2><div class="choices" id="chTime"><button data-v="60">1 min</button><button data-v="120" class="sel">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
+          <h2>Format</h2><div class="choices" id="chFormat"><button data-v="single" class="sel">Partie</button><button data-v="tournament">Tournoi</button></div>
+          <h2 id="lblBest">Manches</h2><div class="choices" id="chBest"><button data-v="3" class="sel">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+          <div class="who" id="whoSum"></div>
+          <p class="desc" id="modeDesc"></p>
+        </section>
+        <section class="mapPick"><canvas id="mapCv" width="600" height="600"></canvas><div class="mapLbl" id="mapLbl"></div></section>
+      </div></div></div>
+    <div class="sheet" id="shLoc" role="dialog" aria-label="Joueurs de cet écran"><div class="shBox">
+      <div class="shHead"><h2>Joueurs de cet écran</h2><button class="big sm" data-shut>OK</button></div>
+      <div class="sLocal" id="onLocal"></div></div></div>
+  </div>
+
+  <div class="screen page" id="scrFriends">
+    <div class="pgIn frCols">
+      <section class="pn frRoom">
+        <h2>Ton salon</h2>
+        <div class="onCode" id="onRoom" hidden><small>Code à donner à tes amis</small><b id="onCodeShow"></b><div class="row"><button class="ghost sm" id="btnCopy">Copier le lien</button><button class="ghost sm" id="btnRoomQr">QR code</button></div></div>
+        <button class="big" id="btnHost">Ouvrir mon salon en ligne</button>
+        <h2>Rejoindre avec un code</h2>
+        <div class="onJoin"><input id="onCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Code du salon"><button class="big sm" id="btnJoin">Rejoindre</button></div>
         <p id="onStatus" class="onStatus"></p>
+        <p class="hint">Ça ne se connecte pas ? <button class="link inl" id="btnNetTest">Tester mon réseau</button> <span id="onNetTest"></span></p>
       </section>
-      <section class="mapPick sMap">
-        <canvas id="mapCv" width="600" height="600"></canvas>
-        <div class="mapLbl" id="mapLbl"></div>
-        <p class="desc" id="modeDesc"></p>
-        <div class="sFriends">
-          <div class="sfHead">🌐 Amis à distance</div>
-          <div class="onCode" id="onRoom" hidden>Code <b id="onCodeShow"></b><button class="ghost" id="btnCopy">Copier le lien</button><button class="ghost" id="btnRoomQr">QR</button></div>
-          <button class="ghost" id="btnHost">Inviter des amis</button>
-          <div class="onJoin"><span>Rejoindre un ami</span><div class="row"><input id="onCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button class="ghost" id="btnJoin">OK</button></div></div>
-          <p class="hint"><button class="link inl" id="btnNetTest">Tester mon réseau</button> <span id="onNetTest"></span></p>
-        </div>
-      </section>
+      <section class="pn"><h2>Mes amis</h2><div id="frBox"></div></section>
     </div>
   </div>
 
-  <div class="screen" id="scrLeague">
-    <h2 class="head">🏆 Ligues</h2>
-    <div class="lgBox" id="lgBox"></div>
-    <button class="ghost" id="btnLgBack">‹ Retour</button>
-  </div>
+  <div class="screen page" id="scrLeague"><div class="pgIn" id="lgBox"></div></div>
 
   <div class="screen" id="scrAdmin">
     <h2 class="head">🛠 Administration</h2>
@@ -113,7 +117,7 @@
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="ghost" id="btnEndReady" hidden>Prêt !</button><button class="big" id="btnAgain">Rejouer</button></div>
     <p class="hint" id="endHint">Entrée pour rejouer</p>
   </div>
-</div></div>
+</div>
 <div id="installBar" hidden><span>📲 Installer le jeu ?</span><button id="installAdd">Ajouter</button><button id="installLater">Plus tard</button></div>
 <div id="rotateHint">↻ Tourne l’appareil à l’horizontale pour jouer</div>
 <script type="module" src="src/main.js"></script>

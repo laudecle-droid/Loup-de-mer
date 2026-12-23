@@ -36,7 +36,7 @@ async def main():
         modes = await pg.evaluate("[...document.querySelectorAll('#chMode button')].map(b => b.dataset.v)")
         for mode in modes:
             errs.clear()
-            await pg.click(f'#chMode button[data-v="{mode}"]')
+            await pg.click('#btnParty'); await pg.click(f'#chMode button[data-v="{mode}"]'); await pg.click('#shCfg [data-shut]')
             await pg.evaluate("document.querySelector('#chBots button[data-v=\"1\"]').click()")
             await pg.wait_for_timeout(200)
             if shots: await pg.screenshot(path=os.path.join(OUT, f'salon_{mode}.png'))

@@ -1,12 +1,10 @@
 import { drawSkin } from '../render/skins.js';
 import { thumbFor } from './menu.js';
 // Scène du salon en ligne (façon Fortnite) : les joueurs en vrai, debout chacun sur sa flaque, en perspective.
-// Moi au premier plan au centre, les autres en V derrière ; au-dessus de chacun, son nom, une couronne pour le chef
+// Moi au premier plan au centre, les autres de chaque côté ; au-dessus de chacun, son nom, une couronne pour le chef
 // du salon, une petite tête de robot pour les bots, et son état (prêt, pas prêt…). Les persos suivent la carte choisie.
 
-// places : x (part de la largeur), profondeur (1 = devant)
-const SLOTS = [[0.5, 1], [0.3, 0.84], [0.7, 0.84], [0.13, 0.7], [0.87, 0.7], [0.5, 0.62]];
-let cv = null, data = null, raf = 0, bg = null, bgId = '';
+let cv = null, data = null, raf = 0, bg = null, bgId = '', bgCv = null, bgKey = '';
 
 // e : [{ name, color, dark, skin, chef, bot, state ('ok' | 'wait' | 'end' | 'away'), me, label }]
 export function setStage(canvas, entries, mapId) {
@@ -25,34 +23,39 @@ function frame(ts) {
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
-function draw(t) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
-  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  // fond : la carte choisie, floutée et assombrie, avec un sol qui fuit vers l'horizon
-  c.save(); rr(c, 0, 0, W, H, 14); c.clip();
+// le fond ne bouge pas : dessiné une fois par taille d'écran (le flou est obtenu en réduisant puis en agrandissant : léger,
+// et il marche aussi sur iPhone, où le filtre du canvas n'existe pas)
+function backdrop(W, H, dpr) {
+  const key = `${bgId}|${W}|${H}|${dpr}`; if (key === bgKey && bgCv) return bgCv;
+  bgKey = key; bgCv = document.createElement('canvas'); bgCv.width = Math.round(W * dpr); bgCv.height = Math.round(H * dpr);
+  const c = bgCv.getContext('2d'); c.scale(dpr, dpr); c.imageSmoothingQuality = 'high';
+  c.fillStyle = '#0a2430'; c.fillRect(0, 0, W, H);
   if (bg) {
-    const s = Math.max(W / bg.width, H / bg.height) * 1.15, bw = bg.width * s, bh = bg.height * s;
-    c.filter = 'blur(3px) saturate(1.1)'; c.drawImage(bg, (W - bw) / 2, H - bh * 0.92, bw, bh); c.filter = 'none';
-  } else { c.fillStyle = '#123'; c.fillRect(0, 0, W, H); }
+    const k = Math.max(W / bg.width, H / bg.height) * 1.04, bw = bg.width * k, bh = bg.height * k, sm = document.createElement('canvas'), q = Math.min(1, 300 / bw);
+    sm.width = Math.ceil(bw * q); sm.height = Math.ceil(bh * q); const g2 = sm.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(bg, 0, 0, sm.width, sm.height);
+    c.drawImage(sm, (W - bw) / 2, (H - bh) * .4, bw, bh);
+  }
   let g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(4,16,24,.25)'); g.addColorStop(0.55, 'rgba(4,16,24,.35)'); g.addColorStop(1, 'rgba(4,16,24,.85)');
+  g.addColorStop(0, 'rgba(4,16,26,.62)'); g.addColorStop(.2, 'rgba(4,16,26,.18)'); g.addColorStop(.52, 'rgba(4,18,28,.34)'); g.addColorStop(1, 'rgba(3,12,20,.93)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const hz = H * .5; g = c.createRadialGradient(W / 2, H * .66, 10, W / 2, H * .66, W * .5); g.addColorStop(0, 'rgba(120,220,255,.26)'); g.addColorStop(1, 'rgba(120,220,255,0)');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  const hz = H * 0.5;   // horizon du sol
-  g = c.createRadialGradient(W / 2, H * 0.62, 10, W / 2, H * 0.62, W * 0.55);
-  g.addColorStop(0, 'rgba(120,220,255,.22)'); g.addColorStop(1, 'rgba(120,220,255,0)');
-  c.fillStyle = g; c.fillRect(0, hz - 40, W, H);
-  c.strokeStyle = 'rgba(160,230,255,.08)'; c.lineWidth = 1;   // lignes du sol en perspective
-  for (let k = -8; k <= 8; k++) { c.beginPath(); c.moveTo(W / 2 + k * W * 0.02, hz); c.lineTo(W / 2 + k * W * 0.16, H); c.stroke(); }
-  for (let k = 1; k < 6; k++) { const y = hz + (H - hz) * (k / 6) ** 1.6; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-  // les joueurs, du fond vers l'avant
-  const list = (data || []).slice(0, SLOTS.length).map((e, i) => ({ e, s: SLOTS[i], i })).sort((a, b) => a.s[1] - b.s[1]);
-  const base = Math.min(H / 62, W / 132);   // échelle d'un perso au premier plan
-  for (const { e, s, i } of list) drawOne(c, e, W * s[0], hz + (H - hz) * (0.14 + 0.64 * (s[1] - 0.55) / 0.45), base * s[1], t + i * 0.7, s[0] > 0.5 ? -1 : 1);
-  c.restore();
+  c.lineWidth = 1; for (let k = -12; k <= 12; k++) { g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, 'rgba(160,230,255,0)'); g.addColorStop(1, 'rgba(160,230,255,.13)'); c.strokeStyle = g; c.beginPath(); c.moveTo(W / 2 + k * W * .025, hz); c.lineTo(W / 2 + k * W * .16, H); c.stroke(); }
+  return bgCv;
+}
+// Place des joueurs : moi au centre, devant ; les autres de chaque côté, un peu plus loin à chaque pas. Des places
+// régulières : les étiquettes ne se recouvrent jamais, quel que soit l'écran.
+const SIDE = [0, -1, 1, -2, 2, -3];
+function draw(t) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H);
+  const list = (data || []).slice(0, 6), n = list.length, tall = H > W, room = W * (tall ? .96 : .84);
+  const k = Math.min(H / (tall ? 150 : 96), room / Math.max(n, tall ? 3 : 3.6) / 31), gap = Math.min(room / n, k * 48), mid = n % 2 ? 0 : .5, floor = H * (tall ? .52 : .7);
+  list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
+    .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * H * .035, k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
 }
 
-function drawOne(c, e, x, y, k, t, face) {
+function drawOne(c, e, x, y, k, t, face, room) {
   const away = e.state === 'away';
   // flaque : eau qui brille, rides qui s'étalent ; anneau vert quand le joueur est prêt
   const rx = 21 * k, ry = 6.5 * k;
@@ -74,17 +77,19 @@ function drawOne(c, e, x, y, k, t, face) {
   drawSkin(c, e.skin, e.color, e.dark, face, { sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 });
   c.restore();
   // étiquette : icône (couronne, robot), nom, état
-  const fs = Math.max(11, Math.min(15, 5.2 * k)), ty = y - 31 * k - hop - 10;
-  c.font = `800 ${fs}px system-ui, sans-serif`; c.textBaseline = 'middle';
-  const icon = e.chef || e.bot ? fs * 1.15 : 0, tw = c.measureText(e.name).width, w = tw + icon + (icon ? 6 : 0) + 16, h = fs + 9;
+  let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const ty = y - 31 * k - hop - fs;
+  const icon = e.chef || e.bot ? fs * 1.15 : 0, wide = () => { c.font = `800 ${fs}px system-ui, sans-serif`; return c.measureText(name).width + icon + (icon ? 6 : 0) + 16; };
+  c.textBaseline = 'middle'; while (wide() > room && fs > 10) fs -= .5;
+  while (wide() > room && name.length > 3) name = name.replace(/…$/, '').slice(0, -1) + '…';   // jamais plus large que sa place
+  const w = wide(), h = fs + 9;
   c.fillStyle = 'rgba(6,22,32,.78)'; rr(c, x - w / 2, ty - h / 2, w, h, h / 2); c.fill();
   c.strokeStyle = e.me ? '#fff' : e.color; c.lineWidth = e.me ? 2 : 1.5; c.stroke();
   let ix = x - w / 2 + 8;
   if (e.chef) { crown(c, ix + icon / 2, ty, icon); ix += icon + 6; } else if (e.bot) { robot(c, ix + icon / 2, ty, icon); ix += icon + 6; }
-  c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(e.name, ix, ty + 0.5);
+  c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(name, ix, ty + 0.5);
   const st = { ok: ['Prêt', '#6be38a'], wait: ['Pas prêt', '#ff8a7a'], end: ['Aux résultats', '#c5d3dc'], away: ['Reconnexion…', '#c5d3dc'], bot: [e.label || 'Bot', '#9fd8ff'] }[e.bot ? 'bot' : e.state] || ['', '#fff'];
   c.font = `700 ${Math.max(10, fs - 3)}px system-ui, sans-serif`; c.textAlign = 'center'; c.fillStyle = st[1];
-  c.fillText(st[0], x, ty + h / 2 + fs * 0.65);
+  c.fillText(st[0], x, ty - h / 2 - fs * 0.5);
   c.restore();
 }
 

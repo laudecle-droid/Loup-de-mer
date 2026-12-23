@@ -2,7 +2,7 @@ import { $, esc } from '../core/util.js';
 import { ACC, onAccount, rpc } from './account.js';
 import { G } from '../core/state.js';
 import { NET, hostRoom } from '../net/session.js';
-import { mainName } from '../ui/online.js';
+import { joinCode, mainName } from '../ui/online.js';
 import { openAccount } from './ui.js';
 import { show } from '../ui/screens.js';
 import { toast } from '../ui/toast.js';

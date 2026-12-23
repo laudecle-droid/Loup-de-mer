@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 // Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
-export const VERSION = '24.1';
+export const VERSION = '25.0';
 
                                 
 /* =========================================================

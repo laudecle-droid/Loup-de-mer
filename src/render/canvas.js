@@ -10,9 +10,12 @@ export function resize() {
   const small = innerHeight < 620 || matchMedia('(pointer: coarse)').matches, pad = small ? 0 : 24;
   const aw = Math.max(200, innerWidth - pad), ah = Math.max(200, innerHeight - pad);
   const w = Math.round(clamp(VH * aw / ah, 1000, 1320));
-  const changed = w !== VW; setViewWidth(w); stage.style.width = w + 'px';
+  const changed = w !== VW; setViewWidth(w);
   const s = Math.max(0.3, Math.min(aw / VW, ah / VH));
-  stage.style.transform = `scale(${s})`;
+  // (pas de transform: scale : sur certains téléphones, la réduction était appliquée deux fois et l'écran coupé)
+  stage.style.width = Math.round(w * s) + 'px'; stage.style.height = Math.round(VH * s) + 'px'; stage.classList.toggle('full', !pad);
+  // taille du texte de l'interface : elle suit l'écran, sans jamais devenir illisible sur un téléphone
+  document.documentElement.style.fontSize = clamp(innerHeight > innerWidth ? innerWidth / 27 : Math.min(innerWidth / 62, innerHeight / 34), 13, 23).toFixed(2) + 'px';
   // sur un téléphone le monde paraît minuscule : la caméra peut zoomer davantage quand les joueurs sont proches
   VIEW_BOOST = clamp(0.9 / s, 1, 1.45);
   const r = clamp(s * (devicePixelRatio || 1), 1, 1.5);

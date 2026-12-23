@@ -1,5 +1,6 @@
 import { SUPA_KEY, SUPA_LIB, SUPA_URL, TERMS_V } from './config.js';
 import { firstVisitToday, setClaim, setGuest, takeClaim } from '../core/storage.js';
+import { importRetry } from '../net/transport.js';
 import { siteUrl } from '../ui/install.js';
 // Comptes (Supabase) : connexion par e-mail ou Google, un seul appareil à la fois, fiche du joueur,
 // points de ligue envoyés à la fin de chaque partie (le serveur les calcule), modération.
@@ -47,7 +48,7 @@ export async function initAccount() {
   ACC.state = 'loading'; emit('state');
   const fromLink = /[?&]code=/.test(location.search);   // retour d'un lien (confirmation d'e-mail, Google)
   let lib;
-  try { lib = await import(SUPA_LIB); }
+  try { lib = await importRetry(SUPA_LIB); }
   catch (e) { ACC.state = 'error'; ACC.msg = 'Le service des comptes ne se charge pas (pas de réseau, ou bloqueur de publicités ?).'; emit('state'); return; }
   try {
     ACC.sb = lib.createClient(SUPA_URL, SUPA_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: 'ldm-auth' } });
