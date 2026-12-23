@@ -15,12 +15,13 @@ import { free, surfaceAt } from './engine/geometry.js';
 import { hazardHits, hazardShape } from './modes/dropper.js';
 import { held, initKeyboard } from './input/keyboard.js';
 import { initAccountUI } from './account/ui.js';
-import { initAdmin } from './account/admin.js';
+import { initAdmin, openAdmin } from './account/admin.js';
 import { initDebug } from './ui/debug.js';
 import { initInstall } from './ui/install.js';
 import { initLeague } from './account/league.js';
 import { initMenu, refreshMenu, renderCards } from './ui/menu.js';
 import { initOnline } from './ui/online.js';
+import { initReport } from './account/report.js';
 import { initSeats } from './account/seats.js';
 import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
@@ -32,7 +33,7 @@ export function boot() {
   resize();
   refreshMenu();
   requestAnimationFrame(frame);
-  window.__ldm = { get G() { return G; }, get ACC() { return ACC; }, settings, startGame, endGame, held, get perf() { return perf; }, get NET() { return NET; }, MAP_BUILDERS, sim, cam, step: dt => stepGame(dt), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
+  window.__ldm = { get G() { return G; }, get ACC() { return ACC; }, settings, startGame, endGame, openAdmin, held, get perf() { return perf; }, get NET() { return NET; }, MAP_BUILDERS, sim, cam, step: dt => stepGame(dt), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
     freeAt(m, x, y) { const sG = G; setG({ map: m, solids: m.solids, players: [], mode: { canMove: () => true } }); const q = newPlayer(PLAYER_DEFS[0], { x: x + PW / 2, y: y + PH }); const r = free(q, x, y); setG(sG); return r; } };
 }
 
@@ -50,6 +51,6 @@ initAccountUI();
 initBackgroundBeat();
 initSeats(renderCards);
 initLeague();
-initAdmin();
+initAdmin(); initReport();
 boot();
 initAccount();   // comptes : en dernier, le jeu est déjà jouable pendant le chargement

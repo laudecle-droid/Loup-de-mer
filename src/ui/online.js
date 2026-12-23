@@ -58,6 +58,22 @@ function onLocalsEvent(e) {
   if (e.type === 'change' && t.dataset.name) { extra[+t.dataset.name - 1] = t.value; setExtra(extra); localsKey = ''; return; }
   if (e.type === 'change' && t.dataset.dev) { const k = +t.dataset.dev; settings.devices = settings.devices || []; settings.devices[k] = t.value; saveSettings(); localsKey = ''; renderOnline(); }
 }
+// Fin de partie en ligne : « Prêt ! » directement sur les résultats ; quand tous les présents sont prêts
+// (aux résultats ou au salon), la partie suivante part pour tout le monde sans repasser par le salon
+export function toggleEndReady() { const me = NET.lobby[NET.role === 'host' ? 0 : NET.me]; setReady(!(me && me.ready)); renderEndReady(); }
+export function renderEndReady() {
+  const on = !!NET.role, b = $('btnEndReady'), p = $('endReady');
+  b.hidden = p.hidden = !on;
+  $('endHint').textContent = on ? 'Entrée : prêt pour la suivante' : 'Entrée pour rejouer';
+  if (!on) return;
+  const me = NET.lobby[NET.role === 'host' ? 0 : NET.me], act = NET.lobby.filter(l => !l.away);
+  const ready = !!(me && me.ready), n = act.filter(l => l.ready).length;
+  b.textContent = ready ? 'Pas prêt' : 'Prêt !'; b.classList.toggle('big', !ready); b.classList.toggle('ghost', ready); b.classList.toggle('on', ready);
+  const names = act.filter(l => !l.ready).map(l => esc(l.name));
+  p.innerHTML = NET.go ? `<b>La partie suivante commence dans ${NET.go}…</b>`
+    : `Prêts : <b>${n}/${act.length}</b>` + (names.length ? ` · on attend ${names.join(', ')}` : '');
+  p.classList.toggle('go', !!NET.go);
+}
 const STATE_TXT = { ok: 'prêt', wait: 'pas prêt', end: 'aux résultats', away: 'reconnexion' };
 const STATE = l => l.away ? ['Reconnexion…', 'away'] : l.where === 'game' ? ['En partie', 'end'] : l.where === 'end' ? ['Aux résultats', 'end'] : l.ready ? ['Prêt', 'ok'] : ['Pas prêt', 'wait'];
 export function renderOnline() {
@@ -120,7 +136,8 @@ export function renderOnline() {
 }
 
 export function initOnline() {
-  NET.onChange = () => { if (document.querySelector('#scrOnline.on')) renderOnline(); };
+  NET.onChange = () => { if (document.querySelector('#scrOnline.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
+  $('btnEndReady').onclick = toggleEndReady;
   setNetHooks({
     startLocal: () => startLocalGame(),
     endLocal: text => endGame(text, true),

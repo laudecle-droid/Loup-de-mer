@@ -1,11 +1,15 @@
-import { ACC, reportGame } from './account.js';
+import { ACC, checkSession } from './account.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { NET } from '../net/session.js';
 import { SEATS } from './seats.js';
 import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
-// Fin de partie : on envoie au serveur les faits (mode, carte, ma place, mes adversaires, la durée) ;
-// il note la partie pour les statistiques du site et calcule mes points de ligue.
+// Points de ligue, sans pouvoir tricher en trafiquant ce que le jeu envoie :
+// - au début de la partie, le serveur ouvre un ticket (mode, carte, adversaires fixés ; heure de départ notée par lui) ;
+//   en ligne, chaque invité avec compte s'y inscrit ; sur un même écran, les places J2, J3… aussi ;
+// - à la fin, celui qui a ouvert le ticket envoie le classement ; le serveur mesure la durée lui-même et calcule les
+//   points de tous les inscrits. En ligne, chaque invité renvoie le classement reçu de l'hôte : s'ils diffèrent, la
+//   partie est annulée (et signalée à l'administrateur).
 
 // quelques chiffres propres à chaque mode, pour les statistiques de l'administrateur (moyennes)
 const EXTRA = {
@@ -17,42 +21,106 @@ const EXTRA = {
   parcours: () => ({ souris_gagne: G.won === 'mouse' ? 1 : 0 }),
 };
 const WHY = {
-  seat: 'place expirée, reprends un code',
-  cap: 'plafond du jour atteint', short: 'partie trop courte pour compter', fast: 'parties trop rapprochées',
-  banned: 'compte suspendu', other: 'compte ouvert sur un autre appareil', off: 'ce mode ne compte pas en ce moment',
+  cap: 'plafond du jour atteint', solo: 'plafond du jour des parties sans autre joueur en ligne atteint',
+  hour: 'trop de parties comptées cette heure-ci', short: 'partie trop courte pour compter', banned: 'compte suspendu',
+  other: 'compte ouvert sur un autre appareil', off: 'ce mode ne compte pas en ce moment', dispute: 'résultats différents d’un appareil à l’autre : partie annulée',
+  rows: 'classement manquant', expired: 'partie trop longue', done: 'partie déjà comptée', ticket: 'partie non enregistrée', nostart: 'partie non enregistrée au départ',
+  old: 'recharge la page pour la dernière version', wait: 'en attente de l’hôte', none: 'pas inscrit à cette partie',
 };
+const f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+
+// le classement de la partie : [[indice du joueur, place, victoire 1/0], …] (en ligne : celui de l'hôte, reçu par tous)
+// (les gagnants à égalité partagent la 1re place : ils ne se « battent » pas entre eux)
+export function rankOf(r) { return r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; }); }
+
+// Début de la partie (fin du compte à rebours) : chez l'hôte en ligne ou sur l'écran local
+export function reportStart() {
+  if (!ACC.on || settings.demo || !G || NET.role === 'client') return;
+  const seated = !NET.role && G.players.some((p, i) => SEATS[i] && !p.bot);
+  if (!ACC.user && !seated) return;   // sans compte ni place : pas de ticket (la partie sera notée pour les statistiques)
+  const g = G, me = NET.role === 'host' ? 0 : Math.max(0, G.players.findIndex(p => !p.bot));
+  g.tk = (async () => {
+    const r = await ACC.sb.rpc('start_game', { p: { mode: settings.mode, map: g.map.id, online: !!NET.role, slot: me,
+      humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length, level: settings.botLevel } });
+    const id = r.error ? null : r.data;
+    if (!id) return null;
+    if (NET.role === 'host' && G === g) { NET.ticket = id; NET.link && NET.link.broadcast({ t: 'tk', id }); }
+    if (!NET.role) for (const [i, s] of Object.entries(SEATS)) if (g.players[i] && !g.players[i].bot) await ACC.sb.rpc('seat_game', { tk: id, slot: +i, seat: s.token });
+    return id;
+  })().catch(() => null);
+}
+// en ligne, chez l'invité : il s'inscrit sur le ticket de l'hôte (branché au démarrage, après le chargement des modules)
+export function initReport() {
+  NET.onTicket = id => {
+    if (!ACC.on || !ACC.user || !G) return;
+    const g = G;
+    g.tk = ACC.sb.rpc('join_game', { tk: id, slot: NET.you }).then(r => (!r.error && r.data === 'ok') ? id : null, () => null);
+  };
+}
 
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
+  const g = G;
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
-  const base = {
-    mode: settings.mode, map: G.map.id, online: !!NET.role, format: TOUR ? 'tournoi' : 'partie',
-    humans: G.players.filter(p => !p.bot).length, bots: G.players.filter(p => p.bot).length, level: settings.botLevel,
-    seconds: Math.round(G.elapsed), n: r.rows.length, extra,
-  };
-  const facts = p => ({ place: (r.rows.findIndex(o => o.p === p) + 1) || r.rows.length, win: r.winners.includes(p) });
-  // moi : en ligne, mon personnage ; en local, J1 (le titulaire du compte de cet appareil, ou un invité)
-  const me = NET.role === 'client' ? G.players[NET.you] : NET.role === 'host' ? G.players[0] : G.players.find(p => !p.bot);
-  const calls = [];
-  // en ligne, seul l'hôte note la partie (une fois pour tous) ; sans joueur humain identifiable, on la note quand même
-  if (me) calls.push(reportGame(Object.assign({}, base, facts(me), { log: NET.role !== 'client' })).then(res => ({ who: ACC.user ? (ACC.prof && ACC.prof.pseudo) || '' : 'guest', res })));
-  // en local : les joueurs qui ont rejoint leur place avec leur compte (J2, J3…)
-  if (!NET.role) G.players.forEach((p, i) => {
-    const s = SEATS[i]; if (!s || p.bot) return;
-    calls.push(reportGame(Object.assign({}, base, facts(p), { log: false, seat: s.token })).then(res => ({ who: s.pseudo, res })));
-  });
-  Promise.all(calls).then(list => {
-    if (!box) return;
-    const parts = [];
-    for (const { who, res } of list) {
-      if (who === 'guest') continue;
-      if (!res) continue;
-      const name = list.length > 1 && who ? `${esc(who)} ` : '';
-      if (res.pts > 0) parts.push(`${name}<b>+${String(res.pts).replace('.', ',')}</b>` + (res.why === 'cap' ? ' (plafond du jour)' : ''));
-      else if (WHY[res.why]) parts.push(`${name}pas de points (${WHY[res.why]})`);
+  const rows = NET.role && NET.lastRank ? NET.lastRank : rankOf(r);
+  const info = { format: TOUR ? 'tournoi' : 'partie', seconds: Math.round(g.elapsed), extra, log: NET.role !== 'client' };
+  (async () => {
+    if (NET.role === 'client') return clientResult(g, rows);
+    const id = g.tk ? await g.tk : null;
+    if (!id) {
+      // sans compte : la partie est notée (anonyme) pour les statistiques du site
+      if (!ACC.user) await ACC.sb.rpc('finish_game', { p: Object.assign({ mode: settings.mode, map: g.map.id, online: !!NET.role, humans: g.players.filter(p => !p.bot).length,
+        bots: g.players.filter(p => p.bot).length, level: settings.botLevel }, info) }).catch(() => {});
+      return ACC.user ? [{ who: '', res: { pts: 0, why: g.tk ? 'nostart' : 'ticket' } }] : null;
     }
-    if (parts.length) box.innerHTML = `🏆 ${parts.join(' · ')}` + (list.length === 1 && list[0].res.pts > 0 ? ' point' + (list[0].res.pts >= 2 ? 's' : '') + ' de ligue' : '');
-    else if (!ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); }
-  });
+    if (ACC.user && !(await checkSession())) return [{ who: '', res: { pts: 0, why: 'other' } }];
+    const res = (await ACC.sb.rpc('finish_game', { p: Object.assign({ ticket: id, rows }, info) })).data;
+    if (!res) return null;
+    const list = (res.players || []).map(x => ({ who: x.pseudo, res: x }));
+    // le compte de cet écran d'abord, avec le détail de son calcul
+    const mine = list.findIndex(x => ACC.prof && x.who === ACC.prof.pseudo);
+    if (mine >= 0) list[mine].res = Object.assign({}, list[mine].res, res);
+    if (NET.role && mine >= 0) return [list[mine]];   // en ligne : chacun voit ses propres points (les invités lisent les leurs)
+    return mine > 0 ? [list[mine], ...list.filter((_, i) => i !== mine)] : list;
+  })().then(list => showPts(box, list), () => showPts(box, null));
+}
+
+// chez l'invité : envoie le classement reçu de l'hôte, puis attend que l'hôte ait fini pour lire ses points
+async function clientResult(g, rows) {
+  const id = g.tk ? await g.tk : null;
+  if (!id) return ACC.user ? [{ who: '', res: { pts: 0, why: g.tk ? 'none' : 'nostart' } }] : null;
+  for (let k = 0; k < 15; k++) {
+    const r = await ACC.sb.rpc('confirm_game', { tk: id, r: rows });
+    if (r.error) return null;
+    if (r.data && r.data.why !== 'wait') return [{ who: (ACC.prof && ACC.prof.pseudo) || '', res: r.data }];
+    await new Promise(ok => setTimeout(ok, 1500));
+  }
+  return [{ who: '', res: { pts: 0, why: 'wait' } }];
+}
+
+// une ligne lisible : « +21 points de ligue (3 min · 3 adversaires battus · victoire) »
+function detailTxt(d) {
+  if (!d) return '';
+  const p = [`${f1(d.min)} min`];
+  if (d.beaten > 0) p.push(`${d.beaten} adversaire${d.beaten > 1 ? 's' : ''} battu${d.beaten > 1 ? 's' : ''}`);
+  if (d.win > 0) p.push('victoire');
+  if (d.mult !== undefined && +d.mult !== 1) p.push(`× ${f1(+d.mult)} pour ce mode`);
+  return p.join(' · ');
+}
+function showPts(box, list) {
+  if (!box) return;
+  if (!list) {
+    if (!ACC.user) { box.innerHTML = 'Mode invité : pas de points de ligue. <button class="link inl" id="endAcc">Créer un compte</button>'; const b = document.getElementById('endAcc'); if (b) b.onclick = () => openAccount('signup'); }
+    return;
+  }
+  const many = list.length > 1, parts = [];
+  for (const { who, res } of list) {
+    if (!res) continue;
+    const name = many && who ? `${esc(who)} ` : '';
+    if (res.pts > 0) parts.push(`${name}<b>+${f1(res.pts)}</b>` + (!many ? ` point${res.pts >= 2 ? 's' : ''} de ligue` : '')
+      + (res.detail && !many ? ` <small>(${esc(detailTxt(res.detail))})</small>` : '') + (res.why === 'cap' || res.why === 'solo' ? ` <small>(${WHY[res.why]})</small>` : ''));
+    else parts.push(`${name}pas de points (${WHY[res.why] || 'partie non comptée'})`);
+  }
+  box.innerHTML = parts.length ? `🏆 ${parts.join(' · ')}` : '';
 }

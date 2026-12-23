@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 23.4 — Rejouer, points clairs, anti-triche, suggestions
+- En ligne : « Prêt ! » directement sur l'écran des résultats. Quand tout le monde est prêt, la partie suivante part sans repasser par le salon (« Retour au salon » reste possible). Entrée = prêt.
+- Points de ligue : nouveau barème, plus simple et expliqué dans l'écran Ligues (« Comment sont comptés les points ? ») : 1 point par minute jouée, 4 points par adversaire battu (selon sa force), bonus de victoire de 6. Le détail s'affiche en fin de partie (« +21 points de ligue (3 min · 3 adversaires battus · victoire) »). À égalité, personne n'est battu.
+- Plafonds relevés : 60 points par partie (au lieu de 40), 1000 par jour (au lieu de 300), dont 400 au plus en parties contre des bots ou sur le même écran ; 20 parties comptées par heure. L'écran Ligues montre où on en est aujourd'hui.
+- Anti-triche : le jeu n'annonce plus ni ses points ni sa durée. Le serveur ouvre un ticket au début de chaque partie, mesure lui-même la durée, n'accepte qu'une partie à la fois par compte ; en ligne, chaque appareil contrôle le classement envoyé par l'hôte et une partie trafiquée est annulée et signalée à l'administrateur.
+- Sécurité : les codes et places du jeu sur un même écran (J2, J3…) n'étaient pas protégés dans la base ; ils le sont, comme toutes les nouvelles tables.
+- Suggestions : ⚙️ Paramètres → « Faire une suggestion » (idée, bug, carte…), avec ou sans compte. L'administrateur répond et clique « Traiter » dans le nouvel onglet 💡 Suggestions (pastille quand il y en a de nouvelles) ; le joueur qui a un compte reçoit une notification dans le jeu avec la réponse.
+
 ## 23.3 — Plusieurs joueurs sur un même appareil en ligne
 - Dans un salon en ligne, chaque appareil peut accueillir jusqu'à 3 joueurs de plus : « + Joueur sur cet écran » sous la scène. Par exemple deux sur l'ordinateur et un sur son téléphone. Chacun choisit son nom et ses commandes (clavier avec ses propres touches, manette, tactile) ; 6 joueurs au plus dans le salon.
 - Les joueurs ajoutés apparaissent sur la scène du salon, partagent le « Prêt ! » de leur appareil et jouent comme les autres (prédiction et recalage chez l'invité, bot de remplacement si l'appareil se déconnecte, reprise à la reconnexion).

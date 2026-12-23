@@ -1,10 +1,12 @@
 import { $ } from '../core/util.js';
 import { G, setTOUR } from '../core/state.js';
+import { NET } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeModal, modalOpen } from '../ui/modal.js';
 import { current, nextOrAgain, show } from '../ui/screens.js';
 import { flashCard, goPrep } from '../ui/menu.js';
 import { pause, quitToMenu, resume, startGame } from '../game/game.js';
+import { toggleEndReady } from '../ui/online.js';
 // Clavier : état des touches et raccourcis des écrans.
 // Les sauts sont mémorisés à l'appui (un saut par appui) et consommés par la simulation.
 
@@ -32,7 +34,7 @@ export function initKeyboard() {
       return;
     }
     if (current === 'scrMenu') { if (isEnter(k)) goPrep(); return; }
-    if (current === 'scrEnd') { if (isEnter(k)) nextOrAgain(); else if (k === 'Escape') $('btnMenu').click(); return; }
+    if (current === 'scrEnd') { if (isEnter(k)) { if (NET.role) toggleEndReady(); else nextOrAgain(); } else if (k === 'Escape') $('btnMenu').click(); return; }
     if (current === 'scrPodium') { if (isEnter(k)) { setTOUR(null); startGame(); } else if (k === 'Escape') quitToMenu(); return; }
     if (current === 'scrPause') { if (k === 'Escape' || isEnter(k)) resume(); return; }
     if (G && (G.state === 'play' || G.state === 'countdown')) {

@@ -8,6 +8,7 @@ import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
 import { seatCodeModal } from './seats.js';
 import { show } from '../ui/screens.js';
+import { showNotes } from './suggest.js';
 // Écrans du compte : connexion / inscription, ma fiche, conditions, pseudo, avertissements, suspension.
 
 export const MOD_CODES = [
@@ -52,6 +53,8 @@ export function initAccountUI() {
     if (why === 'banned') banScreen();
     if (why === 'unbanned') { const b = $('banScr'); if (b) b.remove(); }
     if (why === 'warn' && !modalOpen()) warnModal();
+    if (why === 'notes') showNotes();
+    if (why === 'out' || why === 'kicked') { const n = $('notif'); if (n) n.remove(); }
     if (why === 'recovery') recoveryModal();
     if (why === 'welcome' && !guestChosen() && !modalOpen()) welcomeModal();
     if (why === 'confirmed') openAccount('login', 'Lien ouvert ✓ Si tu viens de confirmer ton adresse, connecte-toi pour continuer.');

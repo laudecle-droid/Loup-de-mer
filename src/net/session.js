@@ -26,6 +26,9 @@ export const NET = {
   go: 0,             // compte à rebours avant le lancement (tout le monde est prêt)
   you: 0,            // indice de mon joueur (le principal) dans la partie
   mine: [],          // tous mes joueurs (principal, puis ceux ajoutés sur mon écran)
+  ticket: null,      // ticket de points de la partie en cours (ouvert par l'hôte, voir account/report.js)
+  lastRank: null,    // classement envoyé par l'hôte à la fin : [[indice, place, victoire]…]
+  onTicket: null,    // chez l'invité : appelé quand l'hôte envoie le ticket
   me: 0,             // ma place dans la liste du salon
   status: '',        // message pour l'écran du salon
   ping: 0,           // aller-retour mesuré (ms), côté client
@@ -223,6 +226,7 @@ function resumeFor(l) {
   for (const i of mine) { const p = G.players[i]; p.peer = l.peer; p.bot = null; p.ctrl = remoteController(); }
   l.where = 'game';
   NET.link.send(l.peer, Object.assign({ you: mine[0], mine, resume: true }, startMsg()));
+  if (NET.ticket) NET.link.send(l.peer, { t: 'tk', id: NET.ticket });
   lastSent = null;   // prochaine image complète
   G.banner = { text: `${l.name} est de retour`, t: 1.6 };
 }
@@ -231,6 +235,7 @@ const startMsg = () => ({ t: 'start', settings: Object.assign(pickSettings(), { 
 // lance la partie : l'hôte est J1, les invités suivent, les bots complètent
 export function hostStart() {
   if (NET.role !== 'host') return;
+  NET.ticket = null; NET.lastRank = null;
   const act = activeLobby();
   // une place par joueur : chaque appareil apporte son joueur principal et ceux ajoutés sur son écran
   const slots = []; act.forEach(l => devicePlayers(l).forEach((name, k) => slots.push({ l, k, name })));
@@ -277,7 +282,11 @@ export function hostTick(now) {
 }
 export function hostEnd(text) {
   if (NET.role !== 'host' || !G || !G.net) return;
-  hostTick(Infinity); NET.link.broadcast({ t: 'end', text });
+  // le classement de l'hôte, envoyé à tous : chaque invité le renverra au serveur (contrôle des points)
+  let rank = null;
+  try { const r = G.mode.results(); rank = r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0]; }); } catch (e) { /* sans classement */ }
+  NET.lastRank = rank;
+  hostTick(Infinity); NET.link.broadcast({ t: 'end', text, rank });
   for (const l of NET.lobby) if (l.where === 'game') { l.where = 'end'; l.ready = false; }   // chacun choisira : retour au salon ou quitter
   hostBroadcastLobby();
 }
@@ -335,10 +344,12 @@ function clientData(_, m) {
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'start') { clientStart(m); return; }
   if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
-  if (m.t === 'end') { if (G && G.net) hooks.endLocal(m.text); return; }
+  if (m.t === 'end') { NET.lastRank = Array.isArray(m.rank) ? m.rank : null; if (G && G.net) hooks.endLocal(m.text); return; }
+  if (m.t === 'tk') { NET.ticket = m.id; if (NET.onTicket && G && G.net) NET.onTicket(m.id); return; }
   if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
 }
 function clientStart(m) {
+  NET.ticket = null; NET.lastRank = null;
   NET.status = '';
   Object.assign(settings, m.settings); settings.format = 'single'; settings.seed = m.seed;
   hooks.startLocal();

@@ -106,6 +106,49 @@ create table if not exists public.league_settings (
   updated_at timestamptz not null default now()
 );
 insert into public.league_settings (id) values (1) on conflict do nothing;
+-- barème v2 (23.4) : présence, adversaires battus, victoire ; plafonds relevés (une seule fois, l'admin peut ensuite les changer)
+alter table public.league_settings add column if not exists guest_w numeric not null default 0.5;      -- poids d'un humain sans compte
+alter table public.league_settings add column if not exists minute_pts numeric not null default 1;     -- points par minute jouée
+alter table public.league_settings add column if not exists max_minutes int not null default 8;        -- minutes comptées au plus
+alter table public.league_settings add column if not exists beat_pts numeric not null default 4;       -- par adversaire battu (× sa force)
+alter table public.league_settings add column if not exists win_bonus numeric not null default 6;      -- bonus de victoire (× force moyenne)
+alter table public.league_settings add column if not exists solo_cap int not null default 400;         -- par jour, parties non vérifiées (bots, même écran)
+alter table public.league_settings add column if not exists hour_games int not null default 20;        -- parties comptées par heure au plus
+alter table public.league_settings add column if not exists v int not null default 1;
+update public.league_settings set daily_cap = greatest(daily_cap, 1000), game_cap = greatest(game_cap, 60), v = 2 where v < 2;
+-- part des points venue de parties non vérifiées (pour leur plafond à part)
+alter table public.points add column if not exists solo numeric not null default 0;
+
+-- tickets de partie : ouverts par le serveur au début, fermés une seule fois à la fin. La durée est mesurée
+-- par le serveur, le mode et les adversaires sont fixés au départ, un compte n'a qu'une partie ouverte à la fois.
+create table if not exists public.tickets (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid references public.profiles(id) on delete cascade,   -- null : écran sans compte (places J2, J3… seulement)
+  mode text not null, map text, online boolean not null default false,
+  humans int not null default 1, bots int not null default 0, level text,
+  started_at timestamptz not null default now(), done_at timestamptz, day date,
+  rows jsonb, disputed boolean not null default false
+);
+create index if not exists tickets_owner on public.tickets (owner, started_at);
+create table if not exists public.ticket_players (
+  ticket uuid not null references public.tickets(id) on delete cascade,
+  slot int not null,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  how text not null default 'owner' check (how in ('owner', 'join', 'seat')),
+  claim jsonb, pts numeric, solo numeric not null default 0, why text, detail jsonb,
+  primary key (ticket, slot), unique (ticket, user_id)
+);
+create index if not exists ticket_players_user on public.ticket_players (user_id);
+
+-- suggestions des joueurs à l'administrateur (depuis Paramètres) ; réponse et notification une fois traitée
+create table if not exists public.suggestions (
+  id bigserial primary key,
+  user_id uuid references public.profiles(id) on delete set null,   -- null : joueur sans compte (pas de notification)
+  kind text not null default 'idee' check (kind in ('idee', 'bug', 'carte', 'autre')),
+  msg text not null, at timestamptz not null default now(),
+  status text not null default 'new' check (status in ('new', 'done')),
+  reply text, done_at timestamptz, seen_at timestamptz
+);
 
 -- modération
 create table if not exists public.warnings (
@@ -204,6 +247,12 @@ alter table public.warnings enable row level security;
 alter table public.appeals enable row level security;
 alter table public.login_log enable row level security;
 alter table public.admin_log enable row level security;
+alter table public.seat_codes enable row level security;
+alter table public.seats enable row level security;
+alter table public.seat_fails enable row level security;
+alter table public.tickets enable row level security;
+alter table public.ticket_players enable row level security;
+alter table public.suggestions enable row level security;
 
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select using (id = auth.uid() or public.is_admin());
@@ -218,11 +267,15 @@ create policy points_read on public.points for select using (user_id = auth.uid(
 revoke insert, update, delete on public.points from anon, authenticated;
 
 do $$ declare t text; begin
-  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails'] loop
+  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
     execute format('create policy admin_all on public.%I for all using (public.is_admin()) with check (public.is_admin())', t);
     execute format('revoke all on public.%I from anon', t);
+    execute format('revoke insert, update, delete on public.%I from authenticated', t);   -- tout passe par les fonctions
   end loop;
+  -- les pseudos interdits et les réglages restent modifiables par l'admin depuis son onglet (vérifié par admin_all)
+  grant insert, update, delete on public.banned_pseudos to authenticated;
+  grant update on public.league_settings to authenticated;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -263,64 +316,203 @@ as $$ begin if auth.uid() is not null then delete from auth.users where id = aut
 -- ---------------------------------------------------------------------
 -- 6. Fin de partie : statistiques du site et points de ligue (calculés ici, pas sur l'appareil)
 -- ---------------------------------------------------------------------
--- p : { mode, map, online, humans, bots, level, seconds, format, place, n, win, log, extra }
+-- Statistiques d'une partie (sans données personnelles), notée une fois
+create or replace function public.ldm_log_game(uid uuid, md text, map text, online boolean, hum int, bt int, lvl text, sec int, fmt text, extra jsonb)
+returns void language plpgsql security definer set search_path = public
+as $$
+declare ex jsonb := '{}';
+begin
+  if (select count(*) from public.games where at > now() - interval '1 hour') >= 5000 then return; end if;
+  if uid is not null and exists (select 1 from public.games where user_id = uid and at > now() - interval '15 seconds') then return; end if;
+  select coalesce(jsonb_object_agg(k, v), '{}') into ex
+    from (select k, v from jsonb_each(case when jsonb_typeof(extra) = 'object' then extra else '{}' end) as e(k, v)
+          where jsonb_typeof(v) = 'number' and k ~ '^[a-z_]{1,16}$' limit 8) x;
+  insert into public.games (user_id, mode, map, online, humans, bots, bot_level, seconds, format, extra)
+  values (uid, md, left(map, 20), online, least(6, greatest(1, hum)), least(5, greatest(0, bt)), case when bt > 0 then left(lvl, 16) end, least(3600, greatest(0, sec)), left(fmt, 12), ex);
+end $$;
+
+-- ce compte peut-il jouer pour des points ? (pas suspendu, et sur l'appareil où il est connecté)
+create or replace function public.ldm_player_ok(uid uuid) returns boolean language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.profiles pr where pr.id = uid and not pr.banned
+                    and (pr.session_id is null or pr.session_id = coalesce(auth.jwt()->>'session_id', ''))) $$;
+-- un compte n'a qu'une partie ouverte : en commencer (ou en rejoindre) une autre abandonne la précédente
+create or replace function public.ldm_close_open(uid uuid, keep uuid) returns void language sql security definer set search_path = public
+as $$
+  update public.tickets set done_at = now() where owner = uid and done_at is null and id <> keep;
+  delete from public.ticket_players tp using public.tickets t where tp.ticket = t.id and t.done_at is null and t.id <> keep and tp.user_id = uid;
+$$;
+-- classement normalisé : [[place du joueur 0, victoire], …] → [[indice, place, 0/1], …] trié
+create or replace function public.ldm_rows(r jsonb) returns jsonb language sql immutable
+as $$ select coalesce(jsonb_agg(jsonb_build_array((x->>0)::int, (x->>1)::int, case when (x->>2) in ('1', 'true') then 1 else 0 end) order by (x->>0)::int), '[]')
+      from jsonb_array_elements(case when jsonb_typeof(r) = 'array' then r else '[]' end) x
+      where jsonb_typeof(x) = 'array' and (x->>0) ~ '^[0-5]$' and (x->>1) ~ '^[1-6]$' $$;
+
+-- Début de partie : p = { mode, map, online, humans, bots, level, slot } → identifiant du ticket
+create or replace function public.start_game(p jsonb) returns uuid language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); t uuid; md text := p->>'mode';
+  hum int := least(6, greatest(1, coalesce((p->>'humans')::int, 1)));
+  bt int := least(5, greatest(0, coalesce((p->>'bots')::int, 0)));
+begin
+  if md is null or md !~ '^[a-z]{2,12}$' or hum + bt > 6 then return null; end if;
+  if uid is null then
+    if (select count(*) from public.tickets where owner is null and started_at > now() - interval '1 hour') >= 3000 then return null; end if;
+  else
+    if not public.ldm_player_ok(uid) then return null; end if;
+    if exists (select 1 from public.tickets where owner = uid and started_at > now() - interval '8 seconds') then return null; end if;
+  end if;
+  insert into public.tickets (owner, mode, map, online, humans, bots, level)
+  values (uid, md, left(p->>'map', 20), coalesce((p->>'online')::boolean, false), hum, bt, left(coalesce(p->>'level', 'intermediaire'), 16)) returning id into t;
+  if uid is not null then
+    perform public.ldm_close_open(uid, t);
+    insert into public.ticket_players (ticket, slot, user_id, how) values (t, least(5, greatest(0, coalesce((p->>'slot')::int, 0))), uid, 'owner');
+  end if;
+  delete from public.tickets where done_at is null and started_at < now() - interval '1 day';
+  return t;
+end $$;
+
+-- En ligne : un invité avec compte s'inscrit sur le ticket de l'hôte (dans les 2 minutes), à sa place dans la partie
+create or replace function public.join_game(tk uuid, slot int) returns text language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); t public.tickets;
+begin
+  if uid is null then return 'anon'; end if;
+  select * into t from public.tickets where id = tk;
+  if t.done_at is null and exists (select 1 from public.ticket_players x where x.ticket = tk and x.user_id = uid and x.slot = join_game.slot) then return 'ok'; end if;   -- reconnexion
+  if t.id is null or not t.online or t.done_at is not null or t.started_at < now() - interval '2 minutes' then return 'closed'; end if;
+  if slot is null or slot < 0 or slot >= t.humans then return 'slot'; end if;
+  if not public.ldm_player_ok(uid) then return 'refused'; end if;
+  if exists (select 1 from public.ticket_players x where x.ticket = tk and (x.user_id = uid or x.slot = join_game.slot)) then return 'taken'; end if;
+  perform public.ldm_close_open(uid, tk);
+  insert into public.ticket_players (ticket, slot, user_id, how) values (tk, join_game.slot, uid, 'join');
+  return 'ok';
+end $$;
+
+-- Même écran : un joueur entré à sa place avec son code (J2, J3…) est inscrit par l'écran
+create or replace function public.seat_game(tk uuid, slot int, seat uuid) returns text language plpgsql security definer set search_path = public
+as $$
+declare t public.tickets; u uuid;
+begin
+  select * into t from public.tickets where id = tk;
+  if t.id is null or t.done_at is not null or t.started_at < now() - interval '2 minutes' then return 'closed'; end if;
+  if t.owner is distinct from auth.uid() then return 'owner'; end if;
+  if slot is null or slot < 0 or slot >= t.humans then return 'slot'; end if;
+  select x.user_id into u from public.seats x where x.token = seat and x.expires_at > now() and x.owner is not distinct from auth.uid();
+  if u is null then return 'seat'; end if;
+  if exists (select 1 from public.profiles where id = u and banned) then return 'refused'; end if;
+  if exists (select 1 from public.ticket_players x where x.ticket = tk and (x.user_id = u or x.slot = seat_game.slot)) then return 'taken'; end if;
+  perform public.ldm_close_open(u, tk);
+  insert into public.ticket_players (ticket, slot, user_id, how) values (tk, seat_game.slot, u, 'seat');
+  return 'ok';
+end $$;
+
+-- annule les points d'un ticket contesté (classement envoyé par l'hôte différent de celui reçu par un invité)
+create or replace function public.ldm_dispute(tk uuid) returns void language plpgsql security definer set search_path = public
+as $$
+declare t public.tickets; x record;
+begin
+  select * into t from public.tickets where id = tk for update;
+  if t.id is null or t.disputed then return; end if;
+  update public.tickets set disputed = true where id = tk;
+  for x in select * from public.ticket_players where ticket = tk and coalesce(pts, 0) > 0 loop
+    update public.points set pts = greatest(0, pts - x.pts), solo = greatest(0, solo - x.solo) where user_id = x.user_id and day = t.day and mode = t.mode;
+  end loop;
+  update public.ticket_players set pts = 0, solo = 0, why = 'dispute' where ticket = tk;
+  insert into public.admin_log (admin, target, action, detail) values (null, t.owner, 'dispute', jsonb_build_object('ticket', tk, 'mode', t.mode));
+end $$;
+
+-- Fin de partie : p = { ticket, rows: [[indice, place, victoire]…], seconds, format, extra, log }
+-- Le serveur calcule les points de chaque compte inscrit sur le ticket, d'après le classement de celui qui l'a ouvert.
+-- Sans ticket (joueur sans compte), la partie n'est notée que pour les statistiques.
 create or replace function public.finish_game(p jsonb) returns jsonb language plpgsql security definer set search_path = public
 as $$
 declare
-  uid uuid := auth.uid();
-  s public.league_settings;
-  pr public.profiles;
-  md text := p->>'mode';
-  hum int := least(6, greatest(1, coalesce((p->>'humans')::int, 1)));
-  bt int := least(5, greatest(0, coalesce((p->>'bots')::int, 0)));
-  sec int := least(3600, greatest(0, coalesce((p->>'seconds')::int, 0)));
-  n int := least(6, greatest(1, coalesce((p->>'n')::int, hum + bt)));
-  place int := least(n, greatest(1, coalesce((p->>'place')::int, n)));
-  won boolean := coalesce((p->>'win')::boolean, false);
-  lvl text := coalesce(p->>'level', 'intermediaire');
-  ex jsonb := '{}';
-  strength numeric; perf numeric; pts numeric := 0; today_pts numeric; mult numeric; why text := 'ok';
-  seated boolean := false;
+  uid uuid := auth.uid(); s public.league_settings; t public.tickets; x record; pr public.profiles;
+  v_rows jsonb; r jsonb; sec int; n int; acc int; guests int; verified boolean; strength numeric; avg numeric; mult numeric;
+  place int; beaten int := 0; won boolean; base numeric; beat numeric; winb numeric; v_pts numeric; v_solo numeric; today_pts numeric; today_solo numeric; v_why text;
+  out jsonb := '[]'; mine jsonb := null;
 begin
-  if md is null or md !~ '^[a-z]{2,12}$' then return jsonb_build_object('pts', 0, 'why', 'mode'); end if;
+  -- joueur sans compte : statistiques seulement
+  if not (p ? 'ticket') or coalesce(p->>'ticket', '') !~ '^[0-9a-f-]{36}$' then
+    if uid is null and (p->>'mode') ~ '^[a-z]{2,12}$' and coalesce((p->>'log')::boolean, true) then
+      perform public.ldm_log_game(null, p->>'mode', p->>'map', coalesce((p->>'online')::boolean, false), coalesce((p->>'humans')::int, 1),
+        coalesce((p->>'bots')::int, 0), p->>'level', coalesce((p->>'seconds')::int, 0), p->>'format', p->'extra');
+    end if;
+    return jsonb_build_object('pts', 0, 'why', case when uid is null then 'anon' else 'old' end);
+  end if;
+  select * into t from public.tickets where id = (p->>'ticket')::uuid for update;
+  if t.id is null then return jsonb_build_object('pts', 0, 'why', 'ticket'); end if;
+  if t.owner is distinct from uid then return jsonb_build_object('pts', 0, 'why', 'owner'); end if;
+  if t.done_at is not null then return jsonb_build_object('pts', 0, 'why', 'done'); end if;
   select * into s from public.league_settings where id = 1;
-  -- statistiques : la partie est notée une fois (par l'hôte en ligne), sans données personnelles
-  if coalesce((p->>'log')::boolean, true)
-     and (uid is null or not exists (select 1 from public.games where user_id = uid and at > now() - interval '15 seconds'))
-     and (select count(*) from public.games where at > now() - interval '1 hour') < 5000 then
-    select coalesce(jsonb_object_agg(k, v), '{}') into ex
-      from (select k, v from jsonb_each(case when jsonb_typeof(p->'extra') = 'object' then p->'extra' else '{}' end) as e(k, v)
-            where jsonb_typeof(v) = 'number' and k ~ '^[a-z_]{1,16}$' limit 8) x;
-    insert into public.games (user_id, mode, map, online, humans, bots, bot_level, seconds, format, extra)
-    values (uid, md, left(p->>'map', 20), coalesce((p->>'online')::boolean, false), hum, bt, case when bt > 0 then left(lvl, 16) end, sec, left(p->>'format', 12), ex);
+  -- durée mesurée par le serveur (au plus celle que l'appareil annonce, compte à rebours compris)
+  sec := floor(least(extract(epoch from now() - t.started_at), coalesce((p->>'seconds')::numeric, 1e6) + 10));
+  v_rows := public.ldm_rows(p->'rows');
+  update public.tickets set done_at = now(), day = public.ldm_today(), rows = v_rows where id = t.id;
+  if coalesce((p->>'log')::boolean, true) then
+    perform public.ldm_log_game(uid, t.mode, t.map, t.online, t.humans, t.bots, t.level, sec, p->>'format', p->'extra');
   end if;
-  -- joueur d'une place de l'écran partagé (J2, J3…) : ses points vont sur son compte
-  if p ? 'seat' then
-    uid := null;
-    if (p->>'seat') ~ '^[0-9a-f-]{36}$' then select x.user_id into uid from public.seats x where x.token = (p->>'seat')::uuid and x.expires_at > now(); end if;
-    if uid is null then return jsonb_build_object('pts', 0, 'why', 'seat'); end if;
-    seated := true;
-  end if;
-  if uid is null then return jsonb_build_object('pts', 0, 'why', 'anon'); end if;
-  select * into pr from public.profiles where id = uid;
-  if pr.id is null then return jsonb_build_object('pts', 0, 'why', 'anon'); end if;
-  if pr.banned then return jsonb_build_object('pts', 0, 'why', 'banned'); end if;
-  if not seated and pr.session_id is not null and pr.session_id <> coalesce(auth.jwt()->>'session_id', '') then return jsonb_build_object('pts', 0, 'why', 'other'); end if;
-  if sec < s.min_seconds or n < 2 then return jsonb_build_object('pts', 0, 'why', 'short'); end if;
-  -- anti-triche : on ne peut pas avoir joué plus longtemps que le temps écoulé depuis la partie précédente
-  if pr.last_game is not null and extract(epoch from now() - pr.last_game) < sec * 0.85 then return jsonb_build_object('pts', 0, 'why', 'fast'); end if;
-  -- adversaires : un humain compte plein, un bot selon son niveau
-  strength := (hum - 1) * s.human_w + bt * coalesce((s.bot_w->>lvl)::numeric, 0.5);
-  perf := case when won then 1 else (n - place)::numeric / (n - 1) end;
-  mult := coalesce((s.mode_mult->>md)::numeric, 1);
-  pts := round(least(s.game_cap, least(sec, 360) / 60.0 * 1.5 + perf * 12 * (0.5 + strength)) * mult, 1);
-  select coalesce(sum(x.pts), 0) into today_pts from public.points x where x.user_id = uid and x.day = public.ldm_today();
-  if today_pts + pts > s.daily_cap then pts := greatest(0, s.daily_cap - today_pts); why := 'cap'; end if;
-  if mult = 0 then why := 'off'; end if;
-  insert into public.points as t (user_id, day, mode, pts, games, wins) values (uid, public.ldm_today(), md, pts, 1, case when won then 1 else 0 end)
-  on conflict (user_id, day, mode) do update set pts = t.pts + excluded.pts, games = t.games + 1, wins = t.wins + excluded.wins;
-  update public.profiles set last_game = now(), last_seen = now() where id = uid;
-  return jsonb_build_object('pts', pts, 'why', why, 'today', today_pts + pts, 'cap', s.daily_cap, 'pseudo', pr.pseudo);
+  if t.started_at < now() - interval '2 hours' then return jsonb_build_object('pts', 0, 'why', 'expired'); end if;
+  n := t.humans + t.bots;
+  select count(*) into acc from public.ticket_players where ticket = t.id;
+  verified := t.online and (select count(*) from public.ticket_players where ticket = t.id and how in ('owner', 'join')) >= 2;
+  guests := greatest(0, t.humans - acc);
+  mult := coalesce((s.mode_mult->>t.mode)::numeric, 1);
+  for x in select * from public.ticket_players where ticket = t.id order by slot loop
+    v_why := 'ok'; v_pts := 0; v_solo := 0; base := 0; beat := 0; winb := 0; beaten := 0;
+    r := (select e from jsonb_array_elements(v_rows) e where (e->>0)::int = x.slot limit 1);
+    select * into pr from public.profiles where id = x.user_id;
+    if pr.id is null or pr.banned then v_why := 'banned';
+    elsif sec < s.min_seconds or n < 2 then v_why := 'short';
+    elsif r is null then v_why := 'rows';
+    elsif (select count(*) from public.ticket_players tp join public.tickets tt on tt.id = tp.ticket
+           where tp.user_id = x.user_id and tt.done_at > now() - interval '1 hour' and coalesce(tp.pts, 0) > 0) >= s.hour_games then v_why := 'hour';
+    else
+      place := least(n, greatest(1, (r->>1)::int)); won := (r->>2) = '1';
+      -- adversaires : un compte compte plein, un humain sans compte à moitié, un bot selon son niveau
+      strength := (acc - 1) * s.human_w + guests * s.guest_w + t.bots * coalesce((s.bot_w->>t.level)::numeric, 0.5);
+      avg := strength / (n - 1);
+      base := s.minute_pts * least(sec, s.max_minutes * 60) / 60.0;
+      -- adversaires battus : ceux classés derrière (à égalité, personne n'est battu)
+      beaten := least(n - 1, (select count(*) from jsonb_array_elements(v_rows) e where (e->>1)::int > place));
+      beat := beaten * s.beat_pts * avg;
+      winb := case when won then s.win_bonus * avg else 0 end;
+      v_pts := round(least(s.game_cap, base + beat + winb) * mult, 1);
+      select coalesce(sum(q.pts), 0), coalesce(sum(q.solo), 0) into today_pts, today_solo from public.points q where q.user_id = x.user_id and q.day = public.ldm_today();
+      if not verified and today_solo + v_pts > s.solo_cap then v_pts := greatest(0, s.solo_cap - today_solo); v_why := 'solo'; end if;
+      if today_pts + v_pts > s.daily_cap then v_pts := greatest(0, s.daily_cap - today_pts); v_why := 'cap'; end if;
+      if mult = 0 then v_why := 'off'; end if;
+      v_solo := case when verified then 0 else v_pts end;
+      insert into public.points as q (user_id, day, mode, pts, solo, games, wins) values (x.user_id, public.ldm_today(), t.mode, v_pts, v_solo, 1, case when won then 1 else 0 end)
+      on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts, solo = q.solo + excluded.solo, games = q.games + 1, wins = q.wins + excluded.wins;
+      update public.profiles set last_game = now(), last_seen = now() where id = x.user_id;
+    end if;
+    update public.ticket_players set pts = v_pts, solo = v_solo, why = v_why,
+      detail = jsonb_build_object('min', round(least(sec, s.max_minutes * 60) / 60.0, 1), 'base', round(base, 1), 'beat', round(beat, 1), 'beaten', beaten,
+                                  'win', round(winb, 1), 'mult', mult, 'verified', verified)
+      where ticket = t.id and slot = x.slot;
+    out := out || jsonb_build_object('slot', x.slot, 'pseudo', pr.pseudo, 'pts', v_pts, 'why', v_why);
+  end loop;
+  -- un invité a déjà envoyé le classement qu'il a reçu : s'il diffère, la partie est contestée
+  if exists (select 1 from public.ticket_players where ticket = t.id and claim is not null and claim <> v_rows) then perform public.ldm_dispute(t.id); end if;
+  select to_jsonb(tp) - 'claim' into mine from public.ticket_players tp where tp.ticket = t.id and tp.user_id = uid;
+  return coalesce(mine, '{}'::jsonb) || jsonb_build_object('players', out, 'today', (select coalesce(sum(q.pts), 0) from public.points q where q.user_id = uid and q.day = public.ldm_today()), 'cap', s.daily_cap);
+end $$;
+
+-- En ligne, chez l'invité : il envoie le classement reçu de l'hôte (contrôle) et lit ses points quand l'hôte a fini
+create or replace function public.confirm_game(tk uuid, r jsonb) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); t public.tickets; me public.ticket_players; rows jsonb := public.ldm_rows(r);
+begin
+  select * into t from public.tickets where id = tk;
+  select * into me from public.ticket_players where ticket = tk and user_id = uid;
+  if t.id is null or me.ticket is null then return jsonb_build_object('why', 'none'); end if;
+  if me.claim is null and rows <> '[]' then update public.ticket_players set claim = rows where ticket = tk and user_id = uid; end if;
+  if t.done_at is not null and t.rows is not null and rows <> '[]' and t.rows <> rows then perform public.ldm_dispute(tk); end if;
+  select * into me from public.ticket_players where ticket = tk and user_id = uid;
+  if t.done_at is null then return jsonb_build_object('why', 'wait'); end if;
+  return (to_jsonb(me) - 'claim') || jsonb_build_object('today', (select coalesce(sum(pts), 0) from public.points where user_id = uid and day = public.ldm_today()),
+    'cap', (select daily_cap from public.league_settings where id = 1));
 end $$;
 
 -- sur son téléphone : un code à 6 chiffres, valable 10 minutes, pour rejoindre une place sur l'écran d'un autre
@@ -402,6 +594,9 @@ as $$
 $$;
 
 -- mon résumé : rang de la semaine et du mois, totaux par mode
+-- le barème, pour l'expliquer aux joueurs (écran Ligues)
+create or replace function public.league_rules() returns jsonb language sql stable security definer set search_path = public
+as $$ select to_jsonb(s) - 'id' - 'updated_at' - 'v' from public.league_settings s where id = 1 $$;
 create or replace function public.my_summary() returns jsonb language sql stable security definer set search_path = public
 as $$
   select jsonb_build_object(
@@ -409,6 +604,8 @@ as $$
     'month', (select x from jsonb_array_elements(public.league_board('month', 0, null)->'rows') x where (x->>'me')::boolean limit 1),
     'today', (select coalesce(sum(pts), 0) from public.points where user_id = auth.uid() and day = public.ldm_today()),
     'cap', (select daily_cap from public.league_settings where id = 1),
+    'solo', (select coalesce(sum(solo), 0) from public.points where user_id = auth.uid() and day = public.ldm_today()),
+    'solo_cap', (select solo_cap from public.league_settings where id = 1),
     'modes', (select coalesce(jsonb_object_agg(mode, jsonb_build_object('pts', round(pts, 1), 'games', games, 'wins', wins)), '{}')
               from (select mode, sum(pts) pts, sum(games) games, sum(wins) wins from public.points where user_id = auth.uid() group by mode) m))
 $$;
@@ -424,7 +621,10 @@ as $$
                from public.appeals a where a.user_id = pr.id order by a.at desc limit 1),
     'warnings', coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'code', w.code, 'msg', w.msg, 'at', w.at) order by w.at)
                from public.warnings w where w.user_id = pr.id and w.seen_at is null), '[]'::jsonb),
-    'warn_total', (select count(*) from public.warnings w where w.user_id = pr.id))
+    'warn_total', (select count(*) from public.warnings w where w.user_id = pr.id),
+    'notes', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'kind', g.kind, 'msg', g.msg, 'reply', g.reply, 'at', g.at, 'done_at', g.done_at) order by g.done_at)
+               from public.suggestions g where g.user_id = pr.id and g.status = 'done' and g.seen_at is null), '[]'::jsonb),
+    'sugg_new', case when pr.role = 'admin' then (select count(*) from public.suggestions where status = 'new') end)
   from public.profiles pr where pr.id = auth.uid()
 $$;
 create or replace function public.ack_warning(wid bigint) returns void language sql security definer set search_path = public
@@ -439,6 +639,22 @@ begin
   insert into public.appeals (user_id, msg) values (auth.uid(), left(btrim(msg), 1500));
 end $$;
 
+-- suggestions : tout le monde peut en envoyer ; seuls les comptes sont prévenus quand elle est traitée
+create or replace function public.submit_suggestion(p_kind text, p_msg text) returns void language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); m text := btrim(coalesce(p_msg, ''));
+begin
+  if length(m) < 10 then raise exception 'écris au moins 10 caractères'; end if;
+  if uid is not null and (select count(*) from public.suggestions where user_id = uid and at > now() - interval '1 day') >= 5 then raise exception 'cinq suggestions par jour au plus : réessaie demain'; end if;
+  if uid is null and (select count(*) from public.suggestions where user_id is null and at > now() - interval '1 hour') >= 30 then raise exception 'trop de suggestions en ce moment : réessaie plus tard'; end if;
+  if exists (select 1 from public.profiles where id = uid and banned) then raise exception 'ton compte est suspendu'; end if;
+  insert into public.suggestions (user_id, kind, msg) values (uid, case when p_kind in ('idee', 'bug', 'carte', 'autre') then p_kind else 'autre' end, left(m, 1500));
+end $$;
+create or replace function public.my_suggestions() returns jsonb language sql stable security definer set search_path = public
+as $$ select coalesce(jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'msg', msg, 'at', at, 'status', status, 'reply', reply, 'done_at', done_at) order by at desc), '[]'::jsonb)
+      from (select * from public.suggestions where user_id = auth.uid() order by at desc limit 20) x $$;
+create or replace function public.ack_suggestion(sid bigint) returns void language sql security definer set search_path = public
+as $$ update public.suggestions set seen_at = now() where id = sid and user_id = auth.uid() and status = 'done' and seen_at is null $$;
 create or replace function public.ldm_need_admin() returns void language plpgsql stable security definer set search_path = public
 as $$ begin if not public.is_admin() then raise exception 'réservé à l''administrateur'; end if; end $$;
 create or replace function public.ldm_log(target uuid, action text, detail jsonb) returns void language sql security definer set search_path = public
@@ -500,6 +716,13 @@ as $$ begin perform public.ldm_need_admin();
     game_cap = greatest(0, coalesce((p->>'game_cap')::int, game_cap)),
     min_seconds = greatest(0, coalesce((p->>'min_seconds')::int, min_seconds)),
     human_w = greatest(0, coalesce((p->>'human_w')::numeric, human_w)),
+    guest_w = greatest(0, coalesce((p->>'guest_w')::numeric, guest_w)),
+    minute_pts = greatest(0, coalesce((p->>'minute_pts')::numeric, minute_pts)),
+    max_minutes = greatest(1, coalesce((p->>'max_minutes')::int, max_minutes)),
+    beat_pts = greatest(0, coalesce((p->>'beat_pts')::numeric, beat_pts)),
+    win_bonus = greatest(0, coalesce((p->>'win_bonus')::numeric, win_bonus)),
+    solo_cap = greatest(0, coalesce((p->>'solo_cap')::int, solo_cap)),
+    hour_games = greatest(1, coalesce((p->>'hour_games')::int, hour_games)),
     bot_w = coalesce(p->'bot_w', bot_w), mode_mult = coalesce(p->'mode_mult', mode_mult), updated_at = now()
   where id = 1;
   perform public.ldm_log(null, 'settings', p); end $$;
@@ -533,6 +756,19 @@ end $$;
 create or replace function public.admin_flagged() returns jsonb language plpgsql stable security definer set search_path = public
 as $$ begin perform public.ldm_need_admin();
   return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'pseudo', pseudo)) from public.profiles where role <> 'admin' and public.ldm_forbidden(pseudo)), '[]'::jsonb);
+end $$;
+create or replace function public.admin_suggestions() returns jsonb language plpgsql stable security definer set search_path = public
+as $$ begin perform public.ldm_need_admin();
+  return jsonb_build_object(
+    'new', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'pseudo', pr.pseudo, 'account', g.user_id is not null, 'kind', g.kind, 'msg', g.msg, 'at', g.at) order by g.at)
+                     from public.suggestions g left join public.profiles pr on pr.id = g.user_id where g.status = 'new'), '[]'::jsonb),
+    'done', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'pseudo', d.pseudo, 'kind', d.kind, 'msg', d.msg, 'at', d.at, 'reply', d.reply, 'done_at', d.done_at, 'seen', d.seen_at is not null) order by d.done_at desc)
+                     from (select g.*, pr.pseudo from public.suggestions g left join public.profiles pr on pr.id = g.user_id where g.status = 'done' order by g.done_at desc limit 40) d), '[]'::jsonb));
+end $$;
+create or replace function public.admin_suggestion_done(sid bigint, p_reply text) returns void language plpgsql security definer set search_path = public
+as $$ begin perform public.ldm_need_admin();
+  update public.suggestions set status = 'done', reply = nullif(left(btrim(coalesce(p_reply, '')), 1000), ''), done_at = now() where id = sid and status = 'new';
+  perform public.ldm_log((select user_id from public.suggestions where id = sid), 'suggestion', jsonb_build_object('id', sid));
 end $$;
 create or replace function public.admin_appeals() returns jsonb language plpgsql stable security definer set search_path = public
 as $$ begin perform public.ldm_need_admin();
@@ -583,13 +819,18 @@ do $$ declare f text; begin
   foreach f in array array['admin_warn(uuid,text,text)', 'admin_ban(uuid,text,text)', 'admin_unban(uuid)', 'admin_decide_appeal(bigint,boolean,text)',
     'admin_reset_pseudo(uuid)', 'admin_set_pseudo(uuid,text)', 'admin_league(uuid,boolean)', 'admin_adjust_points(uuid,text,numeric,text)',
     'admin_clear_points(uuid,text,int)', 'admin_settings(jsonb)', 'admin_users()', 'admin_user(uuid)', 'admin_flagged()', 'admin_appeals()',
-    'site_stats(int)', 'delete_my_account()', 'seat_code()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)'] loop
+    'site_stats(int)', 'delete_my_account()', 'seat_code()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)',
+    'join_game(uuid,int)', 'confirm_game(uuid,jsonb)', 'my_suggestions()', 'ack_suggestion(bigint)', 'admin_suggestions()', 'admin_suggestion_done(bigint,text)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
   -- outils internes : appelés seulement par les fonctions ci-dessus
   revoke execute on function public.ldm_log(uuid, text, jsonb) from public, anon, authenticated;
   revoke execute on function public.ldm_need_admin() from public, anon, authenticated;
+  revoke execute on function public.ldm_log_game(uuid, text, text, boolean, int, int, text, int, text, jsonb) from public, anon, authenticated;
+  revoke execute on function public.ldm_player_ok(uuid) from public, anon, authenticated;
+  revoke execute on function public.ldm_close_open(uuid, uuid) from public, anon, authenticated;
+  revoke execute on function public.ldm_dispute(uuid) from public, anon, authenticated;
   revoke execute on function public.ldm_new_user() from public, anon, authenticated;
   revoke execute on function public.ldm_profiles_guard() from public, anon, authenticated;
 end $$;

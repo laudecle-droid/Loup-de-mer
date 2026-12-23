@@ -314,3 +314,17 @@ h1.title small{font-size:21px}
 .locRow select{font:inherit;font-size:13px;border:0;border-radius:8px;padding:5px 6px;background:#dffbfb;color:var(--ink)}
 .locRow .x{width:30px;padding:2px 6px}
 #btnAddLocal{font-size:14px;padding:6px 14px}
+.endReady{margin:4px 0 0;font-size:15px;color:#cfeff0}.endReady.go{color:var(--aqua)}
+#btnEndReady.on{border-color:var(--aqua);color:var(--aqua)}
+/* suggestions et notification */
+.sugg .sgK{margin:4px 0 8px}.sugg textarea{width:100%;font:inherit;font-size:15px;border:0;border-radius:10px;padding:10px;background:#dffbfb;color:var(--ink);resize:vertical}
+.sgRow{border-left:3px solid #6c8;padding:4px 10px;margin:6px 0;background:rgba(0,0,0,.15);border-radius:6px;text-align:left}.sgRow.new{border-color:#eb5}
+.sgRow p{margin:2px 0;font-size:14px}.sgRow .rep{color:var(--aqua)}
+#notif{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;width:min(420px,92vw);background:#0d3a40;border:2px solid var(--aqua);border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#e8ffff;text-align:center;animation:notifIn .35s ease-out}
+#notif p{margin:6px 0;font-size:14px}#notif .q{opacity:.75;font-style:italic}#notif button{padding:6px 22px;font-size:15px;margin-top:4px}
+@keyframes notifIn{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+.adBadge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#e55;color:#fff;font-style:normal;font-size:12px;line-height:18px}
+.endPts small{opacity:.8;font-weight:400}
+.lgRules{margin:14px auto 4px;max-width:640px;text-align:left;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 14px;font-size:14px;line-height:1.45}
+.lgRules summary{cursor:pointer;font-weight:800;color:var(--aqua)}.lgRules ul{margin:6px 0;padding-left:20px}.lgRules p{margin:6px 0}.lgRules .ex{color:#ffe7a6}
+.lgToday{margin:10px 0 0;font-size:14px}

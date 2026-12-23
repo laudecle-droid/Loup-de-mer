@@ -9,6 +9,7 @@ import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
+import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
 import { seatName } from '../account/seats.js';
@@ -22,7 +23,7 @@ import { updatePlayer } from '../engine/player.js';
    ========================================================= */
 export function stepGame(dt) {
   G.simT = (G.simT || 0) + dt;   // horloge de la simulation (en ligne : datation des instantanés)
-  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); } }
+  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); reportStart(); } }   // points : ticket ouvert au départ
   updateMovers(dt);
   updateCrumbles(dt);
   stepRot(dt);

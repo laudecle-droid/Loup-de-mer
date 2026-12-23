@@ -4,7 +4,7 @@ const API = 'http://127.0.0.1:8790';
 const post = async (path, body) => (await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
 
 export function createClient() {
-  const KEY = 'mock-session';
+  const KEY = 'mock-session' + (new URLSearchParams(location.search).get('mk') || '');   // ?mk=… : deux comptes dans deux onglets du même navigateur
   let session = null; try { session = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* rien */ }
   const subs = [];
   const claims = () => session ? { sub: session.user.id, session_id: session.session_id, role: 'authenticated' } : {};

@@ -9,7 +9,8 @@ import { show } from '../ui/screens.js';
 // statistiques du site et de chaque mode, joueurs (avertir, suspendre, pseudo, points, ligues),
 // réglages des ligues, pseudos interdits, demandes de réexamen.
 
-const TABS = [['stats', '📊 Statistiques'], ['users', '👥 Joueurs'], ['league', '🏆 Ligues'], ['words', '🚫 Pseudos interdits'], ['appeals', '⚖️ Réexamens']];
+const TABS = [['stats', '📊 Statistiques'], ['users', '👥 Joueurs'], ['sugg', '💡 Suggestions'], ['league', '🏆 Ligues'], ['words', '🚫 Pseudos interdits'], ['appeals', '⚖️ Réexamens']];
+const SG_KIND = { idee: '💡 Idée', bug: '🐞 Bug', carte: '🗺️ Carte', autre: '✉️ Autre' };
 let tab = 'stats', days = 30, users = null, q = '', sel = null, back = 'scrMenu';
 const modeName = id => (MODE_LIST.find(m => m.id === id) || { name: id }).name;
 const mapName = id => (MAPS[id] || { name: id }).name;
@@ -32,8 +33,13 @@ export function initAdmin() {
   box.addEventListener('change', e => { if (e.target.id === 'adDays') { days = +e.target.value; load(); } });
 }
 
+// onglets, avec une pastille sur « Suggestions » quand il y en a de nouvelles
+function drawTabs() {
+  const nNew = ACC.status && ACC.status.sugg_new;
+  $('adTabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${k === 'sugg' && nNew ? ` <i class="adBadge">${nNew}</i>` : ''}</button>`).join('');
+}
 async function load() {
-  $('adTabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+  drawTabs();
   const box = $('adBox'); box.innerHTML = '<p class="sub">Chargement…</p>';
   try {
     if (tab === 'stats') drawStats(await rpc('site_stats', { p_days: days }));
@@ -41,6 +47,7 @@ async function load() {
     if (tab === 'league') drawLeague((await ACC.sb.from('league_settings').select('*').eq('id', 1).single()).data);
     if (tab === 'words') drawWords((await ACC.sb.from('banned_pseudos').select('*').order('word')).data || [], await rpc('admin_flagged'));
     if (tab === 'appeals') drawAppeals(await rpc('admin_appeals'));
+    if (tab === 'sugg') { const d = await rpc('admin_suggestions'); if (ACC.status) ACC.status.sugg_new = d.new.length; drawSugg(d); drawTabs(); }
   } catch (e) { box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
 }
 
@@ -118,8 +125,9 @@ async function drawUser(id) {
 function drawLeague(s) {
   const num = (id, v, l, step) => `<label>${l}<input type="number" id="${id}" value="${v}" min="0" step="${step || 1}"></label>`;
   $('adBox').innerHTML = `<div class="adForm">
-    <p class="adSm">Points d’une partie = 1,5 par minute (6 min au plus) + 12 × ta réussite (1 si tu gagnes, 0 si dernier) × (0,5 + force des adversaires), × le coefficient du mode, plafonné par partie puis par jour.</p>
-    <div class="adGrid">${num('lsDay', s.daily_cap, 'Plafond par jour')}${num('lsGame', s.game_cap, 'Plafond par partie')}${num('lsMin', s.min_seconds, 'Durée minimale (s)')}${num('lsHum', s.human_w, 'Force d’un humain', 0.05)}</div>
+    <p class="adSm">Points d’une partie = présence (points par minute, jusqu’au maximum de minutes) + adversaires battus × points par adversaire × leur force moyenne + bonus de victoire × force moyenne, le tout × le coefficient du mode, puis plafonné. Force : compte = force d’un humain, joueur sans compte = force d’un invité, bot = force de son niveau. Une partie « vérifiée » se joue en ligne avec au moins deux comptes sur deux appareils ; les autres (bots, même écran) ont leur propre plafond par jour.</p>
+    <div class="adGrid">${num('lsMinP', s.minute_pts, 'Points par minute', 0.1)}${num('lsMaxM', s.max_minutes, 'Minutes comptées au plus')}${num('lsBeat', s.beat_pts, 'Points par adversaire battu', 0.5)}${num('lsWin', s.win_bonus, 'Bonus de victoire', 0.5)}</div>
+    <div class="adGrid">${num('lsDay', s.daily_cap, 'Plafond par jour')}${num('lsSolo', s.solo_cap, 'dont parties non vérifiées')}${num('lsGame', s.game_cap, 'Plafond par partie')}${num('lsHour', s.hour_games, 'Parties comptées par heure')}${num('lsMin', s.min_seconds, 'Durée minimale (s)')}${num('lsHum', s.human_w, 'Force d’un humain (compte)', 0.05)}${num('lsGuest', s.guest_w, 'Force d’un invité', 0.05)}</div>
     <h4>Force d’un bot selon son niveau</h4><div class="adGrid">${Object.keys(BOT_LVL).map(k => num('lsB_' + k, (s.bot_w || {})[k] ?? 0.5, lvlName(k), 0.05)).join('')}</div>
     <h4>Coefficient de chaque mode (0 = ne compte pas)</h4><div class="adGrid">${MODE_LIST.map(m => num('lsM_' + m.id, (s.mode_mult || {})[m.id] ?? 1, m.name, 0.1)).join('')}</div>
     <button class="big" data-a="saveLeague">Enregistrer</button><p class="msg" id="mdR"></p>
@@ -134,6 +142,17 @@ function drawWords(words, flagged) {
     <p class="msg" id="mdR"></p>
     ${flagged.length ? `<h4>Pseudos déjà pris qui tombent sous la liste</h4>${flagged.map(f => `<div class="adRow"><b>${esc(f.pseudo)}</b><button class="ghost" data-a="resetps" data-u="${f.id}">Lui faire choisir un autre</button></div>`).join('')}` : '<p class="adSm">Aucun pseudo existant ne tombe sous la liste.</p>'}
     <h4>${words.length} mots</h4><div class="adWords">${words.map(w => `<span class="adW" title="${esc(w.note || '')}">${esc(w.word)}${w.exact ? ' <i>seul</i>' : ''}<button data-a="delWord" data-w="${esc(w.word)}" aria-label="Retirer">✕</button></span>`).join('')}</div></div>`;
+}
+
+/* ---------- suggestions ---------- */
+// « Traiter » : la suggestion passe dans l'historique ; le joueur (s'il a un compte) reçoit une notification avec la réponse
+function drawSugg(d) {
+  const row = s => `<div class="adUser sg"><h3>${esc(SG_KIND[s.kind] || s.kind)} · ${s.pseudo ? esc(s.pseudo) : '<i>sans compte</i>'} <small>${esc(frDate(s.at))}</small></h3><p class="note">${esc(s.msg)}</p>`;
+  $('adBox').innerHTML = `<p class="adSm">Réponds (facultatif) puis « Traiter » : le joueur reçoit une notification dans le jeu avec ta réponse, s’il a un compte.</p>`
+    + (d.new.length ? d.new.map(s => row(s) + `<textarea id="sgR${s.id}" rows="2" maxlength="1000" placeholder="${s.account ? 'Réponse au joueur (facultatif)' : 'Joueur sans compte : il ne verra pas de réponse'}"></textarea>
+      <div class="row wrap"><button class="big" data-a="sdone" data-id="${s.id}">Traiter${s.account ? ' et prévenir' : ''}</button></div></div>`).join('') : '<p class="sub">Aucune nouvelle suggestion.</p>')
+    + '<p class="msg" id="mdR"></p>'
+    + (d.done.length ? `<h4>Déjà traitées</h4>${d.done.map(s => row(s) + `${s.reply ? `<p class="adSm">↳ ${esc(s.reply)}</p>` : ''}<p class="adSm">Traitée ${esc(when(s.done_at))}${s.pseudo ? (s.seen ? ' · vue par le joueur' : ' · pas encore vue') : ''}</p></div>`).join('')}` : '');
 }
 
 /* ---------- réexamens ---------- */
@@ -172,6 +191,7 @@ async function onClick(e) {
     if (a === 'saveLeague') {
       const n = id => +($(id) || {}).value || 0;
       await rpc('admin_settings', { p: { daily_cap: n('lsDay'), game_cap: n('lsGame'), min_seconds: n('lsMin'), human_w: n('lsHum'),
+        guest_w: n('lsGuest'), minute_pts: n('lsMinP'), max_minutes: n('lsMaxM'), beat_pts: n('lsBeat'), win_bonus: n('lsWin'), solo_cap: n('lsSolo'), hour_games: n('lsHour'),
         bot_w: Object.fromEntries(Object.keys(BOT_LVL).map(k => [k, n('lsB_' + k)])), mode_mult: Object.fromEntries(MODE_LIST.map(m => [m.id, n('lsM_' + m.id)])) } });
       say('Réglages enregistrés ✓', true); return;
     }
@@ -181,6 +201,7 @@ async function onClick(e) {
       if (r.error) return say(/duplicate/.test(r.error.message) ? 'Ce mot est déjà dans la liste.' : r.error.message);
     }
     if (a === 'delWord') { const r = await ACC.sb.from('banned_pseudos').delete().eq('word', b.dataset.w); if (r.error) return say(r.error.message); }
+    if (a === 'sdone') await rpc('admin_suggestion_done', { sid: +b.dataset.id, p_reply: val('sgR' + b.dataset.id) });
     if (a === 'ayes' || a === 'ano') {
       const rp = val('apR' + b.dataset.id); if (rp.length < 5) return say('Écris une réponse au joueur (5 caractères au moins).');
       await rpc('admin_decide_appeal', { aid: +b.dataset.id, accept: a === 'ayes', reply: rp });

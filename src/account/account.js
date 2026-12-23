@@ -127,6 +127,8 @@ export async function modCheck() {
     if (r.data.banned) emit('banned');
     else if (was && was.banned) emit('unbanned');
     else if ((r.data.warnings || []).length) emit('warn');
+    if (!r.data.banned && (r.data.notes || []).length) emit('notes');   // suggestion traitée par l'admin
+    if (r.data.sugg_new !== undefined && r.data.sugg_new !== null) emit('admin');
   } catch (e) { /* hors ligne */ }
 }
 
@@ -187,6 +189,7 @@ export async function setInLeague(on) {
   ACC.prof.in_league = !!on; emit('profile');
 }
 export async function acceptTerms() { const r = await ACC.sb.rpc('accept_terms', { v: TERMS_V }); if (r.error) throw new Error(frErr(r.error)); ACC.prof.terms_v = TERMS_V; emit('profile'); }
+export async function ackSuggestion(id) { try { await ACC.sb.rpc('ack_suggestion', { sid: id }); } catch (e) { /* hors ligne */ } }
 export async function ackWarning(id) { await ACC.sb.rpc('ack_warning', { wid: id }); }
 export async function submitAppeal(msg) { const r = await ACC.sb.rpc('submit_appeal', { msg }); if (r.error) throw new Error(frErr(r.error)); await modCheck(); }
 export const rpc = async (fn, args) => { const r = await ACC.sb.rpc(fn, args); if (r.error) throw new Error(frErr(r.error)); return r.data; };

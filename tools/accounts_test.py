@@ -24,6 +24,8 @@ def sql(s):
     r = urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8790/sql', data=json.dumps({'sql': s}).encode(), headers={'Content-Type': 'application/json'}))
     return json.loads(r.read())
 bad = 0
+def aged(pg):   # la partie a « duré » : le ticket ouvert au départ est vieilli de 3 minutes côté serveur
+    return pg.evaluate("async () => await __ldm.G.tk")
 def check(ok, what):
     global bad; bad += not ok; print(('OK ' if ok else 'ERR'), what, flush=True)
 
@@ -89,15 +91,19 @@ async def main():
             check(await A.is_visible('#scrMenu') and await A.evaluate("__ldm.NET.role === null"), '« Jouer sur cet écran » : menu habituel')
             # une partie : 2 min, contre 3 bots impossibles, gagnée
             await A.evaluate("""() => { const L = __ldm; Object.assign(L.settings, { mode: 'loup', map: 'favelas', players: 4, bots: 3, botLevel: 'impossible', format: 'single' }); L.startGame();
-              L.G.cd = 0; L.step(1/120); L.G.elapsed = 125; L.G.players[0].wolfTime = 0; for (const p of L.G.players.slice(1)) p.wolfTime = 30; L.endGame('Fin !'); }""")
+              L.G.cd = 0; L.step(1/120); }""")
+            tk = await aged(A); check(bool(tk), 'ticket de partie ouvert par le serveur')
+            sql("update public.tickets set started_at = started_at - interval '3 minutes';")
+            await A.evaluate("""() => { const L = __ldm; L.G.elapsed = 125; L.G.players[0].wolfTime = 0; for (const p of L.G.players.slice(1)) p.wolfTime = 30; L.endGame('Fin !'); }""")
             await A.wait_for_timeout(3000)
             pts = await A.inner_text('#endPts')
-            check('+40' in pts, 'points de fin de partie : ' + pts)
+            # 2,25 min (125 s annoncées + 10) + 3 bots Impossible battus × 4 + victoire 6 = 20,3
+            check('+20,3' in pts and 'battus' in pts and 'victoire' in pts, 'points de fin de partie détaillés : ' + pts)
             await A.screenshot(path=OUT + '4-fin.png')
             # deuxième partie tout de suite : refusée (anti-triche)
             await A.evaluate("""() => { const L = __ldm; L.startGame(); L.G.cd = 0; L.step(1/120); L.G.elapsed = 125; L.endGame('Fin !'); }""")
             await A.wait_for_timeout(3000)
-            check('rapprochées' in await A.inner_text('#endPts') and 'de ligue' not in await A.inner_text('#endPts'), 'partie trop rapprochée : ' + await A.inner_text('#endPts'))
+            check('trop courte' in await A.inner_text('#endPts') and 'de ligue' not in await A.inner_text('#endPts'), 'partie relancée aussitôt : ' + await A.inner_text('#endPts'))
             # ligues
             await A.evaluate("__ldm.settings.demo = false"); await A.click('#btnMenu'); await A.wait_for_timeout(300)
             await A.click('#btnLeague'); await A.wait_for_timeout(1200)
@@ -139,8 +145,11 @@ async def main():
             await A.fill('#stI', code); await A.click('#stF button'); await A.wait_for_timeout(1000)
             check('Léa' in await A.inner_text('#cards'), 'Léa a rejoint la place J2')
             await A.screenshot(path=OUT + '8c-places.png')
-            sql("update public.profiles set last_game = now() - interval '1 hour';")
-            await A.evaluate("""() => { const L = __ldm; L.startGame(); L.G.cd = 0; L.step(1/120); L.G.elapsed = 100; L.endGame('Fin !'); }""")
+            sql("update public.tickets set started_at = started_at - interval '1 hour';")
+            await A.evaluate("""() => { const L = __ldm; L.startGame(); L.G.cd = 0; L.step(1/120); }""")
+            await aged(A); sql("update public.tickets set started_at = started_at - interval '3 minutes';")
+            check(sql("select count(*) from public.ticket_players where how = 'seat';")['data'] == '1', 'Léa inscrite sur le ticket par l’écran (place J2)')
+            await A.evaluate("""() => { const L = __ldm; L.G.elapsed = 100; L.endGame('Fin !'); }""")
             await A.wait_for_timeout(3500)
             ep = await A.inner_text('#endPts')
             check('Clément' in ep and 'Léa' in ep, 'points pour Clément et Léa : ' + ep)
@@ -187,6 +196,53 @@ async def main():
             await C.wait_for_timeout(800)
             check(await C.is_visible('#scrOnline.home') and await C.is_visible('#onCode2'), 'accueil de Léa : son salon')
             await C.screenshot(path=OUT + '16-salon-lea.png')
+            # en ligne avec deux comptes (deux onglets du même navigateur) : points vérifiés pour les deux
+            ctx2 = await b.new_context(viewport={'width': 1100, 'height': 680}, service_workers='block')
+            await ctx2.route('**/src/account/config.js*', lambda r: r.fulfill(body=CFG, content_type='text/javascript'))
+            await ctx2.route(LIB, lambda r: r.fulfill(body=MOCK, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}))
+            O = {}
+            # les deux onglets ouverts avant les connexions : chacun garde son propre salon (sinon le 2e reprendrait celui du 1er)
+            for k in ('a', 'c'):
+                pg = await ctx2.new_page(); pg.on('pageerror', lambda e, k=k: errs.append(f'O{k}: {e}'))
+                await pg.goto(url + '&mk=' + k); await pg.wait_for_function("__ldm.ACC.state === 'ready'", timeout=15000)
+                if await pg.is_visible('#modal .welcome'): await pg.click('#wGuest')
+                O[k] = pg
+            for k, mail in (('a', 'clement@exemple.fr'), ('c', 'lea@exemple.fr')):
+                pg = O[k]
+                if not await pg.is_visible('#aMail'): await pg.click('#btnAcc'); await pg.wait_for_timeout(300)
+                await pg.fill('#aMail', mail); await pg.fill('#aPw', 'motdepasse1'); await pg.click('#aGo'); await pg.wait_for_timeout(1800)
+                await pg.evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()"); await pg.wait_for_timeout(800)
+            code = await O['a'].inner_text('#onCodeShow')
+            await O['c'].fill('#onCode2', code); await O['c'].click('#btnJoin2'); await O['c'].wait_for_timeout(1200)
+            await O['a'].select_option('#onMode', 'zone'); await O['a'].wait_for_timeout(300)
+            sql("update public.tickets set started_at = started_at - interval '1 hour';")
+            await O['a'].click('#btnReady'); await O['c'].click('#btnReady'); await O['a'].wait_for_timeout(3800)
+            await O['a'].evaluate("__ldm.G.cd = 0.01"); await O['a'].wait_for_timeout(1500)
+            check(bool(await aged(O['a'])) and bool(await O['c'].evaluate("async () => __ldm.G && __ldm.G.tk && await __ldm.G.tk")), 'en ligne : ticket de l’hôte, l’invité inscrit')
+            sql("update public.tickets set started_at = started_at - interval '3 minutes';")
+            await O['a'].evaluate("__ldm.G.elapsed = 150; __ldm.G.players[1].hp = 2; __ldm.endGame('Fin !')"); await O['a'].wait_for_timeout(5000)
+            pa, pc = await O['a'].inner_text('#endPts'), await O['c'].inner_text('#endPts')
+            check('point' in pa and 'battu' in pa and 'point' in pc and 'annulée' not in pc, f'points en ligne : hôte « {pa} » · invité « {pc} »')
+            check(sql("select count(*) from public.ticket_players where detail->>'verified' = 'true';")['data'] == '2', 'partie vérifiée par le serveur (2 comptes, 2 appareils)')
+            await O['c'].screenshot(path=OUT + '17-fin-en-ligne.png')
+            # suggestion depuis Paramètres, traitée par l'admin : notification chez Léa
+            await O['c'].click('#btnAgain'); await O['c'].wait_for_timeout(500); await O['c'].evaluate("document.getElementById('btnCfg').click()"); await O['c'].wait_for_timeout(300); await O['c'].click('#btnSugg'); await O['c'].wait_for_timeout(300)
+            await O['c'].fill('#sgT', 'Une carte de Noël pour le Dropper, ce serait top !'); await O['c'].click('#sgF button[type=submit]'); await O['c'].wait_for_timeout(1000)
+            check('Merci' in await O['c'].inner_text('#modal'), 'suggestion envoyée depuis Paramètres')
+            await O['c'].screenshot(path=OUT + '18-suggestion.png')
+            await O['c'].evaluate("document.querySelector('#modal .mX') && document.querySelector('#modal .mX').click()")
+            await O['a'].evaluate("__ldm.openAdmin && __ldm.openAdmin()"); await O['a'].wait_for_timeout(800)
+            if not await O['a'].is_visible('#scrAdmin'):
+                await O['a'].click('#btnMenu'); await O['a'].wait_for_timeout(300); await O['a'].click('#btnAcc'); await O['a'].wait_for_timeout(600); await O['a'].click('#pAdm'); await O['a'].wait_for_timeout(1000)
+            await O['a'].click('#adTabs button[data-t=sugg]'); await O['a'].wait_for_timeout(1000)
+            check('Dropper' in await O['a'].inner_text('#adBox'), 'l’admin voit la suggestion')
+            await O['a'].fill('textarea[id^=sgR]', 'Bonne idée : elle arrive avec le Dropper neige !'); await O['a'].click('[data-a=sdone]'); await O['a'].wait_for_timeout(1000)
+            await O['a'].screenshot(path=OUT + '19-admin-suggestions.png')
+            await O['c'].evaluate("document.dispatchEvent(new Event('visibilitychange'))"); await O['c'].wait_for_timeout(1500)
+            check(await O['c'].is_visible('#notif') and 'Dropper neige' in await O['c'].inner_text('#notif'), 'notification « suggestion traitée » chez Léa')
+            await O['c'].screenshot(path=OUT + '20-notification.png')
+            await O['c'].click('#notif button'); await O['c'].wait_for_timeout(800)
+            check(not await O['c'].is_visible('#notif') and sql("select count(*) from public.suggestions where seen_at is not null;")['data'] == '1', 'notification fermée et marquée vue')
             # téléphone
             P = await page(b, url, errs, 'P', (740, 360))
             await P.click('#btnAcc'); await P.wait_for_timeout(300); await P.screenshot(path=OUT + '15-telephone.png')

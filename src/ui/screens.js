@@ -10,9 +10,9 @@ import { mapIdFor } from '../modes/common.js';
 import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
+import { renderEndReady, showLobby } from './online.js';
 import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
-import { showLobby } from './online.js';
 export let current = 'scrMenu';
 export function tourBoxHTML() {
   return `<span class="lbl">Tournoi · manche ${TOUR.round}/${TOUR.bestOf} · classement aux points cumulés</span>` +
@@ -57,7 +57,9 @@ export function buildResults() {
     $('btnAgain').textContent = done ? 'Voir le podium' : 'Manche suivante';
     $('btnMenu').textContent = done ? 'Menu' : 'Arrêter le tournoi';
   } else { $('tourBox').style.display = 'none'; $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = 'Menu'; }
-  if (NET.role) { $('btnAgain').textContent = 'Retour au salon'; $('btnMenu').textContent = NET.role === 'host' ? 'Fermer le salon' : 'Quitter le salon'; }
+  if (NET.role) { $('btnAgain').textContent = 'Retour au salon'; $('btnAgain').className = 'ghost'; $('btnMenu').textContent = NET.role === 'host' ? 'Fermer le salon' : 'Quitter le salon'; }
+  else $('btnAgain').className = 'big';
+  renderEndReady();
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').classList.toggle('many', r.rows.length > 4);

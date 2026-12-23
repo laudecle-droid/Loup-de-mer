@@ -54,11 +54,18 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Ses points vont sur son compte et son pseudo s'affiche à sa place. Son téléphone reste connecté, et ça marche aussi avec un compte Google.
   - La place reste valable 12 heures. J1 est le compte connecté sur l'écran de jeu, s'il y en a un.
 - **Un seul appareil** : se connecter ailleurs déconnecte le précédent. Il le voit dans les 30 secondes, ou dès qu'on revient sur sa page.
-- **Points** : calculés par le serveur à la fin de chaque partie, y compris seul contre des bots.
-  - Une partie rapporte 1,5 point par minute (6 minutes au plus), plus 12 × la réussite × (0,5 + la force des adversaires).
-  - La réussite vaut 1 pour le gagnant et 0 pour le dernier. Un humain compte 1, un bot de 0,25 (Débutant) à 1 (Impossible).
-  - Plafond de 40 points par partie et de 300 par jour, réglables dans l'administration.
-  - Anti-triche : une partie annoncée plus longue que le temps écoulé depuis la précédente ne compte pas. Une partie de moins de 30 s non plus.
+- **Points** (barème expliqué aux joueurs dans l'écran Ligues, réglable dans l'administration) : calculés par le serveur à la fin de chaque partie, y compris seul contre des bots.
+  - Présence : 1 point par minute jouée (8 minutes au plus).
+  - Adversaires battus : 4 points par adversaire classé derrière soi × sa force (compte 1, joueur sans compte 0,5, bot de 0,25 en Débutant à 1 en Impossible). À égalité, personne n'est battu.
+  - Victoire : 6 points × la force moyenne des adversaires.
+  - Plafonds : 60 par partie, 1000 par jour, dont 400 au plus en parties « non vérifiées » (contre des bots, sur le même écran) ; 20 parties comptées par heure.
+- **Anti-triche** : le jeu n'annonce plus ses points ni sa durée.
+  - Au début de la partie, le serveur ouvre un ticket (`start_game`) : mode, carte et adversaires sont fixés, l'heure de départ est la sienne. Un compte n'a qu'une partie ouverte à la fois.
+  - En ligne, chaque invité avec compte s'inscrit sur le ticket de l'hôte (`join_game`) ; sur un même écran, les places J2, J3… sont inscrites par l'écran (`seat_game`).
+  - À la fin, celui qui a ouvert le ticket envoie le classement (`finish_game`) ; le serveur mesure la durée et calcule les points de tous les inscrits.
+  - En ligne, chaque invité renvoie le classement reçu de l'hôte (`confirm_game`). S'ils diffèrent, la partie est annulée pour tous et signalée dans le journal de l'administrateur (« dispute »).
+  - Une partie est « vérifiée » quand elle se joue en ligne avec au moins deux comptes sur deux appareils.
+- **Suggestions** : depuis ⚙️ Paramètres → « Faire une suggestion » (idée, bug, carte, autre), avec ou sans compte. L'administrateur les lit dans l'onglet 💡 Suggestions, répond et clique « Traiter » : le joueur, s'il a un compte, reçoit une notification dans le jeu avec la réponse (dans les 30 secondes s'il joue).
 - **Ligues** : semaine (lundi → dimanche) et mois, à l'heure de Paris, tous modes ou un seul.
   - On y voit le podium, la suite du classement et le gagnant de la période précédente.
   - Chacun peut choisir de ne pas y figurer.

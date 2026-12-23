@@ -14,6 +14,7 @@ import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { layersFor } from '../render/layers.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
 import { openModal } from './modal.js';
+import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
@@ -258,7 +259,13 @@ export function initMenu() {
   });
   $('btnNext').onclick = goPrep;
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
-  $('btnCfg').onclick = () => { const box = $('cfgBox'); openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="big" data-close>OK</button></div>', b => b.querySelector('.cfgSlot').appendChild(box), () => $('cfgHold').appendChild(box)); };
+  $('btnCfg').onclick = () => {
+    const box = $('cfgBox');
+    openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
+      b.querySelector('.cfgSlot').appendChild(box);
+      b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur
+    }, () => $('cfgHold').appendChild(box));
+  };
   $('btnBack').onclick = () => show('scrMenu');
   $('btnStart').onclick = startGame;
   $('btnResume').onclick = resume;

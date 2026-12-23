@@ -43,6 +43,13 @@ async def main():
             ok = d * want[i] > 40 and gap < 24
             bad += not ok
             print(f"{'OK ' if ok else 'ÉCHEC'} {nm:8s} déplacement {d:+5d} px · écart hôte/invité {gap} px")
+        # fin de partie : « Prêt ! » sur les résultats, la suivante part sans repasser par le salon
+        seed1 = await H.evaluate("__ldm.G.seed")
+        await H.evaluate("__ldm.endGame('Fin !')"); await H.wait_for_timeout(2500)
+        await C.click('#btnEndReady'); await H.click('#btnEndReady'); await H.wait_for_timeout(4200)
+        again = await H.evaluate("!!__ldm.G && __ldm.G.state !== 'over' && __ldm.G.seed !== %d" % seed1) and await C.evaluate("!!__ldm.G && __ldm.G.state !== 'over'")
+        bad += not again
+        print(('OK ' if again else 'ÉCHEC'), 'rejouer depuis l’écran de fin quand tout le monde est prêt')
         await b.close()
     srv.shutdown()
     print('erreurs de page :', errs[:5])
