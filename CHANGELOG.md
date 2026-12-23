@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 24.1 — L'Épervier dans un grand arbre
+- Nouvelle carte « Le Grand Arbre », d'après le dessin de Clément : au crépuscule, dans les airs, deux nids tenus par deux grandes branches, un réseau de branches entre les deux et, au centre, le tronc creux d'où sort l'épervier. Une branche monte et descend en haut à gauche. Chenille, coccinelle, araignée, lucioles, feuilles qui tombent.
+- Plus de sol : qui tombe (oiseau ou épervier) est ramené au centre, sur le tronc. L'oiseau est protégé un court instant.
+- Devant les nids, il n'y a que le vide, et l'entrée est interdite aux éperviers : ils ne peuvent plus y camper. Contre le camping des oiseaux, une branche feuillue remplace le bloc rayé : elle pointe à 7 s et pousse tout le monde dehors à 10 s.
+- Perles : une paire de chaque côté du tronc, à tour de rôle, de tout en bas à tout en haut seulement.
+- Bots : nouveaux graphes de saut ; les oiseaux Avancé et Impossible choisissent leur moment pour sortir, évitent les branches où l'épervier arrive avant eux et savent se laisser tomber pour lui échapper.
+- Corrigé : en Épervier, un nouveau ticket de points était ouvert à chaque manche. Le serveur ne comptait donc que la dernière manche, souvent « trop courte » : une partie gagnée pouvait ne rien rapporter. Un seul ticket par partie désormais.
+- Fin de partie vérifiée à un seul endroit : dès qu'il n'y a plus d'oiseau libre, la partie se termine, quel que soit le moment où le dernier est pris. En ligne, les invités ne voient plus « attrapé à la manche null ».
+- Points de ligue : plafond du jour à 2000 (au lieu de 1000), dont 800 (au lieu de 400) sans autre joueur en ligne ; une partie compte dès 15 s (au lieu de 30). **`supabase/1-schema.sql` est à relancer.**
+
 ## 24.0 — Un seul écran : le salon
 - Le menu et le salon en ligne ne font plus qu'un : le salon est l'écran d'accueil de tout le monde, avec ou sans compte. Réglages à gauche (mode, bots, durée, tournoi), scène avec les persos et joueurs de cet écran au centre, carte et amis à droite.
 - Joueurs de cet écran : « + Joueur sur cet écran », chacun avec son nom, ses commandes (clavier avec ses touches, manette, tactile) et, s'il a un compte, sa place (code à 6 chiffres). Une manette qui appuie sur A prend un joueur, ou en ajoute un. L'écran « Préparez-vous » disparaît : on essaie ses touches directement dans le salon.

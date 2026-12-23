@@ -165,6 +165,7 @@ Les cartes sont aujourd'hui du code. L'éditeur produira des cartes en **donnée
 | `python3 tools/smoke.py [--shots]` | lance chaque mode depuis le menu jusqu'à l'écran de fin |
 | `python3 tools/bench_bots.py` | parties 100 % bots, signale les bots figés |
 | `python3 tools/gennav.py [carte]` | régénère les graphes de navigation des bots |
+| `python3 tools/epervier_test.py` | Épervier : toutes les branches atteignables, chutes ramenées au centre, fins de partie, un seul ticket de points |
 | `python3 tools/online_test.py [retard]` | partie en ligne hôte + invité dans deux onglets, tous les modes |
 
 Les outils Python demandent Playwright et Chrome ; les outils Node utilisent eslint et acorn.

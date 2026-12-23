@@ -58,7 +58,7 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Présence : 1 point par minute jouée (8 minutes au plus).
   - Adversaires battus : 4 points par adversaire classé derrière soi × sa force (compte 1, joueur sans compte 0,5, bot de 0,25 en Débutant à 1 en Impossible). À égalité, personne n'est battu.
   - Victoire : 6 points × la force moyenne des adversaires.
-  - Plafonds : 60 par partie, 1000 par jour, dont 400 au plus en parties « non vérifiées » (contre des bots, sur le même écran) ; 20 parties comptées par heure.
+  - Plafonds : 60 par partie (de 15 s au moins), 2000 par jour, dont 800 au plus en parties « non vérifiées » (contre des bots, sur le même écran) ; 20 parties comptées par heure.
 - **Anti-triche** : le jeu n'annonce plus ses points ni sa durée.
   - Au début de la partie, le serveur ouvre un ticket (`start_game`) : mode, carte et adversaires sont fixés, l'heure de départ est la sienne. Un compte n'a qu'une partie ouverte à la fois.
   - En ligne, chaque invité avec compte s'inscrit sur le ticket de l'hôte (`join_game`) ; sur un même écran, les places J2, J3… sont inscrites par l'écran (`seat_game`).

@@ -256,7 +256,7 @@ export function hostStart() {
   });
   showTouchPad(isTouchDevice() || touchSeen, true);
   hostContacts(true);
-  lastSent = null; lastSendAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
+  lastSent = null; lastSendAt = 0; lastKeyAt = 0; NET.fxOut = []; NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
   G.netSens = settings.sens;
   const base = startMsg();
   act.forEach(l => {

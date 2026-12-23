@@ -1,7 +1,8 @@
-import { FONT, MARGIN, PORTAL_R, PW, SKIN_SCALE, U, VH, VW, WT } from '../core/config.js';
+import { FONT, MARGIN, PORTAL_R, PW, SKIN_SCALE, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
 import { PAL } from '../maps/kit.js';
 import { T } from '../game/loop.js';
+import { drawBough, drawLiftBranch, drawNestGate } from '../maps/epervier.js';
 import { drawBreakIce, drawXmasTree } from '../maps/neige.js';
 import { drawPlayerAt } from './skins.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
@@ -32,26 +33,10 @@ export function drawDyn(c, s) {
       if (a > 0) { c.fillStyle = `rgba(255,255,255,${a})`; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + w / 2 + Math.cos(i) * 30 * (1 - a), y - 10 - (1 - a) * 30 + i * 2, 3, 0, Math.PI * 2); c.fill(); } }
       break;
     }
-    case 'gate': {
-      const closedForRunners = G && G.ep && s.side === (G.ep.dir > 0 ? 'L' : 'R') && G.state !== 'play';   // côté de départ, fermé pendant le compte à rebours
-      c.fillStyle = closedForRunners ? 'rgba(255,240,200,.55)' : 'rgba(255,90,80,.22)';
-      for (let i = 0; i < 3; i++) c.fillRect(x + 2 + i * 4.5, y, 2, h);
-      c.fillStyle = closedForRunners ? 'rgba(255,240,200,.9)' : 'rgba(255,90,80,.6)'; c.fillRect(x, y, w, 3); c.fillRect(x, y + h - 3, w, 3);
-      break;
-    }
+    case 'nestgate': drawNestGate(c, s); break;       // Épervier : entrée des nids, branche qui les vide, branche mouvante
+    case 'bough': drawBough(c, s); break;
+    case 'liftbranch': drawLiftBranch(c, s); break;
     case 'wood': texClean(c, s, PAL.wood); break;
-    case 'stone':   // marches des niches (Épervier) et plateforme qui descend ; une marche rentrée laisse une fente dans le mur
-      if (s.off) { c.fillStyle = 'rgba(20,14,26,.55)'; c.fillRect(x, y + h / 2 - 2, w, 4); break; }
-      c.save(); c.translate(sx, 0); texClean(c, s, PAL.stone); c.restore(); break;
-    case 'pusher': {   // le bloc qui vide la niche : pierre sombre, face rayée jaune et noir
-      const face = s.side === 'L' ? x + w - 12 : x;
-      const gr = c.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, '#6c6072'); gr.addColorStop(1, '#4b4253');
-      c.fillStyle = gr; c.fillRect(x, y, w, h);
-      c.save(); c.beginPath(); c.rect(face, y, 12, h); c.clip(); c.fillStyle = '#e0b52a'; c.fillRect(face, y, 12, h);
-      c.fillStyle = '#26221c'; for (let yy = y - 12; yy < y + h; yy += 18) { c.beginPath(); c.moveTo(face, yy); c.lineTo(face + 12, yy + 9); c.lineTo(face + 12, yy + 17); c.lineTo(face, yy + 8); c.closePath(); c.fill(); }
-      c.restore(); c.strokeStyle = '#1e1824'; c.lineWidth = 1.6; c.strokeRect(x + .8, y + .8, w - 1.6, h - 1.6);
-      break;
-    }
     case 'xmastree': drawXmasTree(c, s); break;
     case 'breakice': drawBreakIce(c, s); break;
     case 'hazard': { c.save(); rr(c, x, y, w, h, 2); c.clip(); c.fillStyle = '#e0b52a'; c.fillRect(x, y, w, h); c.fillStyle = '#26221c'; for (let xx = x - h; xx < x + w; xx += 18) { c.beginPath(); c.moveTo(xx, y + h); c.lineTo(xx + 9, y + h); c.lineTo(xx + 9 + h, y); c.lineTo(xx + h, y); c.closePath(); c.fill(); } c.restore(); c.strokeStyle = '#1f1a12'; c.lineWidth = 1.6; rr(c, x + .8, y + .8, w - 1.6, h - 1.6, 2); c.stroke(); break; }
@@ -289,16 +274,17 @@ export function drawModeWorld(c) {
     c.strokeStyle = b.col; c.lineWidth = 2; c.beginPath(); c.moveTo(b.x + b.r * .7, b.y + b.r * .7); c.quadraticCurveTo(b.x + b.r * 1.6, b.y + b.r * 1.4, b.x + b.r * 1.3, b.y + b.r * 2); c.stroke();
   }
   if (m.goal && !G.goalTaken) drawPearl(c, m.goal, 1, 'full', '#fff6c8');
-  if (G.ep) { // l'arrivée clignote doucement, le départ est marqué
-    const a = 0.22 + 0.18 * Math.sin(T * 4), L = m.L;
-    // les deux niches sont pareilles : deux sorties chacune ; l'arrivée clignote, le départ est écrit sous la niche
-    const W = m.W, niche = side => side ? [[W - U + WT, L(4), U - WT, U], [W - U + WT, L(7), U - WT, U]] : [[0, L(4), U - WT, U], [0, L(7), U - WT, U]];
-    c.fillStyle = `rgba(255,245,190,${a})`; for (const r of niche(G.ep.dir > 0)) c.fillRect(...r);
-    c.font = `900 15px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText('ARRIVÉE', G.ep.dir > 0 ? W - 0.5 * U : 0.5 * U, L(2.4));
-    c.fillStyle = 'rgba(255,255,255,.45)'; c.fillText('DÉPART', G.ep.dir > 0 ? 0.5 * U : W - 0.5 * U, L(2.4));
-    G.players.filter(p => p.safe).forEach((p, i) => { c.fillStyle = p.color; c.beginPath(); c.arc(G.ep.dir > 0 ? W - 0.75 * U + i * 14 : 0.2 * U + i * 14, L(2.7), 6, 0, Math.PI * 2); c.fill(); });
+  if (G.ep) {   // le nid d'arrivée brille doucement ; départ et arrivée sont écrits sous les nids
+    const L = m.L, right = G.ep.dir > 0, gx = right ? m.W : 0;
+    const gl = c.createRadialGradient(gx, L(3.4), 10, gx, L(3.4), 1.7 * U), a = 0.42 + 0.2 * Math.sin(T * 4);
+    gl.addColorStop(0, `rgba(255,236,150,${a})`); gl.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = gl; c.fillRect(right ? m.W - 1.5 * U : 0, L(4), 1.5 * U, U);
   }
+}
+// noms des nids et oiseaux à l'abri : par-dessus le décor
+export function drawNests(c) {
+  const m = G.map, L = m.L, right = G.ep.dir > 0, nx = side => side ? m.W - 0.72 * U : 0.72 * U;
+  c.font = `900 16px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(40,22,30,.8)';
+  for (const [txt, side, col] of [['ARRIVÉE', right, '#ffe9a0'], ['DÉPART', !right, '#f3e4dc']]) { c.strokeText(txt, nx(side), L(2.3)); c.fillStyle = col; c.fillText(txt, nx(side), L(2.3)); }
 }
 
 /* =========================================================

@@ -72,7 +72,7 @@ for k in range(4):
     F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
     tk = start(C); age(tk, 300); r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1]]}}, C)
 ok(r['pts'] == 0 and r['why'] == 'solo', f"plafond du jour sans autre joueur en ligne ({r['why']})")
-F.run("update public.league_settings set solo_cap = 400, hour_games = 1;")
+F.run("update public.league_settings set solo_cap = 800, hour_games = 1;")
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(B); age(tk, 300); r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1]]}}, B)
 ok(r['why'] == 'hour', f"trop de parties dans l’heure ({r['why']})")

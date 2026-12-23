@@ -7,6 +7,7 @@ echo "== imports"; node tools/fix-imports.mjs
 echo "== lint";    node tools/lint.mjs
 echo "== fumée";   python3 tools/smoke.py
 echo "== bots";    python3 tools/bench_bots.py
+echo "== épervier"; python3 tools/epervier_test.py
 echo "== en ligne"; python3 tools/online_test.py
 echo "== joueurs locaux en ligne"; python3 tools/locals_test.py
 if command -v psql >/dev/null 2>&1; then echo "== anti-triche"; python3 tools/cheat_test.py; echo "== comptes"; python3 tools/accounts_test.py

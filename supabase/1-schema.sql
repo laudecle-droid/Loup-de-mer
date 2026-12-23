@@ -116,6 +116,8 @@ alter table public.league_settings add column if not exists solo_cap int not nul
 alter table public.league_settings add column if not exists hour_games int not null default 20;        -- parties comptées par heure au plus
 alter table public.league_settings add column if not exists v int not null default 1;
 update public.league_settings set daily_cap = greatest(daily_cap, 1000), game_cap = greatest(game_cap, 60), v = 2 where v < 2;
+-- barème v3 (24.1) : plafonds du jour doublés, et une partie gagnée vite (Épervier à deux) compte aussi (une seule fois, l'admin peut ensuite les changer)
+update public.league_settings set daily_cap = greatest(daily_cap, 2000), solo_cap = greatest(solo_cap, 800), min_seconds = least(min_seconds, 15), v = 3 where v < 3;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
 

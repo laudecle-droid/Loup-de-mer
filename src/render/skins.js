@@ -92,7 +92,10 @@ export function drawPlayers(c) {
     else if (p.immuneT > 0) a = Math.floor(T * 12) % 2 ? 0.55 : 1;
     if (p.safe) a = 0.6;
     c.globalAlpha = a;
-    drawPlayerAt(c, p, p.x + PW / 2, p.y + PH, SKIN_SCALE);
+    const sink = G.mode.sink ? G.mode.sink(p) : 0;   // Épervier : il sort du creux du tronc pendant le compte à rebours
+    if (sink > 0) { c.save(); c.beginPath(); c.rect(0, 0, G.map.W, p.y + PH); c.clip(); }
+    drawPlayerAt(c, p, p.x + PW / 2, p.y + PH + sink, SKIN_SCALE);
+    if (sink > 0) c.restore();
     c.globalAlpha = 1;
     if (p.frozenT > 0 && G.state === 'play') { // anneau de gel
       const k = p.frozenT / p.frozenMax; c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.5;

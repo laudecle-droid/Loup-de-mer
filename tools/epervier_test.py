@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Épervier : la carte et les fins de partie.
+- chaque branche est atteignable, d'un nid à l'autre, sans impasse (graphe des bots + branche mouvante) ;
+- qui tombe revient au centre ; un épervier ne tient pas devant un nid ;
+- la partie se termine dès que tout le monde est épervier (parties de bots, et cas forcés) ;
+- un seul ticket de points par partie ; en ligne, la fin s'affiche aussi chez l'invité.
+
+Usage : python3 tools/epervier_test.py
+"""
+import asyncio, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _lib import CHROME, game_page, salon_host, salon_join, salon_set, serve
+
+GRAPH = r"""() => { const g = __ldm.NAV.epervier_runner, m = __ldm.MAP_BUILDERS.epervier(), n = g.S.length, out = g.S.map(() => []);
+  for (const e of g.E) out[e[0]].push(e[3]);
+  const at = (x, k) => g.S.findIndex(s => x * 100 > s[1] && x * 100 < s[3] && Math.abs(s[2] - m.L(k)) < 2);
+  const reach = a => { const s = new Set([a]), q = [a]; while (q.length) for (const v of out[q.pop()]) if (!s.has(v)) { s.add(v); q.push(v); } return s; };
+  const nl = at(0.5, 3), nr = at(13.5, 3), high = at(2.4, 6), bad = [];   // high : atteinte par la branche mouvante
+  for (let i = 0; i < n; i++) { const r = reach(i); if (!r.has(nl) || !r.has(nr)) bad.push('impasse ' + i); if (i !== high && (!reach(nl).has(i) || !reach(nr).has(i))) bad.push('inatteignable ' + i); }
+  return bad; }"""
+START = """const L = __ldm, st = (n, bots, sd, lvl) => { Object.assign(L.settings, { mode: 'epervier', map: 'epervier', players: n, bots, botLevel: lvl || 'avance', demo: bots === n, seed: sd, format: 'single', epRound: 30 }); L.startGame(); L.settings.demo = false; };
+  const run = s => { for (let i = 0; i < s * 120 && L.G.state !== 'over'; i++) L.step(1 / 120); }, C = d => ({ kind: 't', sample: () => ({ dir: d, jump: false }) });"""
+MOVES = "() => { " + START + r"""
+  st(2, 0, 1); run(4); const G = L.G, m = G.map, p = G.players.find(q => !q.hawk), h = G.players.find(q => q.hawk), res = {}; G.ep.dir = 1; p.leftPocket = true;
+  let ok = 0;   // vers la branche mouvante, selon le moment
+  for (let f = 0; f < 20; f++) { G.ep.time = 25; m.lift.t = f / 4; h.ctrl = C(0); L.placeAt(h, 700, m.L(3)); h.frozenT = 99; L.placeAt(p, 500, m.L(5) - 1); p.frozenT = 0; p.immuneT = 9; p.ctrl = C(0); for (let i = 0; i < 20; i++) L.step(1 / 120);
+    let j = true; p.ctrl = { kind: 't', sample: () => { const c = { dir: -1, jump: j }; j = false; return c; } }; for (let i = 0; i < 150; i++) { L.step(1 / 120); if (i > 10 && p.onGround) { ok += p.ground.s === m.lift; break; } } }
+  res.lift = ok;
+  const fall = (q, x) => { q.travel = null; q.frozenT = 0; q.immuneT = 9; L.placeAt(q, x, m.L(3)); q.ctrl = C(0); let seen = false; for (let i = 0; i < 480; i++) { G.ep.time = 25; L.step(1 / 120); seen = seen || !!q.travel; if (seen && !q.travel) break; } return seen && Math.abs(q.x + 13 - 700) < 2; };
+  res.fall = [fall(p, 185), fall(p, 1215), fall(h, 185), fall(h, 1215)];
+  const camp = (x, d) => { h.travel = null; h.frozenT = 0; p.immuneT = 9; L.placeAt(h, x, m.L(3) - 30); h.ctrl = C(d); for (let i = 0; i < 100; i++) L.step(1 / 120); return !!h.travel; };
+  res.camp = [camp(176, -1), camp(1224, 1)]; return res; }"""
+ENDS = "() => { " + START + r"""
+  const bad = [];
+  for (const lvl of ['debutant', 'avance', 'impossible']) for (const n of [2, 3, 4, 6]) for (let sd = 1; sd <= 8; sd++) { st(n, n, sd, lvl); let all = 0; for (let i = 0; i < 400 * 120 && L.G.state !== 'over'; i++) { L.step(1 / 120); if (L.G.state !== 'over' && L.G.players.every(p => p.hawk)) all++; } if (L.G.state !== 'over' || all) bad.push([lvl, n, sd, L.G.state, all]); }
+  // le dernier oiseau devient épervier à un moment inhabituel : juste avant une manche, en pleine chute, en prenant une perle, au temps écoulé
+  const force = f => { st(3, 2, 3); run(4); const G = L.G; for (const p of G.players) p.hawk = true; f(G); run(5); if (G.state !== 'over') bad.push('cas forcé ' + f); };
+  force(G => { G.state = 'countdown'; G.cd = 1; }); force(G => { G.players[0].travel = { t: 0, dur: 0.9, from: { x: 1, y: 1 }, to: { x: 700, y: 500 }, sx: 1, sy: 1 }; }); force(G => { G.ep.time = 0.001; }); force(G => { G.players[1].safe = true; });
+  return bad; }"""
+
+async def main():
+    bad = 0
+    def ok(c, t):
+        nonlocal bad
+        bad += not c; print(('OK  ' if c else 'ERR ') + t)
+    async with game_page() as pg:
+        g = await pg.evaluate(GRAPH); ok(not g, f'toutes les branches atteignables, aucune impasse {g[:4] or ""}')
+        r = await pg.evaluate(MOVES)
+        ok(r['lift'] >= 6, f"branche mouvante atteinte à {r['lift']} moments sur 20")
+        ok(all(r['fall']), 'oiseau et épervier tombés devant chaque nid : ramenés au centre')
+        ok(all(r['camp']), 'un épervier ne tient pas devant un nid')
+        e = await pg.evaluate(ENDS); ok(not e, f'96 parties de bots et 4 cas forcés : toutes finies {e[:4] or ""}')
+        # la vraie fin à l'écran, après plusieurs manches ; et le départ n'est signalé qu'une fois (un seul ticket)
+        n = await pg.evaluate("() => { " + START + " st(4, 3, 2, 'debutant'); let n = 0, was = false; L.G.players.forEach(p => { if (!p.bot) p.ctrl = C(0); }); for (let i = 0; i < 400 * 120 && L.G.state !== 'over'; i++) { L.step(1 / 120); if (L.G.reported && !was) n++; was = !!L.G.reported; } return [n, L.G.ep.round]; }")
+        await pg.wait_for_timeout(1800); scr = await pg.evaluate("document.querySelector('.screen.on') && document.querySelector('.screen.on').id")
+        ok(n[0] == 1 and scr == 'scrEnd', f"fin affichée après {n[1]} manche(s), {n[0]} départ signalé")
+        ok(not pg.errors, f'aucune erreur {pg.errors[:2] or ""}')
+    # en ligne, avec des bots : la partie va jusqu'à sa vraie fin, chez l'hôte et chez l'invité
+    from playwright.async_api import async_playwright
+    srv, url = serve(); url += '?net=local&lag=60'
+    async with async_playwright() as p:
+        b = await (p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']) if CHROME else p.chromium.launch())
+        ctx = await b.new_context(viewport={'width': 900, 'height': 560}); H, C = await ctx.new_page(), await ctx.new_page()
+        await H.goto(url); await C.goto(url); await H.wait_for_timeout(500)
+        await salon_join(C, 'Invité', await salon_host(H, 'Hôte')); await salon_set(H, mode='epervier', bots=2, botLevel='avance', format='single')
+        for k in range(2):
+            await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(3800)
+            ids = [None, None]
+            for _ in range(170):
+                await C.wait_for_timeout(1000)
+                ids = [await x.evaluate("document.querySelector('.screen.on') && document.querySelector('.screen.on').id") for x in (H, C)]
+                if ids == ['scrEnd', 'scrEnd']: break
+                await H.evaluate("() => { const G = __ldm.G; if (G && G.ep && G.ep.time > 12) G.ep.time = 12; }")
+            t = await C.inner_text('#ranks'); ok(ids == ['scrEnd', 'scrEnd'] and 'null' not in t, f'en ligne avec 2 bots, partie {k + 1} : fin affichée chez les deux {ids}')
+            if ids != ['scrEnd', 'scrEnd']: break
+            await H.click('#btnAgain'); await C.click('#btnAgain'); await H.wait_for_timeout(500)
+        await b.close()
+    srv.shutdown(); sys.exit(1 if bad else 0)
+
+asyncio.run(main())

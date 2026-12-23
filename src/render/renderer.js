@@ -3,7 +3,7 @@ import { G, TOUR, cam } from '../core/state.js';
 import { RES, ctx, cv } from './canvas.js';
 import { T } from '../game/loop.js';
 import { blit, layersFor } from './layers.js';
-import { drawDyn, drawModeWorld, drawParts, drawPearl, drawRides, drawRot, drawTravel, drawZone } from './world-draw.js';
+import { drawDyn, drawModeWorld, drawNests, drawParts, drawPearl, drawRides, drawRot, drawTravel, drawZone } from './world-draw.js';
 import { drawMarkers, drawPlayers } from './skins.js';
 import { rr } from '../core/util.js';
 export let VIEW = null;
@@ -63,6 +63,7 @@ export function renderWorld(v) {
   drawModeWorld(ctx);
   blit(L.fore, m, cam.x, cam.y, z);
   for (const s of G.solids) if (s.dyn) drawDyn(ctx, s);
+  if (G.ep) drawNests(ctx);
   if (G.rot) drawRot(ctx, G.rot);
   if (G.orb) { const o = G.orb, col = o.style === 'ring' ? '#f4fffb' : null; drawPearl(ctx, o.a, o.fadeA, o.style, col); drawPearl(ctx, o.b, o.fadeB, o.style, col); }
   if (m.zips || m.cannons) drawRides(ctx);
