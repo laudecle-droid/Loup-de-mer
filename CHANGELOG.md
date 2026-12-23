@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 23.6 — Épervier équilibré
+- Une plateforme qui descend aussi à droite (à la place des deux marches) : les deux arrivées du haut se méritent pareil.
+- Une paire de perles par manche, selon le côté de départ : du palier du haut de la niche de départ au bas de l'arrivée.
+
 ## 23.5 — Épervier : carte agrandie, plus de camping
 - Carte agrandie (14 × 9 au lieu de 12 × 8) et redessinée d'après le croquis de Clément : petite pente du bas (étages 2 → 3), petite pente sous l'ouverture, pente du milieu coupée en bas pour passer, bout de plateforme contre la falaise et seuil devant l'arrivée retirés, toutes les pentes à la même inclinaison (1 étage pour 1,5 case).
 - Les deux niches sont maintenant pareilles : deux sorties chacune (en bas et en haut).

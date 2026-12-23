@@ -37,19 +37,22 @@ export function mapEpervier() {
   P(m, 1.75, 3.25, 4, 'stone');
   S(m, 3.5, 3.5, 4.25, 3, 'stone');                                       // petite pente sous l'ouverture
   S(m, 3.75, 4.5, 4.5, 5, 'stone'); P(m, 4.5, 5.5, 5, 'stone');           // la pente du milieu, coupée en bas : on passe entre elle et l'étage 4
-  // la plateforme qui descend : tout en haut au début de chaque manche, elle s'abaisse doucement jusqu'à l'étage 5
-  m.lift = addS(m, { x: 2.75 * U, y: L(8.2), w: 0.75 * U, h: TH, kind: 'plat', mat: 'stone', dyn: true, topY: L(8.2), endY: L(5), update: liftUpdate });
+  // les plateformes qui descendent (une de chaque côté, en miroir) : tout en haut au début de chaque manche, elles
+  // s'abaissent doucement jusqu'à l'étage 5 et ouvrent peu à peu le chemin de la sortie du haut
+  m.lifts = [2.75, W - 3.5].map(x => addS(m, { x: x * U, y: L(8.2), w: 0.75 * U, h: TH, kind: 'plat', mat: 'stone', dyn: true, topY: L(8.2), endY: L(5), update: liftUpdate }));
   // centre
   P(m, 4, 7.5, 2, 'stone');
   P(m, 6.25, 8.5, 3, 'stone');                                            // le nid de l'épervier
   P(m, 7, 9, 6, 'stone');
   // côté droit
-  P(m, 8.75, 9.75, 5, 'stone'); P(m, 10, 10.75, 6, 'stone');              // marches vers la sortie du haut à droite
+  P(m, 8.75, 9.75, 5, 'stone');                                           // vers la plateforme qui descend à droite
   P(m, 8, 10.5, 4, 'stone');
   P(m, 10.25, 11.75, 3, 'stone');                                         // couloir vers la sortie du bas à droite
   S(m, 7.75, 1, 9.25, 2, 'stone'); P(m, 9.25, 12.25, 2, 'stone');         // la pente du bas s'arrête à 1 étage du sol : on passe dessous
   P(m, 10.5, 13, 1, 'stone');
-  m.orbPairs.push({ a: { x: 1.8 * U, y: L(6) }, b: { x: 12.6 * U, y: L(1) }, style: 'ring' });
+  // une paire de perles par manche, selon le côté de départ : du palier du haut de la niche de départ au bas de l'arrivée
+  m.orbSets = { L: { a: { x: 1.8 * U, y: L(6) }, b: { x: 12.6 * U, y: L(1) }, style: 'ring' }, R: { a: { x: (W - 1.8) * U, y: L(6) }, b: { x: 1.8 * U, y: L(1) }, style: 'ring' } };
+  m.orbPairs = [m.orbSets.L];
   m.hawkSpawn = { x: 7.15 * U, y: L(3) };
   // places de départ (jusqu'à 5 oiseaux) : au sol et sur les marches de la niche
   const spots = [[0.22, 3], [0.78, 3], [0.75, 4], [0.25, 5], [0.5, 3]];

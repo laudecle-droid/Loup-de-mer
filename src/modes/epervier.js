@@ -18,7 +18,7 @@ export const ModeEpervier = {
   id: 'epervier', name: 'Épervier', PUSH_T,
   desc: "Un épervier au centre, les oiseaux dans une niche (à gauche ou à droite, tiré au sort). Au signal, traversez jusqu'à la niche d'en face sans vous faire toucher : chaque oiseau touché devient épervier à son tour. Pas question de camper : au bout de 10 s, un bloc vide la niche. Le dernier oiseau libre gagne.",
   timed: false, maps: ['epervier'], players: { min: 2, max: 6 }, time: 'round',
-  rules: () => `L’<b>épervier</b> part du nid au centre. Les oiseaux partent d’une <b>niche</b> (gauche ou droite, tirée au sort), qui a deux sorties : en bas et en haut. Il faut atteindre la <b>niche d’en face</b> : là, on est à l’abri. Un oiseau touché devient épervier. Au bout de <b>10 s</b>, les marches de la niche de départ rentrent dans le mur et un <b>bloc</b> pousse dehors ceux qui y sont restés. Une plateforme <b>descend</b> peu à peu vers la sortie du haut à gauche. Chaque manche dure 30 s : qui n’est pas arrivé est pris. On repart de l’autre côté à la manche suivante.`,
+  rules: () => `L’<b>épervier</b> part du nid au centre. Les oiseaux partent d’une <b>niche</b> (gauche ou droite, tirée au sort), qui a deux sorties : en bas et en haut. Il faut atteindre la <b>niche d’en face</b> : là, on est à l’abri. Un oiseau touché devient épervier. Au bout de <b>10 s</b>, les marches de la niche de départ rentrent dans le mur et un <b>bloc</b> pousse dehors ceux qui y sont restés. De chaque côté, une plateforme <b>descend</b> peu à peu vers la sortie du haut. Une paire de <b>perles</b> relie le haut de la niche de départ au bas de l’arrivée. Chaque manche dure 30 s : qui n’est pas arrivé est pris. On repart de l’autre côté à la manche suivante.`,
   // —— déroulement ——
   init() {
     const m = G.map;
@@ -39,7 +39,8 @@ export const ModeEpervier = {
     G.ep.time = settings.epRound; G.ep.warned = false;
     // niches remises en état : marches sorties, blocs au repos, plateforme qui descend remise en haut
     for (const side of ['L', 'R']) { for (const st of m.steps[side]) { st.off = false; st.shake = 0; } const b = m.pushers[side]; b.x = b.rest; }
-    if (m.lift) m.lift.y = m.lift.topY;
+    for (const l of m.lifts || []) l.y = l.topY;
+    if (m.orbSets) m.orbPairs = [m.orbSets[G.ep.dir > 0 ? 'L' : 'R']];   // la paire de perles du côté de départ
     orbsInit(grand(10, 14));
   },
   // portes : le côté de départ est fermé pendant le compte à rebours, puis se
