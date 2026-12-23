@@ -253,6 +253,7 @@ h1.title span{display:inline-block}h1.title small{font-size:.9rem;letter-spacing
 .topR .ghost{padding:.4rem .85rem;font-size:.92rem;background:rgba(3,16,24,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .topR .ico{flex:none;padding:.4rem .6rem}.ghost.logged{border-color:var(--aqua)}
 
+#topBar.solid{background:#0c3441}
 /* le salon */
 #scrOnline{padding:0;overflow:hidden;background:#06202b;justify-content:flex-start}
 #onStage{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -263,7 +264,7 @@ h1.title span{display:inline-block}h1.title small{font-size:.9rem;letter-spacing
 .party:hover{border-color:var(--aqua);background:rgba(8,40,52,.92)}
 .party canvas{width:7.4rem;height:4.93rem;border-radius:.7rem;flex:none}
 .ptTxt{display:flex;flex-direction:column;gap:.06rem;min-width:0;font-size:.86rem;line-height:1.25}.ptTxt span{opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ptTxt small{color:var(--aqua);font-weight:800;font-size:.8rem}.ptTxt b{font-size:1.4rem;line-height:1.1}
+.ptTxt small{margin-bottom:.12rem;color:var(--aqua);font-weight:800;font-size:.8rem}.ptTxt b{font-size:1.4rem;line-height:1.1}
 .dkPl{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;max-width:26rem}
 .dk{display:flex;align-items:center;gap:.4rem;color:var(--foam);font-weight:800;font-size:.9rem;background:rgba(4,24,34,.86);border:2px solid var(--c,var(--line));border-radius:999px;padding:.35rem .85rem}
 .dk i{font-style:normal}.dk:hover{background:rgba(20,60,74,.92)}.dk.add{border-style:dashed}
@@ -297,7 +298,7 @@ input.lcName{width:100%;border:0;border-radius:.6rem;padding:.35rem .7rem;backgr
 .lc .x{width:2rem;height:2rem;padding:0;font-size:.85rem}
 
 /* pages Amis et Ligues */
-.page{justify-content:flex-start;padding-top:calc(var(--bar) + var(--st) + .5rem);background:radial-gradient(ellipse at 50% 0,#114350,#04141c 70%)}
+.page{justify-content:flex-start;top:calc(var(--bar) + var(--st));padding-top:.6rem;background:radial-gradient(ellipse at 50% 0,#114350,#04141c 70%)}
 .pgIn{width:min(74rem,100%)}
 .pn{background:rgba(4,26,36,.82);border:1px solid var(--line);border-radius:1.2rem;padding:1rem 1.2rem;min-width:0}
 .pn h2{font-size:1.2rem;margin:0 0 .7rem}.pn h3{font-size:.95rem;color:var(--aqua);margin:.9rem 0 .4rem}.pn p{line-height:1.45;font-size:.95rem}
@@ -327,6 +328,9 @@ input.lcName{width:100%;border:0;border-radius:.6rem;padding:.35rem .7rem;backgr
 .lgForce{display:grid;grid-template-columns:1fr 1fr;gap:.3rem .9rem;font-size:.88rem}.lgForce span{display:flex;justify-content:space-between;border-bottom:1px dashed rgba(170,240,255,.18);padding:.15rem 0}
 .pn .ex{color:#ffe7a6;margin-top:.8rem;font-size:.9rem}.pn .hint{font-size:.82rem;margin-top:.6rem;opacity:.8}
 
+#installBar{left:calc(env(safe-area-inset-left,0px) + .8rem);top:calc(env(safe-area-inset-top,0px) + 4.3rem);z-index:4}
+@media (orientation:portrait){#installBar{top:calc(env(safe-area-inset-top,0px) + 9.4rem)}}
+body.ingame #installBar{display:none}
 /* petits écrans : téléphone à l'horizontale */
 @media (max-height:480px) and (orientation:landscape){
   #ui{--bar:2.9rem}
@@ -336,14 +340,25 @@ input.lcName{width:100%;border:0;border-radius:.6rem;padding:.35rem .7rem;backgr
   .shBox{padding:.6rem 1rem .7rem;gap:.5rem}.sCfg{gap:.4rem .8rem}.sCfg .desc{display:none}.mapPick canvas{width:min(calc(100vh - 7rem),36vw)}
   .podium{height:9.2rem}.ranks{gap:.35rem}.rk{padding:.35rem .8rem}
 }
+@media (max-width:720px) and (orientation:landscape){.mapPick canvas{width:29vw}.sCfg .choices{gap:.25rem}.sCfg .choices button{padding:.36rem .66rem;font-size:.88rem}}
 /* tablette ou téléphone à la verticale */
-@media (max-width:760px) and (orientation:portrait){
+@media (max-width:1100px) and (orientation:portrait){
   #ui{--bar:6.2rem}
   #topBar{grid-template-columns:minmax(0,1fr) auto;align-content:center;row-gap:.5rem}.tabs{grid-column:1/3;grid-row:2;justify-content:center}.tabs button{flex:1;justify-content:center;padding:.45rem .4rem}
   .dock{grid-template-columns:minmax(0,1fr);justify-items:center;gap:.8rem}.party,.dkGo{justify-self:stretch}.dkGo{align-items:center}.dkGo .row{width:100%}.dkGo .big{flex:1}.dkPl{order:-1;max-width:100%}#onHint{text-align:center}
-  .cfgCols,.frCols,.lgCols{grid-template-columns:minmax(0,1fr)}.mapPick canvas{width:min(100%,20rem)}
+  .cfgCols,.frCols,.lgCols{grid-template-columns:minmax(0,1fr)}.mapPick canvas{width:min(100%,11rem)}.sCfg .desc{display:none}
   .sCfg{grid-template-columns:minmax(0,1fr);gap:.3rem}.sCfg h2{text-align:left;margin-top:.4rem}.sCfg .who,.sCfg .desc{grid-column:1}
   .lc{grid-template-columns:2.6rem minmax(0,1fr) 2rem}.lcDev{grid-column:1/4;grid-row:2;flex-wrap:wrap;justify-content:center}.lc .x{grid-column:3;grid-row:1}
   .ranks,.ranks.small{min-width:0;width:100%}
 }
 @media (prefers-reduced-motion:reduce){.screen.on,.sheet.on,.toast,h1.title span{animation:none}}
+/* téléphone couché : le formulaire de compte tient sans défiler, le bouton reste visible */
+@media (max-height:480px) and (orientation:landscape){
+#modal .mBox:has(.auth){max-width:94vw;width:44rem;max-height:96vh;padding:.8rem 3rem .8rem 1.2rem}
+.acc.auth{display:grid;grid-template-columns:1fr 1fr;gap:.3rem .8rem;align-items:center}
+.auth h2{display:none}.auth .seg,.auth .gBtn{margin:0}.auth .or,.auth .note,.auth form{grid-column:1/-1}
+.auth form{display:grid;grid-template-columns:1fr 1fr;gap:.25rem .8rem}
+.auth form .ck,.auth form .msg,.auth form .big{grid-column:1/-1}
+.auth form .msg{margin:0;min-height:0}
+.auth .or{margin:0}
+}

@@ -5,4 +5,4 @@ export const SUPA_URL = 'https://bylvhigwiidmdgdzpwru.supabase.co';
 export const SUPA_KEY = 'sb_publishable_wZLEwk9mb5AHOhOOz1oIKQ_8vV077kQ';
 export const SUPA_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm';
 // version des conditions d'utilisation : l'augmenter quand on y ajoute une clause (chacun la réacceptera une fois)
-export const TERMS_V = 1;
+export const TERMS_V = 2;

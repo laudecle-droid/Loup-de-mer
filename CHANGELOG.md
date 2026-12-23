@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 25.0 — Le grand salon et les amis
+- Accueil refait : le salon et ses persos occupent tout l'écran. La partie est résumée en bas à gauche (un appui ouvre les réglages), « Lancer » est en bas à droite, rien à faire défiler.
+- Écrans de téléphone : l'interface est dessinée à la vraie taille de l'écran (elle était réduite, ce qui pouvait la couper et laisser un grand vide). Vérifié en huit formats, à l'horizontale et à la verticale.
+- Onglet Amis : ajouter un ami par son pseudo, voir qui est en ligne, rejoindre son salon ou l'inviter ; le code de salon est au même endroit. **`supabase/1-schema.sql` est à relancer.**
+- Ligues : une page entière (podium, classement, ta place, tes plafonds du jour, barème).
+- Hors connexion : un avis dit qu'on ne peut pas jouer en ligne ; le jeu se rouvre et se joue sur cet écran sans réseau.
+- Le Grand Arbre : branches redessinées d'après les annotations de Clément, on ne tombe plus que devant les nids, passage en bas à droite, branche du bas en deux parties penchées, perles tout en bas. Horizon, lac, montagnes et jungle au fond ; une chouette suit l'épervier des yeux depuis le tronc.
+- Bots de l'Épervier : les débutants ne restent plus bloqués 10 s au nid ; tous savent se laisser tomber et contourner l'épervier.
+- Conditions d'utilisation : ce que voient les amis.
+
 ## 24.1 — L'Épervier dans un grand arbre
 - Nouvelle carte « Le Grand Arbre », d'après le dessin de Clément : au crépuscule, dans les airs, deux nids tenus par deux grandes branches, un réseau de branches entre les deux et, au centre, le tronc creux d'où sort l'épervier. Une branche monte et descend en haut à gauche. Chenille, coccinelle, araignée, lucioles, feuilles qui tombent.
 - Plus de sol : qui tombe (oiseau ou épervier) est ramené au centre, sur le tronc. L'oiseau est protégé un court instant.

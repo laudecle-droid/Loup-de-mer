@@ -69,6 +69,10 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
 - **Ligues** : semaine (lundi → dimanche) et mois, à l'heure de Paris, tous modes ou un seul.
   - On y voit le podium, la suite du classement et le gagnant de la période précédente.
   - Chacun peut choisir de ne pas y figurer.
+- **Amis** (onglet 👥 Amis) : on ajoute un ami par son pseudo, il accepte ou refuse.
+  - Entre amis acceptés seulement : on voit qui est en ligne, dans un salon ou en partie ; « Rejoindre » entre dans son salon, « Inviter » lui envoie une notification dans le jeu.
+  - Tout passe par des fonctions du serveur (`friend_add`, `friend_answer`, `friend_remove`, `friend_invite`, `friends_sync`) ; les tables `friendships`, `presence`, `invites` ne sont pas lisibles directement. Les essais sont limités pour qu'on ne puisse pas deviner les pseudos à la chaîne.
+  - Tant que `1-schema.sql` n'a pas été relancé, l'onglet le dit et le code de salon marche normalement.
 - **Administration** (bouton dans ta fiche) :
   - statistiques du site et de chaque mode ;
   - joueurs : avertir, suspendre ou lever une suspension, imposer ou remettre à zéro un pseudo, écarter des ligues, corriger ou effacer des points ;

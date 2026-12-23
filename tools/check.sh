@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 echo "== imports"; node tools/fix-imports.mjs
 echo "== lint";    node tools/lint.mjs
 echo "== fumée";   python3 tools/smoke.py
+echo "== formats d'écran"; python3 tools/formats_test.py
 echo "== bots";    python3 tools/bench_bots.py
 echo "== épervier"; python3 tools/epervier_test.py
 echo "== en ligne"; python3 tools/online_test.py

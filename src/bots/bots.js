@@ -402,6 +402,7 @@ export function botWalker(p, dt) {
   let r = null;
   if (gs !== cur) {
     r = navPlan(g, cur, x, gs, gx, opt);
+    if (!r.edge && opt.noRun) r = navPlan(g, cur, x, gs, gx, Object.assign({}, opt, { noRun: false }));   // un débutant ose le saut en course quand c'est la seule issue (sortie du nid)
     if (r.edge) b.lastCost = r.cost;
     else {   // inatteignable par le graphe : on vise la surface accessible la plus proche du but
       const { dist } = navPlan(g, cur, x, undefined, 0, opt);

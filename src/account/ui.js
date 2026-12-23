@@ -34,8 +34,9 @@ const TERMS = `
 <li><b>Ligues.</b> Chaque partie terminée rapporte des points selon ta place, tes adversaires (humains ou bots, et leur niveau) et la durée, avec un plafond par jour. Classements de la semaine (lundi → dimanche) et du mois, à l’heure de Paris. Tu peux ne pas y figurer : ton pseudo et tes points restent alors cachés.</li>
 <li><b>Triche.</b> Manipuler les points, les classements ou les parties, ou utiliser une faille du site, est un motif de bannissement. L’administrateur peut corriger ou effacer des points et écarter un joueur des ligues.</li>
 <li><b>Un seul appareil.</b> Ton compte est ouvert sur un seul appareil à la fois : te connecter ailleurs déconnecte le précédent.</li>
+<li><b>Amis.</b> Les amis que tu acceptes voient ton pseudo, si tu es en ligne ou en partie, et peuvent rejoindre ton salon. Personne d’autre ne le voit. Retirer un ami arrête tout de suite ce partage. Seule ta dernière activité est gardée, pas l’historique.</li>
 <li><b>Modération.</b> L’administrateur peut t’avertir ou suspendre ton compte, avec un motif. Un compte suspendu peut demander un réexamen.</li>
-<li><b>Données.</b> Sont gardés : ton e-mail (jamais montré aux autres joueurs), ton pseudo, tes points, tes parties (mode, carte, durée, place) et tes dates de connexion. Rien n’est revendu ni partagé. Tu peux supprimer ton compte et tout ce qui va avec depuis ta fiche. Les parties jouées sans compte sont comptées sans rien qui permette de savoir qui a joué (mode, carte, durée), pour les statistiques du site.</li>
+<li><b>Données.</b> Sont gardés : ton e-mail (jamais montré aux autres joueurs), ton pseudo, tes points, tes parties (mode, carte, durée, place), ta liste d’amis et tes dates de connexion. Rien n’est revendu ni partagé. Tu peux supprimer ton compte et tout ce qui va avec depuis ta fiche. Les parties jouées sans compte sont comptées sans rien qui permette de savoir qui a joué (mode, carte, durée), pour les statistiques du site.</li>
 </ol>`;
 
 /* ---------- bouton du menu ---------- */
@@ -69,7 +70,7 @@ function drawButton() {
   const b = $('btnAcc'); if (!b) return;
   b.hidden = ACC.state === 'off';
   $('btnLeague').hidden = ACC.state === 'off';
-  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : ACC.on && guestChosen() ? '👤 Invité · Se connecter' : '👤 Se connecter';
+  b.textContent = ACC.prof ? `👤 ${provisional(ACC.prof.pseudo) ? 'Mon compte' : ACC.prof.pseudo}` : ACC.on && guestChosen() ? '👤 Se connecter' : '👤 Se connecter';
   b.classList.toggle('logged', !!ACC.prof);
 }
 // en ligne, le pseudo du compte remplace le nom tapé à la main (personne ne peut prendre le tien dans un salon)
@@ -104,7 +105,7 @@ export function openAccount(t, note) {
 
 function authModal(note) {
   const su = tab === 'signup';
-  openModal(`<div class="acc">
+  openModal(`<div class="acc auth">
     <h2>${su ? 'Créer un compte' : 'Se connecter'}</h2>
     <div class="seg"><button data-t="login" class="${su ? '' : 'on'}">Se connecter</button><button data-t="signup" class="${su ? 'on' : ''}">Créer un compte</button></div>
     ${note ? `<p class="note">${esc(note)}</p>` : ''}
@@ -115,7 +116,7 @@ function authModal(note) {
       <label>Mot de passe<input type="password" id="aPw" required minlength="8" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72"></label>
       ${su ? `<label>Pseudo<input type="text" id="aPs" required maxlength="13" autocomplete="nickname" placeholder="3 à 13 caractères"></label>
       <label class="ck"><input type="checkbox" id="aLeague" checked> Participer aux ligues (mon pseudo et mes points visibles)</label>
-      <label class="ck"><input type="checkbox" id="aTerms" required> J’ai 15 ans ou plus et j’accepte les <a href="#" id="aSeeTerms">conditions d’utilisation</a></label>` : ''}
+      <label class="ck"><input type="checkbox" id="aTerms" required> <span>J’ai 15 ans ou plus et j’accepte les <a href="#" id="aSeeTerms">conditions d’utilisation</a></span></label>` : ''}
       <p class="msg" id="aMsg"></p>
       <button class="big" type="submit" id="aGo">${su ? 'Créer mon compte' : 'Se connecter'}</button>
     </form>
