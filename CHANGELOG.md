@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 26.1 — Cercles au salon
+- Les cercles d'eau sous les persos reviennent, fins et discrets, avec les reflets.
+
 ## 26.0 — Les points de Clément, tournois et décors
 - **Nouveau barème de ligue** (plus aucun point au temps) : Loup (touches, pas loup à la fin, le moins longtemps loup), Épervier (prises de l'épervier du début, tout le monde pris, nids rejoints × 1,5 par manche), Drapeau (score ÷ 2, drapeau à la fin, meilleur score), Zone, Dropper, Parcours. Multiplié par la force moyenne des adversaires et le nombre de joueurs. **`supabase/1-schema.sql` est à relancer.**
 - Tournoi : + 5 points à tous ceux qui l'ont joué, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait lui-même le classement du tournoi.

@@ -76,6 +76,8 @@ function drawOne(c, e, x, y, k, t, face, room) {
   const pose = { sx: k, sy: k * (1 + Math.sin(t * 2) * 0.015), wag: Math.sin(t * 5) * 2 };
   // posé sur le sol : reflet qui s'efface, ombre de contact sous les pieds ; anneau vert quand le joueur est prêt
   reflect(c, e, x, y, k, face, pose, hop);
+  // cercles d'eau, fins et discrets : deux fixes, un qui s'étale doucement
+  for (const [q, a] of [[.62, .2], [1, .11], [.45 + .75 * ((t * .35) % 1), .22 * (1 - (t * .35) % 1)]]) { c.strokeStyle = `rgba(190,240,255,${a})`; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y, 21 * k * q, 5.4 * k * q, 0, 0, Math.PI * 2); c.stroke(); }
   if (e.state === 'ok' && !e.bot) { c.strokeStyle = 'rgba(90,230,120,.9)'; c.lineWidth = 2.5; c.shadowColor = '#5ae678'; c.shadowBlur = 10; c.beginPath(); c.ellipse(x, y, 17 * k, 4 * k, 0, 0, Math.PI * 2); c.stroke(); c.shadowBlur = 0; }
   const sh = 1 - hop / (14 * k); c.save(); c.translate(x, y); c.scale(1, .24); const g = c.createRadialGradient(0, 0, 0, 0, 0, 14 * k * sh);
   g.addColorStop(0, `rgba(0,8,14,${.85 * sh})`); g.addColorStop(.55, `rgba(0,8,14,${.55 * sh})`); g.addColorStop(1, 'rgba(0,8,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14 * k * sh, 0, Math.PI * 2); c.fill(); c.restore();
