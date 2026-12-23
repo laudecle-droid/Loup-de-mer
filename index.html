@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="26.4">
+<meta name="ldm-version" content="27.0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -24,6 +24,10 @@
         <div class="choices sens"><span class="lo">1</span><input type="range" id="sens" min="1" max="10" step="1" value="5" aria-label="Sensibilité"><span class="lo">10</span><b id="sensVal">5</b></div>
         <h2>Touches J2</h2>
         <div class="choices" id="chKeys"><button data-v="azerty" class="sel">Q Z D (AZERTY)</button><button data-v="qwerty">A W D (QWERTY)</button></div>
+        <h2>Sons</h2>
+        <div class="choices sens"><span class="lo">0</span><input type="range" id="sfxV" min="0" max="10" step="1" value="6" aria-label="Volume des sons"><span class="lo">10</span><b id="sfxVal">6</b></div>
+        <div id="cfgSea" hidden><h2>Tenues en partie</h2>
+        <div class="choices" id="chPlain"><button data-v="0" class="sel">Tout montrer</button><button data-v="1">Sans traînées, animaux ni cadre</button></div></div>
         <h2>Le site</h2>
         <div class="choices"><button id="btnInstall" title="Ajouter à l’écran d’accueil">📲 Installer</button><button id="btnQr" title="QR code du site">▦ QR code</button></div>
   </div></div>

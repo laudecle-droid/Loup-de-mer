@@ -2,7 +2,7 @@ import { settings } from './state.js';
 // Petits sons fabriqués par le navigateur (aucun fichier). Ils ne partent qu'après un geste du joueur, et se coupent dans ⚙️.
 let ctx = null;
 function ac() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) { ctx = null; } return ctx; }
-const vol = () => settings.mute ? 0 : (settings.sfx ?? 6) / 10;
+const vol = () => (settings.sfx ?? 6) / 10;
 function note(f, at, len, v = .2, type = 'sine', to) {
   const a = ac(); if (!a || !vol()) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);

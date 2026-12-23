@@ -2,6 +2,7 @@ import { $, esc } from '../core/util.js';
 import { ACC, provisional, rpc } from './account.js';
 import { NET } from '../net/session.js';
 import { closeModal, openModal } from '../ui/modal.js';
+import { fetchWorn } from '../cosmetics/looks.js';
 // Plusieurs joueurs sur le même écran : chacun peut jouer avec son compte à sa place (J2, J3…).
 // Sur son téléphone (fiche du compte), il demande un code à 6 chiffres ; il le tape sur sa place, ici.
 // Pas de mot de passe tapé chez un autre, marche aussi avec Google, et son téléphone reste connecté.
@@ -43,7 +44,7 @@ function joinModal(i, redraw) {
         if (r.error) { m.textContent = r.error === 'busy' ? 'Trop d’essais en ce moment : patiente une minute.' : 'Code inconnu ou expiré : demandes-en un nouveau.'; return; }
         const taken = Object.entries(SEATS).some(([k, s]) => +k !== i && s.pseudo === r.pseudo) || r.same;
         if (taken) { m.textContent = 'Ce compte joue déjà à une autre place.'; rpc('seat_leave', { p_token: r.token }).catch(() => {}); return; }
-        SEATS[i] = { token: r.token, pseudo: r.pseudo }; closeModal(); redraw();
+        SEATS[i] = { token: r.token, pseudo: r.pseudo }; closeModal(); redraw(); fetchWorn([r.token], true).then(redraw);   // le joueur arrive avec sa tenue
       } catch (err) { m.textContent = err.message; }
     };
   });

@@ -5,6 +5,7 @@ import { MAP_BUILDERS } from '../maps/index.js';
 import { MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { NET } from '../net/session.js';
+import { SEA } from '../account/season.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
 import { current, nextOrAgain, stopOrMenu } from './screens.js';
 import { desktopOnly, isTouchDevice } from '../input/touch.js';
@@ -19,6 +20,7 @@ import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
+import { sfx } from '../core/sfx.js';
 // le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
 export const menuHooks = { changed: () => {} };
 export const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
@@ -184,6 +186,10 @@ export function initMenu() {
   setupChoices('chTime', v => { if (MODES[settings.mode].time === 'round') settings.epRound = +v; else settings.duration = +v; });
   $('sens').addEventListener('input', e => setSens(e.target.value));
   setSens(settings.sens);
+  const showVol = () => { $('sfxV').value = settings.sfx ?? 6; $('sfxVal').textContent = settings.sfx ?? 6; }; showVol();
+  $('sfxV').addEventListener('input', e => { settings.sfx = +e.target.value; showVol(); saveSettings(); });
+  $('sfxV').addEventListener('change', () => sfx.coin());   // on entend le nouveau volume en lâchant le curseur
+  setupChoices('chPlain', v => { settings.plain = v === '1'; saveSettings(); }); selectBtn('chPlain', settings.plain ? '1' : '0');
   setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
   // boutons du menu alignés sur les réglages sauvegardés
@@ -194,7 +200,7 @@ export function initMenu() {
   initPicker();
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
-    const box = $('cfgBox');
+    const box = $('cfgBox'); $('cfgSea').hidden = !SEA.live;
     openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
       b.querySelector('.cfgSlot').appendChild(box);
       b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur

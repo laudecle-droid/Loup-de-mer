@@ -14,6 +14,6 @@ echo "== tournoi en ligne"; python3 tools/tour_test.py
 echo "== spectateurs"; python3 tools/watch_test.py
 echo "== choix de carte"; python3 tools/picker_test.py
 echo "== joueurs locaux en ligne"; python3 tools/locals_test.py
-if command -v psql >/dev/null 2>&1; then echo "== anti-triche"; python3 tools/cheat_test.py; echo "== comptes"; python3 tools/accounts_test.py; echo "== saison"; python3 tools/season_test.py 2>/dev/null
+if command -v psql >/dev/null 2>&1; then echo "== anti-triche"; python3 tools/cheat_test.py; echo "== comptes"; python3 tools/accounts_test.py; echo "== saison"; python3 tools/season_test.py 2>/dev/null; echo "== saison, côté joueur"; python3 tools/season_ui_test.py
 else echo "== comptes : PostgreSQL absent, test sauté"; fi
 echo "Tout est vert."

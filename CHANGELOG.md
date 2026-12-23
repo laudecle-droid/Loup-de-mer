@@ -1,5 +1,16 @@
 # Historique des versions
 
+## 27.0 — Saison 1 « Banquise Party » : casier, pass, boutique
+Visible une fois `supabase/3-saisons.sql` lancé dans Supabase ; avant, le jeu garde ses anciens personnages.
+- **Coraux** : la monnaie du jeu. 100 à la création du compte, puis par le pass, les coffres et le podium des ligues (5, 4, 3 par semaine ; 15, 12, 9 par mois).
+- **Casier** : 85 objets de Noël (couleurs, habits, chapeaux, danses, blasons, cadres, traînées, animaux), podium d'essai et 6 tenues préenregistrées.
+- **Pass** : 30 paliers de 120 points de ligue, puis 2 paliers bonus. Proposé une fois à la création du compte, ou plus tard : les points comptent depuis le début de la saison.
+- **Boutique** : objets exclusifs et coffres, avec les chances affichées et jamais d'objet en double.
+- **Raretés** nommées d'après les profondeurs de l'océan, écran d'obtention et son propres à chacune.
+- **En jeu** : les tenues se voient au salon, en partie et en ligne ; tout le monde commence avec le personnage de base. La couleur du casier est gardée en partie si elle est libre.
+- **Podium** à la fin de chaque partie, avec la danse de chacun ; bouton « Danser » au salon.
+- **Paramètres** : volume des sons, et partie sans traînées, animaux ni cadre.
+
 ## 26.4 — Bots de l'Épervier, écran partagé du Dropper
 - **Épervier** : les quatre niveaux de bots se valaient presque. L'épervier calcule maintenant ses bonds, d'autant plus souvent que son niveau est haut, et les oiseaux forts esquivent mieux.
 - **Dropper** : l'écran reste partagé du début à la fin, une case par joueur encore en course.
