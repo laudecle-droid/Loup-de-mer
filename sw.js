@@ -8,6 +8,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;   // PeerJS, polices… : le navigateur s'en charge
+  if (url.pathname.includes('/audio/')) return;   // musiques : lues par morceaux, le navigateur s'en charge
   // no-cache : on redemande toujours au serveur (sinon le cache HTTP de GitHub Pages, 10 min, servait d'anciens fichiers)
   e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

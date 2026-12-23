@@ -13,6 +13,7 @@ const SAVED = {
   devices: v => Array.isArray(v) && v.length >= 4 && v.length <= 6 && v.every(d => typeof d === 'string'),
   netName: v => typeof v === 'string' && v.length <= 13,
   localExtra: v => Array.isArray(v) && v.length <= 5 && v.every(n => typeof n === 'string' && n.length <= 13),   // joueurs ajoutés sur cet écran (noms)
+  music: v => v >= 0 && v <= 10, musicOff: v => typeof v === 'boolean',
   sfx: v => v >= 0 && v <= 10, plain: v => typeof v === 'boolean',   // volume des sons ; traînées, animaux et cadre masqués
   touchInit: v => typeof v === 'boolean',
 };

@@ -2,6 +2,7 @@ import { G } from '../core/state.js';
 import { STEP } from '../core/config.js';
 import { clientFrame, hostTick, isClient, withMyOffset } from '../net/session.js';
 import { drawDebug } from '../ui/debug.js';
+import { gameSounds } from './sounds.js';
 import { padUiTick } from '../ui/menu.js';
 import { render, renderIdle } from '../render/renderer.js';
 import { stepGame } from './game.js';
@@ -69,7 +70,7 @@ export function frame(now) {
   } else renderIdle();
   const t2 = performance.now();
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
-  drawDebug();
+  drawDebug(); gameSounds();
   requestAnimationFrame(frame);
 }
 

@@ -26,6 +26,8 @@
         <div class="choices" id="chKeys"><button data-v="azerty" class="sel">Q Z D (AZERTY)</button><button data-v="qwerty">A W D (QWERTY)</button></div>
         <h2>Sons</h2>
         <div class="choices sens"><span class="lo">0</span><input type="range" id="sfxV" min="0" max="10" step="1" value="6" aria-label="Volume des sons"><span class="lo">10</span><b id="sfxVal">6</b></div>
+        <h2>Musique</h2>
+        <div class="choices sens"><span class="lo">0</span><input type="range" id="musV" min="0" max="10" step="1" value="5" aria-label="Volume de la musique"><span class="lo">10</span><b id="musVal">5</b></div>
         <div id="cfgSea" hidden><h2>Tenues en partie</h2>
         <div class="choices" id="chPlain"><button data-v="0" class="sel">Tout montrer</button><button data-v="1">Sans traînées, animaux ni cadre</button></div></div>
         <h2>Le site</h2>
@@ -36,7 +38,7 @@
   <header id="topBar">
     <h1 class="title" id="title"></h1>
     <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i><span>Jouer</span></button><button data-go="scrFriends" id="btnFriends"><i>👥</i><span>Amis</span><b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i><span>Ligues</span></button><button data-go="scrLocker" data-sea hidden><i>🧥</i><span>Casier</span><b class="nb" id="lkN" hidden></b></button><button data-go="scrPass" data-sea hidden><i>⛄</i><span>Pass</span><b class="nb" id="psN" hidden></b></button><button data-go="scrShop" data-sea hidden><i>🎁</i><span>Boutique</span></button><button data-go="scrCoral" data-sea hidden class="coTab" aria-label="Tes coraux"><canvas class="ci" id="coIco" width="44" height="44"></canvas><span id="coN">0</span></button></nav>
-    <div class="topR"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost ico" id="btnCfg" title="Paramètres : sensibilité, touches, installation, suggestions" aria-label="Paramètres">⚙️</button></div>
+    <div class="topR"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost ico" id="btnMus" title="Musique" aria-label="Musique"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M9 18V5.6l11-2.4v12.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="6.4" cy="18" r="3" fill="currentColor"/><circle cx="17.4" cy="15.7" r="3" fill="currentColor"/></svg></button><button class="ghost ico" id="btnCfg" title="Paramètres : sensibilité, touches, installation, suggestions" aria-label="Paramètres">⚙️</button></div>
   </header>
 
   <!-- Le salon : l'accueil de tout le monde. La scène prend tout l'écran ; en bas, la partie (à gauche, un clic ouvre
@@ -118,6 +120,7 @@
   <div class="screen" id="scrPause">
     <h2 class="head">Pause</h2>
     <div class="row"><button class="ghost" id="btnQuit">Menu</button><button class="big" id="btnResume">Reprendre</button></div>
+    <div class="row pzTools"><button class="ghost sm" id="btnPzMus">🎵 <span id="pzTrack">Musique</span></button><button class="ghost sm" id="btnPzCfg">⚙️ Paramètres</button></div>
     <p class="hint">Échap pour reprendre</p>
   </div>
 

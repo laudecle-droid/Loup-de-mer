@@ -20,6 +20,7 @@ import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
+import { setVol } from '../core/music.js';
 import { sfx } from '../core/sfx.js';
 // le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
 export const menuHooks = { changed: () => {} };
@@ -189,6 +190,8 @@ export function initMenu() {
   const showVol = () => { $('sfxV').value = settings.sfx ?? 6; $('sfxVal').textContent = settings.sfx ?? 6; }; showVol();
   $('sfxV').addEventListener('input', e => { settings.sfx = +e.target.value; showVol(); saveSettings(); });
   $('sfxV').addEventListener('change', () => sfx.coin());   // on entend le nouveau volume en lâchant le curseur
+  const showMus = () => { $('musV').value = settings.music ?? 5; $('musVal').textContent = settings.music ?? 5; }; showMus();
+  $('musV').addEventListener('input', e => { settings.music = +e.target.value; showMus(); setVol(); saveSettings(); });
   setupChoices('chPlain', v => { settings.plain = v === '1'; saveSettings(); }); selectBtn('chPlain', settings.plain ? '1' : '0');
   setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
@@ -200,12 +203,13 @@ export function initMenu() {
   initPicker();
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
-    const box = $('cfgBox'); $('cfgSea').hidden = !SEA.live;
+    const box = $('cfgBox'); showMus(); showVol(); $('cfgSea').hidden = !SEA.live;
     openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
       b.querySelector('.cfgSlot').appendChild(box);
       b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur
     }, () => $('cfgHold').appendChild(box));
   };
+  $('btnPzCfg').onclick = () => $('btnCfg').onclick();
   $('btnResume').onclick = resume;
   $('btnQuit').onclick = quitToMenu;
   $('btnAgain').onclick = nextOrAgain;
