@@ -6,6 +6,7 @@ import { joinCode, mainName } from '../ui/online.js';
 import { openAccount } from './ui.js';
 import { show } from '../ui/screens.js';
 import { toast } from '../ui/toast.js';
+import { watchCode } from '../ui/watch.js';
 // Onglet Amis : la liste (avec un compte), les demandes, les invitations ; le code du salon marche aussi sans compte.
 // Pas de notifications poussées : le jeu demande des nouvelles au serveur toutes les 8 s sur l'onglet, 20 s ailleurs.
 
@@ -18,7 +19,7 @@ export async function syncFriends() {
   clearTimeout(timer);
   if (!on() || document.hidden) { if (!on()) { FR.data = null; badge(); if (page()) renderFriends(); } return; }
   try {
-    const d = await rpc('friends_sync', { p_room: NET.role ? NET.code : null, p_state: G ? 'game' : 'home' });
+    const d = await rpc('friends_sync', { p_room: NET.role && !NET.watch ? NET.code : null, p_state: G && !NET.watch ? 'game' : 'home' });
     FR.data = d || { friends: [], asks: [], sent: [], invites: [] }; FR.err = '';
     notify();
   } catch (e) { FR.err = e.message; }
@@ -58,7 +59,7 @@ export function renderFriends() {
     const d = FR.data, who = f => `<span class="av">${esc(f.pseudo.charAt(0).toUpperCase())}</span><span class="pn">${esc(f.pseudo)}`;
     const line = f => {
       const here = f.room && f.room === NET.code, st = !f.on ? 'Hors ligne' : here ? 'Dans ton salon' : f.state === 'game' ? 'En partie' : f.room ? 'Dans un salon' : 'En ligne';
-      const b = FR.busy === f.id ? '<span class="hint">…</span>' : !f.on || here ? '' : `${f.room ? `<button class="big sm" data-f="join" data-id="${f.id}">Rejoindre</button>` : ''}<button class="ghost sm" data-f="invite" data-id="${f.id}">Inviter</button>`;
+      const b = FR.busy === f.id ? '<span class="hint">…</span>' : !f.on || here ? '' : `${f.room && f.state === 'game' ? `<button class="big sm" data-f="watch" data-id="${f.id}">👁 Regarder</button>` : ''}${f.room ? `<button class="${f.state === 'game' ? 'ghost' : 'big'} sm" data-f="join" data-id="${f.id}">Rejoindre</button>` : ''}${f.room && f.state === 'game' ? '' : `<button class="ghost sm" data-f="invite" data-id="${f.id}">Inviter</button>`}`;
       return `<li class="fr${f.on ? ' on' : ''}">${who(f)}<small><i></i>${st}</small></span>${b}<button class="frX" data-f="del" data-id="${f.id}" title="Retirer ${esc(f.pseudo)}" aria-label="Retirer ${esc(f.pseudo)}">✕</button></li>`;
     };
     const up = d ? d.friends.filter(f => f.on) : [], off = d ? d.friends.filter(f => !f.on) : [];
@@ -80,6 +81,7 @@ async function act(e) {
   const f = b.dataset.f, id = b.dataset.id, d = FR.data;
   if (f === 'signup' || f === 'login') { openAccount(f); return; }
   if (f === 'join') { const q = d.friends.find(x => x.id === id); if (q && q.room) await joinCode(q.room); return; }
+  if (f === 'watch') { const q = d.friends.find(x => x.id === id); if (q && q.room) { b.disabled = true; await watchCode(q.room, q.pseudo); } return; }
   if (f === 'acc') { const i = d.invites.find(x => x.id === id); if (i) await accept(i); return; }
   if (f === 'ack') { ack(id); return; }
   if (f === 'del' && !b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Retirer ?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '✕'; } }, 3000); return; }

@@ -63,7 +63,9 @@ h2.head{font-size:2rem;font-weight:900;letter-spacing:1px;text-shadow:0 .25rem 0
 /* boutons tactiles (hors de la scène, taille fixe à l'écran) */
 #touchPad{position:fixed;inset:auto 0 0 0;height:0;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
 #touchPad.on{display:block}
-body{touch-action:manipulation}
+*{-webkit-tap-highlight-color:transparent}
+body{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 
 /* panneau de débogage (F3) et bandeau d'erreur */
 #debugPanel{display:none;position:fixed;left:8px;bottom:8px;z-index:90;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#bff;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;border-radius:8px;pointer-events:none;white-space:pre}
@@ -285,7 +287,7 @@ h1.title span{display:inline-block}h1.title small{font-size:.9rem;letter-spacing
 .sCfg .who,.sCfg .desc{grid-column:1/3}.who{font-size:.92rem;font-weight:700}.who b{color:var(--bot)}.desc{font-size:.86rem;line-height:1.4;opacity:.85}
 .sCfg.locked .choices button{cursor:default}.sCfg.locked .choices button:not(.sel){opacity:.35}
 .mapPick{display:flex;flex-direction:column;align-items:center;gap:.4rem}
-.mapPick canvas{width:min(24rem,calc(100vh - 8.5rem),38vw);aspect-ratio:1;border-radius:.8rem;cursor:pointer;display:block}.mapLbl{font-size:.85rem;opacity:.85}
+.mapPick canvas{width:min(24rem,calc(100vh - 8.5rem),38vw);aspect-ratio:1;border-radius:.8rem;cursor:grab;display:block;touch-action:none;outline:0}.mapPick canvas.grab{cursor:grabbing!important}.mapPick canvas:focus-visible{box-shadow:0 0 0 3px var(--aqua)}.mapLbl{text-align:center;max-width:24rem}.mapLbl{font-size:.85rem;opacity:.85}
 .sLocal{display:flex;flex-direction:column;gap:.5rem}.sLocal>.ghost{align-self:center;padding:.45rem 1rem;font-size:.95rem}
 .lc{display:grid;grid-template-columns:3rem minmax(10.5rem,1fr) auto 2rem;align-items:center;gap:.7rem;background:rgba(0,0,0,.25);border:1px solid var(--line);border-left:.35rem solid var(--c);border-radius:.9rem;padding:.5rem .7rem}
 .lc.hop{animation:hop .35s ease}.lc canvas{width:3rem;height:2.6rem}
@@ -389,3 +391,9 @@ body.ingame #installBar{display:none}
 .tourCard{top:auto;bottom:auto;top:calc(var(--bar) + var(--st) + .2rem);font-size:.78rem;padding:.25rem .8rem}}
 .inTour .roomChip{display:none}
 @media (orientation:portrait){.screen.podLay.on{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,40vh) auto;align-content:center}.podLay .podCv{height:40vh}}
+/* spectateur */
+.wIco{font-size:3.4rem;line-height:1}
+.watchBar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--sb,0px) + .7rem);display:flex;align-items:center;gap:.8rem;color:var(--foam);background:rgba(4,24,34,.86);border:1px solid var(--line);border-radius:999px;padding:.3rem .35rem .3rem 1rem;font-size:.9rem;white-space:nowrap}
+.watchBar[hidden],.eyes[hidden]{display:none}.watchBar button{background:rgba(255,255,255,.14);color:#fff;font-weight:800;border-radius:999px;padding:.35rem .9rem;font-size:.86rem}
+.eyes{position:absolute;z-index:5;right:calc(var(--sr,0px) + .8rem);bottom:calc(var(--sb,0px) + 4.6rem);color:#fff;background:rgba(4,24,34,.7);border-radius:999px;padding:.2rem .7rem;font-weight:800;font-size:.82rem;pointer-events:none}
+.lgPod i,.lr i{opacity:.75}

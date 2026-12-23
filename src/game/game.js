@@ -1,7 +1,7 @@
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
-import { NET, backToLobby, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
+import { NET, backToLobby, castStart, castStop, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
 import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
 import { buildResults, show } from '../ui/screens.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
@@ -71,6 +71,7 @@ export function startLocalGame(local = false) {
   layersFor(m);
   updateCamera(0, true);
   show(null);
+  if (local) castStart();   // des amis regardent
 }
 
 export function endGame(text, force) {
@@ -118,6 +119,7 @@ export function tourOpen() { return !!TOUR && !TOUR.over && TOUR.round < TOUR.be
 export function quitToMenu() {
   if (G && G.net && NET.role === 'client') leave();
   else if (G && G.net && NET.role === 'host') { hostEnd('Partie arrêtée'); backToLobby(); }
+  if (G && !G.net) castStop();
   hideTouch(); setG(null); if (!TOUR || !TOUR.round || TOUR.over || tourDecided()) setTOUR(null);   // tournoi commencé : il attend au salon
   show('scrOnline');
 }

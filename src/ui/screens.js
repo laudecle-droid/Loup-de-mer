@@ -12,6 +12,7 @@ import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../ga
 import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
 import { renderEndReady, showLobby } from './online.js';
+import { renderWatch, watchToPlay } from './watch.js';
 import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
 export let current = 'scrOnline';
@@ -46,6 +47,7 @@ const onlineEnd = () => !!(G && G.net);
 export function nextOrAgain() {
   if (onlineEnd()) {   // en ligne : tournoi fini → le podium ; sinon chacun revient au salon (puis « Prêt »)
     if (TOUR && tourDecided()) { showPodium(); return; }
+    if (NET.watch) { watchToPlay(); return; }
     backToLobby(); showLobby(); return;
   }
   if (!TOUR) { startGame(); return; }
@@ -61,8 +63,8 @@ export function buildResults() {
   const r = G.mode.results();
   tourRecord(r);
   // statistiques locales (base de la progression)
-  recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
-  reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
+  if (!NET.watch) recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
+  if (NET.watch) $('endPts').innerHTML = '👁 Tu regardais cette partie.'; else reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
   $('scrEnd').classList.toggle('podLay', !!TOUR); $('tourBox').hidden = !TOUR;
   if (TOUR) {
     const done = tourDecided();
@@ -75,6 +77,7 @@ export function buildResults() {
     $('btnAgain').textContent = TOUR && tourDecided() ? 'Voir le podium' : 'Retour au salon'; $('btnAgain').className = 'ghost';
     $('btnMenu').textContent = 'Quitter le salon'; $('btnMenu').hidden = NET.role !== 'client';
   } else $('btnAgain').className = 'big';
+  if (NET.watch) { $('btnAgain').textContent = TOUR && tourDecided() ? 'Voir le podium' : 'Rejoindre pour jouer'; $('btnMenu').textContent = 'Arrêter de regarder'; $('btnMenu').hidden = false; }
   renderEndReady();
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
@@ -94,5 +97,6 @@ export function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); current = id; document.body.classList.toggle('ingame', id === null); $('topBar').hidden = !['scrOnline', 'scrFriends', 'scrLeague'].includes(id); $('topBar').classList.toggle('solid', id !== 'scrOnline'); $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.go === id)); $('btnPause').style.display = id === null ? 'flex' : 'none'; setInGame(id === null); refreshInstall(); if (id === 'scrOnline') reloadIfIdle();
   // podium en ligne : chacun retourne au salon (pas de « nouveau tournoi » lancé d'un seul appareil)
   if (id === 'scrPodium') { const on = !!NET.role && !!(G && G.net); $('btnPodAgain').textContent = on ? 'Retour au salon' : 'Nouveau tournoi'; $('btnPodMenu').hidden = on; }
+  renderWatch();
   if (showHooks[id]) showHooks[id]();
 }

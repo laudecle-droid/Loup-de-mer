@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="26.1">
+<meta name="ldm-version" content="26.2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -63,7 +63,7 @@
           <div class="who" id="whoSum"></div>
           <p class="desc" id="modeDesc"></p>
         </section>
-        <section class="mapPick"><canvas id="mapCv" width="600" height="600"></canvas><div class="mapLbl" id="mapLbl"></div></section>
+        <section class="mapPick"><canvas id="mapCv" tabindex="0" role="img"></canvas><div class="mapLbl" id="mapLbl"></div></section>
       </div></div></div>
     <div class="sheet" id="shLoc" role="dialog" aria-label="Joueurs de cet écran"><div class="shBox">
       <div class="shHead"><h2>Joueurs de cet écran</h2><button class="big sm" data-shut>OK</button></div>
@@ -93,6 +93,14 @@
     <div class="adBox" id="adBox"></div>
     <button class="ghost" id="btnAdBack">‹ Retour</button>
   </div>
+
+  <div class="screen" id="scrWatch">
+    <div class="wIco">👁</div><h2 class="head">Tu regardes <span id="watchWho"></span></h2>
+    <p class="sub2" id="watchSt"></p>
+    <div class="row wrap"><button class="ghost" id="watchStop">Arrêter de regarder</button><button class="big" id="watchPlay">Rejoindre pour jouer</button></div>
+  </div>
+  <div class="watchBar" id="watchBar" hidden><span id="watchTxt"></span><button id="watchQuit">Quitter</button></div>
+  <div class="eyes" id="eyes" hidden></div>
 
   <button class="pauseBtn" id="btnPause" title="Pause (Échap)">❚❚</button>
   <button class="pauseBtn touchBtn" id="btnTouch" title="Jouer au doigt">✋</button>

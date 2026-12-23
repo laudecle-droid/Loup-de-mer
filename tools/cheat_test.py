@@ -103,6 +103,12 @@ ok(tournoi(5, 5) == [5, 12] and tournoi(7, 7) == [5, 15], 'multiplicateur : × 1
 ok(tournoi(3, 3, skip=2) == [], 'manche manquante : pas de bonus')
 F.run("update public.league_settings set hour_games = 20;")
 rl, _ = rpc('league_rules', {}, A); ok('daily_cap' not in rl and rl['bar']['loup_touch'] == 3, 'les plafonds ne sont pas envoyés aux joueurs')
+# compte privé : classé, mais pseudo jamais envoyé aux autres (ni à un visiteur) ; lui et l'admin le voient
+r, _ = rpc('set_private', {'p_on': True}, B); bd = lambda c: rpc('league_board', {'p_period': 'week', 'p_offset': 0, 'p_mode': None}, c)[0]['rows']
+ok(r is True and 'Bob' not in json.dumps(bd(A)) and any(x['private'] and x['pseudo'] is None for x in bd(A)), 'compte privé : son pseudo n’est pas envoyé aux autres joueurs')
+ok('Bob' not in json.dumps(bd(None)) and any(x['me'] and x['pseudo'] == 'Bob' for x in bd(B)), 'compte privé : caché aux visiteurs, visible pour lui')
+F.run(f"update public.profiles set role = 'admin' where id = {F.q(C['sub'])};"); ok('Bob' in json.dumps(bd(C)), 'compte privé : l’admin garde le pseudo sous les yeux'); F.run(f"update public.profiles set role = 'player' where id = {F.q(C['sub'])};")
+r, _ = rpc('set_private', {'p_on': False}, B); ok(r is False and 'Bob' in json.dumps(bd(A)), 'compte de nouveau public'); r, e = rpc('set_private', {'p_on': True}, None); ok(e is not None or r is None, 'compte privé : rien sans être connecté')
 # plafond des parties non vérifiées
 F.run("update public.league_settings set solo_cap = 30;")
 for k in range(4):

@@ -15,6 +15,7 @@ import { deviceOf, hideTouch } from '../input/index.js';
 import { drawSkin } from '../render/skins.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
 import { initSheets, openSheet } from './sheet.js';
+import { initWatch, renderWatch, showWait } from './watch.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
@@ -64,9 +65,9 @@ export function refreshSalon() { syncLocal(); localKey = ''; if (document.queryS
 // (aux résultats ou au salon), la partie suivante part pour tout le monde sans repasser par le salon
 export function toggleEndReady() { const me = myEntry(); setReady(!(me && me.ready)); renderEndReady(); }
 export function renderEndReady() {
-  const on = !!(NET.role && sharedGame()), b = $('btnEndReady'), p = $('endReady');
+  const on = !!(NET.role && sharedGame() && !NET.watch), b = $('btnEndReady'), p = $('endReady');
   b.hidden = p.hidden = !on;
-  $('endHint').textContent = on ? 'Entrée : prêt pour la suivante' : TOUR ? 'Entrée pour continuer' : 'Entrée pour rejouer';
+  $('endHint').textContent = NET.watch ? 'La prochaine partie s’affichera toute seule' : on ? 'Entrée : prêt pour la suivante' : TOUR ? 'Entrée pour continuer' : 'Entrée pour rejouer';
   if (!on) return;
   const me = myEntry(), act = NET.lobby.filter(l => !l.away);
   const ready = !!(me && me.ready), n = act.filter(l => l.ready).length;
@@ -163,7 +164,7 @@ export function renderOnline() {
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
   const chip = $('roomChip'), others = act.length - 1;
-  chip.hidden = false; chip.innerHTML = NET.role ? `Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter des amis'}` : '👥 Inviter ou rejoindre un ami';
+  chip.hidden = false; chip.innerHTML = NET.role ? `Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter des amis'}${host && NET.specs.length ? ` · 👁 ${NET.specs.length}` : ''}` : '👥 Inviter ou rejoindre un ami';
   $('onCodeShow').textContent = NET.code || '';
   $('btnCopy').hidden = $('btnRoomQr').hidden = !host;
   $('btnLeave').hidden = !client;
@@ -222,10 +223,12 @@ export function initOnline() {
   if (!Array.isArray(settings.localExtra)) settings.localExtra = [];
   menuHooks.changed = () => { if (NET.role === 'host') { hostResetReady(); hostCheckGo(); hostBroadcastLobby(); } renderOnline(); };
   menuHooks.padJoin = padJoin;
-  menuHooks.toLobby = () => { backToLobby(); showLobby(); };
-  NET.onChange = () => { if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
+  menuHooks.toLobby = () => { if (NET.watch) { showWait(); return; } backToLobby(); showLobby(); };
+  NET.onChange = () => { renderWatch(); if (NET.watch) return; if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
   $('btnEndReady').onclick = toggleEndReady;
+  initWatch();
   setNetHooks({
+    watchWait: showWait,
     startLocal: () => startLocalGame(),
     endLocal: text => endGame(text, true),
     toLobby: () => showLobby(),

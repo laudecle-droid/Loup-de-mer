@@ -76,6 +76,7 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Entre amis acceptés seulement : on voit qui est en ligne, dans un salon ou en partie ; « Rejoindre » entre dans son salon, « Inviter » lui envoie une notification dans le jeu.
   - Tout passe par des fonctions du serveur (`friend_add`, `friend_answer`, `friend_remove`, `friend_invite`, `friends_sync`) ; les tables `friendships`, `presence`, `invites` ne sont pas lisibles directement. Les essais sont limités pour qu'on ne puisse pas deviner les pseudos à la chaîne.
   - Tant que `1-schema.sql` n'a pas été relancé, l'onglet le dit et le code de salon marche normalement.
+- **Compte privé** (colonne `private`, `set_private`) : le joueur est classé mais `league_board` n'envoie pas son pseudo, sauf à lui et à l'administrateur. Ses amis continuent de le voir dans leur liste.
 - **Administration** (bouton dans ta fiche) :
   - statistiques du site et de chaque mode ;
   - joueurs : avertir, suspendre ou lever une suspension, imposer ou remettre à zéro un pseudo, écarter des ligues, corriger ou effacer des points ;

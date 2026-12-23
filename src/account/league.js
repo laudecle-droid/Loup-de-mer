@@ -58,6 +58,7 @@ function meHTML(c, S, R) {
     ${S && R ? (R.daily_cap ? bar(S.today, R.daily_cap, 'Aujourd’hui') + bar(S.solo || 0, R.solo_cap, 'dont sans joueur en ligne') : `<div class="lgBar"><span>Aujourd’hui</span><b>+${fpts(S.today)}</b></div>`) : ''}</section>`;
 }
 const dLab = d => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+const nm = x => x.pseudo ? esc(x.pseudo) + (x.private ? ' 🔒' : '') : '<i>Joueur privé</i>';   // compte privé : son pseudo n'arrive même pas jusqu'ici
 const ini = p => esc(String(p || '?').trim().charAt(0).toUpperCase());
 
 function draw() {
@@ -71,8 +72,8 @@ function draw() {
   const top = rows.slice(0, 3), w = (data.prev.rows || [])[0];
   box.innerHTML = seg + `<div class="lgCols"><section class="pn lgMain">
       <div class="lgBan"><small>${period === 'week' ? 'Ligue de la semaine' : 'Ligue du mois'} · ${esc(mode ? (MODE_LIST.find(m => m.id === mode) || {}).name : 'tous les modes')}</small><h2>${esc(title)}</h2><p>⏳ Fin dans ${dd} j ${hh} h · ${c.players} joueur${c.players > 1 ? 's' : ''} classé${c.players > 1 ? 's' : ''}</p></div>
-      ${rows.length ? `<div class="lgPod">${[1, 0, 2].filter(i => top[i]).map(i => `<div class="pl p${i + 1}${top[i].me ? ' me' : ''}"><span class="av">${ini(top[i].pseudo)}</span><b>${esc(top[i].pseudo)}</b><small>${fpts(top[i].pts)} pts</small><div class="bk">${['🥇', '🥈', '🥉'][i]}</div></div>`).join('')}</div>` : '<p class="frEmpty">Personne n’a encore de points sur cette période. Sois le premier !</p>'}
-      <div class="lgList">${rows.slice(3).map(x => `<div class="lr${x.me ? ' me' : ''}"><span class="n">${x.rank}</span><span class="av">${ini(x.pseudo)}</span><span class="pn2">${esc(x.pseudo)}${x.me ? ' (toi)' : ''}</span><span class="g">${x.games} partie${x.games > 1 ? 's' : ''}</span><b>${fpts(x.pts)} pts</b></div>`).join('')}</div>
-      <p class="lgCrown">👑 ${period === 'week' ? 'Gagnant de la semaine dernière' : 'Grand gagnant du mois dernier'} : ${w ? `<b>${esc(w.pseudo)}</b>, ${fpts(w.pts)} points` : 'personne pour l’instant'}</p></section>
+      ${rows.length ? `<div class="lgPod">${[1, 0, 2].filter(i => top[i]).map(i => `<div class="pl p${i + 1}${top[i].me ? ' me' : ''}"><span class="av">${ini(top[i].pseudo)}</span><b>${nm(top[i])}</b><small>${fpts(top[i].pts)} pts</small><div class="bk">${['🥇', '🥈', '🥉'][i]}</div></div>`).join('')}</div>` : '<p class="frEmpty">Personne n’a encore de points sur cette période. Sois le premier !</p>'}
+      <div class="lgList">${rows.slice(3).map(x => `<div class="lr${x.me ? ' me' : ''}"><span class="n">${x.rank}</span><span class="av">${ini(x.pseudo)}</span><span class="pn2">${nm(x)}${x.me ? ' (toi)' : ''}</span><span class="g">${x.games} partie${x.games > 1 ? 's' : ''}</span><b>${fpts(x.pts)} pts</b></div>`).join('')}</div>
+      <p class="lgCrown">👑 ${period === 'week' ? 'Gagnant de la semaine dernière' : 'Grand gagnant du mois dernier'} : ${w ? `<b>${nm(w)}</b>, ${fpts(w.pts)} points` : 'personne pour l’instant'}</p></section>
     <div class="lgSide">${meHTML(c, data.sum, data.rules)}${rulesHTML(data.rules)}</div></div>`;
 }

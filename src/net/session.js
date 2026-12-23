@@ -34,6 +34,9 @@ export const NET = {
   status: '',        // message pour l'écran du salon
   ping: 0,           // aller-retour mesuré (ms), côté client
   onChange: () => {}, // l'interface se redessine
+  specs: [],         // hôte : spectateurs [{ peer, name }], sans place dans la partie
+  watchers: 0,       // chez les invités : nombre de spectateurs
+  watch: false, watchName: '', own: null,   // je regarde seulement : chez qui, et mes propres réglages à remettre ensuite
   mute: false,       // pas d'effets pendant la prédiction (l'hôte les envoie)
   fxOut: [],         // effets à transmettre (hôte)
   stats: { corr: [], hard: 0, starve: 0, merge: 0 },   // mesures (panneau F3, tests) : écarts de prédiction, commandes en retard
@@ -130,7 +133,7 @@ export async function hostRoom(name, code) {
   }
   NET.onChange(); return false;
 }
-function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => ({ name: l.name, extra: l.extra || [], ready: !!l.ready, where: l.where, away: !!l.away })), settings: pickSettings(), code: NET.code, go: Math.ceil(NET.go) }; }
+function lobbyMsg() { return { t: 'lobby', players: NET.lobby.map(l => ({ name: l.name, extra: l.extra || [], ready: !!l.ready, where: l.where, away: !!l.away })), settings: pickSettings(), code: NET.code, go: Math.ceil(NET.go), eyes: NET.specs.length }; }
 // joueurs présents dans le salon (pas ceux qui se reconnectent)
 export const activeLobby = () => NET.lobby.filter(l => !l.away);
 // l'hôte a changé un réglage : chacun doit reconfirmer « Prêt »
@@ -178,9 +181,31 @@ export function hostBroadcastLobby() {
   if (NET.role !== 'host') return;
   const msg = lobbyMsg();
   NET.lobby.forEach((l, i) => { if (l.peer) NET.link.send(l.peer, Object.assign({ me: i }, msg)); });
+  toSpecs(Object.assign({ me: -1 }, msg));
   NET.onChange();
 }
+
+/* ---------- spectateurs (hôte) ----------
+ * Ils reçoivent les mêmes instantanés que les invités, sans joueur à eux. Une partie jouée seulement sur l'écran de l'hôte
+ * (seul contre des bots, par exemple) leur est transmise aussi. */
+const MAX_SPECS = 6;
+const toSpecs = msg => { for (const q of NET.specs) NET.link.send(q.peer, msg); };
+const running = () => !!G && G.state !== 'over';
+const watchStart = () => Object.assign({ watch: true, you: -1, mine: [] }, startMsg());
+// une partie locale commence chez l'hôte
+export function castStart() { if (NET.role === 'host' && NET.specs.length && G && !G.net) { lastSent = null; lastSendAt = 0; toSpecs(watchStart()); } }
+// l'hôte a quitté sa partie locale avant la fin
+export function castStop() { if (NET.role === 'host' && NET.link) toSpecs({ t: 'idle' }); }
+function addSpec(peer, m) {
+  const why = m.v !== VERSION ? `Versions différentes (chez ton ami v${VERSION}, toi v${m.v}) : recharge la page.` : NET.specs.length >= MAX_SPECS ? `Il y a déjà ${MAX_SPECS} spectateurs.` : null;
+  if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
+  const name = String(m.name || 'Quelqu’un').slice(0, 13); NET.specs.push({ peer, name });
+  NET.link.send(peer, { t: 'watching', name: NET.lobby[0] ? NET.lobby[0].name : NET.name });
+  if (running()) { NET.link.send(peer, watchStart()); lastSent = null; G.banner = { text: `👁 ${name} regarde la partie`, t: 1.6 }; }
+  hostBroadcastLobby();
+}
 function hostData(peer, m) {
+  if (m.t === 'hello' && m.watch) { addSpec(peer, m); return; }
   if (m.t === 'hello') {
     const inGame = G && G.net && G.state !== 'over';
     const back = m.token ? NET.lobby.find(l => l.token === m.token && l.peer !== null) || NET.lobby.find(l => l.token === m.token && l.away) : null;
@@ -210,6 +235,7 @@ function hostData(peer, m) {
 // on lui garde sa place 2 min ; en pleine partie, un bot joue pour lui en attendant
 const GRACE = 120000;
 function hostLeave(peer) {
+  const si = NET.specs.findIndex(q => q.peer === peer); if (si >= 0) { NET.specs.splice(si, 1); hostBroadcastLobby(); return; }
   const l = NET.lobby.find(q => q.peer === peer); if (!l) return;
   const ps = G && G.net ? G.players.filter(q => q.peer === peer) : [];   // tous les joueurs de cet appareil
   if (l.bye) { NET.lobby.splice(NET.lobby.indexOf(l), 1); for (const p of ps) { makeBot(p); p.peer = null; } if (ps.length) G.banner = { text: `${l.name} est parti : un bot le remplace`, t: 2 }; }
@@ -264,11 +290,12 @@ export function hostStart() {
     const mine = slots.map((sl, i) => sl.l === l && i < humans ? i : -1).filter(i => i >= 0);
     if (mine.length) NET.link.send(l.peer, Object.assign({ you: mine[0], mine }, base));
   });
+  toSpecs(watchStart());
   hostBroadcastLobby();
 }
 // appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
 export function hostTick(now) {
-  if (NET.role !== 'host' || !G || !G.net || now - lastSendAt < 1000 / SNAP_HZ) return;
+  if (NET.role !== 'host' || !G || !(G.net || NET.specs.length) || now - lastSendAt < 1000 / SNAP_HZ) return;
   lastSendAt = now;
   if (now - lastKeyAt > KEYFRAME_EVERY * 1000) { lastSent = null; lastKeyAt = now; }   // image complète de temps en temps
   const A = {}; G.players.forEach((p, i) => { if (p.ctrl && p.ctrl.kind === 'net') A[i] = p.ctrl.ack; });
@@ -280,10 +307,15 @@ export function hostTick(now) {
   const B = {}; let anyB = false;
   G.players.forEach((p, i) => { const c = p.ctrl; if (c && c.kind === 'net' && c.debt > 0 && c.saved) { const o = {}; for (const k of PHYS) o[k] = enc(c.saved[k]); B[i] = o; anyB = true; } });
   const msg = { t: 'snap', d }; if (anyB) msg.B = B;
-  NET.link.broadcast(msg);
+  if (G.net) NET.link.broadcast(msg); else toSpecs(msg);
 }
 export function hostEnd(text) {
-  if (NET.role !== 'host' || !G || !G.net) return;
+  if (NET.role !== 'host' || !G) return;
+  if (!G.net) {   // partie sur l'écran de l'hôte : seulement pour ses spectateurs
+    if (!NET.specs.length) return;
+    try { tourRecord(G.mode.results()); } catch (e) { /* sans classement */ }
+    hostTick(Infinity); toSpecs({ t: 'end', text, rank: null, tour: TOUR ? JSON.parse(JSON.stringify(TOUR)) : null }); return;
+  }
   // le classement de l'hôte, envoyé à tous : chaque invité le renverra au serveur (contrôle des points)
   let rank = null;
   try {
@@ -297,7 +329,7 @@ export function hostEnd(text) {
 }
 // effets visuels créés chez l'hôte : recopiés chez les invités
 export function recordFx(o) {
-  if (NET.role !== 'host' || !G || !G.net || NET.fxOut.length > 60) return;
+  if (NET.role !== 'host' || !G || !(G.net || NET.specs.length) || NET.fxOut.length > 60) return;
   const c = {}; for (const k in o) c[k] = typeof o[k] === 'number' ? Math.round(o[k] * 100) / 100 : o[k];
   NET.fxOut.push(c);
 }
@@ -306,13 +338,16 @@ export function recordFx(o) {
 // rejoindre (ou rejoindre à nouveau après une coupure : même jeton, on retrouve sa place)
 let rejoin = null;
 const clientHandlers = () => ({ onData: clientData, onLeave: clientLost, onError: t => { NET.status = t; NET.onChange(); } });
-export async function joinRoom(code, name, token) {
+// watch : { name, own } pour seulement regarder (nom de l'ami, mes réglages à remettre en partant)
+const hello = () => NET.link.send({ t: 'hello', name: NET.name, v: VERSION, token: NET.token, watch: NET.watch });
+export async function joinRoom(code, name, token, watch) {
   await leave(true);
   code = code.trim().toUpperCase(); NET.name = name; NET.token = token || newToken(); NET.status = (token ? 'Reconnexion au salon ' : 'Connexion au salon ') + code + '…'; NET.onChange();
   try { NET.link = await openClient(code, clientHandlers()); }
   catch (e) { NET.status = e.message; NET.onChange(); return false; }
-  NET.role = 'client'; NET.code = code;
-  NET.link.send({ t: 'hello', name, v: VERSION, token: NET.token });
+  NET.role = 'client'; NET.code = code; NET.watchers = 0;
+  if (watch) { NET.watch = true; NET.watchName = watch.name || ''; NET.own = watch.own; }
+  hello();
   return true;
 }
 // lien perdu sans que l'hôte ait fermé : on réessaie pendant 2 min (et dès que la page redevient visible)
@@ -330,13 +365,16 @@ async function tryRejoin() {
   rejoin.busy = true;
   try {
     NET.link = await openClient(rejoin.code, clientHandlers());
-    NET.link.send({ t: 'hello', name: NET.name, v: VERSION, token: NET.token });
+    hello();
     rejoin = null;
   } catch (e) { rejoin.busy = false; setTimeout(tryRejoin, 3000); }
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) tryRejoin(); });
 function clientData(_, m) {
-  if (m.t === 'refuse') { NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); return; }
+  if (m.t === 'refuse') { const w = NET.watch; NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); if (w && hooks.toMenu) hooks.toMenu(m.why); return; }
+  if (m.t === 'watching') { NET.watchName = NET.watchName || m.name; NET.status = ''; NET.onChange(); return; }
+  if (m.t === 'idle') { if (NET.watch && hooks.watchWait) hooks.watchWait(); return; }
+  if (NET.watch && (m.t === 'tk' || (m.t === 'start' && !m.watch))) return;
   if (m.t === 'welcome') {
     NET.token = m.token || NET.token; NET.me = m.me; saveRoom({ role: 'client', code: NET.code, name: NET.name, token: NET.token });
     const atEnd = !!document.querySelector('#scrEnd.on');
@@ -345,7 +383,7 @@ function clientData(_, m) {
     if (!(G && G.net)) { NET.link.send({ t: 'where', w: atEnd ? 'end' : 'lobby' }); if (!atEnd && hooks.toLobby) hooks.toLobby(); }
     NET.onChange(); return;
   }
-  if (m.t === 'lobby') { NET.lobby = m.players; NET.remoteSettings = m.settings; NET.go = m.go || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
+  if (m.t === 'lobby') { NET.lobby = m.players; NET.remoteSettings = m.settings; NET.go = m.go || 0; NET.watchers = m.eyes || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'start') { clientStart(m); return; }
   if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
@@ -369,7 +407,7 @@ function clientStart(m) {
   NET.mine = m.mine || [m.you]; NET.you = NET.mine[0];
   G.players.forEach((p, i) => { const k = NET.mine.indexOf(i); p.name = m.names[i] || p.name; p.ctrl = k >= 0 ? localController(k, NET.mine.length) : null; p.cmd = NEUTRAL; p.bot = null; });
   G.bots = false;
-  showTouchPad(isTouchDevice() || touchSeen, true);
+  if (NET.watch) showTouchPad(false); else showTouchPad(isTouchDevice() || touchSeen, true);
   mirror = null; snaps = []; clockOff = null; seqs = NET.mine.map(() => 0); hists = NET.mine.map(() => []); acc = 0;
   NET.stats = { corr: [], hard: 0, starve: 0, merge: 0 };
 }
@@ -384,7 +422,7 @@ function clientSnap(d, B) {
   if (d.F) for (const o of d.F) addPart(Object.assign({}, o));
   // mes joueurs : la position de l'hôte, puis on rejoue leurs commandes qu'il n'a pas encore reçues
   const mine = (NET.mine || [NET.you]).map(i => G.players[i]).filter(Boolean);
-  if (!mine.length) return;
+  if (!mine.length) { applyState(mirror, null); if (G.rot) rotVerts(G.rot); return; }   // spectateur : rien à prédire
   const old = mine.map(me => [me.x, me.y]);
   applyState(mirror, null);   // l'état le plus récent (y compris les miens, recalés)
   if (G.rot) rotVerts(G.rot);
@@ -433,6 +471,7 @@ export function clientFrame(dt) {
   while (acc >= STEP && n < 12) {
     acc -= STEP; n++;
     if (G.state !== 'play' && G.state !== 'countdown') continue;
+    if (!mine.length) { if (G.movers && G.movers.length) updateMovers(STEP, [], false); if (G.rot) stepRot(STEP, []); continue; }
     pollPads();
     mine.forEach((me, k) => {
       if (!me || !me.ctrl) return;
@@ -496,7 +535,9 @@ export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact
 
 /* ---------- commun ---------- */
 export async function leave(silent) {
-  const l = NET.link, role = NET.role; NET.link = null; NET.role = null; NET.lobby = []; NET.code = ''; NET.go = 0; rejoin = null; clearInterval(goTimer);
+  const l = NET.link, role = NET.role; NET.link = null; NET.role = null; NET.lobby = []; NET.code = ''; NET.go = 0; NET.specs = []; NET.watchers = 0; rejoin = null;
+  if (NET.watch) { NET.watch = false; NET.watchName = ''; if (NET.own) Object.assign(settings, NET.own); NET.own = null; }   // je reprends mes propres réglages
+  clearInterval(goTimer);
   if (role) saveRoom(null);
   if (l) {   // on prévient : l'hôte ferme le salon pour tous, l'invité libère sa place tout de suite
     try { if (role === 'host') l.broadcast({ t: 'closed' }); else if (role === 'client') l.send({ t: 'bye' }); } catch (e) { /* déjà coupé */ }

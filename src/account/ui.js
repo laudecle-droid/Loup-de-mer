@@ -31,7 +31,7 @@ const TERMS = `
 <ol class="terms">
 <li><b>Âge.</b> Il faut avoir 15 ans ou plus pour créer un compte. On peut jouer sans compte à tout âge.</li>
 <li><b>Pseudo.</b> Ton pseudo est visible par les autres joueurs (ligues, jeu en ligne). Il ne doit être ni injurieux, ni vulgaire, ni humiliant, ni discriminatoire, ni reprendre le nom d’une personnalité liée à des crimes graves, ni se faire passer pour quelqu’un d’autre ou pour l’administrateur.</li>
-<li><b>Ligues.</b> Chaque partie terminée rapporte des points selon ce que tu y fais (le barème est dans l’écran Ligues), la force de tes adversaires (humains ou bots, et leur niveau) et leur nombre, avec un maximum par jour. Classements de la semaine (lundi → dimanche) et du mois, à l’heure de Paris. Tu peux ne pas y figurer : ton pseudo et tes points restent alors cachés.</li>
+<li><b>Ligues.</b> Chaque partie terminée rapporte des points selon ce que tu y fais (le barème est dans l’écran Ligues), la force de tes adversaires (humains ou bots, et leur niveau) et leur nombre, avec un maximum par jour. Classements de la semaine (lundi → dimanche) et du mois, à l’heure de Paris. Avec un compte privé, tu es classé sans que ton pseudo soit montré. Tu peux aussi ne pas y figurer du tout : ton pseudo et tes points restent alors cachés.</li>
 <li><b>Triche.</b> Manipuler les points, les classements ou les parties, ou utiliser une faille du site, est un motif de bannissement. L’administrateur peut corriger ou effacer des points et écarter un joueur des ligues.</li>
 <li><b>Un seul appareil.</b> Ton compte est ouvert sur un seul appareil à la fois : te connecter ailleurs déconnecte le précédent.</li>
 <li><b>Amis.</b> Les amis que tu acceptes voient ton pseudo, si tu es en ligne ou en partie, et peuvent rejoindre ton salon. Personne d’autre ne le voit. Retirer un ami arrête tout de suite ce partage. Seule ta dernière activité est gardée, pas l’historique.</li>
@@ -159,7 +159,8 @@ async function profileModal() {
     <h2>👤 ${esc(provisional(p.pseudo) ? 'Mon compte' : p.pseudo)}${ACC.admin ? ' <span class="badge">admin</span>' : ''}</h2>
     <p class="sub">${esc(ACC.user.email || '')}</p>
     <div class="accSum" id="pSum"><p class="sub">Chargement de tes points…</p></div>
-    <label class="ck"><input type="checkbox" id="pLeague" ${p.in_league ? 'checked' : ''}> Participer aux ligues (mon pseudo et mes points visibles)</label>
+    <label class="ck"><input type="checkbox" id="pLeague" ${p.in_league ? 'checked' : ''}> Participer aux ligues (mes points sont classés)</label>
+    <label class="ck" id="pPrivL" hidden><input type="checkbox" id="pPriv"> <span>🔒 <b>Compte privé</b> : mon pseudo n’apparaît pas dans les ligues, on y lit « Joueur privé »</span></label>
     ${p.league_ban ? '<p class="note">L’administrateur t’a écarté des ligues : tes points ne sont pas classés.</p>' : ''}
     <div class="row wrap">
       <button class="big" id="pLig">🏆 Ligues</button>
@@ -186,6 +187,10 @@ async function profileModal() {
       const line = (lbl, x) => `<div class="kv"><span>${lbl}</span><b>${x ? `${fpts(x.pts)} pts · ${x.rank}<sup>e</sup>` : '—'}</b></div>`;
       const modes = Object.entries(s.modes || {}).sort((a, b) => b[1].pts - a[1].pts);
       const sum = box.querySelector('#pSum'); if (!sum) return;
+      if (typeof s.private === 'boolean') {   // absent tant que la base n'a pas été mise à jour
+        const c = box.querySelector('#pPriv'); c.checked = s.private; box.querySelector('#pPrivL').hidden = false;
+        c.onchange = async () => { const v = c.checked; c.disabled = true; try { c.checked = await rpc('set_private', { p_on: v }); } catch (e) { c.checked = !v; } c.disabled = false; };
+      }
       sum.innerHTML = line('Cette semaine', s.week) + line('Ce mois-ci', s.month) +
         `<div class="kv"><span>Aujourd’hui</span><b>${fpts(s.today)} pts</b></div>` +
         (modes.length ? `<table class="accModes"><tr><th>Mode</th><th>Parties</th><th>Victoires</th><th>Points</th></tr>${modes.map(([m, v]) => `<tr><td>${esc((MODE_INFO[m] || { name: m }).name)}</td><td>${v.games}</td><td>${v.wins}</td><td>${fpts(v.pts)}</td></tr>`).join('')}</table>`

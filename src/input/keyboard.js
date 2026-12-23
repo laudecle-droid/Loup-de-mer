@@ -1,5 +1,6 @@
 import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
+import { NET } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeModal, modalOpen } from '../ui/modal.js';
 import { closeSheets, sheetOpen } from '../ui/sheet.js';
@@ -34,7 +35,7 @@ export function initKeyboard() {
       if (isEnter(k) && !$('btnReady').disabled) $('btnReady').click();
       return;
     }
-    if (current === 'scrEnd') { if (isEnter(k)) { if (!$('btnEndReady').hidden) toggleEndReady(); else nextOrAgain(); } else if (k === 'Escape' && !$('btnMenu').hidden) $('btnMenu').click(); return; }
+    if (current === 'scrEnd') { if (isEnter(k) && NET.watch) return; if (isEnter(k)) { if (!$('btnEndReady').hidden) toggleEndReady(); else nextOrAgain(); } else if (k === 'Escape' && !$('btnMenu').hidden) $('btnMenu').click(); return; }
     if (current === 'scrPodium') { if (isEnter(k)) $('btnPodAgain').click(); else if (k === 'Escape') $('btnPodMenu').click(); return; }
     if (current === 'scrPause') { if (k === 'Escape' || isEnter(k)) resume(); return; }
     if (G && (G.state === 'play' || G.state === 'countdown')) {

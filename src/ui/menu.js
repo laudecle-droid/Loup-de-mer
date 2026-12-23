@@ -1,8 +1,8 @@
 import { $, clamp } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
-import { FONT, MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
-import { MAPS, MAP_BUILDERS } from '../maps/index.js';
+import { MAP_BUILDERS } from '../maps/index.js';
+import { MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { NET } from '../net/session.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
@@ -10,8 +10,8 @@ import { current, nextOrAgain, stopOrMenu } from './screens.js';
 import { desktopOnly, isTouchDevice } from '../input/touch.js';
 import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
+import { initPicker, setPicker } from './mappick.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
-import { mapIdFor } from '../modes/common.js';
 import { openModal } from './modal.js';
 import { openSuggest } from '../account/suggest.js';
 import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
@@ -19,7 +19,7 @@ import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
 // le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
 export const menuHooks = { changed: () => {} };
-const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
+export const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
 export function setupChoices(id, cb) {
   const el = $(id);
   el.addEventListener('click', e => {
@@ -52,7 +52,7 @@ export function paintCfg(s, lock, humans) {
   selectBtn('chTime', kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
-  drawMapPicker(s);
+  setPicker(s);
 }
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
 export const botRoom = (md, humans) => Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
@@ -78,8 +78,8 @@ export const thumbs = {};
 export function thumbFor(id) {
   if (thumbs[id]) return thumbs[id];
   const m = MAP_BUILDERS[id](); prepHide(m);
-  const tall = m.H > 3 * m.W, sc = (tall ? 200 : 600) / m.W, c = document.createElement('canvas');
-  c.width = tall ? 200 : 600; c.height = Math.ceil(m.H * sc);
+  const tall = m.H > 3 * m.W, sc = (tall ? 420 : 960) / m.W, c = document.createElement('canvas');
+  c.width = tall ? 420 : 960; c.height = Math.ceil(m.H * sc);
   const g = c.getContext('2d'); g.scale(sc, sc);
   const saveG = G; setG(null);
   m.paintFar(g); m.paintBack(g); m.paintFore(g);
@@ -90,7 +90,7 @@ export function thumbFor(id) {
   return thumbs[id] = c;
 }
 
-// cases du sélecteur (coordonnées du canvas 600 × 600) : les vignettes sont collées, sans espace, comme un plan
+// cases du sélecteur (repère 600 × 600, remis à l'échelle par mappick.js) : les vignettes sont collées, sans espace, comme un plan
 // (choix de Clément). Grille du mode (mapGrid : id -> [colonne, ligne]) : la colonne de droite a une largeur fixe,
 // chaque ligne prend la hauteur de sa vignette de droite, les autres vignettes de la ligne s'y alignent ; sans grille,
 // les vignettes sont empilées. L'ensemble est agrandi au maximum puis centré.
@@ -109,37 +109,6 @@ export function mapCells(md) {
   }
   const W = Math.max(...cells.map(q => q.x + q.w)), H = Math.max(...cells.map(q => q.y + q.h)), k = Math.min(600 / W, 600 / H), ox = (600 - W * k) / 2, oy = (600 - H * k) / 2;
   return cells.map(q => ({ id: q.id, x: ox + q.x * k, y: oy + q.y * k, w: q.w * k, h: q.h * k }));
-}
-
-// sélecteur de carte : une case par carte jouable dans le mode (clic pour choisir)
-export function drawMapPicker(s = settings) {
-  const c = $('mapCv').getContext('2d'), md = MODES[s.mode] || MODES[settings.mode], ids = md.maps, sel = mapIdFor(s);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#071c21'; c.fillRect(0, 0, 600, 600);
-  c.font = `900 34px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'top';
-  const label = (txt, y, on) => { c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(txt, 20, y); c.fillStyle = on ? '#fff' : 'rgba(255,255,255,.6)'; c.fillText(txt, 20, y); };
-  if (ids.length > 1) {
-    // une carte par case, séparées, chaque carte vue en entier (proportions gardées), titre sous l'image ;
-    // en grille de deux colonnes si le mode le demande (cases choisies par Clément), sinon l'une sous l'autre
-    const cells = mapCells(md);
-    for (const { id, x, y, w, h } of cells) {
-      c.drawImage(thumbFor(id), x, y, w, h);
-      if (id !== sel) { c.fillStyle = 'rgba(4,16,20,.45)'; c.fillRect(x, y, w, h); }
-      // nom de la carte, dans l'image, en bas
-      const fs = Math.max(18, Math.min(28, w / 11)); c.font = `900 ${fs}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'bottom';
-      c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(MAPS[id].name, x + w / 2, y + h - 8);
-      c.fillStyle = id === sel ? '#fff' : 'rgba(255,255,255,.75)'; c.fillText(MAPS[id].name, x + w / 2, y + h - 8);
-    }
-    const q = cells.find(q => q.id === sel);
-    if (q) { c.strokeStyle = '#c9fbff'; c.lineWidth = 6; c.strokeRect(q.x + 3, q.y + 3, q.w - 6, q.h - 6); }
-    c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `900 34px ${FONT}`;
-    $('mapLbl').textContent = locked() ? 'Carte choisie par le chef du salon' : 'Clique sur une carte pour la choisir';
-  } else {
-    const t = thumbFor(sel), h = Math.min(600, t.height);
-    if (t.width === 200) { const sh = Math.ceil(t.height / 3); for (let i = 0; i < 3; i++) c.drawImage(t, 0, i * sh, 200, sh, i * 200, Math.max(0, (600 - sh) / 2), 200, Math.min(600, sh)); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(199, 0, 2, 600); c.fillRect(399, 0, 2, 600); }
-    else c.drawImage(t, 0, 0, 600, t.height, 0, (600 - h) / 2, 600, h);
-    label(MAPS[sel].name, 16, true);
-    $('mapLbl').textContent = 'Carte propre à ce mode';
-  }
 }
 
 /* =========================================================
@@ -186,7 +155,7 @@ export function padUiTick() {
     const a = takePad(i, 'a'), st = takePad(i, 'start');
     if (G && (G.state === 'play' || G.state === 'countdown')) { if (st) pause(); continue; }   // en jeu, A sert à sauter
     if (current === 'scrPause') { if (a || st) resume(); continue; }
-    if (current === 'scrEnd') { if (a || st) $('btnEndReady').hidden ? nextOrAgain() : $('btnEndReady').click(); continue; }
+    if (current === 'scrEnd') { if ((a || st) && !NET.watch) $('btnEndReady').hidden ? nextOrAgain() : $('btnEndReady').click(); continue; }
     if (current === 'scrPodium') { if (a || st) $('btnPodAgain').click(); continue; }
     if (current === 'scrOnline') {
       if (a && menuHooks.padJoin) menuHooks.padJoin(i);   // A : la manette prend un joueur de cet écran (ou en ajoute un)
@@ -216,14 +185,7 @@ export function initMenu() {
   setupChoices('chFormat', v => { settings.format = v; });
   setupChoices('chBest', v => settings.bestOf = +v);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');
-  $('mapCv').addEventListener('click', e => {
-    const md = MODES[settings.mode]; if (md.maps.length < 2 || locked()) return;
-    const r = e.currentTarget.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 600, py = (e.clientY - r.top) / r.height * 600;
-    const cells = mapCells(md), d = q => Math.hypot(Math.max(q.x - px, 0, px - q.x - q.w), Math.max(q.y - py, 0, py - q.y - q.h));
-    const hit = cells.reduce((a, q) => d(q) < d(a) ? q : a);   // la case touchée, ou la plus proche (clic entre deux cases)
-    settings.map = hit.id;
-    saveSettings(); menuHooks.changed();
-  });
+  initPicker();
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
     const box = $('cfgBox');

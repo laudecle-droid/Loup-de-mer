@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 26.2 — Regarder un ami, compte privé
+- **Regarder un ami jouer** : onglet Amis, « 👁 Regarder » à côté d'un ami en partie. On voit sa partie en direct, même s'il joue seul contre des bots, sans prendre de place. La partie suivante s'enchaîne toute seule, et on peut le rejoindre pour jouer. Ceux qui jouent voient le nombre de spectateurs (6 au plus).
+- **Compte privé** (dans sa fiche 👤) : on reste classé, mais les autres lisent « Joueur privé » à la place du pseudo. Le serveur ne l'envoie même pas. **`supabase/1-schema.sql` est à relancer.**
+- Choix de la carte : on fait glisser la vue au doigt ou à la souris, avec de l'élan ; à la souris, elle suit aussi le mouvement sans cliquer. Plus de voile bleu quand on touche l'écran.
+- Parcours en ligne : les rôles (chat, souris) s'échangent bien d'une partie à l'autre.
+
 ## 26.1 — Cercles au salon
 - Les cercles d'eau sous les persos reviennent, fins et discrets, avec les reflets.
 

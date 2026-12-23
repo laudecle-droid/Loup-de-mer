@@ -64,7 +64,7 @@ export const ModeParcours = {
   center: () => ({ text: G.goalTaken ? 'Retour !' : (G.trapOpen ? 'Trappe ouverte' : 'Levier ?'), low: false }),
   chips: () => chipsBasic(p => ({ hot: p.role === 'cat', val: p.role === 'cat' ? 'chat' : 'souris' })),
   results() {
-    parcoursMouse = 1 - parcoursMouse; // on échange les rôles pour la partie suivante
+    if (!G.swapped) { G.swapped = true; parcoursMouse = 1 - parcoursMouse; } // on échange les rôles pour la partie suivante
     const w = G.won === 'mouse' ? G.mouse : G.cat, l = w === G.mouse ? G.cat : G.mouse;
     return { winners: [w], title: `${w.role === 'mouse' ? 'La souris' : 'Le chat'} gagne !`, color: w.color, sub: `${w.name} gagne · on échange les rôles en rejouant`,
       rows: [{ p: w, tag: w.role === 'cat' ? 'CHAT' : 'SOURIS', txt: 'vainqueur' }, { p: l, tag: '', txt: l.role === 'cat' ? 'chat' : 'souris' }] };

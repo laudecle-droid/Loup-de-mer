@@ -55,6 +55,9 @@ create table if not exists public.profiles (
 );
 create unique index if not exists profiles_pseudo_key on public.profiles (public.ldm_key(pseudo));
 
+-- compte privé (26.2) : classé, mais son pseudo n'est montré à personne dans les ligues
+alter table public.profiles add column if not exists private boolean not null default false;
+
 -- pseudos interdits : « exact » = le mot seul (pour les mots courts qui se cachent dans d'autres : « con » dans « bacon »)
 create table if not exists public.banned_pseudos (
   word   text primary key,
@@ -682,12 +685,12 @@ as $$
   with b as (select * from public.ldm_period(p_period, p_offset)),
   s as (select x.user_id, sum(x.pts) pts, sum(x.games) games, sum(x.wins) wins
         from public.points x, b where x.day between b.d_from and b.d_to and (p_mode is null or x.mode = p_mode) group by x.user_id),
-  r as (select s.*, pr.pseudo, rank() over (order by s.pts desc, s.wins desc) rk,
-               row_number() over (order by s.pts desc, s.wins desc, pr.pseudo) rn
+  r as (select s.*, case when pr.private and pr.id is distinct from auth.uid() and not public.is_admin() then null else pr.pseudo end as pseudo, pr.private, rank() over (order by s.pts desc, s.wins desc) rk,
+               row_number() over (order by s.pts desc, s.wins desc, md5(pr.id::text)) rn
         from s join public.profiles pr on pr.id = s.user_id
         where pr.in_league and not pr.league_ban and not pr.banned and s.pts > 0)
   select jsonb_build_object('from', b.d_from, 'to', b.d_to, 'ends_at', b.ends_at, 'players', (select count(*) from r),
-    'rows', coalesce((select jsonb_agg(jsonb_build_object('rank', rk, 'pseudo', pseudo, 'pts', round(pts, 1), 'games', games, 'wins', wins,
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('rank', rk, 'pseudo', pseudo, 'private', private, 'pts', round(pts, 1), 'games', games, 'wins', wins,
                       'me', user_id = auth.uid(), 'uid', case when public.is_admin() then user_id end) order by rn)
                       from r where rn <= 100 or user_id = auth.uid()), '[]'::jsonb))
   from b
@@ -700,9 +703,12 @@ as $$ select jsonb_build_object('bar', public.ldm_bar(), 'human_w', s.human_w, '
     -- les plafonds ne sont montrés qu'à l'administrateur
     || case when public.is_admin() then jsonb_build_object('daily_cap', s.daily_cap, 'solo_cap', s.solo_cap, 'game_cap', s.game_cap, 'hour_games', s.hour_games) else '{}' end
   from public.league_settings s where id = 1 $$;
+create or replace function public.set_private(p_on boolean) returns boolean language sql security definer set search_path = public
+as $$ update public.profiles set private = coalesce(p_on, false) where id = auth.uid() returning private $$;
 create or replace function public.my_summary() returns jsonb language sql stable security definer set search_path = public
 as $$
   select jsonb_build_object(
+    'private', (select private from public.profiles where id = auth.uid()),
     'week', (select x from jsonb_array_elements(public.league_board('week', 0, null)->'rows') x where (x->>'me')::boolean limit 1),
     'month', (select x from jsonb_array_elements(public.league_board('month', 0, null)->'rows') x where (x->>'me')::boolean limit 1),
     'today', (select coalesce(sum(pts), 0) from public.points where user_id = auth.uid() and day = public.ldm_today()),
@@ -998,7 +1004,7 @@ do $$ declare f text; begin
     'admin_clear_points(uuid,text,int)', 'admin_settings(jsonb)', 'admin_users()', 'admin_user(uuid)', 'admin_flagged()', 'admin_appeals()',
     'site_stats(int)', 'delete_my_account()', 'seat_code()', 'claim_session()', 'accept_terms(int)', 'ack_warning(bigint)', 'submit_appeal(text)',
     'join_game(uuid,int)', 'confirm_game(uuid,jsonb)', 'my_suggestions()', 'ack_suggestion(bigint)', 'admin_suggestions()', 'admin_suggestion_done(bigint,text)',
-    'friend_add(text)', 'friend_answer(uuid,boolean)', 'friend_remove(uuid)', 'friend_invite(uuid,text)', 'friend_invite_ack(uuid)', 'friends_sync(text,text)'] loop
+    'friend_add(text)', 'friend_answer(uuid,boolean)', 'friend_remove(uuid)', 'friend_invite(uuid,text)', 'friend_invite_ack(uuid)', 'friends_sync(text,text)', 'set_private(boolean)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
