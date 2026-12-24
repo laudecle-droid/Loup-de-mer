@@ -1,7 +1,7 @@
 // Le barème, côté jeu : les mêmes calculs que ldm_score dans supabase/1-schema.sql (tools/season_test.py compare les deux).
 // Sert à additionner les points pendant un tournoi et à les montrer pendant la partie. Les vrais points de ligue, eux, sont toujours
 // calculés par le serveur.
-export const BAR = { loup_touch: 3, loup_free: 5, loup_place: 10, ep_catch: 3, ep_all: 10, ep_nest: 3, ep_mult: 1.5, dr_div: 2, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5,
+export const BAR = { loup_touch: 3, loup_free: 5, loup_place: 10, ep_catch: 3, ep_all: 10, ep_nest: 1.5, ep_inc: .5, dr_div: 2, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5,
   dp_top: 18, dp_end: 5, pa_win: 10, pa_step: 5, nb: .1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
 let bar = BAR;
 export const setBar = b => { bar = Object.assign({}, BAR, b || {}); };   // celui du serveur, si l'administrateur l'a changé
@@ -14,7 +14,7 @@ export function score(md, rows, r, sec, b = bar) {
   if (md === 'loup') { k = Math.min(v1, sec); if (k > 0) add('loup_touch', k, k * b.loup_touch); if (!v2 && rows.some(e => e[4] === 1)) add('loup_free', 1, b.loup_free); if (pl > 0) add('loup_place', place, pl * b.loup_place); }
   else if (md === 'epervier') {
     if (v2 === 1) { k = Math.min(v1, n - 1); if (k > 0) add('ep_catch', k, k * b.ep_catch); if (v3 > 0) add('ep_all', v3, Math.max(1, b.ep_all + 1 - v3)); }
-    else { k = Math.min(v3, 10, Math.floor(sec / 3)); let t = 0; for (let i = 0; i < k; i++) t += b.ep_nest * b.ep_mult ** i; if (k > 0) add('ep_nest', k, t); }
+    else { k = Math.min(v3, 10, Math.floor(sec / 3)); let t = 0; for (let i = 0; i < k; i++) t += b.ep_nest + b.ep_inc * i; if (k > 0) add('ep_nest', k, t); }
   } else if (md === 'drapeau') { const best = Math.max(...rows.map(e => e[3])); k = Math.min(v1, sec); if (k > 0) add('dr_div', k, k / Math.max(.1, b.dr_div)); if (v2 === 1) add('dr_flag', 1, b.dr_flag); if (v1 > 0 && v1 === best) add('dr_best', 1, b.dr_best); }
   else if (md === 'zone') { k = Math.min(v1, sec, 8 * (n - 1)); if (k > 0) add('zo_hit', k, k * b.zo_hit); if (pl > 0) add('zo_place', place, pl * b.zo_place); if (won) add('zo_last', 1, b.zo_last); }
   else if (md === 'dropper') { if (pl > 0) add('dp_top', place, pl * pl * b.dp_top); if (v1 === 1) add('dp_end', 1, b.dp_end); }

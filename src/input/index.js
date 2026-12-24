@@ -48,6 +48,17 @@ export function attachControllers(players) {
   players.forEach((p, i) => { p.ctrl = makeController(p.bot ? 'bot' : deviceOf(i), p); p.cmd = NEUTRAL; if (p.ctrl.kind === 'pad' && p.ctrl.index >= 0) claimed.add(p.ctrl.index); });
   showTouchPad(players.some(p => p.ctrl.kind === 'touch'));
 }
+// un joueur de cet écran qui ne touche à rien (ajouté par erreur, ou sans clavier sur un téléphone) : au bout de IDLE s, un bot joue pour
+// lui, et il reprend la main dès qu'il appuie. Jamais pour le premier joueur ni pour un compte : on ne gagne pas de points sans jouer.
+export const IDLE = 6;
+const idle = new WeakMap();
+export const idleFor = p => p.bot ? 0 : idle.get(p) || 0;
+export function countIdle(players, dt) { for (const p of players) if (!p.bot) idle.set(p, p.cmd && (p.cmd.dir || p.cmd.jump) ? 0 : (idle.get(p) || 0) + dt); }
+export function standIn(p, toBot) {
+  const own = p.ctrl; toBot(p); const bot = p.ctrl;
+  p.ctrl = { kind: own.kind, own, sample(q) { const c = own.sample(q); if (!c.dir && !c.jump) return bot.sample(q); giveBack(p); return c; } };
+}
+export function giveBack(p) { if (!p.ctrl || !p.ctrl.own) return; p.ctrl = p.ctrl.own; p.bot = null; idle.set(p, 0); }
 // appelé une fois par pas de simulation, après les bots et avant la physique
 export function sampleInputs(players) {
   pollPads();

@@ -81,7 +81,7 @@ L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
 ok([sc('loup', L, k) for k in range(3)] == [24.0, 13.0, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×3+5+10, 3+5+5, 0")
 E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
 ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
-ok(sc('epervier', E3, 2) == 7.5 and sc('epervier', EF, 1) == 14.3 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 3 + 4,5, 3 nids = 14,25 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
+ok(sc('epervier', E3, 2) == 3.5 and sc('epervier', EF, 1) == 6 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 1,5 + 2, 3 nids = 6 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
 D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')

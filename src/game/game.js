@@ -1,22 +1,22 @@
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
+import { IDLE, attachControllers, countIdle, giveBack, hideTouch, idleFor, resetInputs, sampleInputs, standIn } from '../input/index.js';
 import { MAP_BUILDERS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
 import { NET, backToLobby, castStart, castStop, hostEnd, hostRecord, hostStart, isClient, leave } from '../net/session.js';
-import { attachControllers, hideTouch, resetInputs, sampleInputs } from '../input/index.js';
+import { SEATS, seatName } from '../account/seats.js';
 import { buildResults, show } from '../ui/screens.js';
 import { dressGame, wornList } from '../cosmetics/looks.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { localNames } from '../ui/online.js';
+import { makeBot, setupBots, updateBots } from '../bots/bots.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
 import { score, total } from '../account/points.js';
-import { seatName } from '../account/seats.js';
 import { seedGame } from '../core/rng.js';
-import { setupBots, updateBots } from '../bots/bots.js';
 import { stepCannon, stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
 import { updateCamera } from '../engine/camera.js';
 import { updatePlayer } from '../engine/player.js';
@@ -39,6 +39,7 @@ export function stepGame(dt) {
   // (jamais pendant qu'on devine ses commandes manquantes : elles doivent d'abord toutes arriver)
   // un pas de plus sur trois seulement : deux fois plus vite se voyait comme un « boost » chez les autres
   if (G.net && ++catchUp % 3 === 0) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && !p.ctrl.debt && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
+  if (G.state === 'play') { countIdle(G.players, dt); if (!G.net && !settings.demo) G.players.forEach((p, i) => { if (i && !p.bot && !SEATS[i] && idleFor(p) > IDLE && /^(kb|pad|touch)$/.test(p.ctrl.kind)) { standIn(p, makeBot); G.banner = { text: `${p.name} ne bouge pas : un bot joue pour lui`, t: 2 }; } }); }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
 
@@ -79,6 +80,7 @@ export function startLocalGame(local = false) {
 
 export function endGame(text, force) {
   const g = G; if (g.state === 'over' && !force) return;
+  g.players.forEach(giveBack);   // aux résultats, un joueur remplacé un moment par un bot redevient un joueur
   hostEnd(text);
   g.state = 'over'; g.banner = { text, t: 1.6 };
   setTimeout(() => { if (G !== g) return; buildResults(); show('scrEnd'); }, 1500);

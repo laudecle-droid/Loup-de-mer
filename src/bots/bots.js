@@ -10,7 +10,7 @@ import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { botDropper } from './dropper.js';
 import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
 import { clamp } from '../core/util.js';
-import { makeController } from '../input/index.js';
+import { idleFor, makeController } from '../input/index.js';
 import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.js';
    // graphes de navigation précalculés (surfaces S, sauts E)
 // À l'Épervier : hunt, temps entre deux décisions du chasseur ; pounce, part de bonds calculés quand un oiseau est à portée ; esq, part d'esquives réussies par l'oiseau.
@@ -83,10 +83,10 @@ export function botGoal(p) {
       const prey = G.players.filter(q => !q.hawk && !q.safe && q.leftPocket && !q.travel);
       const dist = (h, q) => Math.hypot(h.x - q.x, h.y - q.y);
       let q = null, best = 1e9;
-      for (const r of prey) { const mine = dist(p, r); if (hawks.some(h => h !== p && h.frozenT <= 0 && dist(h, r) < mine - 30)) continue; if (mine < best) { best = mine; q = r; } }
+      for (const r of prey) { const mine = dist(p, r); if (hawks.some(h => h !== p && h.frozenT <= 0 && idleFor(h) < 2 && dist(h, r) < mine - 30)) continue; if (mine < best) { best = mine; q = r; } }
       if (!q && prey.length && rank === 0) q = nearestOther(p, r => prey.includes(r));
       const dest = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
-      if (q && hawks.length > 1 && best > U) { const lim = 1 + Math.floor(hawks.length / 3), nearer = hawks.filter(h => h !== p && Math.min(...prey.map(r => dist(h, r))) < best).length; if (nearer >= lim) q = null; }   // les mieux placés chassent, les autres gardent leur zone
+      if (q && hawks.length > 1 && best > U) { const lim = 1 + Math.floor(hawks.length / 3), nearer = hawks.filter(h => h !== p && idleFor(h) < 2 && Math.min(...prey.map(r => dist(h, r))) < best).length; if (nearer >= lim) q = null; }   // les mieux placés chassent, les autres gardent leur zone
       // sa proie est hors d'atteinte et l'attend : il fait un tour ailleurs au lieu de la fixer, ce qui la pousse aussi à sortir
       if (q && still > 2.4 && best > .9 * U) { B.epTour = now + 1.8; B.epA.t = now; }
       if (q && now < B.epTour && best > .9 * U) return epPost(m, rank + 2, G.ep.dir);

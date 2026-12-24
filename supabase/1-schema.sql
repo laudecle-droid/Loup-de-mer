@@ -131,8 +131,10 @@ update public.league_settings set bar = bar - 'pa_win', v = 5 where v < 5;
 update public.league_settings set bar = bar - 'pa_win' - 'pa_lever' - 'pa_pearl' - 'pa_catch' - 'loup_time', v = 6 where v < 6;
 -- barème v7 (28.8) : Parcours par paliers de 5 s (chat 10, 9, 8… ; souris 1, 2, 3…), Dropper bien plus pour les premiers arrivés, Drapeau × 0,4
 update public.league_settings set bar = bar - 'pa_win' - 'pa_min' - 'pa_time' - 'dp_place' - 'dp_first' - 'dp_end', mode_mult = mode_mult || '{"drapeau":0.4}', v = 7 where v < 7;
+-- barème v8 (28.11) : Épervier, le nid ne se multiplie plus (10 nids donnaient 340 points) : 1,5 puis 0,5 de plus à chaque nid
+update public.league_settings set bar = bar - 'ep_nest' - 'ep_mult', v = 8 where v < 8;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
-as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
+as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":1.5,"ep_inc":0.5,"dr_div":2,"dr_flag":5,"dr_best":5,
   "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
@@ -413,7 +415,7 @@ begin
       k := least(v1, n - 1); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_catch', k, k * (b->>'ep_catch')::numeric)); end if;
       if v3 > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_all', v3, greatest(1, (b->>'ep_all')::numeric + 1 - v3))); end if;
     else
-      k := least(v3, 10, sec / 3); tot := 0; for i in 1..k loop tot := tot + (b->>'ep_nest')::numeric * power((b->>'ep_mult')::numeric, i - 1); end loop;
+      k := least(v3, 10, sec / 3); tot := 0; for i in 1..k loop tot := tot + (b->>'ep_nest')::numeric + (b->>'ep_inc')::numeric * (i - 1); end loop;
       if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_nest', k, round(tot, 1))); end if;
     end if;
   elsif md = 'drapeau' then

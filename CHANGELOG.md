@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.11 — Points de l'Épervier
+- **Nids rejoints** : 1,5 point pour le premier, puis 0,5 de plus à chaque nid (10 nids donnaient 340 points, ils en donnent 37,5).
+- **Joueur immobile** : un deuxième joueur ajouté sur le même écran mais que personne ne dirige est joué par un bot au bout de 6 s ; il reprend la main dès qu'il appuie. Les autres bots ne comptent plus sur lui pour attraper les oiseaux.
+- **Les Nuages** : le nid du centre est retiré.
+
 ## 28.10 — Tout à portée de clic
 - **Ligues** : « La saison jusqu'ici » ouvre le podium animé de la saison en cours et tes chiffres.
 - **Coin du feu** : « Voir un exemple » montre les points et le corail qui sortent du feu (rien n'est gagné).

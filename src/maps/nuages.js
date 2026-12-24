@@ -76,8 +76,6 @@ function fore(g, m) {
   for (const s of m.solids) if (s.mat === 'nue' && s.y < L(0)) puff(g, r, s.x, s.y, s.w, TH + 7);
   // le sol : une mer de nuages
   puff(g, r, -30, L(0), m.W + 60, 46, { step: 54 }); g.fillStyle = '#d3e7fa'; g.fillRect(0, L(0) + 34, m.W, m.H);
-  // le nid de l'épervier, au centre : quelques brindilles dans le nuage
-  g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const a = r() * Math.PI, x = 6.35 * U + Math.cos(a) * 34, y = L(3) + 5 + Math.sin(a) * 9; g.strokeStyle = ['#a9743f', '#7d5128', '#c99556'][i % 3]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 9, y + (r() - .5) * 6); g.lineTo(x + 9, y + (r() - .5) * 6); g.stroke(); }
 }
 function far(g, m) {
   const { W, H } = m, r = mulberry32(5); let f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#2f86dc'); f.addColorStop(.55, '#6bb6f2'); f.addColorStop(1, '#bfe4fb'); g.fillStyle = f; g.fillRect(0, 0, W, H);
