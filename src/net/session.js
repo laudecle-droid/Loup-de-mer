@@ -39,6 +39,7 @@ export const NET = {
   ping: 0,           // aller-retour mesuré (ms), côté client
   onChange: () => {}, // l'interface se redessine
   specs: [],         // hôte : spectateurs [{ peer, name }], sans place dans la partie
+  joining: false,   // connexion au salon d'un autre en cours
   watchers: 0,       // chez les invités : nombre de spectateurs
   watch: false, watchName: '', own: null,   // je regarde seulement : chez qui, et mes propres réglages à remettre ensuite
   mute: false,       // pas d'effets pendant la prédiction (l'hôte les envoie)
@@ -356,7 +357,8 @@ let rejoin = null;
 const clientHandlers = () => ({ onData: clientData, onLeave: clientLost, onError: t => { NET.status = t; NET.onChange(); } });
 // watch : { name, own } pour seulement regarder (nom de l'ami, mes réglages à remettre en partant)
 const hello = () => NET.link.send({ t: 'hello', name: NET.name, v: VERSION, token: NET.token, watch: NET.watch });
-export async function joinRoom(code, name, token, watch) {
+export async function joinRoom(...a) { NET.joining = true; try { return await joinIt(...a); } finally { NET.joining = false; } }   // pendant ce temps, on ne rouvre pas son propre salon : cela annulait la connexion en silence
+async function joinIt(code, name, token, watch) {
   await leave(true);
   code = code.trim().toUpperCase(); NET.name = name; NET.token = token || newToken(); NET.status = (token ? 'Reconnexion au salon ' : 'Connexion au salon ') + code + '…'; NET.onChange();
   const seq = openSeq;
@@ -561,6 +563,7 @@ export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact
 
 /* ---------- commun ---------- */
 export async function leave(silent) {
+  if (!silent) NET.joining = false;   // il renonce
   openSeq++;
   const l = NET.link, role = NET.role; NET.link = null; NET.role = null; NET.lobby = []; NET.code = ''; NET.go = 0; NET.specs = []; NET.watchers = 0; rejoin = null;
   if (NET.watch) { NET.watch = false; NET.watchName = ''; if (NET.own) Object.assign(settings, NET.own); NET.own = null; }   // je reprends mes propres réglages

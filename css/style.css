@@ -568,3 +568,4 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 .njEnd p{margin:0 0 auto;font-weight:800;font-size:clamp(1rem,3.4vmin,1.4rem);color:#fff;text-shadow:0 1px 6px #000}.njNo{position:absolute;right:calc(env(safe-area-inset-right,0px) + 1rem);top:calc(env(safe-area-inset-top,0px) + 1rem);background:rgba(20,4,20,.6);color:#fff}
 /* l'écran de chargement n'apparaît que complet (titre compris) : jamais un bout de l'un puis de l'autre */
 #load .ldT{opacity:0;transition:opacity .35s;animation:ldIn 0s 4s forwards}#load.vu .ldT{opacity:1}@keyframes ldIn{to{opacity:1}}
+.spin{width:2.6rem;height:2.6rem;margin:.2rem auto .6rem;border-radius:50%;border:.32rem solid rgba(255,255,255,.2);border-top-color:var(--aqua);animation:spn .8s linear infinite}.spin[hidden]{display:none}@keyframes spn{to{rotate:360deg}}#watchSt{max-width:34rem}

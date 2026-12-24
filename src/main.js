@@ -35,11 +35,16 @@ import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
 import { onResize } from './core/util.js';
 import { render } from './render/renderer.js';
-import { resize } from './render/canvas.js';
+import { resize, sizeStale } from './render/canvas.js';
 import { sim } from './engine/sim.js';
 export function boot() {
   addEventListener('resize', resize);
-  resize(); addEventListener('resize', fitBar); onResize(document.getElementById('btnAcc'), fitBar);
+  resize(); addEventListener('resize', fitBar);
+  // toute occasion de reprendre la bonne taille : l'élément qui change, l'appareil qu'on tourne (en plusieurs fois, Safari se décide tard), et une vérification par seconde
+  const refit = () => { if (sizeStale()) { resize(); fitBar(); } }; onResize(document.getElementById('wrap'), refit); setInterval(refit, 1000);
+  for (const e of ['orientationchange', 'pageshow']) addEventListener(e, () => [60, 250, 600, 1200].forEach(t => setTimeout(refit, t)));
+  if (window.visualViewport) visualViewport.addEventListener('resize', refit);
+ onResize(document.getElementById('btnAcc'), fitBar);
   show('scrOnline');   // l'accueil : le salon
   requestAnimationFrame(frame);
   window.__tour = () => TOUR;   // tests : le tournoi en cours

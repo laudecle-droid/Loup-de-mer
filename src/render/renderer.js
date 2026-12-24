@@ -47,10 +47,12 @@ function outsideBands(m, img, z, vx, vy) {
   if (x0 >= 0 && x1 <= m.W && y0 >= 0 && y1 <= m.H) return;
   const k = img.width / (m.W + 2 * MARGIN), ky = img.height / (m.H + 2 * MARGIN);
   ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z));
+  // plus haut que l'image : la couleur du ciel continue
+  if (y0 < -MARGIN + 2) ctx.drawImage(img, MARGIN * k, 2, m.W * k, 1, x0, y0, x1 - x0, -MARGIN + 3 - y0);
   const top = Math.max(y0, -MARGIN), h = Math.min(y1, m.H + MARGIN) - top;   // partie du fond qui existe (avec sa marge)
   const sy = (top + MARGIN) * ky, sh = Math.min(img.height - sy, h * ky);
-  if (x0 < 0) ctx.drawImage(img, Math.floor(MARGIN * k), sy, 1, sh, x0, top, -x0 + 1, h);
-  if (x1 > m.W) ctx.drawImage(img, Math.min(img.width - 1, Math.floor((m.W + MARGIN) * k)), sy, 1, sh, m.W - 1, top, x1 - m.W + 1, h);
+  if (x0 < 0) ctx.drawImage(img, Math.floor(MARGIN * k) + 2, sy, 1, sh, x0, top, -x0 + 1, h);
+  if (x1 > m.W) ctx.drawImage(img, Math.floor((m.W + MARGIN) * k) - 3, sy, 1, sh, m.W - 1, top, x1 - m.W + 1, h);
   ctx.fillStyle = 'rgba(3,14,18,.4)';
   if (x0 < 0) ctx.fillRect(x0, y0, -x0, y1 - y0);
   if (x1 > m.W) ctx.fillRect(m.W, y0, x1 - m.W, y1 - y0);

@@ -48,6 +48,13 @@ async def main():
             ok(await W.evaluate(SCR) == 'scrWatch', f'{mode} : Léa quitte, le spectateur attend la suite'); await W.bring_to_front(); await W.wait_for_timeout(350); await W.screenshot(path='/tmp/w_wait.png'); await H.bring_to_front()
             await W.click('#watchStop'); await W.wait_for_timeout(500)
         ok(await W.evaluate("[__ldm.settings.mode, __ldm.settings.bots].join()") == 'zone,1' and await W.evaluate(SCR) == 'scrOnline', 'en partant, il retrouve son salon et ses réglages')
+        # connexion lente : l'écran le dit, et toucher à autre chose ne l'annule pas en silence ; code inconnu : la raison et « Réessayer »
+        V = await ctx.new_page(); V.on('pageerror', lambda e: errs.append(str(e))); await V.goto(url.replace('lag=60', 'lag=500')); await V.wait_for_timeout(500)
+        await salon_set(H, mode='loup', map='neige', bots=2, format='single'); await H.click('#btnReady'); await H.wait_for_timeout(1500)
+        await V.evaluate("c => { import('/src/ui/watch.js').then(m => m.watchCode(c, 'Léa')); }", code); await V.wait_for_timeout(300); ok('Connexion' in await V.inner_text('#scrWatch') and await V.is_visible('#watchSpin'), 'connexion en cours : dit à l’écran')
+        await V.evaluate("import('/src/ui/online.js').then(m => m.enterHome())"); await V.wait_for_timeout(3500); ok(await V.evaluate("!!__ldm.G && __ldm.NET.watch") and await V.is_visible('#watchBar'), 'connexion lente : la partie arrive quand même')
+        await V.click('#watchQuit'); await V.wait_for_timeout(500); await V.evaluate("import('/src/ui/watch.js').then(m => m.watchCode('ZZZZZ', 'Zoé'))"); await V.wait_for_timeout(3500); ok(await V.is_visible('#watchRetry') and 'Aucun salon' in await V.inner_text('#watchSt'), 'échec : la raison et « Réessayer »'); await V.screenshot(path='/tmp/w_ko.png'); await V.click('#watchStop'); await V.close()
+        await H.evaluate("() => { document.getElementById('btnPause').click(); document.getElementById('btnQuit').click(); }"); await H.wait_for_timeout(500)
         # partie en ligne à deux, spectateur branché avant le départ
         await salon_join(C, 'Tom', code); await salon_set(H, mode='loup', map='neige', bots=1); await watch(); await W.wait_for_timeout(300)
         await H.click('#btnReady'); await C.click('#btnReady'); await W.wait_for_timeout(6500)

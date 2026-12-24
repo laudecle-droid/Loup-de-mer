@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="28.3">
+<meta name="ldm-version" content="28.4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -112,9 +112,9 @@
   </div>
 
   <div class="screen" id="scrWatch">
-    <div class="wIco">👁</div><h2 class="head">Tu regardes <span id="watchWho"></span></h2>
+    <div class="wIco">👁</div><h2 class="head"><span id="watchTi">Tu regardes</span> <span id="watchWho"></span></h2><i class="spin" id="watchSpin" hidden></i>
     <p class="sub2" id="watchSt"></p>
-    <div class="row wrap"><button class="ghost" id="watchStop">Arrêter de regarder</button><button class="big" id="watchPlay">Rejoindre pour jouer</button></div>
+    <div class="row wrap"><button class="ghost" id="watchStop">Retour</button><button class="big" id="watchRetry" hidden>Réessayer</button><button class="big" id="watchPlay">Rejoindre pour jouer</button></div>
   </div>
   <div class="watchBar" id="watchBar" hidden><span id="watchTxt"></span><button id="watchQuit">Quitter</button></div>
   <div class="eyes" id="eyes" hidden></div>

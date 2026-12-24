@@ -216,7 +216,7 @@ async function openRoom(auto) {
   const ok = await hostRoom(mainName()); syncLocal();
   clearTimeout(again);
   if (ok || NET.role) { offTold = false; tries = 0; } else if (!auto) offlineNote(true);
-  else again = setTimeout(() => { if (!NET.role && document.querySelector('#scrOnline.on')) enterHome(); }, Math.min(120000, 15000 * 2 ** tries++));
+  else again = setTimeout(() => { if (!NET.role && !NET.joining && document.querySelector('#scrOnline.on')) enterHome(); }, Math.min(120000, 15000 * 2 ** tries++));
   renderOnline(); return ok;
 }
 
@@ -303,7 +303,7 @@ async function resumeRoom(r) {
 let autoBusy = false;
 export async function enterHome() {
   renderOnline();
-  if (!lobbyHome() || NET.role || autoBusy || resuming) return;
+  if (!lobbyHome() || NET.role || NET.joining || autoBusy || resuming) return;
   autoBusy = true;
   try { if (navigator.onLine) await openRoom(true); else offlineNote(); } finally { autoBusy = false; }
 }

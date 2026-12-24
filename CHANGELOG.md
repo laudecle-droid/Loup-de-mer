@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.4
+- **iPhone** : le jeu ne reste plus tout petit au milieu quand on tourne le téléphone (Safari donnait un moment la taille d'avant).
+- **Regarder un ami** : l'écran dit où en est la connexion, puis montre la partie, ou explique pourquoi c'est impossible, avec « Réessayer ». Elle n'est plus annulée en silence. Un téléphone sorti de veille se réinscrit tout de suite.
+- Plus de bandes noires autour des cartes sur les écrans larges.
+
 ## 28.3 — Le matin de Noël
 - **25 décembre seulement** : au réveil, un sapin, un cadeau à ouvrir en appuyant longtemps, et un coffre bathypélagique (`src/ui/noel.js`, `?noel` pour regarder la scène avant l'heure).
 - **Défis de la semaine** : ils se remplissent sous les yeux du joueur en fin de partie, dès que le serveur a compté. Une partie au-delà de la limite horaire compte aussi pour les défis.

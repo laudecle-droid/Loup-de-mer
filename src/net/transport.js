@@ -67,11 +67,13 @@ async function peerHost(code, h) {
   let back = 0, timer = 0;
   peer.on('open', () => { back = 0; });
   peer.on('disconnected', () => { clearTimeout(timer); timer = setTimeout(() => { if (!peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) { /* déjà détruit */ } }, Math.min(30000, 500 * 2 ** back++)); });
+  // téléphone sorti de veille : on se réinscrit tout de suite, sinon les amis voient le salon mais ne peuvent plus y entrer
+  const wake = () => { if (!document.hidden && !peer.destroyed && peer.disconnected) { back = 0; clearTimeout(timer); try { peer.reconnect(); } catch (e) { /* déjà détruit */ } } }; document.addEventListener('visibilitychange', wake); addEventListener('online', wake);
   return {
     send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(JSON.stringify(msg)); },
     broadcast(msg) { const s = JSON.stringify(msg); for (const c of conns.values()) if (c.open) c.send(s); },
     drop(id) { const c = conns.get(id); if (c) c.close(); },
-    close() { clearTimeout(timer); for (const c of conns.values()) c.close(); peer.destroy(); },
+    close() { document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); clearTimeout(timer); for (const c of conns.values()) c.close(); peer.destroy(); },
   };
 }
 // conseil affiché quand les deux appareils ne parviennent pas à se joindre

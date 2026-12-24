@@ -5,7 +5,13 @@ export let VIEW_BOOST = 1;   // zoom de lisibilité sur les petits écrans (tél
 /* ---------- état global ---------- */
 export const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false }), stage = $('stage');
 
+// la vraie place disponible : celle de #wrap (fixé aux quatre bords). Sur iPhone, innerWidth et innerHeight gardent un moment
+// les valeurs d'avant quand on tourne l'appareil : le jeu restait calculé pour l'écran vertical, tout petit au milieu
+const wrap = $('wrap'), room = () => [wrap.clientWidth || innerWidth, wrap.clientHeight || innerHeight];
+let seenW = 0, seenH = 0;
+export const sizeStale = () => { const [w, h] = room(); return w !== seenW || h !== seenH; };
 export function resize() {
+  const [innerWidth, innerHeight] = [seenW, seenH] = room();
   // petit écran : on prend tout l'écran (pas de marge) ; la largeur de la vue suit la forme de l'écran
   const small = innerHeight < 620 || matchMedia('(pointer: coarse)').matches, pad = small ? 0 : 24;
   const aw = Math.max(200, innerWidth - pad), ah = Math.max(200, innerHeight - pad);
