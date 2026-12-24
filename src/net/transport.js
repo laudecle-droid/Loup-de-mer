@@ -1,3 +1,4 @@
+import { FIRST_TRY, relayAsk, relayWait } from './relay.js';
 import { canRescue, rescueClient, rescueHost } from './rescue.js';
 import { iceServers } from './ice.js';
 // Transport réseau : relie les navigateurs des joueurs.
@@ -55,13 +56,19 @@ async function openPeer(Peer, id) {
 async function peerHost(code, h) {
   const Peer = await loadPeer();
   const peer = await openPeer(Peer, PREFIX + code);
-  const conns = new Map();
+  const conns = new Map(), lines = new Map();
   peer.on('error', e => { if (!PASSING.includes(e && e.type)) h.onError(peerError(e)); });   // coupure passagère : on se réinscrit en silence (ci-dessous)
   peer.on('connection', conn => {
-    conn.on('open', () => { conns.set(conn.peer, conn); h.onPeer(conn.peer); });
-    conn.on('data', d => { try { h.onData(conn.peer, typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
-    const gone = () => { if (conns.delete(conn.peer)) h.onLeave(conn.peer); };
-    conn.on('close', gone); conn.on('error', gone);
+    const id = conn.peer, gone = c => { if (conns.get(id) === c) { conns.delete(id); h.onLeave(id); } };
+    conn.on('open', () => { if (conns.has(id)) return; conns.set(id, conn); h.onPeer(id); });
+    conn.on('data', d => { if (conns.get(id) !== conn) return; const l = lines.get(code + '-' + id); if (l && !l.up) { l.close(); lines.delete(code + '-' + id); } try { h.onData(id, typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
+    conn.on('close', () => gone(conn)); conn.on('error', () => gone(conn));
+    // la liaison directe tarde : on écoute aussi sur la liaison de dernier recours. C'est l'invité qui choisit
+    setTimeout(() => {
+      if (conn.open || peer.destroyed || !canRescue()) return; let via = null;
+      relayWait(code + '-' + id, lines, { onMsg: m => h.onData(id, m), onLost: () => gone(via),
+        onUp: l => { const old = conns.get(id); if (old) { gone(old); old.close(); } via = { open: true, relay: true, send: t => l.send(t), close: () => l.close() }; conns.set(id, via); h.onPeer(id); } });
+    }, FIRST_TRY - 1000);
   });
   // perte du serveur de mise en relation (veille de l'ordinateur, panne) : les parties en cours continuent. On se réinscrit, de moins en moins vite
   let back = 0, timer = 0;
@@ -73,7 +80,8 @@ async function peerHost(code, h) {
     send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(JSON.stringify(msg)); },
     broadcast(msg) { const s = JSON.stringify(msg); for (const c of conns.values()) if (c.open) c.send(s); },
     drop(id) { const c = conns.get(id); if (c) c.close(); },
-    close() { document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); clearTimeout(timer); for (const c of conns.values()) c.close(); peer.destroy(); },
+    slowFor: id => !!(conns.get(id) || {}).relay,
+    close() { document.removeEventListener('visibilitychange', wake); removeEventListener('online', wake); clearTimeout(timer); for (const c of [...conns.values()]) c.close(); for (const l of lines.values()) l.close(); peer.destroy(); },
   };
 }
 // conseil affiché quand les deux appareils ne parviennent pas à se joindre
@@ -81,23 +89,30 @@ const LINK_HELP = ' Souvent en 4G/5G : essayez tous les deux en Wi-Fi, ou connec
 async function peerClient(code, h) {
   const Peer = await loadPeer();
   const peer = await openPeer(Peer);
-  // deux essais : une première négociation ratée (réseau mobile qui change d'adresse, relais lent) passe souvent au second
-  let conn = null, lastErr = null;
-  for (let attempt = 0; attempt < 2 && !conn; attempt++) {
-    const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
-    try {
-      await new Promise((ok, ko) => {
-        const t = setTimeout(() => ko(Object.assign(new Error('Le salon ne répond pas.'), { link: true })), 20000);
-        c.on('open', () => { clearTimeout(t); ok(); });
-        c.on('error', () => { clearTimeout(t); ko(Object.assign(new Error(peerError({ type: 'webrtc' })), { link: true })); });
-        peer.on('error', e => { clearTimeout(t); ko(Object.assign(new Error(peerError(e)), { link: e && e.type === 'webrtc', none: e && e.type === 'peer-unavailable', down: e && PASSING.includes(e.type) })); });
-      });
-      conn = c;
-    } catch (e) {
-      lastErr = e; try { c.close(); } catch (x) { /* déjà fermée */ }
-      if (!e.link) break;   // code inconnu, serveur injoignable… : inutile de réessayer
+  // deux essais : une première négociation ratée (réseau mobile qui change d'adresse, relais lent) passe souvent au second.
+  // En parallèle, après quelques secondes, la liaison de dernier recours : la première qui répond gagne
+  let conn = null, lastErr = null, line = null, stop = false, trying = null;
+  const direct = (async () => {
+    for (let attempt = 0; attempt < 2 && !conn && !stop; attempt++) {
+      const c = trying = peer.connect(PREFIX + code, { reliable: true, serialization: 'raw' });
+      try {
+        await new Promise((ok, ko) => {
+          const t = setTimeout(() => ko(Object.assign(new Error('Le salon ne répond pas.'), { link: true })), 20000);
+          c.on('open', () => { clearTimeout(t); ok(); });
+          c.on('error', () => { clearTimeout(t); ko(Object.assign(new Error(peerError({ type: 'webrtc' })), { link: true })); });
+          peer.on('error', e => { clearTimeout(t); ko(Object.assign(new Error(peerError(e)), { link: e && e.type === 'webrtc', none: e && e.type === 'peer-unavailable', down: e && PASSING.includes(e.type) })); });
+        });
+        if (stop) c.close(); else conn = c;
+      } catch (e) {
+        lastErr = e; try { c.close(); } catch (x) { /* déjà fermée */ }
+        if (!e.link) break;   // code inconnu, serveur injoignable… : inutile de réessayer
+      }
     }
-  }
+  })();
+  const relayed = canRescue() ? relayAsk(code + '-' + peer.id, () => !!conn || !!(lastErr && !lastErr.link), { onMsg: m => h.onData('host', m), onLost: () => h.onLeave('host') }, () => h.onStep && h.onStep('Liaison directe difficile : essai par le serveur du jeu…')).catch(() => null) : Promise.resolve(null);
+  await Promise.race([direct, relayed.then(l => { line = l; return l || direct; })]);
+  if (!conn && !line) line = await relayed;   // la directe a échoué : la dernière chance peut encore aboutir
+  if (!conn && line) { stop = true; try { trying.close(); } catch (e) { /* déjà fermée */ } peer.destroy(); return { slow: true, send: msg => line.send(JSON.stringify(msg)), close: () => line.close() }; }
   if (!conn) { peer.destroy(); throw Object.assign(new Error(lastErr.message + (lastErr.link ? LINK_HELP : '')), { none: lastErr.none, down: lastErr.down }); }
   conn.on('data', d => { try { h.onData('host', typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
   conn.on('close', () => h.onLeave('host'));

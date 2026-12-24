@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.7 — Rejoindre un ami, même en 4G/5G
+- **Liaison de dernier recours** : quand deux appareils n'arrivent pas à se joindre directement, la partie passe par le serveur du jeu au bout de quelques secondes (un peu moins fluide). Les deux doivent avoir la 28.7.
+
 ## 28.6 — Le trailer de Clément
 - **Trailer réécrit** : ils construisent le bonhomme, il fond au lever du jour ; plateformes, aigle, falaise au-dessus de l'océan, la zone qui se referme ; ils sautent, trouvent le cristal, le sauvent et s'élancent du tremplin. Musique seule : plus de rires ni d'effets.
 - **Titre « BANQUISE PARTY »** en grand, sans stalactites ni éclats, « Loup de Mer » dessous dans sa typo ; le trailer finit sur l'image de l'écran de chargement.

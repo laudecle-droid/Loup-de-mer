@@ -46,7 +46,7 @@ export const NET = {
   fxOut: [],         // effets à transmettre (hôte)
   stats: { corr: [], hard: 0, starve: 0, merge: 0 },   // mesures (panneau F3, tests) : écarts de prédiction, commandes en retard
 };
-const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.06;
+const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.06, SLOW = 0.1;   // SLOW : retard d'affichage en plus quand on passe par le serveur (paquets toutes les 0,1 s)
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
 let mirror = null, snaps = [], clockOff = null, seqs = [], hists = [], acc = 0, pingAt = 0;   // seqs/hists : un par joueur local de l'invité
 let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
@@ -354,7 +354,7 @@ export function recordFx(o) {
 /* ---------- INVITÉ ---------- */
 // rejoindre (ou rejoindre à nouveau après une coupure : même jeton, on retrouve sa place)
 let rejoin = null;
-const clientHandlers = () => ({ onData: clientData, onLeave: clientLost, onError: t => { NET.status = t; NET.onChange(); } });
+const clientHandlers = () => ({ onData: clientData, onLeave: clientLost, onError: t => { NET.status = t; NET.onChange(); }, onStep: t => { NET.status = t; NET.onChange(); } });
 // watch : { name, own } pour seulement regarder (nom de l'ami, mes réglages à remettre en partant)
 const hello = () => NET.link.send({ t: 'hello', name: NET.name, v: VERSION, token: NET.token, watch: NET.watch });
 export async function joinRoom(...a) { NET.joining = true; try { return await joinIt(...a); } finally { NET.joining = false; } }   // pendant ce temps, on ne rouvre pas son propre salon : cela annulait la connexion en silence
@@ -400,7 +400,7 @@ function clientData(_, m) {
     NET.token = m.token || NET.token; NET.me = m.me; saveRoom({ role: 'client', code: NET.code, name: NET.name, token: NET.token });
     const atEnd = !!document.querySelector('#scrEnd.on');
     if (G && G.net && !m.inGame) setG(null);   // la partie s'est finie pendant la coupure
-    NET.status = m.inGame && !(G && G.net) ? 'Une partie est en cours : tu joueras à la suivante.' : 'Connecté : clique sur « Prêt » quand tu veux jouer.';
+    NET.status = m.inGame && !(G && G.net) ? 'Une partie est en cours : tu joueras à la suivante.' : (NET.link && NET.link.slow ? 'Connecté par le serveur du jeu (un peu moins fluide)' : 'Connecté') + ' : clique sur « Prêt » quand tu veux jouer.';
     if (!(G && G.net)) { NET.link.send({ t: 'where', w: atEnd ? 'end' : 'lobby' }); if (!atEnd && hooks.toLobby) hooks.toLobby(); }
     sendTag(); NET.onChange(); return;
   }
@@ -513,7 +513,7 @@ export function clientFrame(dt) {
   hists.forEach(h => { if (h.length > 600) h.splice(0, h.length - 600); });
   // les autres : affichés un peu dans le passé, entre deux instantanés (mouvement régulier)
   if (snaps.length >= 2 && clockOff !== null) {
-    const rt = performance.now() / 1000 + clockOff - INTERP;
+    const rt = performance.now() / 1000 + clockOff - INTERP - (NET.link.slow ? SLOW : 0);
     let i = snaps.length - 1; while (i > 0 && snaps[i - 1].ck > rt) i--;
     // au-delà du dernier instantané (paquet en retard), on prolonge le mouvement au plus 50 ms au lieu de figer puis sauter
     const a = snaps[Math.max(0, i - 1)], b = snaps[i], gap = b.ck - a.ck, k = gap > 0 ? Math.max(0, Math.min(1 + Math.min(0.05, Math.max(0, rt - b.ck)) / gap, (rt - a.ck) / gap)) : 1;
@@ -551,7 +551,7 @@ export function hostRecord() {
 }
 function seenBy(viewer, other) {   // position de other telle que viewer la voyait
   const t = trail.get(other); if (!t || !viewer.ctrl || viewer.ctrl.kind !== 'net') return null;
-  const back = Math.min(HIST - 1, Math.round((viewer.ctrl.rtt + INTERP + 0.02) / STEP)), i = t.length / 2 - 1 - back;
+  const back = Math.min(HIST - 1, Math.round((viewer.ctrl.rtt + INTERP + (NET.link && NET.link.slowFor && NET.link.slowFor(viewer.peer) ? SLOW : 0) + 0.02) / STEP)), i = t.length / 2 - 1 - back;
   return i >= 0 ? [t[i * 2], t[i * 2 + 1]] : null;
 }
 const boxHit = (ax, ay, bx, by) => ax < bx + PW && ax + PW > bx && ay < by + PH && ay + PH > by;

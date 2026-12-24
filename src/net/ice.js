@@ -30,6 +30,6 @@ export async function testNetwork(ms = 6000) {
   const pub = seen.has('srflx'), relay = seen.has('relay');
   return { ok: pub || relay, pub, relay, types: [...seen],
     text: relay ? 'Réseau OK : connexion directe' + (pub ? '' : ' peut-être bloquée,') + ' et relais disponible.'
-      : pub ? 'Connexion directe possible, mais aucun relais joignable : en 4G/5G, la connexion peut échouer.'
-        : 'Réseau très fermé : ni connexion directe ni relais. Essayez un autre Wi-Fi.' };
+      : pub ? 'Connexion directe possible, mais aucun relais : si elle échoue, le jeu passera par son serveur au bout de quelques secondes (un peu moins fluide).'
+        : 'Réseau très fermé : le jeu passera par son serveur (un peu moins fluide). Un autre Wi-Fi ira mieux.' };
 }

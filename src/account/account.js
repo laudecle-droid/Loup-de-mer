@@ -51,7 +51,7 @@ export async function initAccount() {
   try { lib = await importRetry(SUPA_LIB); }
   catch (e) { ACC.state = 'error'; ACC.msg = 'Le service des comptes ne se charge pas (pas de réseau, ou bloqueur de publicités ?).'; emit('state'); return; }
   try {
-    ACC.sb = lib.createClient(SUPA_URL, SUPA_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: 'ldm-auth' } });
+    ACC.sb = lib.createClient(SUPA_URL, SUPA_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: 'ldm-auth' }, realtime: { params: { eventsPerSecond: 40 } } });
     const t = await ACC.sb.rpc('pseudo_check', { p: 'zz test zz' });
     if (t.error) throw t.error;
   } catch (e) { ACC.sb = null; ACC.state = 'error'; ACC.msg = frErr(e); emit('state'); return; }

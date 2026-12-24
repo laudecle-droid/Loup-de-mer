@@ -41,6 +41,28 @@ async def main():
         r = await C.evaluate(f"async c=>{{const s=await {S};const o=await s.joinRoom(c,'Invité');await new Promise(k=>setTimeout(k,900));return [o,s.NET.role,s.NET.lobby.map(l=>l.name),s.NET.status]}}", code); ok(r[:3] == [True, 'client', ['Hôte', 'Invité']], f'l’invité rejoint par le secours {r}')
         await C.evaluate(f"async()=>(await {S}).leave()"); await H.wait_for_timeout(1500); r = await H.evaluate(f"async()=>(await {S}).NET.lobby.map(l=>l.name)"); ok(r == ['Hôte'], f'il part : l’hôte le voit {r}')
         r = await C.evaluate(f"async()=>{{const s=await {S};return [await s.joinRoom('ZZZZZ','Invité'),s.NET.status]}}"); ok(r[0] is False, f'code inconnu : {r[1]}'); ok(not H.errs and not C.errs, f'aucune erreur {(H.errs + C.errs)[:2]}')
+        # les deux appareils ne se joignent pas du tout (4G/5G sans relais) : tout passe par le serveur, avec un message sur dix perdu
+        DEAF = '''const reg = new BroadcastChannel('faux-peerjs');
+export class Peer { constructor(id) { this.h = {}; this.id = id && typeof id === 'string' ? id : 'inv' + Math.random().toString(36).slice(2); this.destroyed = false; window.__last = this;
+  reg.addEventListener('message', e => { if (e.data.to !== this.id) return; const c = { peer: e.data.from, open: false, on() {}, close() {}, send() {} }; this.emit('connection', c); }); setTimeout(() => this.emit('open', this.id), 30); }
+  on(k, f) { (this.h[k] = this.h[k] || []).push(f); } emit(k, v) { (this.h[k] || []).forEach(f => f(v)); } reconnect() {} destroy() { this.destroyed = true; }
+  connect(to) { reg.postMessage({ to, from: this.id }); return { on() {}, close() {} }; } }'''
+        SB2 = SB.replace('try { bc.postMessage(m.payload); }', 'window.__n = (window.__n || 0) + 1; if (Math.random() < .1) return; try { bc.postMessage(JSON.parse(JSON.stringify(m.payload))); }')
+        ctx = await b.new_context(); P = []
+        for _ in range(2):
+            pg = await ctx.new_page(); pg.errs = []; pg.on('pageerror', lambda e, q=pg: q.errs.append(str(e)))
+            await pg.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=DEAF))
+            await pg.goto(url.replace('net=local', 'x=1')); await pg.wait_for_timeout(500); await pg.evaluate(SB2); P.append(pg)
+        H, C = P; code = await H.evaluate(f"async()=>{{const s=await {S};return await s.hostRoom('Clément')&&s.NET.code}}")
+        r = await C.evaluate(f"async c=>{{const s=await {S};const t=performance.now(),o=await s.joinRoom(c,'Frère');const d=performance.now()-t;await new Promise(k=>setTimeout(k,2500));return [o,s.NET.role,s.NET.lobby.map(l=>l.name),s.NET.status,Math.round(d/100)/10]}}", code)
+        ok(r[:3] == [True, 'client', ['Clément', 'Frère']] and r[4] < 12, f'aucune liaison directe : l’invité entre par le serveur {r}')
+        await H.evaluate(f"async()=>{{const s=await {S};const {{settings}}=await import('./src/core/state.js');settings.mode='loup';settings.map='favelas';settings.bots=1;s.hostStart()}}"); await C.wait_for_timeout(6000)
+        ST = "import('./src/core/state.js')"; t0 = asyncio.get_event_loop().time(); await H.evaluate('window.__n=0'); await C.evaluate('window.__n=0'); await C.bring_to_front(); a = await H.evaluate(f"async()=>{{const {{G}}=await {ST};return [G.state,G.players[1].x]}}")
+        await C.keyboard.down('KeyD'); await C.wait_for_timeout(700); await C.keyboard.up('KeyD'); await C.wait_for_timeout(250); await C.keyboard.down('KeyA'); await C.wait_for_timeout(700); await C.keyboard.up('KeyA'); await C.wait_for_timeout(2500)
+        q = f"async()=>{{const s=await {S},{{G}}=await {ST};return {{st:G&&G.state,me:G.players.slice(0,2).map(p=>[Math.round(p.x),Math.round(p.y)]),e:G.elapsed,n:window.__n,hard:s.NET.stats.hard,ping:s.NET.ping,starve:s.NET.stats.starve,merge:s.NET.stats.merge}}}}"
+        x, y = await H.evaluate(q), await C.evaluate(q); dur = asyncio.get_event_loop().time() - t0; print('   hôte', x, '\n   invité', y)
+        ok(x['st'] == y['st'] == 'play' and abs(x['me'][1][0] - y['me'][1][0]) < 40 and y['ping'] > 0, 'la partie tourne des deux côtés, même position'); ok((x['n'] + y['n']) / dur < 32, f"quota respecté (100 messages, chaque envoi compte double) : {(x['n'] + y['n']) / dur:.0f} envois par seconde")
+        await C.evaluate(f"async()=>(await {S}).leave()"); await H.wait_for_timeout(2500); r = await H.evaluate(f"async()=>(await {S}).NET.lobby.map(l=>l.name)"); ok(r == ['Clément'], f'il part : l’hôte le voit {r}'); ok(not H.errs and not C.errs, f'aucune erreur {(H.errs + C.errs)[:2]}')
         await b.close(); srv.shutdown()
     print('Réseau : tout est bon.' if not bad else f'{bad} échec(s)'); sys.exit(bool(bad))
 asyncio.run(main())

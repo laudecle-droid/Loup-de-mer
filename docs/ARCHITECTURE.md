@@ -192,6 +192,7 @@ En jeu : **F3** affiche images/s, temps de calcul et de dessin, graine, état de
 
 - `src/net/rescue.js` : secours quand PeerJS est en panne, par Supabase Realtime (Broadcast) ; même interface que `transport.js`.
 - `src/render/plants.js` : palmiers partagés par les cartes et les décors du salon.
+- `src/net/relay.js` : liaison de dernier recours par Supabase Broadcast, essayée 4,5 s après la liaison directe ; paquets de 0,1 s, numérotés, redemandés s'ils se perdent. Quota gratuit : 100 messages/s, 2 millions/mois (environ 40 messages/s par invité relayé). Test : `tools/reseau_test.py`.
 - `src/maps/nuages.js` : deuxième carte de l'Épervier ; `m.ep` décrit au mode ses sorties et ses poussoirs. `src/account/records.js` : records du Parcours. `src/ui/noel.js` : matin du 25 décembre (`?noel` pour l'aperçu).
 - `src/ui/logo.js` : le titre taillé dans la banquise (`drawLogo`) ; `img/titre.webp`, sur l'écran de chargement, en est tiré par `tools/make_poster.py`.
 - `src/ui/podium.js` : cérémonie de fin de tournoi, place par place ; `skipPodium()` pour passer.
