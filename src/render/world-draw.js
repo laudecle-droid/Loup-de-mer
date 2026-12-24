@@ -254,7 +254,7 @@ export function drawTravel(c) {
 
 export function drawParts(c) {
   for (const q of G.parts) {
-    const l = q.life / q.max;
+    const l = Math.min(1, q.life / q.max);   // jeu figé un instant : une bulle peut dépasser sa durée, le rayon ne doit pas devenir négatif
     if (q.kind === 'bub') { c.strokeStyle = `rgba(240,255,250,${0.85 * (1 - l)})`; c.lineWidth = 1.2; c.beginPath(); c.arc(q.x, q.y, q.r, 0, Math.PI * 2); c.stroke(); }
     else { c.globalAlpha = 1 - l; c.fillStyle = q.col; c.beginPath(); c.arc(q.x, q.y, q.r * (1 - l * 0.5), 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; }
   }

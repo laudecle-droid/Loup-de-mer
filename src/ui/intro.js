@@ -1,6 +1,6 @@
 import { $ } from '../core/util.js';
 import { SEASON } from '../cosmetics/catalog.js';
-import { audioCtx, sample } from '../core/sfx.js';
+import { audioCtx, sample, sfx } from '../core/sfx.js';
 import { current } from './screens.js';
 import { drawLogo } from './logo.js';
 import { hold } from '../core/music.js';
@@ -35,27 +35,28 @@ export async function playTrailer() {
   const now = () => a && src ? a.currentTime - t0 : performance.now() / 1000 - t0, size = () => film.size(box.clientWidth, box.clientHeight, dpr);
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (src) try { src.stop(); } catch (e) { /* déjà fini */ } src = null; };
   const session = v => { try { if (navigator.audioSession) navigator.audioSession.type = v; } catch (e) { /* ancien navigateur */ } }; session('playback');   // iPhone en silencieux : sans cela, la musique du film est muette alors que celle du salon s'entend (une pause de la musique du salon ne coupe pas non plus le film)
+  const vol = gain ? gain.gain.value : 0, fade = s => { const q = src; src = null; if (!q) return; gain.gain.cancelScheduledValues(a.currentTime); gain.gain.setValueAtTime(gain.gain.value, a.currentTime); gain.gain.linearRampToValueAtTime(0, a.currentTime + s); setTimeout(() => { try { q.stop(); } catch (e) { /* déjà fini */ } }, s * 1000 + 60); };
   let buf = null, done; const finished = new Promise(f => { done = f; });
-  const close = () => { stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; session('auto'); hold(false); done(); };
+  const close = () => { fade(1); stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 1000); busy = false; session('auto'); hold(false); done(); };
   // le titre tombe comme un bloc de banquise : au choc, l'image tremble et les fissures courent (images préparées avant)
   const logo = box.querySelector('.fmLogo'); let marks = [];
   const crackAt = k => [...logo.children].forEach((c, i) => { c.style.visibility = i === k ? 'visible' : 'hidden'; }), logos = () => { const tall = innerHeight > innerWidth; logo.classList.toggle('tall', tall); logo.replaceChildren(...[0, .4, .75, 1].map(k => { const c = document.createElement('canvas'); drawLogo(c, tall, k); return c; })); crackAt(box.classList.contains('end') ? 3 : 0); };
-  const title = anim => { box.classList.toggle('slam', !!anim); box.classList.add('end'); marks.forEach(clearTimeout); marks = []; if (!anim) { crackAt(3); return; } crackAt(0); marks = [[290, 1], [390, 2], [520, 3]].map(([ms, k]) => setTimeout(() => crackAt(k), ms)); };
-  const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; if (!box.classList.contains('end')) title(false); };
+  const title = anim => { box.classList.toggle('slam', !!anim); box.classList.add('end'); marks.forEach(clearTimeout); marks = []; if (!anim) { crackAt(3); return; } crackAt(0); marks = [setTimeout(() => { sfx.poum(1); }, 270), ...[[290, 1], [390, 2], [520, 3]].map(([ms, k]) => setTimeout(() => crackAt(k), ms))]; };
+  const end = () => { fade(2.4); stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; if (!box.classList.contains('end')) title(false); };
   const onSize = () => { if (film) { size(); if ((innerHeight > innerWidth) !== logo.classList.contains('tall')) logos(); if (!raf) film.draw(F.FILM.T); } }, onHide = () => { if (document.hidden && raf) end(); }, onKey = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { if (box.classList.contains('end')) close(); else end(); } else if ((e.code === 'Enter' || e.code === 'Space') && box.classList.contains('end')) { e.preventDefault(); close(); } };
   const start = () => {
-    box.classList.remove('end', 'slam'); marks.forEach(clearTimeout); slow = 0; prev = 0; if (a && buf) { src = a.createBufferSource(); src.buffer = buf; src.connect(gain); t0 = a.currentTime + .05; src.start(t0, F.FILM.music); } else t0 = performance.now() / 1000;
+    box.classList.remove('end', 'slam'); marks.forEach(clearTimeout); slow = 0; prev = 0; if (a && buf) { src = a.createBufferSource(); src.buffer = buf; src.connect(gain); gain.gain.cancelScheduledValues(0); gain.gain.value = vol; t0 = a.currentTime + .05; src.start(t0, F.FILM.music); } else t0 = performance.now() / 1000;
     const step = n => {
       const t = now(); if (t >= F.FILM.T) { raf = 0; end(); return; } raf = requestAnimationFrame(step); film.draw(Math.max(0, t));
       if (prev) { slow = slow * .94 + (n - prev) * .06; if (slow > 34 && t > 1.5 && dpr > .7) { dpr *= .78; slow = 18; size(); } } prev = n;   // appareil trop lent : on allège l'image
-      white.style.opacity = t < .7 ? 1 - t / .7 : t > 33.95 && t < 36.4 ? Math.min(1, (t - 33.95) / .22) * (t > 34.7 ? 1 - (t - 34.7) / 1.7 : 1) : 0;
+      white.style.opacity = F.FILM.flash(t);
       if (t > F.FILM.title && !box.classList.contains('end')) title(true);
     }; raf = requestAnimationFrame(step);
   };
   box.querySelector('.fmSkip').onclick = end; box.addEventListener('click', e => { const b = e.target.closest('[data-fm]'); if (!b) return; if (b.dataset.fm === 'go') close(); else if (film) { stop(); start(); } });
   try {
     const [T, M, B] = await Promise.all([import('../../vendor/three.module.min.js'), import('../trailer/film.js'), sample('trailer')]); buf = B; F = M; film = F.buildFilm(T, cv);
-    document.body.appendChild(box); size(); logos(); for (const t of [2, 4.6, 8.5, 10.6, 13, 16.8, 18.6, 21, 23.6, 26.5, 29.5, 33, 35.5, 38, 40]) { film.draw(t); await new Promise(requestAnimationFrame); }   // tout est préparé avant de commencer : pas d'à-coup
+    document.body.appendChild(box); size(); logos(); for (const t of [2, 4.6, 8, 10.6, 12.6, 15, 17.4, 20, 21.6, 22.6, 24, 26.5, 29, 31.5, 33.6, 34.6, 36.4, 37.6, 38.9, 40]) { film.draw(t); await new Promise(requestAnimationFrame); }   // tout est préparé avant de commencer : pas d'à-coup
   } catch (e) { console.warn('trailer', e); if (film) film.dispose(); busy = false; session('auto'); hold(false); return; }   // pas de 3D sur cet appareil : on entre dans le jeu
   addEventListener('resize', onSize); document.addEventListener('visibilitychange', onHide); addEventListener('keydown', onKey, true); if (a && a.state !== 'running') await Promise.race([a.resume(), new Promise(f => setTimeout(f, 600))]).catch(() => {}); if (a && a.state !== 'running') buf = null; start(); return finished;   // son bloqué par le navigateur : le film avance quand même
 }
