@@ -1,7 +1,8 @@
 # Historique des versions
 
-## 28.12 — Le grand feu
+## 28.13 — Le grand feu
 - **Coin du feu** : une cheminée plus grande, de vraies flammes qui montent et se déchirent, des bûches, des braises et des étincelles ; le feu éclaire les pierres et le plancher.
+- **Corail** : il s'arrête devant le feu au lieu de passer sous le compteur.
 - **Caméra** : on s'approche du feu en entrant, on recule en sortant.
 - **Son** : le crépitement est trois fois plus fort, la musique s'efface derrière lui, et il se relance tout seul s'il n'a pas pu démarrer.
 
