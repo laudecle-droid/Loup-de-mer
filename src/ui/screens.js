@@ -10,7 +10,7 @@ import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
 import { passCheck } from './season.js';
 import { playPodium } from './podium.js';
-import { quitToMenu, startGame, tourDecided, tourOrder, tourRecord } from '../game/game.js';
+import { quitToMenu, startGame, tourDecided, tourOrder, tourRanked, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
 import { renderEndReady, showLobby } from './online.js';
@@ -20,27 +20,29 @@ import { setInGame } from '../input/touch.js';
 export let current = 'scrOnline';
 // nom d'un joueur du tournoi : son pseudo en ligne (ou celui de cet écran), sinon J1, J2…
 const tourCol = i => { const c = (TOUR.cols || [])[i]; return c ? { color: safeHue(c[0]), dark: safeHue(c[1]) } : { color: PLAYER_DEFS[i].color, dark: PLAYER_DEFS[i].dark }; };
+const f1 = v => String(Math.round(safeNum(+v) * 10) / 10).replace('.', ',');
 const tourName = i => (TOUR.names && TOUR.names[i]) || `J${i + 1}`;
 // les joueurs du tournoi, classés, pour le podium
 function podiumList() {
   const skin = MAPS[mapIdFor(settings)].skin, skinFor = MODES[settings.mode].skinFor;
-  return tourOrder().map(i => ({ name: tourName(i), ...tourCol(i), look: lookFor((TOUR.wear || [])[i], tourCol(i), mapIdFor(settings)), skin: skinFor ? skinFor(i) : skin, pts: TOUR.pts[i], last: (TOUR.last || [])[i] || 0, wins: TOUR.wins[i] }));
+  return tourRanked().map(i => ({ name: tourName(i), ...tourCol(i), look: lookFor((TOUR.wear || [])[i], tourCol(i), mapIdFor(settings)), skin: skinFor ? skinFor(i) : skin, pts: TOUR.pts[i], last: (TOUR.last || [])[i] || 0, wins: TOUR.wins[i] }));
 }
 
 // tournoi en cours, au salon : manche, points de chacun
 export function tourCardHTML() {
-  return `<b class="tcT">🏆 Tournoi ${esc(MODE_INFO[TOUR.mode] ? MODE_INFO[TOUR.mode].name : '')}</b><span class="tcM">${Array.from({ length: safeNum(TOUR.bestOf, 15) }, (_, k) => `<i class="${k < TOUR.round ? 'ok' : k === TOUR.round ? 'now' : ''}"></i>`).join('')} manche ${safeNum(TOUR.round) + 1} sur ${safeNum(TOUR.bestOf, 15)}</span>
-    <span class="tcP">${tourOrder().map((i, k) => `<span style="--c:${tourCol(i).color}"><em>${k + 1}</em>${esc(tourName(i))} <b>${safeNum(TOUR.pts[i])}</b></span>`).join('')}</span>`;
+  const N = safeNum(TOUR.bestOf, 15), done = safeNum(TOUR.round), rk = tourRanked(), bots = tourOrder().filter(i => !rk.includes(i));
+  return `<div class="tcH"><b class="tcT">🏆 Tournoi ${esc(MODE_INFO[TOUR.mode] ? MODE_INFO[TOUR.mode].name : '')}</b><span class="tcM">Manche ${done + 1} sur ${N}<i class="tcD">${Array.from({ length: N }, (_, k) => `<i class="${k < done ? 'ok' : k === done ? 'now' : ''}"></i>`).join('')}</i></span></div>
+    <div class="tcP">${rk.map((i, k) => `<span style="--c:${tourCol(i).color}"><em>${k + 1}</em><u>${esc(tourName(i))}</u><b>${f1(TOUR.pts[i])} pts</b></span>`).join('')}${bots.length ? `<small>Bots, hors classement : ${bots.map(i => f1(TOUR.pts[i])).join(' · ')}</small>` : ''}</div>`;
 }
 
 // les noms viennent parfois d'autres joueurs (pseudo tapé en ligne) : toujours échappés
 export function showPodium() {
-  const ord = tourOrder();
+  const ord = tourRanked(), bots = tourOrder().filter(i => !ord.includes(i));
   const champ = ord[0], tie = ord.length > 1 && TOUR.pts[ord[0]] === TOUR.pts[ord[1]] && TOUR.wins[ord[0]] === TOUR.wins[ord[1]];
   $('podTitle').textContent = tie ? 'Égalité au sommet !' : `${tourName(champ)} remporte le tournoi !`;
   $('podTitle').style.color = tie ? '#fff' : '#ffd34d';
   $('podSub').textContent = `${MODE_INFO[settings.mode].name} · ${MAP_BUILDERS[mapIdFor(settings)]().name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
-  $('podRanks').innerHTML = ord.map((i, k) => { const d = tourCol(i); return `<div class="rk" style="--c:${d.color}"><b>${k + 1}</b><span class="n">${esc(tourName(i))}</span><span class="t">${safeNum(TOUR.pts[i])} point${TOUR.pts[i] > 1 ? 's' : ''} · ${safeNum(TOUR.wins[i])} victoire${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
+  $('podRanks').innerHTML = [...ord, ...bots].map((i, k) => { const d = tourCol(i); return `<div class="rk${k < ord.length ? '' : ' off'}" style="--c:${d.color}"><b>${k < ord.length ? k + 1 : '🤖'}</b><span class="n">${esc(tourName(i))}</span><span class="t">${f1(TOUR.pts[i])} point${TOUR.pts[i] >= 2 ? 's' : ''} · ${safeNum(TOUR.wins[i])} victoire${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
   TOUR.over = true;
   $('scrPodium').classList.remove('done'); show('scrPodium');
   playPodium($('podCv'), podiumList(), true, () => $('scrPodium').classList.add('done'));   // le classement et les boutons arrivent après la cérémonie
@@ -71,9 +73,9 @@ export function buildResults() {
   $('scrEnd').classList.toggle('podLay', !!TOUR || !r.flop); $('tourBox').hidden = !TOUR;
   if (TOUR) {
     const done = tourDecided();
-    $('tourBox').textContent = `🏆 Tournoi · manche ${TOUR.round} sur ${TOUR.bestOf} terminée`;
+    $('tourBox').textContent = `Résultat de la manche ${TOUR.round} sur ${TOUR.bestOf}`;
     $('btnAgain').textContent = done ? 'Voir le podium' : 'Manche suivante'; $('btnMenu').textContent = '‹ Salon';
-    showHooks.scrEnd = () => { if (TOUR) playPodium($('endCv'), podiumList(), false); };
+    showHooks.scrEnd = () => { if (TOUR) playPodium($('endCv'), podiumList(), false, null, `Tournoi · classement après ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''}`); };
   } else {
     $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = '‹ Salon';
     // podium à chaque fin de partie : le vainqueur y fait sa danse
@@ -90,7 +92,7 @@ export function buildResults() {
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').classList.toggle('many', r.rows.length > 4);
-  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${i + 1}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span></div>`).join('');
+  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${i + 1}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span>${TOUR && TOUR.last ? `<span class="plus">+${f1(TOUR.last[G.players.indexOf(o.p)])}</span>` : ''}</div>`).join('');
 }
 
 /* =========================================================

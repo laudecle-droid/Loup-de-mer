@@ -97,7 +97,7 @@ export function drawHUD() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ce.low ? (Math.floor(T * 4) % 2 ? '#ff6b6b' : '#fff') : '#fff';
   ctx.fillText(ce.text, VW / 2, 23);
-  if (ce.sub) { ctx.font = `800 13px ${FONT}`; const sw = ctx.measureText(ce.sub).width + 24, y = TOUR ? 60 : 42; rr(ctx, VW / 2 - sw / 2, y, sw, 22, 11); ctx.fillStyle = 'rgba(8,22,30,.6)'; ctx.fill(); ctx.fillStyle = '#ffe08a'; ctx.fillText(ce.sub, VW / 2, y + 11.5); }
+  if (ce.sub) { ctx.font = `800 13px ${FONT}`; const sw = ctx.measureText(ce.sub).width + 24, y = TOUR ? 64 : 42; rr(ctx, VW / 2 - sw / 2, y, sw, 22, 11); ctx.fillStyle = 'rgba(8,22,30,.6)'; ctx.fill(); ctx.fillStyle = '#ffe08a'; ctx.fillText(ce.sub, VW / 2, y + 11.5); }
   const chips = md.chips(), CW = chips.length > 4 ? 112 : 126, chipX = i => [10, VW - 10 - CW, 18 + CW, VW - 18 - 2 * CW, 26 + 2 * CW, VW - 26 - 3 * CW][i];
   chips.forEach((ch, i) => {
     const p = ch.p, x = chipX(i);
@@ -109,9 +109,11 @@ export function drawHUD() {
     if (ch.hot && ch.flag) { ctx.fillStyle = p.color; ctx.fillRect(x + 53, 15, 2, 14); ctx.fillRect(x + 55, 15, 9, 6); }
     ctx.textAlign = 'right'; ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(ch.val, x + CW - 10, 23);
   });
-  if (TOUR) { ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}/${TOUR.bestOf}`, VW / 2, 50);
-    ctx.textAlign = 'left';
-    chips.forEach((ch, i) => { const x = chipX(i), k = ch.p.id - 1; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(`${TOUR.pts[k]} pts cumulés · ${TOUR.wins[k]}★`, x + 12, 50); }); }
+  if (TOUR) {   // tournoi : manche au centre, total de chacun sous son nom, sur fond sombre (sinon illisible devant les branches)
+    const tag = (t, x, w, al, col) => { rr(ctx, x, 41, w, 19, 9.5); ctx.fillStyle = 'rgba(8,22,30,.62)'; ctx.fill(); ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(t, x + w / 2, 51); }, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+    ctx.font = `800 12px ${FONT}`; { const t = `Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}/${TOUR.bestOf}`, w = ctx.measureText(t).width + 22; tag(t, VW / 2 - w / 2, w, 'center', '#ffe08a'); }
+    if (TOUR.round) chips.forEach((ch, i) => { const k = ch.p.id - 1, t = `${f1(TOUR.pts[k])} pts${TOUR.wins[k] ? ` · ${TOUR.wins[k]}★` : ''}`, w = ctx.measureText(t).width + 20; tag(t, chipX(i) + CW / 2 - w / 2, w, 'center', '#fff'); });
+  }
   if (G.state === 'countdown') {
     const n = Math.ceil(G.cd), s = 1 + (G.cd - Math.floor(G.cd)) * 0.25;
     ctx.save(); ctx.globalAlpha = 0.8; ctx.translate(VW / 2, 120); ctx.scale(s, s); outlinedText(String(n), 0, 0, 72, '#fff'); ctx.restore();

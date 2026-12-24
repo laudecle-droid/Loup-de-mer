@@ -26,7 +26,7 @@ async def main():
             if k < 3:
                 await H.click('#btnAgain'); await C.click('#btnAgain'); await C.wait_for_timeout(700)
                 s = [await x.inner_text('#tourCard') for x in (H, C)]
-                ok(all(f'manche {k + 1} sur 3' in v and 'Hôte' in v and 'Invité' in v for v in s) and 'Arrêter' in s[0] and 'Arrêter' not in s[1], f'salon : manche {k + 1} et points en vue, seul le chef peut arrêter')
+                ok(all(f'Manche {k + 1} sur 3' in v and 'Hôte' in v and 'Invité' in v for v in s) and 'Arrêter' in s[0] and 'Arrêter' not in s[1], f'salon : manche {k + 1} et points en vue, seul le chef peut arrêter')
         await C.screenshot(path='/tmp/tour_invite.png'); await H.click('#btnAgain'); await C.click('#btnAgain'); await C.wait_for_timeout(500)
         ids = [await x.evaluate("document.querySelector('.screen.on').id") for x in (H, C)]; ok(ids == ['scrPodium'] * 2, f'podium final chez les deux {ids}')
         await H.click('#btnPodAgain'); await H.wait_for_timeout(400); ok(await H.is_hidden('#tourCard'), 'tournoi fini : plus rien au salon')

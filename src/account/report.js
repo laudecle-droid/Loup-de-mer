@@ -5,6 +5,7 @@ import { SEATS } from './seats.js';
 import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
 import { rankOf } from '../game/game.js';
+import { setBar } from './points.js';
 // Points de ligue, sans pouvoir tricher en trafiquant ce que le jeu envoie :
 // - au début de la partie, le serveur ouvre un ticket (mode, carte, adversaires fixés ; heure de départ notée par lui) ;
 //   en ligne, chaque invité avec compte s'y inscrit ; sur un même écran, les places J2, J3… aussi ;
@@ -49,8 +50,11 @@ export function reportStart() {
     return id;
   })().catch(() => null);
 }
+// le barème réglé par l'administrateur : il sert au total du tournoi et aux points affichés pendant la partie
+function loadBar(n = 0) { if (ACC.on && ACC.sb) ACC.sb.rpc('league_rules').then(r => { if (r.data && r.data.bar) { setBar(r.data.bar); ACC.oldBase = r.data.bar.pa_step === undefined; } }, () => {}); else if (n < 20) setTimeout(() => loadBar(n + 1), 1500); }
 // en ligne, chez l'invité : il s'inscrit sur le ticket de l'hôte (branché au démarrage, après le chargement des modules)
 export function initReport() {
+  loadBar();
   NET.onTicket = id => {
     if (!ACC.on || !ACC.user || !G) return;
     const g = G;
@@ -106,7 +110,7 @@ const LINE = {
   loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_place: th,
   ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
   dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
-  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
+  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_top: n => n === 1 ? 'premier au fond' : `${n}e au fond`, dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
   to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
 };
 export function detailHTML(d) {

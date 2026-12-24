@@ -129,9 +129,11 @@ update public.league_settings set game_cap = greatest(game_cap, 100), v = 4 wher
 update public.league_settings set bar = bar - 'pa_win', v = 5 where v < 5;
 -- barème v6 (28.3) : Loup, la place compte et plus le temps passé en loup ; Parcours, le chat gagne de moins en moins avec le temps, la souris de plus en plus
 update public.league_settings set bar = bar - 'pa_win' - 'pa_lever' - 'pa_pearl' - 'pa_catch' - 'loup_time', v = 6 where v < 6;
+-- barème v7 (28.8) : Parcours par paliers de 5 s (chat 10, 9, 8… ; souris 1, 2, 3…), Dropper bien plus pour les premiers arrivés, Drapeau × 0,4
+update public.league_settings set bar = bar - 'pa_win' - 'pa_min' - 'pa_time' - 'dp_place' - 'dp_first' - 'dp_end', mode_mult = mode_mult || '{"drapeau":0.4}', v = 7 where v < 7;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
 as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_place":10,"dp_first":3,"dp_end":5,"pa_win":10,"pa_min":2,"pa_time":90,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":3,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -424,16 +426,17 @@ begin
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('zo_place', place, round(pl * (b->>'zo_place')::numeric, 1))); end if;
     if (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('zo_last', 1, (b->>'zo_last')::numeric)); end if;
   elsif md = 'dropper' then
-    if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dp_place', place, round(pl * (b->>'dp_place')::numeric, 1))); end if;
-    if v1 = 1 and (r->>2) = '1' and n > 1 then o := o || jsonb_build_array(jsonb_build_array('dp_first', 1, (b->>'dp_first')::numeric)); end if;
+    -- le premier au fond prend presque tout, puis de moins en moins : la part de joueurs battus, au carré
+    if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dp_top', place, round(pl * pl * (b->>'dp_top')::numeric, 1))); end if;
     if v1 = 1 then o := o || jsonb_build_array(jsonb_build_array('dp_end', 1, (b->>'dp_end')::numeric)); end if;
   elsif md = 'parcours' then
-    -- v2 : souris (1) ou chat (0). Chat : tout s'il attrape la souris dans les 15 premières secondes, puis de moins en moins.
-    -- Souris : tout si elle rentre avec la perle ; prise, elle garde ce qu'elle a tenu, de plus en plus avec le temps.
-    tot := (b->>'pa_win')::numeric; k := greatest(16, (b->>'pa_time')::int);
+    -- v2 : souris (1) ou chat (0) ; v3 : secondes jouées, retenues si elles collent à la durée mesurée ici.
+    -- Le chat part de 10 et perd 1 point toutes les 5 s ; la souris prise a gagné 1 point toutes les 5 s, et 10 si elle rentre avec la perle.
+    if v3 between sec - 15 and sec then k := v3; else k := sec; end if;
+    tot := (b->>'pa_win')::numeric; best := floor(k / greatest(1, (b->>'pa_step')::numeric));
     if v2 = 1 and (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, tot));
-    elsif v2 = 1 then o := o || jsonb_build_array(jsonb_build_array('pa_hold', sec, round(greatest(0, tot - (b->>'pa_min')::numeric) * least(1, sec::numeric / k), 1)));
-    elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_catch', sec, round(tot - greatest(0, tot - (b->>'pa_min')::numeric) * least(1, greatest(0, sec - 15)::numeric / (k - 15)), 1))); end if;
+    elsif v2 = 1 then if best > 0 then o := o || jsonb_build_array(jsonb_build_array('pa_hold', k, least(tot - 1, best))); end if;
+    elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_catch', k, greatest(1, tot - best))); end if;
   end if;
   return o;
 end $$;
@@ -446,17 +449,18 @@ declare o jsonb; played int; mine int; me numeric; top numeric; k numeric;
 begin
   if t.tour is null or t.tour_n is distinct from t.tour_of or t.tour_of < 3 then return '[]'; end if;
   select count(distinct q.tour_n) into played from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.tour_of = t.tour_of and q.mode = t.mode
-    and q.done_at is not null and not q.disputed and q.sec >= s.min_seconds and q.started_at > now() - interval '4 hours';
+    and q.done_at is not null and not q.disputed and q.sec >= (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) and q.started_at > now() - interval '4 hours';
   if played < t.tour_of or exists (select 1 from public.tickets q where q.tour = t.tour and q.tour_n = t.tour_of and q.done_at is not null and q.id <> t.id) then return '[]'; end if;
   -- participation : avoir joué au moins la moitié des manches, dont la dernière
   select count(distinct q.tour_n) into mine from public.tickets q join public.ticket_players tp on tp.ticket = q.id where q.tour = t.tour and q.owner is not distinct from t.owner and tp.user_id = x_user;
   if mine * 2 < t.tour_of then return '[]'; end if;
   o := jsonb_build_array(jsonb_build_array('to_play', t.tour_of, (b->>'to_play')::numeric));
-  -- même calcul que le jeu (tourRecord) : points du Drapeau, sinon points de place ; à égalité, le nombre de victoires
-  with man as (select distinct on (q.tour_n) q.rows as rk from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.done_at is not null order by q.tour_n, q.done_at desc),
-    cum as (select (e->>0)::int as slot, sum(case when t.mode = 'drapeau' then (e->>3)::int else jsonb_array_length(rk) - (e->>1)::int end) * 1000 + sum((e->>2)::int) as v
+  -- même calcul que le jeu (tourRecord) : la somme des points d'action de chaque manche ; à égalité, le nombre de victoires.
+  -- S'il y a au moins deux joueurs, les bots sont hors classement
+  with man as (select distinct on (q.tour_n) q.rows as rk, q.sec as sc from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.done_at is not null order by q.tour_n, q.done_at desc),
+    cum as (select (e->>0)::int as slot, sum((select coalesce(sum((l->>2)::numeric), 0) from jsonb_array_elements(public.ldm_score(t.mode, rk, e, jsonb_array_length(rk), sc, b)) l)) * 1000 + sum((e->>2)::int) as v
             from man, jsonb_array_elements(rk) e group by 1)
-  select max(v) filter (where slot = x_slot), max(v) into me, top from cum;
+  select max(v) filter (where slot = x_slot), max(v) into me, top from cum where t.humans < 2 or slot < t.humans;
   if me is not null and me = top then
     k := case when t.tour_of < 5 then 1 when t.tour_of < 7 then (b->>'to_mult5')::numeric else (b->>'to_mult7')::numeric end;
     o := o || jsonb_build_array(jsonb_build_array('to_win', t.tour_of, round((b->>'to_win')::numeric * k, 1)));

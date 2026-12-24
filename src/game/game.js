@@ -13,6 +13,7 @@ import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
+import { score, total } from '../account/points.js';
 import { seatName } from '../account/seats.js';
 import { seedGame } from '../core/rng.js';
 import { setupBots, updateBots } from '../bots/bots.js';
@@ -84,10 +85,12 @@ export function endGame(text, force) {
 }
 
 // Tournoi : toutes les manches sont jouées ; le classement se fait au cumul des points de toutes les manches
-// (les vrais points du mode quand il en a — Drapeau —, sinon des points de place : dernier 0, avant-dernier 1…),
+// calculés comme les points de ligue (voir account/points.js : touches, place, nids, perle…),
 // puis au nombre de victoires en cas d'égalité.
 export function tourDecided() { return TOUR.round >= TOUR.bestOf; }
 
+// au classement : les joueurs. Les bots n'y sont que s'il n'y a qu'un joueur (sinon ils jouent, mais hors podium)
+export const tourRanked = () => { const b = TOUR.bots || [], h = b.filter(v => !v).length; return tourOrder().filter(i => h < 2 || !b[i]); };
 export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.pts[b] - TOUR.pts[a]) || (TOUR.wins[b] - TOUR.wins[a])); }
 
 // le résultat de la partie, tel qu'envoyé au serveur (en ligne : celui de l'hôte, reçu par tous) :
@@ -102,7 +105,8 @@ export function tourRecord(r) {
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
   // (même calcul que le serveur, ldm_tour : il refait le classement pour le bonus du vainqueur)
   const rk = rankOf(r); TOUR.last = Array(6).fill(0);
-  for (const [i, place, , a] of rk) { const v = settings.mode === 'drapeau' ? a : rk.length - place; TOUR.last[i] = v; TOUR.pts[i] += v; }
+  const sec = Math.floor(G.elapsed); for (const r1 of rk) { const i = r1[0], v = total(score(settings.mode, rk, r1, sec)); TOUR.last[i] = v; TOUR.pts[i] = Math.round((TOUR.pts[i] + v) * 10) / 10; }
+  TOUR.bots = G.players.map(p => p.bot ? 1 : 0);
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 

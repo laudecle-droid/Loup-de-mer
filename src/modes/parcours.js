@@ -7,6 +7,7 @@ import { clamp } from '../core/util.js';
 import { endGame } from '../game/game.js';
 import { gint } from '../core/rng.js';
 import { newPlayer } from '../engine/player.js';
+import { parcoursNow } from '../account/points.js';
 /* ---------------- PARCOURS ---------------- */
 export let parcoursMouse = gint(2);
 
@@ -61,13 +62,13 @@ export const ModeParcours = {
   },
   isWolf: () => false,
   cdText: () => [`Souris : ${G.mouse.name}  ·  Chat : ${G.cat.name}`, '#fff'],
-  center: () => ({ text: G.goalTaken ? 'Retour !' : (G.trapOpen ? 'Trappe ouverte' : 'Levier ?'), low: false }),
+  center: () => ({ text: G.goalTaken ? 'Retour !' : (G.trapOpen ? 'Trappe ouverte' : 'Levier ?'), low: false, sub: G.state === 'play' ? (q => `Chat ${q.cat} pts · Souris ${q.mouse} pts`)(parcoursNow(G.elapsed)) : '' }),
   chips: () => chipsBasic(p => ({ hot: p.role === 'cat', val: p.role === 'cat' ? 'chat' : 'souris' })),
-  stats: p => [0, p.role === 'mouse' ? 1 : 0, 0],   // points de ligue
+  stats: p => [0, p.role === 'mouse' ? 1 : 0, Math.floor(G.elapsed)],   // points de ligue : souris ou chat, secondes jouées
   results() {
     if (!G.swapped) { G.swapped = true; parcoursMouse = 1 - parcoursMouse; } // on échange les rôles pour la partie suivante
     const w = G.won === 'mouse' ? G.mouse : G.cat, l = w === G.mouse ? G.cat : G.mouse;
     return { winners: [w], title: `${w.role === 'mouse' ? 'La souris' : 'Le chat'} gagne !`, color: w.color, sub: `${w.name} gagne · on échange les rôles en rejouant`,
-      rows: [{ p: w, tag: w.role === 'cat' ? 'CHAT' : 'SOURIS', txt: 'vainqueur' }, { p: l, tag: '', txt: l.role === 'cat' ? 'chat' : 'souris' }] };
+      rows: [{ p: w, tag: w.role === 'cat' ? 'CHAT' : 'SOURIS', txt: `vainqueur en ${Math.floor(G.elapsed)} s` }, { p: l, tag: '', txt: l.role === 'cat' ? 'chat' : 'souris' }] };
   },
 };

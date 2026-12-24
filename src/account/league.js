@@ -51,10 +51,10 @@ const RULES = b => [
   ['epervier', '🦅', 'Épervier', [`Épervier du début : <b>+${n1(b.ep_catch)}</b> par prise`, `<b>+${n1(b.ep_all)}</b> s’il prend tout le monde en une manche, puis 1 de moins par manche`, `Oiseaux : <b>+${n1(b.ep_nest)}</b> par nid rejoint, × ${n1(b.ep_mult)} à chaque manche de plus`]],
   ['drapeau', '🚩', 'Drapeau', [`Ton score <b>÷ ${n1(b.dr_div)}</b>`, `<b>+${n1(b.dr_flag)}</b> si tu as le drapeau à la fin`, `<b>+${n1(b.dr_best)}</b> pour le meilleur score`]],
   ['zone', '❤️', 'Zone', [`<b>+${n1(b.zo_hit)}</b> par saut sur la tête`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],
-  ['dropper', '🪂', 'Dropper', [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`, ...(b.dp_first === undefined ? [] : [`<b>+${n1(b.dp_first)}</b> au premier arrivé`]), `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
-  ['parcours', '🧀', 'Parcours', b.pa_time === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
-    : [`Chat : <b>+${n1(b.pa_win)}</b> s’il attrape la souris en moins de 15 s, puis de moins en moins (${n1(b.pa_min)} au bout de ${n1(b.pa_time)} s)`, `Souris : <b>+${n1(b.pa_win)}</b> si elle rapporte la perle. Prise, elle garde des points : plus elle a tenu, plus elle en a (${n1(b.pa_win - b.pa_min)} au plus)`]],
-  ['', '🏆', 'Tournoi', [`<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
+  ['dropper', '🪂', 'Dropper', b.dp_top === undefined ? [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`] : [`<b>+${n1(b.dp_top)}</b> au premier au fond, puis de moins en moins (à 4 : ${[1, 2, 3].map(k => n1(b.dp_top * ((4 - k) / 3) ** 2)).join(', ')}, 0)`, `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
+  ['parcours', '🧀', 'Parcours', b.pa_step === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
+    : [`Chat : <b>+${n1(b.pa_win)}</b>, puis 1 point de moins toutes les ${n1(b.pa_step)} s : attrape-la vite`, `Souris : 1 point de plus toutes les ${n1(b.pa_step)} s tant qu’elle court, et <b>+${n1(b.pa_win)}</b> si elle rapporte la perle`]],
+  ['', '🏆', 'Tournoi', [`À chaque manche, tes points s’additionnent : le meilleur total gagne`, `<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
 ];
 function rulesHTML(R) {
   if (!R || !R.bar) return '';

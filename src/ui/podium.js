@@ -14,11 +14,15 @@ const cl01 = v => Math.max(0, Math.min(1, v)), out = k => 1 - (1 - k) ** 3, io =
 const back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;   // dépasse un peu puis revient
 const SLOT = [0, -1, 1, -2, 2, 3], STEP = 64, TALL = [66, 46, 32, 15, 15, 15], QUICK = [1.15, .8, .45, 1.6, 1.7, 1.8];
 const METAL = [['#ffe58a', '#f2b01e', '#a86a08'], ['#f3f7fc', '#b9c6d8', '#6d7d94'], ['#f5bf92', '#cf8347', '#7d441c'], ['#5b83a6', '#35587a', '#1b3450']];
-let cv = null, list = [], final = false, t0 = 0, raf = 0, conf = [], at = QUICK, end = 0, done = null, told = {}, bg = null;
+// podium provisoire du tournoi : des marches de glace, pour ne pas le confondre avec celui d'une partie
+const ICEM = [['#f4fdff', '#8fdcf2', '#2f86b4'], ['#dff5fc', '#6fbcd9', '#28698f'], ['#cbe9f4', '#5a9dbd', '#215a7c'], ['#8fb9cc', '#41728c', '#1b3f55']];
+const f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+let cv = null, list = [], label = '', final = false, t0 = 0, raf = 0, conf = [], at = QUICK, end = 0, done = null, told = {}, bg = null;
 
 // l : [{ name, color, dark, skin, look, pts, last, wins }], déjà classés ; fin : la cérémonie du tournoi ; whenDone : appelé quand elle est finie
-export function playPodium(canvas, l, fin, whenDone) {
-  cv = canvas; list = l.slice(0, 6); final = !!fin; t0 = performance.now(); told = {}; done = whenDone || null; at = QUICK.slice(); end = 0; bg = null;
+// lab : podium provisoire d'un tournoi, avec son bandeau
+export function playPodium(canvas, l, fin, whenDone, lab = '') {
+  cv = canvas; label = lab; list = l.slice(0, 6); final = !!fin; t0 = performance.now(); told = {}; done = whenDone || null; at = QUICK.slice(); end = 0; bg = null;
   if (final) { let t = 1; for (let i = list.length - 1; i >= 0; i--) { if (i === 0) t += list.length > 1 ? 1.5 : 0; at[i] = t; t += i > 2 ? 1.5 : i > 0 ? 2 : 2.4; } end = t; }   // du dernier au premier, avec un silence avant le vainqueur
   const r = mulberry32(9); conf = final ? Array.from({ length: 110 }, (_, i) => ({ x: r(), y: -r() * 1.1, v: .16 + r() * .2, a: r() * 6, c: ['#ffd34d', '#ff6b6b', '#5fe3ee', '#8ff0a4', '#c99bff', '#ffffff'][i % 6], s: 4 + r() * 5 })) : [];
   if (!final) sfx.play('foule', .22, 1, 3);   // bref et discret
@@ -43,7 +47,7 @@ function text(c, s, x, y, fs, col, w = 900, max = 0) { c.font = `${w} ${fs}px "N
 const lite = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.round(v + (255 - v) * k); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 // une marche : métal brossé, dessus clair, numéro gravé ; on : allumée (sinon une silhouette dans l'ombre)
 function block(c, i, h, x, on) {
-  const w = 60, [a, b, d] = METAL[Math.min(3, i)], g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, d); g.addColorStop(.22, b); g.addColorStop(.5, a); g.addColorStop(.72, b); g.addColorStop(1, d);
+  const w = 60, [a, b, d] = (label ? ICEM : METAL)[Math.min(3, i)], g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, d); g.addColorStop(.22, b); g.addColorStop(.5, a); g.addColorStop(.72, b); g.addColorStop(1, d);
   c.fillStyle = g; c.beginPath(); c.roundRect(x - w / 2, -h, w, h, [6, 6, 0, 0]); c.fill(); const v = c.createLinearGradient(0, -h, 0, 0); v.addColorStop(0, 'rgba(255,255,255,.12)'); v.addColorStop(1, 'rgba(10,20,50,.38)'); c.fillStyle = v; c.beginPath(); c.roundRect(x - w / 2, -h, w, h, [6, 6, 0, 0]); c.fill();
   c.fillStyle = a; c.beginPath(); c.roundRect(x - w / 2 - 2, -h - 4, w + 4, 7, 3.5); c.fill(); c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.roundRect(x - w / 2 + 3, -h - 3, w - 6, 1.6, .8); c.fill();
   if (on < 1) { c.fillStyle = `rgba(8,18,40,${.72 * (1 - on)})`; c.beginPath(); c.roundRect(x - w / 2 - 2, -h - 4, w + 4, h + 4, [6, 6, 0, 0]); c.fill(); }
@@ -58,7 +62,7 @@ function draw(t) {
   // la place à l'honneur : la caméra glisse d'une marche à l'autre, puis montre tout le monde
   let foc = mid; if (final) { for (let i = n - 1; i >= 0; i--) foc = mixn(foc, SLOT[i] * .8 + mid * .2, io(cl01((t - at[i] + .55) / .6))); foc = mixn(foc, mid, rest); }
   // à la fin de la cérémonie, la scène se range à gauche (ou en haut sur un téléphone) pour laisser la place au classement
-  const bx = final ? tall ? 1 : mixn(1, .62, rest) : 1, by = final ? tall ? mixn(.86, .52, rest) : .86 : 1, cx = W * bx / 2, fy = H * by * (final ? .8 : .78), wide = n * STEP + 34, near = Math.min(W / 210, H * by / 190), far = Math.min(W * bx / wide, H * by / (final ? 178 : 168)), k = final ? mixn(Math.min(near, far * 1.5), far, rest) * mixn(.86, 1, io(cl01(t / 1.2))) : far * mixn(.62, 1, out(cl01(t / 1.9)));
+  const bx = final ? tall ? 1 : mixn(1, .62, rest) : 1, by = final ? tall ? mixn(.86, .52, rest) : .86 : 1, cx = W * bx / 2, fy = H * by * (final ? .8 : .78), wide = n * STEP + 34, near = Math.min(W / 210, H * by / 190), far = Math.min(W * bx / wide, H * by / (final ? 178 : label ? 188 : 168)), k = final ? mixn(Math.min(near, far * 1.5), far, rest) * mixn(.86, 1, io(cl01(t / 1.2))) : far * mixn(.62, 1, out(cl01(t / 1.9)));
   const X = i => cx + (SLOT[i] - foc) * STEP * k, win = final ? cl01((t - at[0] - .5) / .7) : 0;
   if (final) {   // le décor de la carte, dans la pénombre ; il s'éclaire à l'arrivée du vainqueur
     if (!bg) { bg = document.createElement('canvas'); bg.width = Math.round(W); bg.height = Math.round(H); try { paintScene(bg.getContext('2d'), mapIdFor(settings), W, H, H * .7); } catch (e) { console.warn(e); } }
@@ -79,13 +83,18 @@ function draw(t) {
     // l'annonce de chaque place, en haut, derrière celui qui tombe
     if (cur >= 0 && rest < 1) { const a = t - at[cur] - .35, next = cur ? at[cur - 1] - .5 : 1e9, al = cl01(a * 5) * cl01((next - t) * 4) * (1 - rest), z = .7 + .3 * back(cl01(a / .3)); if (a > 0 && al > 0) { c.save(); c.globalAlpha = al; c.translate(W / 2, H * (tall ? .13 : .12)); c.scale(z, z); const fs = Math.min(W * .1, H * .1); if (cur) text(c, `${cur + 1}e place`, 0, 0, fs, METAL[Math.min(3, cur)][0]); else { text(c, 'Vainqueur !', 0, 0, fs * 1.25, '#ffd34d', 900, W * .9); } c.restore(); } }
   }
+  if (label) {   // le bandeau du tournoi, tendu au-dessus du podium
+    const fs = Math.max(11, Math.min(W * .042, H * .062, 22)), a = out(cl01(t / .5)); c.save(); c.globalAlpha = a; c.font = `900 ${fs}px "Nunito",system-ui,sans-serif`; const w = Math.min(W - 16, c.measureText(label).width + fs * 2.4), y = fs * 1.25 - (1 - a) * 20;
+    c.translate(W / 2, y); const q = c.createLinearGradient(-w / 2, 0, w / 2, 0); q.addColorStop(0, '#1f6f96'); q.addColorStop(.5, '#3fb3d6'); q.addColorStop(1, '#1f6f96'); c.fillStyle = '#134a68'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * w / 2, -fs * .45); c.lineTo(d * (w / 2 + fs), -fs * .45); c.lineTo(d * (w / 2 + fs * .6), fs * .4); c.lineTo(d * (w / 2 + fs), fs * 1.2); c.lineTo(d * w / 2, fs * 1.2); c.fill(); }
+    c.fillStyle = q; c.beginPath(); c.roundRect(-w / 2, -fs * .85, w, fs * 1.75, fs * .3); c.fill(); text(c, label, 0, 0, fs, '#ffffff', 900, w - fs); c.restore();
+  }
   c.save(); c.translate(cx, fy); c.scale(k, k); c.translate(-foc * STEP, 0);
   const pos = list.map((e, i) => { const a = t - at[i], up = final ? 1 : back(cl01(a / .55)); return { e, i, a, h: TALL[i] * Math.max(0, up), x: SLOT[i] * STEP, on: final ? cl01((a + .25) / .35) : 1 }; });
   for (const p of pos) if (p.h > 1) { c.save(); c.scale(1, -.42); c.globalAlpha = .16; block(c, p.i, p.h, p.x, p.on); c.restore(); }
   for (const p of [...pos].reverse()) {
     if (p.h > 1) block(c, p.i, p.h, p.x, p.on);
     // le nom et les points, au pied de la marche
-    if (p.a > .5) { c.globalAlpha = cl01((p.a - .5) * 4); text(c, p.e.name, p.x, 12, 11, lite(p.e.color, .4), 900, STEP - 6); if (p.e.pts !== null) { const q = cl01((p.a - .8) / .9), v = Math.round(final ? p.e.pts * out(q) : p.e.pts - p.e.last * (1 - out(q))); text(c, `${v} pt${v > 1 ? 's' : ''}`, p.x, 24, 9, '#ffe08a'); if (!final && p.e.last > 0 && p.a > .7 && p.a < 2.8) { const r = (p.a - .7) / 2.1; c.globalAlpha = 1 - r ** 3; text(c, `+${p.e.last}`, p.x + 22, 16 - r * 12, 9.5, '#8ff0a4'); } } c.globalAlpha = 1; }
+    if (p.a > .5) { c.globalAlpha = cl01((p.a - .5) * 4); text(c, p.e.name, p.x, 12, 11, lite(p.e.color, .4), 900, STEP - 6); if (p.e.pts !== null) { const q = cl01((p.a - .8) / .9), v = final ? p.e.pts * out(q) : p.e.pts - p.e.last * (1 - out(q)); text(c, `${q < 1 ? Math.round(v) : f1(v)} pt${v >= 2 ? 's' : ''}`, p.x, 24, 9, '#ffe08a'); if (!final && p.e.last > 0 && p.a > .7 && p.a < 2.8) { const r = (p.a - .7) / 2.1; c.globalAlpha = 1 - r ** 3; text(c, `+${f1(p.e.last)}`, p.x + 22, 16 - r * 12, 9.5, '#8ff0a4'); } } c.globalAlpha = 1; }
     // il tombe du ciel sur sa marche, s'écrase un peu, puis respire ; le premier danse
     const fa = p.a - .38; if (fa < 0) continue;
     const f = cl01(fa / .34), y = -(1 - f * f) * 170, since = fa - .34, sq = since > 0 ? Math.exp(-since * 7) * Math.cos(since * 22) * .28 : -.1, s = p.i < 3 ? 1.4 : 1.15, foot = -p.h - 4;
