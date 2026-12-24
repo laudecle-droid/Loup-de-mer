@@ -1,12 +1,16 @@
 import { $, esc, mulberry32, rr } from '../core/util.js';
 import { ACC, rpc } from '../account/account.js';
+import { MUS, setVol, toggle } from '../core/music.js';
 import { PEOPLE } from './online.js';
 import { coralIcon } from '../cosmetics/extras.js';
 import { current, show, showHooks } from './screens.js';
 import { drawWho } from '../cosmetics/looks.js';
 import { loadSeason } from '../account/season.js';
 import { openAccount } from '../account/ui.js';
+import { openMusic } from './musicpanel.js';
 import { pack, sapin } from './noel.js';
+import { saveSettings } from '../core/storage.js';
+import { settings } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
 // Au coin du feu : un salon, la nuit, la neige derrière la vitre, et le feu qui crépite. Rester là rapporte de temps en temps 1, 2 ou
 // 3 points, très rarement un corail. Le serveur décide du moment et du lot (fire_sit, supabase/4-defis.sql) ; ici on dit seulement
@@ -66,29 +70,32 @@ function mantel(c, t) {
 }
 /* ---------- le feu : de vraies flammes, calculées par la carte graphique (bruit qui monte et se déchire), en quatre teintes franches.
    Sans carte graphique, des langues souples superposées. Autour : bûches, braises, étincelles. ---------- */
-const FW = 384, FH = 384, FRAG = `precision highp float; uniform float t, k; varying vec2 u;
+const FW = 480, FH = 480, FRAG = `precision highp float; uniform float t, k; varying vec2 u;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 float fb(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
-// une nappe de flammes : sp vitesse, sd graine, H hauteur
-float sheet(vec2 p, float sp, float sd, float H) {
-  p.x += (n(vec2(sd, t * .7)) - .5) * .5 * p.y + (fb(vec2(p.x * 2. + sd, p.y * 2.2 - t * sp * .8)) - .47) * .55 * smoothstep(0., .7, p.y);
-  float tongues = .58 + .42 * n(vec2(p.x * 3.4 + sd * 3., t * .9 + sd)) + .22 * n(vec2(p.x * 8. - sd, t * 1.9)), hh = H * tongues * (1. - .62 * p.x * p.x), d = p.y / max(hh, .05);
-  float f = 1. - d + (fb(vec2(p.x * 4.2 + sd, p.y * 2.7 - t * sp)) - .47) * 1.75 * smoothstep(.02, .75, d);
-  return f - pow(abs(p.x) / .97, 5.) * 1.3; }
+// une langue : elle part de x, ondule de bas en haut, s'affine en pointe et change sans cesse de hauteur
+float tongue(vec2 p, float x, float w, float H, float s) {
+  H *= k * (.62 + .62 * n(vec2(s * 7.3, t * 1.25 + s)) + .07 * sin(t * 6.1 + s * 4.)); float y = p.y / H; if (y > 1.) return 0.;
+  float c = x * (1. - .42 * y) + smoothstep(0., .8, y) * (.075 * sin(t * 4.2 + s * 5. - p.y * 7.5) + .30 * (n(vec2(s * 3.1, t * 1.1 - p.y * 1.4)) - .5));
+  float q = w * pow(1. - y, .82) * (.72 + .5 * smoothstep(0., .25, y)); return clamp(1. - abs(p.x - c) / max(q, .002), 0., 1.) * (1. - .3 * y); }
 void main() {
-  vec2 p = vec2(u.x * 2. - 1., u.y * 1.06); float b = sheet(p, 2.1, 1.7, 1.04 * k), m = sheet(p * vec2(1.12, 1.), 2.7, 6.3, .84 * k), i = sheet(p * vec2(1.35, 1.), 3.3, 11.9, .56 * k);
-  float e = .055; vec4 c = vec4(0.);
-  c = mix(c, vec4(.80, .13, .05, 1.), .82 * smoothstep(.02, .02 + e * 3., b));
-  c = mix(c, vec4(1., .36, .06, 1.), smoothstep(.20, .20 + e * 1.6, max(b, m * .95)));
-  c = mix(c, vec4(1., .66, .14, 1.), smoothstep(.24, .24 + e * 1.5, m));
-  c = mix(c, vec4(1., .87, .38, 1.), smoothstep(.26, .26 + e * 1.6, max(i, m - .38)));
-  c = mix(c, vec4(1., .98, .82, 1.), smoothstep(.50, .50 + e * 2.4, i));
-  c *= smoothstep(1.04, .86, u.y); gl_FragColor = vec4(c.rgb * c.a, c.a); }`;
-let gl = null, glc = null, gU = null;
+  vec2 p = vec2(u.x * 2. - 1., u.y * 1.08 - .02); vec2 q = p; float up = smoothstep(.04, .55, p.y);
+  q.x += (fb(vec2(p.x * 3.1, p.y * 2.6 - t * 2.1)) - .47) * .34 * up; q.y += (fb(vec2(p.x * 3.6 + 9., p.y * 2.2 - t * 2.4)) - .47) * .20 * up;
+  float g = 1.;
+  g *= 1. - tongue(q, .02, .36, .98, 1.); g *= 1. - tongue(q, -.30, .27, .80, 2.); g *= 1. - tongue(q, .33, .27, .84, 3.); g *= 1. - tongue(q, -.56, .22, .68, 4.);
+  g *= 1. - tongue(q, .59, .22, .66, 5.); g *= 1. - tongue(q, -.14, .22, .90, 6.); g *= 1. - tongue(q, .17, .20, .72, 7.); g *= 1. - tongue(q, -.76, .13, .32, 8.); g *= 1. - tongue(q, .77, .13, .34, 9.);
+  float f = 1. - g, e = fb(vec2(p.x * 6.2, p.y * 3.1 - t * 2.9));   // le feu se déchire vers le haut
+  f -= max(0., .60 - e) * 1.5 * up * (1. - .55 * f);
+  // des flammèches se détachent et montent seules
+  float w = fb(vec2(p.x * 5.4 + 3. + .5 * sin(t + p.y * 4.), p.y * 3. - t * 2.2)) - .665 - .5 * p.x * p.x - 1.1 * abs(p.y - .66); f = max(f, w * 3.2);
+  float a = smoothstep(.02, .13, f), z = clamp(f * (1.08 - .74 * p.y) + .10 * (e - .45), 0., 1.);
+  vec3 c = mix(vec3(.62, .07, .03), vec3(.95, .25, .04), smoothstep(.04, .20, z)); c = mix(c, vec3(1., .47, .07), smoothstep(.20, .36, z)); c = mix(c, vec3(1., .70, .17), smoothstep(.38, .52, z)); c = mix(c, vec3(1., .88, .43), smoothstep(.56, .70, z)); c = mix(c, vec3(1., .975, .82), smoothstep(.78, .96, z));
+  a *= smoothstep(1.03, .88, u.y) * smoothstep(1., .93, abs(p.x)) * (1. - .28 * smoothstep(.25, .0, f)); gl_FragColor = vec4(c * a, a); }`;
+let gl = null, glc = null, gU = null, halo = null;
 function flames() {   // une seule fois : si la carte graphique refuse, on garde les langues dessinées
   if (gl !== null) return gl; gl = false; try {
-    glc = document.createElement('canvas'); glc.width = FW; glc.height = FH; const g = glc.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false }); if (!g) return gl; const P = g.createProgram();
+    glc = document.createElement('canvas'); glc.width = FW; glc.height = FH; halo = document.createElement('canvas'); halo.width = halo.height = 40; const g = glc.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false }); if (!g) return gl; const P = g.createProgram();
     for (const [k, src] of [[g.VERTEX_SHADER, 'attribute vec2 a; varying vec2 u; void main() { u = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }'], [g.FRAGMENT_SHADER, FRAG]]) { const q = g.createShader(k); g.shaderSource(q, src); g.compileShader(q); if (!g.getShaderParameter(q, g.COMPILE_STATUS)) return gl; g.attachShader(P, q); }
     g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) return gl; g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.bindAttribLocation(P, 0, 'a'); const a = g.getAttribLocation(P, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
     gU = [g.getUniformLocation(P, 't'), g.getUniformLocation(P, 'k')]; glc.addEventListener('webglcontextlost', () => { gl = false; }); gl = g;
@@ -106,7 +113,8 @@ function fire(c, t, k) {
   log(c, 456, 760, 216, -.05, 18); log(c, 548, 757, 210, .08, 17);
   if (g1) {   // la grande nappe, devant et derrière les bûches
     g1.viewport(0, 0, FW, FH); g1.uniform1f(gU[0], t % 600); g1.uniform1f(gU[1], Math.min(1.12, .92 + .12 * Math.sin(t * 1.1) * Math.sin(t * .37) + glow * .25)); g1.clearColor(0, 0, 0, 0); g1.clear(g1.COLOR_BUFFER_BIT); g1.drawArrays(g1.TRIANGLES, 0, 3);
-    c.drawImage(glc, 352, 494, 296, 280); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .1; c.drawImage(glc, 336, 480, 328, 300); c.globalAlpha = 1;
+    const b = halo.getContext('2d'); b.clearRect(0, 0, 40, 40); b.drawImage(glc, 4, 4, 32, 32);   // la même image en tout petit, étirée : un halo doux autour des flammes
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55; c.drawImage(halo, 304, 452, 392, 362); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(glc, 346, 494, 308, 280); c.globalCompositeOperation = 'lighter';
   } else { c.globalCompositeOperation = 'lighter';
     for (let L = 0; L < 4; L++) for (let i = 0; i < 18; i++) { const p = (t * (.55 + (i % 5) * .09) + i * .381 + L * .17) % 1, w = 1 - L * .2, x0 = Math.sin(i * 2.4) * 104 * w, sway = Math.sin(t * 2.3 + i + p * 5) * 13 * p, up = p * (272 - L * 46) * (1 - Math.abs(x0) / 210), z = (112 - L * 20) * (1 - p * .78) * k; c.globalAlpha = Math.sin(Math.min(1, p * 5) * Math.PI / 2) * (1 - p) ** .8; c.drawImage(spr, L * 128, 0, 128, 128, 500 + x0 * (1 - p * .6) + sway - z * .5, 752 - up - z * .85, z, z * 1.55); } c.globalAlpha = 1; }
   c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const a = .5 + .5 * Math.sin(t * 2 + i * 2.7), x = 382 + i * 8.1; g = c.createRadialGradient(x, 787, 0, x, 787, 12); g.addColorStop(0, `rgba(255,${120 + a * 90},50,${.5 + a * .45})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.fillRect(x - 12, 775, 24, 24); }
@@ -174,16 +182,24 @@ async function sit() {
 function leave() { if (leaving) return; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { show('scrOnline'); return; } leaving = Math.max(.001, cam); camT0 = performance.now(); $('scrFire').classList.add('out'); $('scrFire').classList.remove('in'); if (snd) snd.set(.25); setTimeout(() => { if (current === 'scrFire') show('scrOnline'); }, OUT); }
 const awake = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; } };
 // le crépitement (l'enregistrement choisi par Clément), en boucle. Réessayé tant qu'il n'a pas démarré : réseau lent, son pas encore permis
+// son volume à lui (0 à 10), sans toucher aux autres sons du jeu
+const fireVol = () => ((settings.fire ?? 7) / 10) ** 2 * 1.4;
 let asking = false;
 const session = v => { try { if (navigator.audioSession) navigator.audioSession.type = v; } catch (e) { /* ancien navigateur */ } };   // iPhone en silencieux : sinon le feu est muet alors que la musique s'entend
-async function soundOn() { if (snd || asking) return; asking = true; session('playback'); let s = null; try { s = await sfx.loop('feu', 3.4); } catch (e) { /* on réessaiera */ } asking = false; if (!s) return; if (current !== 'scrFire' || snd) { s.stop(); return; } snd = s; }
+async function soundOn() { if (snd || asking) return; asking = true; session('playback'); let s = null; try { s = await sfx.loop('feu', fireVol); } catch (e) { /* on réessaiera */ } asking = false; if (!s) return; if (current !== 'scrFire' || snd) { s.stop(); return; } snd = s; }
 function enter() {
   cv = $('feuCv'); key = ''; cam = 0; leaving = 0; camT0 = performance.now() + 250; fly = []; bits = []; err = ''; info(); if (!raf) raf = requestAnimationFrame(draw); sit(); awake(); const el = $('scrFire');
-  soundOn(); const n = setInterval(() => { if (current === 'scrFire') { if (!snd) soundOn(); else if (!leaving) snd.set(document.hidden ? 0 : 1); return; } clearInterval(n); if (snd) snd.stop(); snd = null; session('auto'); clearTimeout(tmr); if (lock) lock.release().catch(() => {}); lock = null; }, 400); el.classList.remove('in', 'out'); requestAnimationFrame(() => el.classList.add('in'));
+  sound(false); soundOn(); const n = setInterval(() => { if (current === 'scrFire') { if (!snd) soundOn(); else if (!leaving) snd.set(document.hidden ? 0 : 1); return; } clearInterval(n); if (snd) snd.stop(); snd = null; session('auto'); clearTimeout(tmr); if (lock) lock.release().catch(() => {}); lock = null; }, 400); el.classList.remove('in', 'out'); requestAnimationFrame(() => el.classList.add('in'));
 }
 // « Voir un exemple » : un lot de points puis un corail, pour l'œil ; rien n'est gagné
 function sample1() { if (show1) return; const b = $('feuEx'); show1 = 1; b.disabled = true; $('feuTxt').textContent = 'Exemple : rien n’est gagné pour de vrai.'; pop(3, 0); setTimeout(() => { if (current === 'scrFire') pop(0, 1); }, 3200); setTimeout(() => { show1 = 0; b.disabled = false; if (current === 'scrFire') info(); }, 8000); }
+// 🔊 : le feu, la musique et les sons, réglés sans quitter la pièce
+function sound(on = $('feuSnd').hidden) { const p = $('feuSnd'); p.hidden = !on; $('feuVol').setAttribute('aria-expanded', on); if (on) for (const [id, k, d] of VOLS) { $(id).value = settings[k] ?? d; $(id).nextElementSibling.textContent = settings[k] ?? d; } }
+const VOLS = [['fvF', 'fire', 7], ['fvM', 'music', 4], ['fvS', 'sfx', 5]];
 export function initFeu() {
+  $('feuVol').onclick = () => sound(); $('feuCv').addEventListener('pointerdown', () => sound(false)); $('feuMus').onclick = () => { sound(false); openMusic(); };
+  for (const [id, k] of VOLS) $(id).oninput = e => { settings[k] = +e.target.value; e.target.nextElementSibling.textContent = settings[k]; saveSettings(); if (k === 'fire') { if (snd) snd.set(1); else soundOn(); } if (k === 'music') { setVol(); if (MUS.off && settings.music) toggle(true); } };
+  $('fvS').onchange = () => sfx.coin();
   $('feuEx').onclick = sample1;
   showHooks.scrFire = enter; $('feuBack').onclick = leave; $('btnFire').onclick = () => show('scrFire');
   document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'scrFire') { sit(); awake(); } });

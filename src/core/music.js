@@ -21,7 +21,7 @@ export const MUS = { list: 'salon', i: 0, on: false, auto: true, loop: false, of
 const subs = new Set(); export const onMusic = f => { subs.add(f); return () => subs.delete(f); }; const tell = () => subs.forEach(f => f());
 let A = [], cur = 0, order = [], ready = false, master = null, seq = 0;
 const vol = () => ((settings.music ?? 4) / 10) ** 2 * .7;
-const duck = () => current === 'scrFire' ? .16 : G && G.state === 'pause' ? .4 : 1;   // au coin du feu, on entend d'abord le feu
+const duck = () => current === 'scrFire' ? .3 : G && G.state === 'pause' ? .4 : 1;   // au coin du feu, on entend d'abord le feu
 export const track = () => LISTS[MUS.list].l[MUS.i];
 export const player = () => A[cur] && A[cur].el;
 function setup() {

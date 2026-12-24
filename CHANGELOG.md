@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.14 — Le son au coin du feu
+- **Coin du feu** : un bouton 🔊 règle le feu, la musique et les sons sans quitter la pièce, et ouvre le choix de la musique. Le feu a maintenant son propre volume.
+- **Flammes** redessinées : de vraies langues qui ondulent, s'affinent en pointe et se déchirent, avec un halo.
+
 ## 28.13 — Le grand feu
 - **Coin du feu** : une cheminée plus grande, de vraies flammes qui montent et se déchirent, des bûches, des braises et des étincelles ; le feu éclaire les pierres et le plancher.
 - **Corail** : il s'arrête devant le feu au lieu de passer sous le compteur.
