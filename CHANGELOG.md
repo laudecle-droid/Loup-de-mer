@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.3 — Le matin de Noël
+- **25 décembre seulement** : au réveil, un sapin, un cadeau à ouvrir en appuyant longtemps, et un coffre bathypélagique (`src/ui/noel.js`, `?noel` pour regarder la scène avant l'heure).
+- **Défis de la semaine** : ils se remplissent sous les yeux du joueur en fin de partie, dès que le serveur a compté. Une partie au-delà de la limite horaire compte aussi pour les défis.
+- **Points** : Loup, la place compte et plus le temps passé en loup ; Parcours, le chat gagne 10 puis de moins en moins, la souris de plus en plus et 10 si elle rapporte la perle ; Dropper, + 3 au premier arrivé.
+- **Records du Dropper** : le sien et celui de tous les comptes, au salon, en jeu et à la fin.
+- Pastille du pass : elle s'efface dès que le cadeau est pris. Bouton « − » pour les joueurs au salon, « + » et « − » plus gros. L'écran de chargement n'apparaît que complet.
+
 ## 28.2
 - Le panneau rouge « ResizeObserver loop » ne s'affiche plus au salon : simple remarque du navigateur, et sa cause est corrigée.
 

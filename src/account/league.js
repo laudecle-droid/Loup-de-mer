@@ -47,13 +47,13 @@ function dress() {
 // « Comment sont comptés les points ? » : le barème réel (réglé par l'administrateur), avec un exemple
 const n1 = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const RULES = b => [
-  ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_time)}</b> : tout pour le moins longtemps loup, puis de moins en moins`]],
+  ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_place === undefined ? b.loup_time : b.loup_place)}</b> selon la place`]],
   ['epervier', '🦅', 'Épervier', [`Épervier du début : <b>+${n1(b.ep_catch)}</b> par prise`, `<b>+${n1(b.ep_all)}</b> s’il prend tout le monde en une manche, puis 1 de moins par manche`, `Oiseaux : <b>+${n1(b.ep_nest)}</b> par nid rejoint, × ${n1(b.ep_mult)} à chaque manche de plus`]],
   ['drapeau', '🚩', 'Drapeau', [`Ton score <b>÷ ${n1(b.dr_div)}</b>`, `<b>+${n1(b.dr_flag)}</b> si tu as le drapeau à la fin`, `<b>+${n1(b.dr_best)}</b> pour le meilleur score`]],
   ['zone', '❤️', 'Zone', [`<b>+${n1(b.zo_hit)}</b> par saut sur la tête`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],
-  ['dropper', '🪂', 'Dropper', [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`, `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
-  ['parcours', '🧀', 'Parcours', b.pa_lever === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
-    : [`Souris : <b>+${n1(b.pa_lever)}</b> pour le levier, <b>+${n1(b.pa_pearl)}</b> pour la perle`, `Chat : <b>+${n1(b.pa_catch)}</b> s’il attrape la souris`, `<b>+${n1(b.pa_win)}</b> au vainqueur`]],
+  ['dropper', '🪂', 'Dropper', [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`, ...(b.dp_first === undefined ? [] : [`<b>+${n1(b.dp_first)}</b> au premier arrivé`]), `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
+  ['parcours', '🧀', 'Parcours', b.pa_time === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
+    : [`Chat : <b>+${n1(b.pa_win)}</b> s’il attrape la souris en moins de 15 s, puis de moins en moins (${n1(b.pa_min)} au bout de ${n1(b.pa_time)} s)`, `Souris : <b>+${n1(b.pa_win)}</b> si elle rapporte la perle. Prise, elle garde des points : plus elle a tenu, plus elle en a (${n1(b.pa_win - b.pa_min)} au plus)`]],
   ['', '🏆', 'Tournoi', [`<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
 ];
 function rulesHTML(R) {

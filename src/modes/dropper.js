@@ -8,6 +8,7 @@ import { drawAnchor, drawCoral, drawEel, drawJelly } from '../render/world-draw.
 import { endGame } from '../game/game.js';
 import { newPlayer, placeAt } from '../engine/player.js';
 import { overlapP } from '../engine/geometry.js';
+import { recHud } from '../account/records.js';
 /* ---------------- DROPPER (course en chute) ---------------- */
 export const DROP_FALL = 440, DROP_LAST = 20, DROP_MAX = 150;
 
@@ -82,7 +83,7 @@ export const ModeDropper = {
   },
   isWolf: () => false,
   cdText: () => ['Premier au fond !', '#bff7ff'],
-  center: () => ({ text: G.lastT !== null ? `Encore ${Math.max(0, Math.ceil(G.lastT))} s` : fmtFloor(G.elapsed), low: G.lastT !== null && G.lastT <= 5 }),
+  center: () => ({ text: G.lastT !== null ? `Encore ${Math.max(0, Math.ceil(G.lastT))} s` : fmtFloor(G.elapsed), sub: recHud(), low: G.lastT !== null && G.lastT <= 5 }),
   chips: () => chipsBasic(p => ({ hot: false, val: p.finished ? `${G.finishOrder.indexOf(p) ? G.finishOrder.indexOf(p) + 1 + 'e' : '1er'} · ${p.finished.toFixed(1)} s` : `palier ${p.cp}` })),
   camera() {
     const m = G.map, act = G.players.filter(p => !p.finished);
@@ -138,11 +139,11 @@ export const ModeDropper = {
       c.beginPath(); if (up) { c.moveTo(sx, y - 10); c.lineTo(sx - 9, y + 4); c.lineTo(sx + 9, y + 4); } else { c.moveTo(sx, y + 10); c.lineTo(sx - 9, y - 4); c.lineTo(sx + 9, y - 4); } c.closePath(); c.fill(); c.stroke();
     }
   },
-  stats: p => [p.finished !== null ? 1 : 0, 0, 0],   // points de ligue
+  stats: p => [p.finished !== null ? 1 : 0, 0, p.finished !== null ? Math.round(p.finished * 100) : 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => (a.finished === null) - (b.finished === null) || (a.finished || 0) - (b.finished || 0) || b.deepest - a.deepest);
     const top = arr[0], winners = top.finished !== null ? [top] : arr.filter(p => p.deepest === top.deepest);
     const solo = arr.length === 1; return { winners, flop: solo && top.finished === null, title: solo ? top.finished !== null ? 'Arrivé au fond !' : 'Raté, recommence !' : `${top.name} gagne !`, color: top.color, sub: solo ? top.finished !== null ? 'Refais-le plus vite' : 'Le fond de la fosse t’attend' : 'Le premier au fond de la fosse',
-      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? i ? `${i + 1}e` : '1er' : '', txt: (p.finished !== null ? `${p.finished.toFixed(1)} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
+      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? i ? `${i + 1}e` : '1er' : '', txt: (p.finished !== null ? `${p.finished.toFixed(1).replace('.', ',')} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
   },
 };

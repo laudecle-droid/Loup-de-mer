@@ -127,12 +127,18 @@ alter table public.league_settings add column if not exists bar jsonb not null d
 update public.league_settings set game_cap = greatest(game_cap, 100), v = 4 where v < 4;
 -- barème v5 (27.8) : le Parcours a ses propres actions (levier, perle, souris attrapée, victoire) ; l'ancienne valeur enregistrée par l'admin est oubliée une fois
 update public.league_settings set bar = bar - 'pa_win', v = 5 where v < 5;
+-- barème v6 (28.3) : Loup, la place compte et plus le temps passé en loup ; Parcours, le chat gagne de moins en moins avec le temps, la souris de plus en plus
+update public.league_settings set bar = bar - 'pa_win' - 'pa_lever' - 'pa_pearl' - 'pa_catch' - 'loup_time', v = 6 where v < 6;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
-as $$ select '{"loup_touch":3,"loup_free":5,"loup_time":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_place":10,"dp_end":5,"pa_lever":2,"pa_pearl":3,"pa_catch":3,"pa_win":3,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_place":10,"dp_first":3,"dp_end":5,"pa_win":10,"pa_min":2,"pa_time":90,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
+
+-- meilleurs temps du Dropper, par compte et par carte (centièmes de seconde)
+create table if not exists public.records (user_id uuid not null references public.profiles(id) on delete cascade, map text not null, best int not null check (best > 0), at timestamptz not null default now(), primary key (user_id, map));
+create index if not exists records_best on public.records (map, best);
 
 -- tickets de partie : ouverts par le serveur au début, fermés une seule fois à la fin. La durée est mesurée
 -- par le serveur, le mode et les adversaires sont fixés au départ, un compte n'a qu'une partie ouverte à la fois.
@@ -289,6 +295,7 @@ alter table public.friend_tries enable row level security;
 alter table public.tickets enable row level security;
 alter table public.ticket_players enable row level security;
 alter table public.suggestions enable row level security;
+alter table public.records enable row level security;
 
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select using (id = auth.uid() or public.is_admin());
@@ -303,7 +310,7 @@ create policy points_read on public.points for select using (user_id = auth.uid(
 revoke insert, update, delete, truncate, references, trigger on public.points from anon, authenticated;
 
 do $$ declare t text; begin
-  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions', 'friendships', 'presence', 'invites', 'friend_tries'] loop
+  foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions', 'friendships', 'presence', 'invites', 'friend_tries', 'records'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
     execute format('create policy admin_all on public.%I for all using (public.is_admin()) with check (public.is_admin())', t);
     execute format('revoke all on public.%I from anon', t);
@@ -379,7 +386,7 @@ as $$
 $$;
 -- classement normalisé : [[indice, place, victoire, a, b, c], …] trié. a, b, c : les chiffres du mode (0 s'ils manquent)
 --   loup : touches, loup à la fin (0/1), dixièmes de seconde en loup · épervier : prises, épervier du début (0/1), nids rejoints
---   (épervier du début : manche où tout le monde est pris, 0 sinon) · drapeau : score, drapeau à la fin (0/1) · zone : touches · dropper : arrivé (0/1) · parcours : levier tiré (0/1), souris (0/1)
+--   (épervier du début : manche où tout le monde est pris, 0 sinon) · drapeau : score, drapeau à la fin (0/1) · zone : touches · dropper : arrivé (0/1), -, centièmes de seconde · parcours : (inutilisé), souris (0/1)
 create or replace function public.ldm_rows(r jsonb) returns jsonb language sql immutable
 as $$ select coalesce(jsonb_agg(jsonb_build_array((x->>0)::int, (x->>1)::int, case when (x->>2) in ('1', 'true') then 1 else 0 end,
         case when (x->>3) ~ '^[0-9]{1,5}$' then (x->>3)::int else 0 end, case when (x->>4) ~ '^[0-9]{1,5}$' then (x->>4)::int else 0 end,
@@ -392,14 +399,13 @@ as $$ select coalesce(jsonb_agg(jsonb_build_array((x->>0)::int, (x->>1)::int, ca
 create or replace function public.ldm_score(md text, v_rows jsonb, r jsonb, n int, sec int, b jsonb) returns jsonb language plpgsql immutable
 as $$
 declare o jsonb := '[]'; v1 int := (r->>3)::int; v2 int := (r->>4)::int; v3 int := (r->>5)::int; place int := least(n, greatest(1, (r->>1)::int));
-  k int; tot numeric; mn numeric; best int; pl numeric := case when n > 1 then (n - place)::numeric / (n - 1) else 0 end;
+  k int; tot numeric; best int; pl numeric := case when n > 1 then (n - place)::numeric / (n - 1) else 0 end;
 begin
   if md = 'loup' then
     k := least(v1, sec); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_touch', k, k * (b->>'loup_touch')::numeric)); end if;
     if v2 = 0 and exists (select 1 from jsonb_array_elements(v_rows) e where (e->>4) = '1') then o := o || jsonb_build_array(jsonb_build_array('loup_free', 1, (b->>'loup_free')::numeric)); end if;
-    -- le moins longtemps loup a tout, puis de moins en moins : plus rien à une demi-partie d'écart
-    select sum((e->>5)::numeric), min((e->>5)::numeric) into tot, mn from jsonb_array_elements(v_rows) e;
-    if tot > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_time', round(v3 / 10.0)::int, round((b->>'loup_time')::numeric * greatest(0, 1 - (v3 - mn) / (tot / 2)), 1))); end if;
+    -- la place au classement (comme à la Zone) : le temps passé en loup ne rapporte rien en lui-même
+    if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_place', place, round(pl * (b->>'loup_place')::numeric, 1))); end if;
   elsif md = 'epervier' then
     if v2 = 1 then
       k := least(v1, n - 1); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_catch', k, k * (b->>'ep_catch')::numeric)); end if;
@@ -419,14 +425,15 @@ begin
     if (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('zo_last', 1, (b->>'zo_last')::numeric)); end if;
   elsif md = 'dropper' then
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dp_place', place, round(pl * (b->>'dp_place')::numeric, 1))); end if;
+    if v1 = 1 and (r->>2) = '1' and n > 1 then o := o || jsonb_build_array(jsonb_build_array('dp_first', 1, (b->>'dp_first')::numeric)); end if;
     if v1 = 1 then o := o || jsonb_build_array(jsonb_build_array('dp_end', 1, (b->>'dp_end')::numeric)); end if;
   elsif md = 'parcours' then
-    -- v2 : souris (1) ou chat (0). Parties très courtes : 8 points au plus, pour ne pas en faire une mine de points
-    if v2 = 1 and (v1 = 1 or (r->>2) = '1') then o := o || jsonb_build_array(jsonb_build_array('pa_lever', 1, (b->>'pa_lever')::numeric)); end if;
-    if (r->>2) = '1' then
-      o := o || jsonb_build_array(case when v2 = 1 then jsonb_build_array('pa_pearl', 1, (b->>'pa_pearl')::numeric) else jsonb_build_array('pa_catch', 1, (b->>'pa_catch')::numeric) end);
-      o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, (b->>'pa_win')::numeric));
-    end if;
+    -- v2 : souris (1) ou chat (0). Chat : tout s'il attrape la souris dans les 15 premières secondes, puis de moins en moins.
+    -- Souris : tout si elle rentre avec la perle ; prise, elle garde ce qu'elle a tenu, de plus en plus avec le temps.
+    tot := (b->>'pa_win')::numeric; k := greatest(16, (b->>'pa_time')::int);
+    if v2 = 1 and (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, tot));
+    elsif v2 = 1 then o := o || jsonb_build_array(jsonb_build_array('pa_hold', sec, round(greatest(0, tot - (b->>'pa_min')::numeric) * least(1, sec::numeric / k), 1)));
+    elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_catch', sec, round(tot - greatest(0, tot - (b->>'pa_min')::numeric) * least(1, greatest(0, sec - 15)::numeric / (k - 15)), 1))); end if;
   end if;
   return o;
 end $$;
@@ -576,10 +583,13 @@ begin
     r := (select e from jsonb_array_elements(v_rows) e where (e->>0)::int = x.slot limit 1);
     select * into pr from public.profiles where id = x.user_id;
     if pr.id is null or pr.banned then v_why := 'banned';
-    elsif v_sec < s.min_seconds or (n < 2 and t.mode <> 'dropper') then v_why := 'short';
+    elsif v_sec < (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) or (n < 2 and t.mode <> 'dropper') then v_why := 'short';
     elsif r is null then v_why := 'rows';
     elsif (select count(*) from public.ticket_players tp join public.tickets tt on tt.id = tp.ticket
            where tp.user_id = x.user_id and tt.done_at > now() - interval '1 hour' and coalesce(tp.pts, 0) > 0) >= s.hour_games then v_why := 'hour';
+      -- plus de points cette heure-ci, mais la partie compte quand même pour les défis de la semaine
+      insert into public.points as q (user_id, day, mode, pts, solo, games, wins) values (x.user_id, public.ldm_today(), t.mode, 0, 0, 1, case when (r->>2) = '1' and n > 1 then 1 else 0 end)
+      on conflict (user_id, day, mode) do update set games = q.games + 1, wins = q.wins + excluded.wins;
     else
       won := (r->>2) = '1' and n > 1;
       -- adversaires : un compte compte plein, un humain sans compte à moitié, un bot selon son niveau
@@ -595,6 +605,12 @@ begin
       if not verified and today_solo + v_pts > s.solo_cap then v_pts := greatest(0, s.solo_cap - today_solo); v_why := 'solo'; end if;
       if today_pts + v_pts > s.daily_cap then v_pts := greatest(0, s.daily_cap - today_pts); v_why := 'cap'; end if;
       if mult = 0 then v_why := 'off'; end if;
+      -- Dropper : meilleur temps du compte sur cette carte. Le temps vient du jeu : il doit être possible (12 s au moins pour
+      -- tomber jusqu'au fond) et coller à la durée mesurée par le serveur (la course finit au plus 20 s après le premier)
+      if t.mode = 'dropper' and (r->>3) = '1' and (r->>5)::int >= 1200 and (r->>5)::int <= (v_sec + 2) * 100 and extract(epoch from now() - t.started_at) - (r->>5)::int / 100.0 < (case when n > 1 then 35 else 15 end) then
+        insert into public.records as q (user_id, map, best) values (x.user_id, coalesce(t.map, 'dropper'), (r->>5)::int)
+        on conflict (user_id, map) do update set best = excluded.best, at = now() where excluded.best < q.best;
+      end if;
       v_solo := case when verified then 0 else v_pts end;
       insert into public.points as q (user_id, day, mode, pts, solo, games, wins) values (x.user_id, public.ldm_today(), t.mode, v_pts, v_solo, 1, case when won then 1 else 0 end)
       on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts, solo = q.solo + excluded.solo, games = q.games + 1, wins = q.wins + excluded.wins;
@@ -706,6 +722,12 @@ $$;
 
 -- mon résumé : rang de la semaine et du mois, totaux par mode
 -- le barème, pour l'expliquer aux joueurs (écran Ligues)
+-- mon record et celui de tous les comptes sur une carte (compte privé : le temps compte, pas le pseudo)
+create or replace function public.map_records(p_map text) returns jsonb language sql stable security definer set search_path = public
+as $$ select jsonb_build_object('mine', (select best from public.records where user_id = auth.uid() and map = p_map), 'top', t.best, 'who', t.who, 'me', coalesce(t.user_id = auth.uid(), false))
+  from (select 1) z left join lateral (select q.best, q.user_id, case when not p.private then p.pseudo end who from public.records q join public.profiles p on p.id = q.user_id where q.map = p_map and not p.banned order by q.best, q.at limit 1) t on true $$;
+grant execute on function public.map_records(text) to anon, authenticated;
+
 create or replace function public.league_rules() returns jsonb language sql stable security definer set search_path = public
 as $$ select jsonb_build_object('bar', public.ldm_bar(), 'human_w', s.human_w, 'guest_w', s.guest_w, 'bot_w', s.bot_w, 'mode_mult', s.mode_mult, 'min_seconds', s.min_seconds)
     -- les plafonds ne sont montrés qu'à l'administrateur

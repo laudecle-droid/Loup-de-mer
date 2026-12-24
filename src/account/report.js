@@ -58,6 +58,7 @@ export function initReport() {
   };
 }
 
+export const reportHooks = { done: null };   // appelé quand le serveur a compté la partie (pass, défis, records)
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
@@ -83,7 +84,7 @@ export function reportEnd(r, box) {
     if (mine >= 0) list[mine].res = Object.assign({}, list[mine].res, res);
     if (net && mine >= 0) return [list[mine]];   // en ligne : chacun voit ses propres points (les invités lisent les leurs)
     return mine > 0 ? [list[mine], ...list.filter((_, i) => i !== mine)] : list;
-  })().then(list => showPts(box, list), () => showPts(box, null));
+  })().then(list => showPts(box, list), () => showPts(box, null)).then(() => { if (reportHooks.done && G === g) reportHooks.done(box); });
 }
 
 // chez l'invité : envoie le classement reçu de l'hôte, puis attend que l'hôte ait fini pour lire ses points
@@ -102,10 +103,10 @@ async function clientResult(g, rows) {
 // le détail du calcul, action par action (les clés viennent du serveur : ldm_score et ldm_tour)
 const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`, th = n => n === 1 ? '1re place' : `${n}e place`;
 const LINE = {
-  loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_time: n => `loup pendant ${n} s`,
+  loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_place: th,
   ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
   dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
-  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_end: () => 'arrivé au fond', pa_lever: () => 'levier tiré', pa_pearl: () => 'perle rapportée', pa_catch: () => 'souris attrapée', pa_win: () => 'victoire',
+  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
   to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
 };
 export function detailHTML(d) {

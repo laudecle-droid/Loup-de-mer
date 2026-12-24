@@ -95,6 +95,7 @@ export function drawHUD() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ce.low ? (Math.floor(T * 4) % 2 ? '#ff6b6b' : '#fff') : '#fff';
   ctx.fillText(ce.text, VW / 2, 23);
+  if (ce.sub) { ctx.font = `800 13px ${FONT}`; const sw = ctx.measureText(ce.sub).width + 24, y = TOUR ? 60 : 42; rr(ctx, VW / 2 - sw / 2, y, sw, 22, 11); ctx.fillStyle = 'rgba(8,22,30,.6)'; ctx.fill(); ctx.fillStyle = '#ffe08a'; ctx.fillText(ce.sub, VW / 2, y + 11.5); }
   const chips = md.chips(), CW = chips.length > 4 ? 112 : 126, chipX = i => [10, VW - 10 - CW, 18 + CW, VW - 18 - 2 * CW, 26 + 2 * CW, VW - 26 - 3 * CW][i];
   chips.forEach((ch, i) => {
     const p = ch.p, x = chipX(i);

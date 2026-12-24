@@ -6,13 +6,15 @@ import { FR } from '../account/friends.js';
 import { MODES } from '../modes/index.js';
 import { SEA, act, has, loadSeason, onSeason, saveOutfit } from '../account/season.js';
 import { closeModal, modalOpen, openModal } from './modal.js';
+import { closeToast, toast } from './toast.js';
 import { colorsFor, fitOn } from '../cosmetics/looks.js';
 import { drawMini } from './minis.js';
 import { fitBar, show, showHooks } from './screens.js';
+import { loadRecords, recordsAfter } from '../account/records.js';
 import { openAccount } from '../account/ui.js';
 import { playTrailer } from './intro.js';
+import { reportHooks } from '../account/report.js';
 import { sfx } from '../core/sfx.js';
-import { toast } from './toast.js';
 // Casier, pass, boutique, coraux : quatre pages entières, plus l'écran d'ouverture des coffres et d'obtention d'un objet.
 const PAGES = { scrLocker: 'lkBox', scrPass: 'psBox', scrShop: 'shpBox', scrCoral: 'coBox' };
 const coral = n => `<span class="cor"><canvas class="ci" width="44" height="44"></canvas>${n}</span>`;
@@ -168,7 +170,7 @@ let queue = [];
 async function claim(list) {
   try { for (const n of list) {   // le premier palier s'ouvre tout de suite, les suivants arrivent derrière
     const r = await rpc('claim_level', { p_n: n }); if (!r || r.error) { if (r && r.error === 'owned') continue; throw new Error('Impossible pour le moment.'); }
-    const g0 = r.gift.filter(x => x.new !== false); g0.forEach(e => { if (e.i) SEA.items.add(e.i); }); const g = fold(g0); SEA.season.claims.push(n);
+    const g0 = r.gift.filter(x => x.new !== false); g0.forEach(e => { if (e.i) SEA.items.add(e.i); }); const g = fold(g0); SEA.season.claims.push(n); badges(); closeToast();
     queue.push({ kind: 'level', n, rar: Math.max(1, ...g.map(giftRar)) }, ...g.map(e => ({ kind: 'item', e }))); if (!R) nextReveal(); else buttons();
   } } finally { await loadSeason(); }
 }
@@ -263,11 +265,15 @@ async function showGifts() {
 
 /* ---------- mise à jour ---------- */
 const DRAW = { scrLocker: locker, scrPass: pass, scrShop: shop, scrCoral: coralPage };
+// pastilles du pass (paliers et défis à récupérer) et du casier (coffres) : elles s'effacent dès que c'est pris
+function badges() {
+  const s = SEA.season, due = s && s.pass ? dueNow().length : 0, L = SEA.week && SEA.week.list, qd = L ? L.filter(q => !q.got && q.have >= q.goal).length + (L.every(q => q.got) && !SEA.week.chest ? 1 : 0) : 0;
+  $('psN').hidden = !(due + qd); $('psN').textContent = due + qd; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;
+}
 function redraw() {
   const on = SEA.live && ACC.on; document.querySelectorAll('#tabs [data-sea]').forEach(b => { b.hidden = !on; }); document.body.classList.toggle('season', on); requestAnimationFrame(fitBar);
   { const c = $('coIco').getContext('2d'); c.clearRect(0, 0, 44, 44); coralIcon(c, 22, 22, 1.82); }
-  $('coN').textContent = SEA.ready ? SEA.coral.toLocaleString('fr') : '0'; const s = SEA.season, lv = s ? levelAt(s.pts) : 0, due = s && s.pass ? [...Array(lv).keys()].filter(k => !s.claims.includes(k + 1)).length : 0;
-  const qd = SEA.week && SEA.week.list ? SEA.week.list.filter(q => !q.got && q.have >= q.goal).length + (SEA.week.list.every(q => q.got) && !SEA.week.chest ? 1 : 0) : 0; $('psN').hidden = !(due + qd); $('psN').textContent = due + qd; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;
+  $('coN').textContent = SEA.ready ? SEA.coral.toLocaleString('fr') : '0'; badges(); const s = SEA.season;
   carL = Object.values(ITEMS).filter(i => i.src === 'shop' && !has(i.id)).concat(OFFERS.filter(o => o.pack)).sort((a, b) => b.rar - a.rar); $('carou').hidden = !on || !carL.length || !!(s && s.over);
   questChip(); if (!dirty) D = { ...SEA.worn }; const cur = document.querySelector('.screen.sea.on'); if (cur) DRAW[cur.id](); offerPass(); showGifts(); wakeSeason();
 }
@@ -290,11 +296,24 @@ let lastLv = null;
 // après une partie : un nouveau palier du pass est-il atteint ?
 export function passCheck() {
   if (!SEA.ready || !SEA.season || SEA.season.over) return; const before = lastLv === null ? levelAt(SEA.season.pts) : lastLv;
-  const look = async () => { await loadSeason(); if (!SEA.season) return; const lv = levelAt(SEA.season.pts); if (lv > (lastLv === null ? before : lastLv)) { lastLv = lv; const g = levelGift(lv)[0]; sfx.rare(2); toast(SEA.season.pass ? `🎁 <b>Palier ${lv} atteint !</b> ${esc(giftName(g))}` : `<b>Palier ${lv}</b> : ${esc(giftName(g))} t’attend avec le pass`, [['Voir', () => show('scrPass')]], 9000); } };
-  lastLv = before; setTimeout(look, 2600); setTimeout(look, 7000);
+  lastLv = before; questBefore = SEA.week && SEA.week.list ? SEA.week.list.map(q => ({ ...q })) : null;
+}
+// la partie vient d'être comptée : nouveau palier, défis de la semaine qui se remplissent sous les yeux du joueur
+let questBefore = null;
+async function afterGame(box) {
+  recordsAfter(box); if (!SEA.ready) return; const old = questBefore; questBefore = null; await loadSeason(); if (!SEA.season) return;
+  const lv = levelAt(SEA.season.pts); if (lastLv !== null && lv > lastLv) { lastLv = lv; const g = levelGift(lv)[0]; sfx.rare(2); toast(SEA.season.pass ? `🎁 <b>Palier ${lv} atteint !</b> ${esc(giftName(g))}` : `<b>Palier ${lv}</b> : ${esc(giftName(g))} t’attend avec le pass`, [['Voir', () => show('scrPass')]], 9000); }
+  if (!old || !SEA.week || !SEA.week.list || !box.isConnected) return;
+  const mv = SEA.week.list.map(q => [q, old.find(o => o.n === q.n && o.kind === q.kind)]).filter(([q, o]) => o && !q.got && q.have > o.have); if (!mv.length) return;
+  const d = document.createElement('div'); d.className = 'qEnd'; d.innerHTML = `<small>🎯 Défis de la semaine</small>${mv.map(([q, o]) => `<p class="${q.have >= q.goal ? 'ok' : ''}"><span>${(QT[q.kind] || (() => 'Défi'))(q)}${q.mode ? ` · ${MODES[q.mode].name}` : ''}</span><i><u style="width:${o.have / q.goal * 100}%"></u></i><b>${o.have} / ${q.goal}</b></p>`).join('')}`; box.append(d);
+  mv.forEach(([q, o], k) => setTimeout(() => {   // la barre monte, le compteur suit, puis le défi réussi s'allume
+    const p = d.querySelectorAll('p')[k]; if (!p.isConnected) return; p.classList.add('go'); p.querySelector('u').style.width = Math.min(100, q.have / q.goal * 100) + '%'; const t0 = performance.now();
+    const step = n => { const e = Math.min(1, (n - t0) / 900); p.querySelector('b').textContent = `${Math.round(o.have + (q.have - o.have) * e)} / ${q.goal}`; if (e < 1) requestAnimationFrame(step); else if (q.have >= q.goal) { p.classList.add('done'); p.querySelector('b').textContent = 'Réussi !'; sfx.rare(3); } }; requestAnimationFrame(step); sfx.coin();
+  }, 500 + k * 700));
 }
 async function run(b, f) { if (b.disabled) return; b.disabled = true; try { await f(); } catch (e) { sfx.no(); toast(esc(e.message), [], 5000); b.disabled = false; } }
 export function initSeasonUI() {
+  reportHooks.done = afterGame; loadRecords();
   for (const id of Object.keys(PAGES)) showHooks[id] = () => { DRAW[id](); if (SEA.live) loadSeason(); };
   onSeason(redraw); redraw();
   $('carou').onclick = () => { sfx.tap(); aim = { id: $('caCv').dataset.it, t: Date.now(), go: true }; show('scrShop'); };

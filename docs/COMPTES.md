@@ -57,9 +57,11 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - La place reste valable 12 heures. J1 est le compte connecté sur l'écran de jeu, s'il y en a un.
 - **Un seul appareil** : se connecter ailleurs déconnecte le précédent. Il le voit dans les 30 secondes, ou dès qu'on revient sur sa page.
 - **Points** (barème 26.0, expliqué dans l'écran Ligues, réglable dans l'administration : colonne `bar` de `league_settings`, valeurs par défaut dans `ldm_bar()`) : calculés par le serveur à la fin de chaque partie (`ldm_score`), y compris seul contre des bots.
-  - Loup : + 3 par touche, + 5 si on n'est pas loup à la fin, jusqu'à + 10 pour le moins longtemps loup (puis de moins en moins, 0 à une demi-partie d'écart).
+  - Loup : + 3 par touche, + 5 si on n'est pas loup à la fin, jusqu'à + 10 selon la place (le temps passé en loup ne rapporte rien en lui-même).
   - Épervier : épervier du début + 3 par prise, + 10 si tout le monde est pris en une manche (1 de moins par manche) ; oiseaux + 3 par nid rejoint, × 1,5 à chaque manche de plus.
-  - Drapeau : score ÷ 2, + 5 avec le drapeau à la fin, + 5 au meilleur score. Zone : + 3 par touche, jusqu'à + 10 selon la place, + 5 au vainqueur. Dropper : jusqu'à + 10 selon la place, + 5 à l'arrivée. Parcours : souris + 2 pour le levier et + 3 pour la perle, chat + 3 s'il attrape la souris, + 3 au vainqueur (8 au plus : parties courtes).
+  - Drapeau : score ÷ 2, + 5 avec le drapeau à la fin, + 5 au meilleur score. Zone : + 3 par touche, jusqu'à + 10 selon la place, + 5 au vainqueur. Dropper : jusqu'à + 10 selon la place, + 3 au premier arrivé, + 5 à l'arrivée. Parcours : chat + 10 s'il attrape la souris en moins de 15 s, puis de moins en moins (2 à 90 s) ; souris + 10 si elle rapporte la perle, sinon jusqu'à + 8 selon le temps tenu.
+  - Au-delà de la limite de parties par heure, une partie rapporte 0 point mais compte quand même pour les défis.
+  - Records du Dropper : table `records`, écrite par `finish_game` si le temps est possible et colle à l'horloge du serveur ; lue par `map_records`.
   - Puis × force moyenne des adversaires (compte 1, joueur sans compte 0,5, bot de 0,25 à 1) × nombre de joueurs (+ 10 % par joueur au-delà de 2).
   - Tournoi (`ldm_tour`) : + 5 à ceux qui ont joué au moins la moitié des manches dont la dernière, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait le classement à partir des manches enregistrées.
   - Les chiffres envoyés par le jeu (`mode.stats`) sont bornés par la durée mesurée et le nombre d'adversaires.

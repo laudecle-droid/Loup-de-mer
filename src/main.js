@@ -25,6 +25,7 @@ import { initLeague } from './account/league.js';
 import { initMenu, menuHooks } from './ui/menu.js';
 import { initMusic } from './core/music.js';
 import { initMusicUI } from './ui/musicpanel.js';
+import { initNoel } from './ui/noel.js';
 import { initOnline, renderOnline } from './ui/online.js';
 import { initReport } from './account/report.js';
 import { initSeason } from './account/season.js';
@@ -61,7 +62,7 @@ initBackgroundBeat();
 initSeats(renderOnline);
 initFriends();
 initLeague();
-initMusic(); initMusicUI(); initAdmin(); initReport(); initSeason(); initSeasonUI();
+initMusic(); initMusicUI(); initAdmin(); initReport(); initSeason(); initSeasonUI(); initNoel();
 boot();
 initIntro();   // écran de chargement, trailer à la première visite, ambiance de Noël
 initAccount();   // comptes : en dernier, le jeu est déjà jouable pendant le chargement

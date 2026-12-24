@@ -6,8 +6,11 @@
 create table if not exists public.quest_claims (user_id uuid not null references public.profiles(id) on delete cascade, week date not null, n int not null check (n between 1 and 4), at timestamptz not null default now(), primary key (user_id, week, n));
 create table if not exists public.gifts (id bigserial primary key, from_id uuid references public.profiles(id) on delete set null, to_id uuid not null references public.profiles(id) on delete cascade, item text not null references public.items(id),
   note int not null default 1, at timestamptz not null default now(), seen_at timestamptz, unique (to_id, item));
+alter table public.gifts add column if not exists msg text;   -- le mot écrit par celui qui offre (sinon « note » : un mot tout fait)
+-- Noël : un cadeau par compte, le 25 décembre seulement
+create table if not exists public.noel_claims (user_id uuid not null references public.profiles(id) on delete cascade, year int not null, at timestamptz not null default now(), primary key (user_id, year));
 create index if not exists gifts_from on public.gifts (from_id, at);
-do $$ declare t text; begin foreach t in array array['quest_claims', 'gifts'] loop execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
+do $$ declare t text; begin foreach t in array array['quest_claims', 'gifts', 'noel_claims'] loop execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
 
 -- la tenue des joueurs du classement (écran Ligues), par pseudo. Compte privé : rien n'est donné.
 create or replace function public.league_looks(p_period text default 'week', p_offset int default 0, p_mode text default null) returns jsonb language sql stable security definer set search_path = public
@@ -35,6 +38,9 @@ create or replace function public.ldm_quest_have(uid uuid, w date, k text, md te
 as $$ select coalesce(case k when 'wins' then sum(p.wins) filter (where p.mode = md) when 'games' then sum(p.games) filter (where p.mode = md) when 'winmodes' then count(distinct p.mode) filter (where p.wins > 0)
         when 'days' then count(distinct p.day) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts) filter (where p.mode <> 'defi')) end, 0)::int from public.points p where p.user_id = uid and p.day between w and w + 6 $$;
 
+-- est-ce le 25 décembre, à l'heure de Paris ?
+create or replace function public.ldm_noel() returns boolean language sql stable as $$ select to_char(public.ldm_today(), 'MM-DD') = '12-25' $$;
+
 create or replace function public.my_quests() returns jsonb language plpgsql security definer set search_path = public
 as $$
 declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); w date := public.ldm_week();
@@ -44,7 +50,21 @@ begin
     'list', (select jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'mode', q.mode, 'goal', q.goal, 'pts', q.pts, 'coral', q.coral, 'have', least(q.goal, public.ldm_quest_have(uid, w, q.kind, q.mode)),
       'got', exists (select 1 from public.quest_claims c where c.user_id = uid and c.week = w and c.n = q.n)) order by q.n) from public.ldm_quests(w) q),
     'chest', exists (select 1 from public.quest_claims c where c.user_id = uid and c.week = w and c.n = 4),
-    'gifts', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'i', x.item, 'note', x.note, 'from', p.pseudo) order by x.id), '[]') from public.gifts x left join public.profiles p on p.id = x.from_id where x.to_id = uid and x.seen_at is null));
+    'gifts', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'i', x.item, 'note', x.note, 'msg', x.msg, 'from', p.pseudo) order by x.id), '[]') from public.gifts x left join public.profiles p on p.id = x.from_id where x.to_id = uid and x.seen_at is null),
+    'noel', public.ldm_noel() and not exists (select 1 from public.noel_claims c where c.user_id = uid and c.year = extract(year from public.ldm_today())));
+end $$;
+-- le cadeau au pied du sapin : un coffre bathypélagique
+create or replace function public.claim_noel() returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); s record; r jsonb;
+begin
+  if g is not null then return jsonb_build_object('error', g); end if;
+  if not public.ldm_noel() then return jsonb_build_object('error', 'noel'); end if;
+  select * into s from public.ldm_season(); if s.id is null then return jsonb_build_object('error', 'closed'); end if;
+  perform public.ldm_wallet(uid);
+  insert into public.noel_claims (user_id, year) values (uid, extract(year from public.ldm_today())) on conflict do nothing; if not found then return jsonb_build_object('error', 'owned'); end if;
+  r := public.ldm_give(uid, s.id, '[{"b": 3}]', 'noel', null);
+  return jsonb_build_object('gift', r);
 end $$;
 
 -- récupérer un défi (1 à 3), ou le coffre des trois défis réussis (4)
@@ -70,28 +90,36 @@ begin
   return jsonb_build_object('gift', r, 'coral', (select coral from public.wallets where user_id = uid));
 end $$;
 
+-- mêmes mots interdits que les pseudos, sauf ceux qui servent seulement contre l'usurpation (« loup de mer », « bot »…)
+create or replace function public.ldm_rude(p text) returns boolean language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.banned_pseudos b where b.note is distinct from 'usurpation' and case when b.exact then exists (select 1 from public.ldm_tokens(p) w where w = public.ldm_norm(b.word)) else length(public.ldm_norm(b.word)) > 0 and position(public.ldm_norm(b.word) in public.ldm_norm(p)) > 0 end) $$;
+
 -- offrir un objet de la boutique à un ami. Contre les comptes jetables (100 coraux de bienvenue chacun) : il faut avoir vraiment joué, et 3 cadeaux par jour au plus.
-create or replace function public.gift_item(p_to uuid, p_id text, p_note int) returns jsonb language plpgsql security definer set search_path = public
+drop function if exists public.gift_item(uuid, text, int);
+create or replace function public.gift_item(p_to uuid, p_id text, p_note int, p_msg text default null) returns jsonb language plpgsql security definer set search_path = public
 as $$
-declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); s record; it public.items; c int;
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); s record; it public.items; c int; w text := nullif(btrim(regexp_replace(coalesce(p_msg, ''), '[[:cntrl:][:space:]]+', ' ', 'g')), '');
 begin
   if g is not null then return jsonb_build_object('error', g); end if;
   if p_to is null or p_to = uid or not public.ldm_friends(uid, p_to) or public.ldm_gate(p_to) = 'banned' then return jsonb_build_object('error', 'friend'); end if;
   if coalesce((select sum(pts) from public.points where user_id = uid), 0) < 300 then return jsonb_build_object('error', 'young'); end if;
   select * into s from public.ldm_season(); if s.id is null or s.over then return jsonb_build_object('error', 'closed'); end if;
   select * into it from public.items where id = p_id and season = s.id and src = 'shop' and price is not null; if it.id is null then return jsonb_build_object('error', 'unknown'); end if;
+  -- mot personnalisé : 60 caractères, sans insulte (mêmes mots interdits que les pseudos) ni adresse
+  if length(w) > 60 then return jsonb_build_object('error', 'long'); end if;
+  if w is not null and (public.ldm_rude(w) or w ~* '(https?:|www\.|[a-z0-9]\.(com|fr|net|org|gg|io|me)\y)' or regexp_replace(w, '[ .-]', '', 'g') ~ '[0-9]{8,}') then return jsonb_build_object('error', 'mot'); end if;
   perform public.ldm_wallet(uid); perform public.ldm_wallet(p_to); perform 1 from public.wallets where user_id = uid for update;
   if (select count(*) from public.gifts where from_id = uid and at > now() - interval '1 day') >= 3 then return jsonb_build_object('error', 'many'); end if;
   if exists (select 1 from public.inventory where user_id = p_to and item = it.id) then return jsonb_build_object('error', 'has'); end if;
   c := public.ldm_coral(uid, -it.price, 'gift', it.id); if c is null then return jsonb_build_object('error', 'coral'); end if;
   insert into public.inventory (user_id, item, src) values (p_to, it.id, 'gift');
-  insert into public.gifts (from_id, to_id, item, note) values (uid, p_to, it.id, greatest(1, least(4, coalesce(p_note, 1))));
+  insert into public.gifts (from_id, to_id, item, note, msg) values (uid, p_to, it.id, greatest(1, least(4, coalesce(p_note, 1))), w);
   return jsonb_build_object('coral', c);
 end $$;
 create or replace function public.ack_gifts() returns void language sql security definer set search_path = public as $$ update public.gifts set seen_at = now() where to_id = auth.uid() and seen_at is null $$;
 
 do $$ declare f text; begin
-  foreach f in array array['my_quests()', 'claim_quest(int)', 'gift_item(uuid,text,int)', 'ack_gifts()'] loop execute format('revoke execute on function public.%s from public, anon', f); execute format('grant execute on function public.%s to authenticated', f); end loop;
-  foreach f in array array['ldm_quest_have(uuid,date,text,text)', 'ldm_quests(date)', 'ldm_week()'] loop execute format('revoke execute on function public.%s from public, anon, authenticated', f); end loop;
+  foreach f in array array['my_quests()', 'claim_quest(int)', 'gift_item(uuid,text,int,text)', 'ack_gifts()', 'claim_noel()'] loop execute format('revoke execute on function public.%s from public, anon', f); execute format('grant execute on function public.%s to authenticated', f); end loop;
+  foreach f in array array['ldm_quest_have(uuid,date,text,text)', 'ldm_quests(date)', 'ldm_week()', 'ldm_noel()', 'ldm_rude(text)'] loop execute format('revoke execute on function public.%s from public, anon, authenticated', f); end loop;
 end $$;
 select 'Défis et cadeaux : prêts' as resultat;

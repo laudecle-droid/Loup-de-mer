@@ -24,6 +24,7 @@ import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
 import { qrModal } from './install.js';
 import { renderFriends, syncFriends } from '../account/friends.js';
+import { renderRecords } from '../account/records.js';
 import { sfx } from '../core/sfx.js';
 import { show, showHooks, showPodium, tourCardHTML } from './screens.js';
 import { testNetwork } from '../net/ice.js';
@@ -107,14 +108,15 @@ function drawLocal(humans, cap, skinOf, off) {
       <div class="lcDev">${deviceHTML(k, d)}</div>
       ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`;
   }).join('') + (canAdd ? '<button class="ghost" data-add>+ Ajouter un joueur</button>' : '');
-  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${(localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)]).color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd ? '<button class="dk add" id="btnAddLocal" title="Ajouter un joueur sur cet écran">+ Joueur</button>' : '');
+  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${(localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)]).color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd || names.length > 1 ? `<div class="dkBots${names.length > 1 ? '' : ' none'}" role="group" aria-label="Joueurs sur cet écran"><button id="btnLessLocal" aria-label="Retirer le dernier joueur"${names.length > 1 ? '' : ' hidden'}>−</button><span>${names.length > 1 ? `🙂 ${names.length} joueurs` : '🙂 Joueur'}</span><button id="btnAddLocal" aria-label="Ajouter un joueur sur cet écran"${canAdd ? '' : ' disabled'}>+</button></div>` : '');
   box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = localCols[k] || PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 26.5); drawWho(c, { skin: skinOf(k), look: lookFor(localWorn[k], d, localMap), color: d.color, dark: d.dark }, .78, 1, 1); });
 }
 function onLocalEvent(e) {
   const t = e.target, ex = [...(settings.localExtra || [])];
   const done = () => { settings.localExtra = ex; saveSettings(); localKey = ''; syncLocal(); renderOnline(); };
   if (e.type === 'click') {
-    if (t.id === 'btnAddLocal' || t.closest('[data-add]')) { ex.push(''); return done(); }
+    if (t.closest('#btnAddLocal') || t.closest('[data-add]')) { ex.push(''); return done(); }
+    if (t.closest('#btnLessLocal')) { const k = ex.length; if (!k) return; ex.pop(); if (SEATS[k]) delete SEATS[k]; return done(); }
     const del = t.closest('[data-del]'); if (del) { const k = +del.dataset.del; ex.splice(k - 1, 1); if (SEATS[k]) delete SEATS[k]; return done(); }
     const dv = t.closest('.devPick button'); if (dv && !dv.disabled) { chooseDevice(+dv.dataset.p, dv.dataset.d, localNames().length); localKey = ''; renderOnline(); return; }
   }
@@ -198,7 +200,7 @@ function drawParty(s, md, mapId, bots, lvl, client) {
   const t = md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
   $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
   $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
-  drawMini($('ptCv'), md.id, mapId);
+  drawMini($('ptCv'), md.id, mapId); renderRecords();
 }
 
 // jeu en ligne impossible faute d'Internet : on le dit une fois par coupure, et le reste du jeu continue
@@ -249,7 +251,7 @@ export function initOnline() {
   $('btnDance').onclick = danceMe; NET.onDance = i => danceNow(`${i}.0`);
   onSeason(() => { localKey = ''; sendTag(); $('btnDance').hidden = !SEA.live; if (document.querySelector('#scrOnline.on')) renderOnline(); });
   $('btnDance').hidden = !SEA.live;
-  $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal')) onLocalEvent(e); else if (e.target.closest('.dk') && !e.target.closest('#btnDance')) openSheet('shLoc'); });
+  $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal, #btnLessLocal')) onLocalEvent(e); else if (e.target.closest('.dk') && !e.target.closest('#btnDance')) openSheet('shLoc'); });
   for (const [id, d] of [['botLess', -1], ['botMore', 1]]) $(id).onclick = () => { settings.bots = Math.max(0, (settings.bots || 0) + d); saveSettings(); menuHooks.changed(); };
   $('tourCard').onclick = e => { if (e.target.closest('[data-stop]')) { if (NET.role) { setTOUR(null); menuHooks.changed(); } else showPodium(); } };
   $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };

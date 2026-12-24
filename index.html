@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="28.2">
+<meta name="ldm-version" content="28.3">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -13,10 +13,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Loup de mer">
+<link rel="preload" as="image" href="img/titre.webp" fetchpriority="high">
+<link rel="preload" as="image" href="img/saison-1-0.webp" media="(orientation: landscape)"><link rel="preload" as="image" href="img/saison-1-tel-0.webp" media="(orientation: portrait)">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="load"><b class="l0"></b><b class="l1"></b><b class="l2"></b><i class="sn"></i><i class="sn b"></i><div class="ldT"><h1><img src="img/titre.webp" alt="Loup de Mer" width="1100" height="362"></h1><p>Saison 1 · Banquise Party</p><div id="loadBar"><i></i></div><div id="loadGo" class="row" hidden><button class="ghost" id="loadSkip">Passer</button><button class="big" id="loadPlay">▶ Découvrir la saison</button></div></div></div>
+<div id="load"><b class="l0"></b><b class="l1"></b><b class="l2"></b><i class="sn"></i><i class="sn b"></i><div class="ldT"><h1 aria-label="Loup de Mer"><img src="img/titre.webp" alt="" fetchpriority="high" onload="document.getElementById('load').classList.add('vu')" width="1100" height="362"></h1><p>Saison 1 · Banquise Party</p><div id="loadBar"><i></i></div><div id="loadGo" class="row" hidden><button class="ghost" id="loadSkip">Passer</button><button class="big" id="loadPlay">▶ Découvrir la saison</button></div></div></div>
 <div id="wrap"><div id="stage"><canvas id="cv"></canvas></div></div>
 <!-- L'interface est à la vraie taille de l'écran (pas dans #stage : la réduire d'un bloc la coupait sur certains téléphones). -->
 <div id="ui">
@@ -52,7 +54,7 @@
     <button class="roomChip" id="roomChip" hidden></button>
     <section class="tourCard" id="tourCard" hidden></section>
     <div class="dock">
-      <div class="dkPa"><button class="qChip" id="qChip" hidden></button><button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button></div>
+      <div class="dkPa"><button class="qChip" id="qChip" hidden></button><button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button><p class="recLine" id="recLine" hidden></p></div>
       <div class="dkPl" id="dkPl">
         <div class="dkLoc" id="dkLoc"></div>
         <div class="dkBots" id="dkBots" role="group" aria-label="Bots"><button id="botLess" aria-label="Retirer un bot">−</button><span id="botN" aria-live="polite"></span><button id="botMore" aria-label="Ajouter un bot">+</button></div><button class="dk" id="btnDance" hidden title="Faire ta danse au salon">💃 Danser</button>

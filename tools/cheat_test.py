@@ -57,7 +57,7 @@ w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B); ok(w['why'] == 'wait', 'invi
 age(tk, 240)
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': rk}}, A)
 w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B)
-ok(r['pts'] == 11.0 and w['pts'] == 18.0 and w['detail']['verified'], f"Loup en ligne : Alice = 2 × 3 + 5 = 11, Bob = 3 + 5 + 10 = 18 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
+ok(r['pts'] == 6.0 and w['pts'] == 18.0 and w['detail']['verified'], f"Loup en ligne : Alice = 2 × 3 = 6, Bob = 3 + 5 + 10 = 18 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
 # contestation : l'hôte se donne la victoire alors que Bob a reçu l'inverse
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(A, online=True, humans=2, bots=0, mode='loup'); rpc('join_game', {'tk': tk, 'slot': 1}, B); age(tk, 240)
@@ -78,7 +78,7 @@ def sc(mode, rows, slot, n=None, sec=120):
     q = f"with r as (select public.ldm_rows({F.q(json.dumps(rows))}::jsonb) j) select coalesce(sum((e->>2)::numeric), 0) from r, jsonb_array_elements(public.ldm_score({F.q(mode)}, j, (select x from jsonb_array_elements(j) x where (x->>0)::int = {slot}), {n or len(rows)}, {sec}, public.ldm_bar())) e"
     return float(sql(q))
 L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
-ok([sc('loup', L, k) for k in range(3)] == [24.0, 13.0, 5.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×3+5+10, 3+5+5, 0+0+5")
+ok([sc('loup', L, k) for k in range(3)] == [24.0, 13.0, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×3+5+10, 3+5+5, 0")
 E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
 ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
 ok(sc('epervier', E3, 2) == 7.5 and sc('epervier', EF, 1) == 14.3 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 3 + 4,5, 3 nids = 14,25 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
@@ -86,11 +86,16 @@ D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
 ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 75, 'touches impossibles : ramenées à la durée')
-ok(sc('dropper', [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]], 1) == 10, 'Dropper')
-P = lambda a, b: [sc('parcours', [[0, *a], [1, *b]], k) for k in (0, 1)]
-ok(P((1, 1, 1, 1, 0), (2, 0, 0, 0, 0)) == [8, 0], 'Parcours : souris gagnante 2 + 3 + 3, chat 0')
-ok(P((2, 0, 1, 1, 0), (1, 1, 0, 0, 0)) == [2, 6] and P((2, 0, 0, 1, 0), (1, 1, 0, 0, 0)) == [0, 6], 'Parcours : souris prise après ou avant le levier 2 ou 0, chat 3 + 3')
-ok(P((2, 0, 99, 0, 0), (1, 1, 9, 0, 0)) == [0, 6], 'Parcours : chat qui prétend avoir tiré le levier : rien de plus')
+DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [18, 10, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 10 + 3 au premier + 5 au fond, 5 + 5 ; seul, pas de bonus du premier')
+P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, 0], [1, 2 if cat else 1, int(not cat), 0, 1, 0]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
+ok([P(True, s) for s in (10, 52, 90, 300)] == [[10, .9], [6.1, 4.6], [2, 8], [2, 8]], f'Parcours : le chat de moins en moins, la souris de plus en plus {[P(True, s) for s in (10, 52, 90, 300)]}')
+ok(P(False, 40) == [0, 10], 'Parcours : perle rapportée, 10 pour la souris, rien pour le chat')
+# records du Dropper : temps possible et cohérent avec l'horloge du serveur
+def drop(c, real, cent):
+    F.run("update public.tickets set started_at = started_at - interval '20 seconds';"); tk = start(c, mode='dropper', map='dropper', bots=0, humans=1); age(tk, real); rpc('finish_game', {'p': {'ticket': tk, 'seconds': real, 'rows': [[0, 1, 1, 1, 0, cent]]}}, c)
+F.run("update public.league_settings set hour_games = 999, solo_cap = 9999, daily_cap = 9999;")
+drop(A, 40, 3950); drop(B, 60, 100); drop(B, 60, 1300); drop(B, 60, 9000); a, _ = rpc('map_records', {'p_map': 'dropper'}, A); b, _ = rpc('map_records', {'p_map': 'dropper'}, B); ok(a['mine'] == 3950 and a['me'] and b['mine'] is None and b['top'] == 3950, f'record : temps impossible, trop court pour la durée ou trop long refusés {a} {b}')
+drop(B, 33, 3300); drop(A, 50, 5000); a, _ = rpc('map_records', {'p_map': 'dropper'}, A); ok(a['mine'] == 3950 and a['top'] == 3300 and a['who'] and not a['me'], 'record battu par un autre ; un temps moins bon ne remplace pas le sien'); z, _ = rpc('map_records', {'p_map': 'dropper'}, None); ok(z['top'] == 3300 and z['mine'] is None, 'sans compte : seulement le record de tous')
 # tournoi : bonus à la dernière manche seulement, classement refait par le serveur
 def tournoi(of, wins, c=A, skip=None):
     tid, r = str(uuid.uuid4()), None

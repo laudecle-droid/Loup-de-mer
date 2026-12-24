@@ -1,5 +1,6 @@
 import { ACC, onAccount, rpc } from './account.js';
 import { ITEMS } from '../cosmetics/catalog.js';
+import { loadRecords } from './records.js';
 // La saison du compte connecté : coraux, objets, pass, coffres, tenue. Tout vient du serveur (supabase/3-saisons.sql) ;
 // ici on demande, on garde la réponse et on prévient les écrans.
 export const SEA = { live: false, ready: false, coral: 0, tag: null, items: new Set(), chests: [], worn: {}, sets: [], log: [], season: null, week: null, err: '' };   // week : défis de la semaine et cadeaux reçus (supabase/4-defis.sql ; null tant qu'il n'est pas lancé)
@@ -19,10 +20,10 @@ export async function loadSeason() {
     Object.assign(SEA, { ready: true, err: '', coral: d.coral, tag: d.tag, items: new Set(d.items), chests: d.chests, worn: d.worn || {}, sets: d.sets || [], log: d.log || [], season: d.season });
     try { const w = await rpc('my_quests'); SEA.week = w && !w.error ? w : null; } catch (e) { SEA.week = null; }
   } catch (e) { SEA.err = 'Pas de connexion au serveur : réessaie dans un instant.'; }
-  tell();
+  tell(); loadRecords();
 }
 export function initSeason() { onAccount(async why => { if (why === 'in' || why === 'state' || why === 'welcome') { await probeSeason(); loadSeason(); } else if (why === 'out' || why === 'kicked' || why === 'banned') { clear(); tell(); } }); }
-const WHY = { coral: 'Il te manque des coraux.', owned: 'Tu l’as déjà.', closed: 'La saison est finie.', points: 'Palier pas encore atteint.', pass: 'Il faut d’abord le pass.', banned: 'Compte suspendu.', anon: 'Connecte-toi d’abord.', quest: 'Défi pas encore réussi.', friend: 'Il faut être amis pour offrir un cadeau.', young: 'Gagne d’abord 300 points de ligue pour pouvoir offrir.', many: 'Tu as déjà offert 3 cadeaux aujourd’hui.', has: 'Ton ami a déjà cet objet.' };
+const WHY = { coral: 'Il te manque des coraux.', owned: 'Tu l’as déjà.', closed: 'La saison est finie.', points: 'Palier pas encore atteint.', pass: 'Il faut d’abord le pass.', banned: 'Compte suspendu.', anon: 'Connecte-toi d’abord.', quest: 'Défi pas encore réussi.', friend: 'Il faut être amis pour offrir un cadeau.', young: 'Gagne d’abord 300 points de ligue pour pouvoir offrir.', many: 'Tu as déjà offert 3 cadeaux aujourd’hui.', has: 'Ton ami a déjà cet objet.', mot: 'Ce mot ne passe pas : ni insulte, ni lien, ni numéro.', long: 'Ton mot est trop long (60 caractères au plus).', noel: 'Le cadeau de Noël s’ouvre le 25 décembre.' };
 // une action du serveur ; renvoie sa réponse, ou lève une erreur en français. Le solde et la liste sont relus ensuite.
 export async function act(fn, args) {
   const r = await rpc(fn, args || {}); if (!r || r.error) throw new Error(WHY[r && r.error] || 'Impossible pour le moment.');

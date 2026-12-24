@@ -14,7 +14,11 @@ export function initIntro() {
   if (!el) return;
   if (navigator.webdriver && !q.has('intro')) { el.remove(); return; }   // les tests n'attendent pas
   el.classList.add('ready');
-  if (seen() || !inSeason() || q.has('salon') || q.has('code')) { setTimeout(bye, Math.max(0, 900 - performance.now())); return; }
+  if (seen() || !inSeason() || q.has('salon') || q.has('code')) {   // le temps que l'image du titre arrive (2,5 s au plus), puis au moins un instant à l'écran
+    const img = el.querySelector('img'), t0 = performance.now(), vu = () => { if (el.classList.contains('out')) return; setTimeout(bye, Math.max(0, img.dataset.now ? 900 - t0 : 700)); };
+    if (img.complete) { img.dataset.now = 1; vu(); } else { img.addEventListener('load', vu); setTimeout(bye, 2500); }
+    return;
+  }
   $('loadGo').hidden = false; $('loadBar').hidden = true;
   $('loadPlay').onclick = async () => { mark(); $('loadPlay').disabled = true; $('loadPlay').textContent = 'Un instant…'; await playTrailer(); el.remove(); };
   $('loadSkip').onclick = () => { mark(); bye(); };
