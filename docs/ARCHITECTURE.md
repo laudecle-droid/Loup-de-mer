@@ -187,3 +187,11 @@ En jeu : **F3** affiche images/s, temps de calcul et de dessin, graine, état de
 - **Spectateurs** (`src/ui/watch.js`, `NET.specs` chez l'hôte, `NET.watch` chez le spectateur) : `hello` avec `watch: true`, puis les mêmes `start` / `snap` / `end` que les invités, avec `mine: []`. Partie jouée seulement sur l'écran de l'hôte (`G.net` absent) : `castStart`, `hostTick` et `hostEnd` l'envoient aux seuls spectateurs ; `idle` = l'hôte a quitté. Test : `python3 tools/watch_test.py`.
 - **Décors du salon** : `src/ui/scenes.js` (un `back` et un `floor` par carte, dessinés à la taille de l'écran ; `air` : ce qui flotte). Une nouvelle carte doit y avoir sa scène. **Miniatures** : `src/ui/minis.js` (décor + `ACT`, une saynète par mode).
 - **Choix de carte** : `src/ui/mappick.js` (cartes fixes, le cadre glisse dessus). Test : `python3 tools/picker_test.py`.
+
+## Ajouts 27.9 à 28.1
+
+- `src/net/rescue.js` : secours quand PeerJS est en panne, par Supabase Realtime (Broadcast) ; même interface que `transport.js`.
+- `src/render/plants.js` : palmiers partagés par les cartes et les décors du salon.
+- `src/ui/logo.js` : le titre taillé dans la banquise (`drawLogo`) ; `img/titre.webp`, sur l'écran de chargement, en est tiré par `tools/make_poster.py`.
+- `src/ui/podium.js` : cérémonie de fin de tournoi, place par place ; `skipPodium()` pour passer.
+- **Messages reçus en ligne** : `clientData` passe tout par `safeMsg` (`core/util.js`), sauf les instantanés. Une couleur ou un nombre venu du réseau et mis dans du HTML passe par `safeHue` ou `safeNum`, un texte par `esc`. Vérifié par `tools/attaque_test.py`.

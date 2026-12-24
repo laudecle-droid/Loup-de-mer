@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.1 — Audit complet
+- **Sécurité du jeu en ligne** : un hôte malveillant pouvait glisser du code dans les points ou les couleurs du tournoi envoyés à ses invités. Tout message reçu est maintenant nettoyé, et un message absurde n'arrête plus le jeu (`tools/attaque_test.py`).
+- **Base** : droits resserrés sur toutes les tables ; dix demandes au même instant ne passent qu'une fois (`tools/secu_test.py`).
+- **Hors connexion** : le jeu se rouvre sans Internet dès la première visite (il en fallait deux).
+- Dropper en solo : une chute ratée ne monte plus sur la marche en or.
+- Nouveaux tests : messages piégés, droits de la base, six joueurs en ligne. Plan et résultats dans `docs/AUDIT.md`.
+
 ## 28.0 — La quête du bonhomme de neige
 - **Trailer** entièrement refait : les amis hissent une dalle à la corde pour faire de l'ombre au bonhomme de neige, puis gagnent un cristal de glace dans chacun des six modes ; les six cristaux forment le dôme qui le protège, et son étoile monte briller au-dessus de lui. Plus personne ne court dans le vide.
 - **Titre** géant, penché, taillé dans une banquise fissurée (trailer et écran de chargement).

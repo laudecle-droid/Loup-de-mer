@@ -22,3 +22,7 @@ export const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const easeOut = t => 0.5 * t + 0.5 * (1 - (1 - t) * (1 - t));
 // texte sûr à insérer dans du HTML (pseudos, messages venus du serveur)
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// ce qui vient d'une autre page (en ligne) n'est jamais cru sur parole : couleur, nombre, et textes sans balise
+export const safeHue = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#8899aa';
+export const safeNum = (v, max = 1e6) => Number.isFinite(+v) ? Math.max(0, Math.min(max, +v)) : 0;
+export const safeMsg = (v, d = 0) => typeof v === 'string' ? v.replace(/[<>"]/g, '').slice(0, 400) : !v || typeof v !== 'object' || d > 6 ? (typeof v === 'object' && v ? null : v) : Array.isArray(v) ? v.slice(0, 200).map(x => safeMsg(x, d + 1)) : Object.fromEntries(Object.entries(v).slice(0, 100).filter(([k]) => k !== '__proto__').map(([k, x]) => [k, safeMsg(x, d + 1)]));

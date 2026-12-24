@@ -2,7 +2,5 @@
 
 Fiche de passage entre deux discussions.
 
-- **27.0** (saison 1, étapes 0 à 8 de `SAISON-1.md`) : Clément doit lancer `supabase/1-schema.sql` (si pas fait depuis la 26.2) puis `supabase/3-saisons.sql`.
-- **27.1** : lancer `supabase/4-defis.sql`. Audit complet demandé plus tard (`sh tools/check.sh`).
-- **27.3** : trailer, chargement et ambiance publiés. Reste l'audit complet (`sh tools/check.sh`, vrais téléphones, 6 joueurs en ligne).
-- **Accueil coupé sur son téléphone** : corrigé en 25.0 d'après sa photo ; lui demander de confirmer.
+- **Base** : lancer `supabase/1-schema.sql` puis `supabase/4-defis.sql` (28.1 : barème du Parcours, tenues dans les ligues, droits resserrés). `3-saisons.sql` seulement s'il n'a jamais été lancé.
+- **À vérifier avec lui** : le jeu en ligne quand « le service ne répond pas » (secours de la 27.9), le trailer 28.0 sur son téléphone, l'accueil sur son téléphone.

@@ -295,19 +295,19 @@ create policy profiles_read on public.profiles for select using (id = auth.uid()
 drop policy if exists profiles_edit on public.profiles;
 create policy profiles_edit on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 -- le joueur ne peut changer que son pseudo et sa participation aux ligues (ni son rôle, ni un bannissement…)
-revoke insert, update, delete on public.profiles from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.profiles from anon, authenticated;
 grant update (pseudo, in_league) on public.profiles to authenticated;
 
 drop policy if exists points_read on public.points;
 create policy points_read on public.points for select using (user_id = auth.uid() or public.is_admin());
-revoke insert, update, delete on public.points from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.points from anon, authenticated;
 
 do $$ declare t text; begin
   foreach t in array array['banned_pseudos', 'games', 'visits', 'league_settings', 'warnings', 'appeals', 'login_log', 'admin_log', 'seat_codes', 'seats', 'seat_fails', 'tickets', 'ticket_players', 'suggestions', 'friendships', 'presence', 'invites', 'friend_tries'] loop
     execute format('drop policy if exists admin_all on public.%I', t);
     execute format('create policy admin_all on public.%I for all using (public.is_admin()) with check (public.is_admin())', t);
     execute format('revoke all on public.%I from anon', t);
-    execute format('revoke insert, update, delete on public.%I from authenticated', t);   -- tout passe par les fonctions
+    execute format('revoke insert, update, delete, truncate, references, trigger on public.%I from authenticated', t);   -- tout passe par les fonctions
   end loop;
   -- les pseudos interdits et les réglages restent modifiables par l'admin depuis son onglet (vérifié par admin_all)
   grant insert, update, delete on public.banned_pseudos to authenticated;

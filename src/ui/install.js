@@ -125,7 +125,12 @@ export function initInstall() {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
     // une nouvelle version vient de prendre la main : on recharge si l'on n'est pas en pleine partie
     const had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !G) location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (had) { if (!G) location.reload(); return; }
+      // toute première visite : la copie hors connexion n'existait pas encore, on redemande les fichiers déjà chargés pour la remplir (déjà en mémoire du navigateur, presque rien à télécharger)
+      const mine = performance.getEntriesByType('resource').map(e => e.name.split('?')[0]).filter(u => u.startsWith(location.origin) && !/\/(audio|vendor)\//.test(u));
+      setTimeout(() => { for (const u of new Set([location.origin + location.pathname, ...mine])) fetch(u).catch(() => {}); }, 6000);
+    });
   }
   $('btnInstall').onclick = installApp;
   $('btnQr').onclick = () => qrModal(siteUrl(), 'QR code du site', 'Scanne-le avec l’appareil photo d’un téléphone pour ouvrir Loup de mer.', 'qr-loup-de-mer.png');

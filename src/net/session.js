@@ -13,6 +13,7 @@ import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rankOf, tourRecord } from '../game/game.js';
 import { rotVerts, setContactHook } from '../engine/geometry.js';
+import { safeMsg, safeNum } from '../core/util.js';
 import { saveRoom } from '../core/storage.js';
 import { stepRot, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
@@ -184,7 +185,7 @@ export function setReady(on) {
   if (NET.role === 'host') hostSetReady(0, on);
   else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.ready = on; NET.link.send({ t: 'ready', on: !!on }); NET.onChange(); }
 }
-export function pickSettings() { const { mode, map, duration, epRound, bots, botLevel, format, bestOf } = settings; return { mode, map, duration, epRound, bots, botLevel, format, bestOf }; }
+export function pickSettings(from = settings) { const { mode, map, duration, epRound, bots, botLevel, format, bestOf } = from; return { mode, map, duration, epRound, bots, botLevel, format, bestOf }; }
 // chacun reçoit la liste et sa propre place (me) ; les jetons ne circulent pas
 export function hostBroadcastLobby() {
   if (NET.role !== 'host') return;
@@ -214,6 +215,7 @@ function addSpec(peer, m) {
   hostBroadcastLobby();
 }
 function hostData(peer, m) {
+  if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
   if (m.t === 'hello' && m.watch) { addSpec(peer, m); return; }
   if (m.t === 'hello') {
     const inGame = G && G.net && G.state !== 'over';
@@ -387,6 +389,7 @@ async function tryRejoin() {
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) tryRejoin(); });
 function clientData(_, m) {
+  if (!m || typeof m !== 'object') return; if (m.t !== 'snap') m = safeMsg(m);
   if (m.t === 'refuse') { const w = NET.watch; NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); if (w && hooks.toMenu) hooks.toMenu(m.why); return; }
   if (m.t === 'watching') { NET.watchName = NET.watchName || m.name; NET.status = ''; NET.onChange(); return; }
   if (m.t === 'idle') { if (NET.watch && hooks.watchWait) hooks.watchWait(); return; }
@@ -399,7 +402,7 @@ function clientData(_, m) {
     if (!(G && G.net)) { NET.link.send({ t: 'where', w: atEnd ? 'end' : 'lobby' }); if (!atEnd && hooks.toLobby) hooks.toLobby(); }
     sendTag(); NET.onChange(); return;
   }
-  if (m.t === 'lobby') { NET.lobby = m.players; NET.remoteSettings = m.settings; NET.go = m.go || 0; NET.watchers = m.eyes || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
+  if (m.t === 'lobby') { NET.lobby = Array.isArray(m.players) ? m.players : []; NET.remoteSettings = m.settings; NET.go = safeNum(m.go, 9); NET.watchers = m.eyes || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'dance') { NET.onDance(m.i); return; }
   if (m.t === 'start') { clientStart(m); return; }
@@ -419,7 +422,8 @@ export function sendTag() { if (NET.role === 'client' && NET.link && !NET.watch 
 function clientStart(m) {
   NET.ticket = null; NET.lastRank = null;
   NET.status = '';
-  Object.assign(settings, m.settings); settings.seed = m.seed;
+  if (!m.settings || !MODES[m.settings.mode] || !Array.isArray(m.names)) return;   // départ incompréhensible : on reste au salon
+  Object.assign(settings, pickSettings(m.settings), { players: safeNum(m.settings.players, 6), bots: safeNum(m.settings.bots, 6) }); settings.seed = m.seed;
   setTOUR(m.tour || null); settings.format = m.tour ? 'tournament' : 'single';
   hooks.startLocal();
   settings.seed = undefined;
