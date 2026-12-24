@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.10 — Tout à portée de clic
+- **Ligues** : « La saison jusqu'ici » ouvre le podium animé de la saison en cours et tes chiffres.
+- **Coin du feu** : « Voir un exemple » montre les points et le corail qui sortent du feu (rien n'est gagné).
+
 ## 28.9 — L'étoile de Noël
 - **Trailer refait** d'après la nouvelle feuille de Clément : l'étoile de Noël donne vie au bonhomme, puis s'envole au lever du jour. Une seule poursuite sur une seule île : deux chemins, le loup qui touche, le grand saut, la tyrolienne, l'aigle, et la zone qui avale tout derrière eux. L'étoile tombe dans l'océan, ils sautent, sont sonnés, la retrouvent. Sa magie construit les plateformes et le toboggan dans lequel ils sautent.
 - **Titre avec son impact**, puis fondu sur l'image de la saison ; la musique s'éteint en douceur.

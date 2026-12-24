@@ -611,3 +611,5 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 @media (orientation:portrait){#scrEnd.podLay.on{grid-template-rows:minmax(7rem,34vh) minmax(0,1fr);align-content:stretch}#scrEnd.podLay .podCv{height:100%}}
 .endFoot{background:linear-gradient(transparent,rgba(4,18,28,.97) .9rem)}.endFoot .row{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem .7rem}.endFoot .row button{white-space:nowrap}
 @media (max-width:480px),(max-height:480px){.endFoot .row button{padding-left:1.1rem;padding-right:1.1rem;font-size:1rem;letter-spacing:.02em}.endFoot .hint{display:none}}
+.rcCard{display:flex;align-items:center;justify-content:space-between;gap:.8rem}.rcCard small{display:block;opacity:.8;margin-top:.15rem}.rcCard button{flex:none}
+#feuEx{position:absolute;z-index:2;right:calc(.9rem + env(safe-area-inset-right));top:calc(.8rem + env(safe-area-inset-top));background:rgba(30,10,18,.6);font-size:.85rem}

@@ -8,6 +8,7 @@ import { drawHistory } from '../ui/replay.js';
 import { drawLook } from '../cosmetics/extras.js';
 import { fitOn } from '../cosmetics/looks.js';
 import { fpts, openAccount } from './ui.js';
+import { seasonSoFar } from '../ui/recap.js';
 import { show, showHooks } from '../ui/screens.js';
 // Ligues : classement de la semaine (lundi → dimanche) et du mois, tous modes ou un seul, à l'heure de Paris.
 // Podium, puis la suite ; en bas, le gagnant de la période précédente.
@@ -21,6 +22,7 @@ export function initLeague() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.p) { period = b.dataset.p; load(); }
     if (b.dataset.m !== undefined) { mode = b.dataset.m || null; load(); }
+    if ('recap' in b.dataset) seasonSoFar(b);
     if (b.dataset.a === 'acc') openAccount(b.dataset.t);
   });
 }
@@ -92,6 +94,6 @@ function draw() {
       ${rows.length ? `<div class="lgPod">${[1, 0, 2].filter(i => top[i]).map(i => `<div class="pl p${i + 1}${top[i].me ? ' me' : ''}">${av(top[i])}<b>${nm(top[i])}</b><small>${fpts(top[i].pts)} pts</small><div class="bk">${['🥇', '🥈', '🥉'][i]}</div></div>`).join('')}</div>` : '<p class="frEmpty">Personne n’a encore de points sur cette période. Sois le premier !</p>'}
       <div class="lgList">${rows.slice(3).map(x => `<div class="lr${x.me ? ' me' : ''}"><span class="n">${x.rank}</span>${av(x)}<span class="pn2">${nm(x)}${x.me ? ' (toi)' : ''}</span><span class="g">${x.games} partie${x.games > 1 ? 's' : ''}</span><b>${fpts(x.pts)} pts</b></div>`).join('')}</div>
       <p class="lgCrown">👑 ${period === 'week' ? 'Gagnant de la semaine dernière' : 'Grand gagnant du mois dernier'} : ${w ? `<b>${nm(w)}</b>, ${fpts(w.pts)} points` : 'personne pour l’instant'}</p></section>
-    <div class="lgSide">${meHTML(c, data.sum, data.rules)}<section class="pn hist" id="histBox"></section>${rulesHTML(data.rules)}</div></div>`;
+    <div class="lgSide">${meHTML(c, data.sum, data.rules)}<section class="pn rcCard"><div><b>🎬 La saison jusqu’ici</b><small>Le podium animé de toute la saison${ACC.user ? ', et tes chiffres' : ''}</small></div><button class="ghost" data-recap>Voir</button></section><section class="pn hist" id="histBox"></section>${rulesHTML(data.rules)}</div></div>`;
   dress(); drawHistory($('histBox'));
 }

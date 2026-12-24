@@ -106,7 +106,9 @@ function burst(n, big) { const r = cv.getBoundingClientRect(), v = view(r.width,
 // le lot sort du feu (aussi appelé par ?feu=demo pour voir les animations, sans rien gagner)
 export function pop(p, c) { if (!cv) return; glow = 1; fly.push({ p, c, t0: performance.now() }); burst(c ? 70 : 16 + p * 10, !!c); if (c) sfx.jewel(); else sfx.spark(p); }
 const bump = () => { const b = $('feuBar'); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); info(); };
+let show1 = 0;
 function info() {
+  if (show1) return;
   const b = $('feuBar'), n = $('feuTxt'); if (!ACC.user) { b.innerHTML = '🔥 <button class="link inl" id="feuAcc">Connecte-toi</button> pour gagner des points'; $('feuAcc').onclick = () => openAccount('login'); n.textContent = ''; return; }
   if (err) { b.textContent = '🔥 Au coin du feu'; n.textContent = err; return; }
   const s = st || { today: 0, cap: 120 }; b.innerHTML = `<span>Aujourd’hui</span><i style="--p:${Math.min(100, s.today / s.cap * 100)}%"></i><b>${esc(s.today)} / ${esc(s.cap)}</b>`; n.textContent = s.full ? 'Le feu t’a tout donné pour aujourd’hui. Reste au chaud quand même !' : 'Reste au chaud : de temps en temps, des points jaillissent du feu. Et très, très rarement…';
@@ -122,7 +124,10 @@ function enter() {
   cv = $('feuCv'); key = ''; fly = []; bits = []; err = ''; info(); if (!raf) raf = requestAnimationFrame(draw); sit(); awake(); const el = $('scrFire');
   sfx.loop('feu', 1.1).then(s => { if (current !== 'scrFire' || snd) { if (s) s.stop(); return; } snd = s; }); const n = setInterval(() => { if (current === 'scrFire') { if (snd) snd.set(document.hidden ? 0 : 1); return; } clearInterval(n); if (snd) snd.stop(); snd = null; clearTimeout(tmr); if (lock) lock.release().catch(() => {}); lock = null; }, 400); el.classList.remove('in'); requestAnimationFrame(() => el.classList.add('in'));
 }
+// « Voir un exemple » : un lot de points puis un corail, pour l'œil ; rien n'est gagné
+function sample1() { if (show1) return; const b = $('feuEx'); show1 = 1; b.disabled = true; $('feuTxt').textContent = 'Exemple : rien n’est gagné pour de vrai.'; pop(3, 0); setTimeout(() => { if (current === 'scrFire') pop(0, 1); }, 3200); setTimeout(() => { show1 = 0; b.disabled = false; if (current === 'scrFire') info(); }, 8000); }
 export function initFeu() {
+  $('feuEx').onclick = sample1;
   showHooks.scrFire = enter; $('feuBack').onclick = () => show('scrOnline'); $('btnFire').onclick = () => show('scrFire');
   document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'scrFire') { sit(); awake(); } });
   if (/[?&]feu\b/.test(location.search)) { setTimeout(() => show('scrFire'), 600); if (/feu=demo/.test(location.search)) { let i = 0; setInterval(() => { if (current === 'scrFire') { const q = [1, 2, 3, 0][i++ % 4]; pop(q, q ? 0 : 1); } }, 5200); } }
