@@ -63,6 +63,7 @@ export const ModeParcours = {
   cdText: () => [`Souris : ${G.mouse.name}  ·  Chat : ${G.cat.name}`, '#fff'],
   center: () => ({ text: G.goalTaken ? 'Retour !' : (G.trapOpen ? 'Trappe ouverte' : 'Levier ?'), low: false }),
   chips: () => chipsBasic(p => ({ hot: p.role === 'cat', val: p.role === 'cat' ? 'chat' : 'souris' })),
+  stats: p => [p.role === 'mouse' && G.trapOpen ? 1 : 0, p.role === 'mouse' ? 1 : 0, 0],   // points de ligue
   results() {
     if (!G.swapped) { G.swapped = true; parcoursMouse = 1 - parcoursMouse; } // on échange les rôles pour la partie suivante
     const w = G.won === 'mouse' ? G.mouse : G.cat, l = w === G.mouse ? G.cat : G.mouse;

@@ -1,5 +1,17 @@
 # Historique des versions
 
+## 27.8 — Les noms reviennent en haut
+- **Barre du haut** : le nom de chaque section est de retour. Quand la place manque, il passe sous l'icône, puis il ne reste que de grandes icônes.
+- **Poisson, oiseau, chevalier** : redessinés tout simples, et réunis en un seul « Perso des cartes » (automatique, ou un modèle au choix).
+- **Ligues** : chaque joueur apparaît avec son personnage et sa tenue.
+- **En ligne** : plus de fausse alerte quand le serveur de mise en relation a un raté ; le jeu réessaie seul.
+- **Salon** : rappel des défis de la semaine, avec un raccourci.
+- **Ligues** : le détail des points se déplie quand on le veut.
+- **Épervier** : décor de nouveau lumineux et coloré, juste un peu adouci.
+- **Podium** : les applaudissements s'éteignent en fondu quand on passe à la suite.
+- **Bots de l'Épervier** : ils ne restent plus plantés au pied du tronc ni au bord d'une branche ; coincés, ils tentent leur chance.
+- **Parcours** : souris + 2 pour le levier et + 3 pour la perle, chat + 3 s'il attrape la souris, + 3 au vainqueur.
+
 ## 27.7 — Section dorée du pass
 - **Pass** : les bonus d'après le palier 30 ont leur propre section dorée, invisible tant qu'on ne l'a pas débloquée ; deux portes d'or s'ouvrent la première fois.
 - **Salon** : le raccourci de la boutique mène droit à l'objet cliqué, qui s'illumine.

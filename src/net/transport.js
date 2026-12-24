@@ -24,7 +24,7 @@ export const importRetry = url => import(url).catch(() => import(`${url}${url.in
 let PeerClass = null;
 async function loadPeer() {
   if (PeerClass) return PeerClass;
-  const mod = await importRetry(PEERJS_URL);
+  let mod; try { mod = await importRetry(PEERJS_URL); } catch (e) { throw new Error(peerError({ type: 'network' })); }
   PeerClass = mod.Peer || mod.default;
   return PeerClass;
 }
@@ -37,32 +37,47 @@ const peerError = e => ({
   'webrtc': 'Connexion impossible entre vos deux appareils.',
 }[e && e.type] || `Erreur réseau (${(e && (e.type || e.message)) || e}).`);
 
+// inscription auprès du serveur de mise en relation. Il est public et gratuit : une panne d'un instant est courante, donc trois essais
+const PASSING = ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'];
+async function openPeer(Peer, id) {
+  const opt = { debug: 1, config: { iceServers: iceServers() } }; let err = null;
+  for (const wait of [0, 1200, 3500]) {
+    if (wait) await new Promise(ok => setTimeout(ok, wait));
+    const p = id ? new Peer(id, opt) : new Peer(opt);
+    try {
+      await new Promise((ok, ko) => { const t = setTimeout(() => ko({ type: 'network' }), 10000); p.on('open', () => { clearTimeout(t); ok(); }); p.on('error', e => { clearTimeout(t); ko(e); }); });
+      return p;
+    } catch (e) { err = e; try { p.destroy(); } catch (x) { /* déjà détruit */ } if (!PASSING.includes(e && e.type)) break; }
+  }
+  throw new Error(peerError(err));
+}
 async function peerHost(code, h) {
   const Peer = await loadPeer();
-  const peer = new Peer(PREFIX + code, { debug: 1, config: { iceServers: iceServers() } });
+  const peer = await openPeer(Peer, PREFIX + code);
   const conns = new Map();
-  await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
-  peer.on('error', e => h.onError(peerError(e)));
+  peer.on('error', e => { if (!PASSING.includes(e && e.type)) h.onError(peerError(e)); });   // coupure passagère : on se réinscrit en silence (ci-dessous)
   peer.on('connection', conn => {
     conn.on('open', () => { conns.set(conn.peer, conn); h.onPeer(conn.peer); });
     conn.on('data', d => { try { h.onData(conn.peer, typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
     const gone = () => { if (conns.delete(conn.peer)) h.onLeave(conn.peer); };
     conn.on('close', gone); conn.on('error', gone);
   });
-  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { /* déjà détruit */ } });   // perte du serveur de mise en relation : les parties en cours continuent
+  // perte du serveur de mise en relation (veille de l'ordinateur, panne) : les parties en cours continuent. On se réinscrit, de moins en moins vite
+  let back = 0, timer = 0;
+  peer.on('open', () => { back = 0; });
+  peer.on('disconnected', () => { clearTimeout(timer); timer = setTimeout(() => { if (!peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) { /* déjà détruit */ } }, Math.min(30000, 500 * 2 ** back++)); });
   return {
     send(id, msg) { const c = conns.get(id); if (c && c.open) c.send(JSON.stringify(msg)); },
     broadcast(msg) { const s = JSON.stringify(msg); for (const c of conns.values()) if (c.open) c.send(s); },
     drop(id) { const c = conns.get(id); if (c) c.close(); },
-    close() { for (const c of conns.values()) c.close(); peer.destroy(); },
+    close() { clearTimeout(timer); for (const c of conns.values()) c.close(); peer.destroy(); },
   };
 }
 // conseil affiché quand les deux appareils ne parviennent pas à se joindre
 const LINK_HELP = ' Souvent en 4G/5G : essayez tous les deux en Wi-Fi, ou connectez-vous au partage de connexion de l’hôte. Le bouton « Tester mon réseau » aide à voir qui bloque.';
 async function peerClient(code, h) {
   const Peer = await loadPeer();
-  const peer = new Peer({ debug: 1, config: { iceServers: iceServers() } });
-  await new Promise((ok, ko) => { peer.on('open', ok); peer.on('error', e => ko(new Error(peerError(e)))); });
+  const peer = await openPeer(Peer);
   // deux essais : une première négociation ratée (réseau mobile qui change d'adresse, relais lent) passe souvent au second
   let conn = null, lastErr = null;
   for (let attempt = 0; attempt < 2 && !conn; attempt++) {

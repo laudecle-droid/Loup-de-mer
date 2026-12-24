@@ -29,7 +29,7 @@ export async function playTrailer() {
   const now = () => a && src ? a.currentTime - t0 : performance.now() / 1000 - t0, size = () => film.size(box.clientWidth, box.clientHeight, dpr);
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (src) try { src.stop(); } catch (e) { /* déjà fini */ } src = null; };
   let buf = null, done; const finished = new Promise(f => { done = f; });
-  const close = () => { stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; hold(false); done(); };
+  const close = () => { stop(); sfx.fade('foule'); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; hold(false); done(); };
   const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; box.classList.add('end'); };
   const onSize = () => { if (film) { size(); if (!raf) film.draw(F.FILM.T); } }, onHide = () => { if (document.hidden && raf) end(); }, onKey = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { if (box.classList.contains('end')) close(); else end(); } else if ((e.code === 'Enter' || e.code === 'Space') && box.classList.contains('end')) { e.preventDefault(); close(); } };
   // sons posés sur l'image : [instant, son, volume]

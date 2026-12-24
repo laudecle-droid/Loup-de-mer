@@ -1,4 +1,4 @@
-import { ITEMS, RAR } from './catalog.js';
+import { CARTES, ITEMS, MAP_SKIN, RAR } from './catalog.js';
 import { drawFit, drawPet, form, mix } from './draw.js';
 import { mulberry32, rr } from '../core/util.js';
 // Le reste de la personnalisation : danses, traînées, blasons, cadres, coffres, icône d'un objet.
@@ -108,6 +108,7 @@ export function drawCoins(c, n, x, y, s, t) {
 
 /* ---------- vignette d'un objet (casier, boutique, pass) : dessinée au centre d'une case W × H ---------- */
 export function drawItem(c, id, W, H, t, base = { color: '#5fb8ff', dark: '#1d5a92' }) {
+  if (id === MAP_SKIN.id) id = CARTES[Math.floor(t / 1.5) % 3];   // ses trois modèles, tour à tour
   const it = ITEMS[id], k = Math.min(W, H); if (!it || k < 2) return; c.save();
   const me = (fit, s = k / 46, y = .84, o = {}) => { c.translate(W / 2 - s * (it.slot === 'neck' || it.slot === 'head' && id !== 'a-casquette' ? 0 : 1), H * y); drawLook(c, { ...base, ...o.look, fit }, 1, s, t, o); };
   if (it.slot === 'color') me({}, k / 40, .84, { look: { color: it.hex, dark: it.dk } });

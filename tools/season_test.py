@@ -64,6 +64,10 @@ for c, v in ((A, 50), (B, 80), (C, 20)): pts(c, v, "date_trunc('week', public.ld
 a0 = {c['sub']: int(sql(f"select coral from public.wallets where user_id = {F.q(c['sub'])}")) for c in (A, B, C)}
 F.run("delete from public.league_paid;"); rpc(A, 'my_season'); rpc(B, 'my_season')
 wk = [int(sql(f"select coalesce(sum(delta), 0) from public.coral_log where user_id = {F.q(c['sub'])} and why = 'league' and ref like 'week%'")) for c in (B, A, C)]; ok(wk == [5, 4, 3], f'podium de la semaine : 5, 4 et 3 coraux, une seule fois {wk}')
+# tenues dans la ligue : par pseudo ; un compte privé n'y est pas
+pn = {c['sub']: sql(f"select pseudo from public.profiles where id = {F.q(c['sub'])}") for c in (A, B)}; lk = rpc(None, 'league_looks', p_period='week', p_offset=-1, p_mode=None)
+ok(lk[pn[A['sub']]] == {'body': 's-epices'} and pn[B['sub']] in lk, 'ligue : la tenue de chaque joueur classé'); F.run(f"update public.profiles set private = true where id = {F.q(A['sub'])};")
+ok(pn[A['sub']] not in rpc(None, 'league_looks', p_period='week', p_offset=-1, p_mode=None), 'ligue : compte privé, ni pseudo ni tenue'); F.run(f"update public.profiles set private = false where id = {F.q(A['sub'])};")
 # tables fermées, saison finie, compte suspendu
 for t in ('wallets', 'inventory', 'chests', 'pass_claims'):
     _, e = F.run(f"insert into public.{t} default values;", A, 'authenticated'); ok(bool(e) and 'permission denied' in str(e), f'écriture directe dans {t} : refusée')

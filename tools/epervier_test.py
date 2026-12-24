@@ -40,6 +40,15 @@ ENDS = "() => { " + START + r"""
   force(G => { G.state = 'countdown'; G.cd = 1; }); force(G => { G.players[0].travel = { t: 0, dur: 0.9, from: { x: 1, y: 1 }, to: { x: 700, y: 500 }, sx: 1, sy: 1 }; }); force(G => { G.ep.time = 0.001; }); force(G => { G.players[1].safe = true; });
   return bad; }"""
 
+# personne ne reste planté : part du temps passé (hors attente au nid) à moins de 0,7 unité du même endroit depuis 2 s
+STILL = "() => { " + START + r"""
+  let tot = 0, ko = 0; const where = {};
+  for (const lvl of ['debutant', 'intermediaire', 'avance', 'impossible']) for (const n of [3, 4, 6]) for (let sd = 1; sd <= 5; sd++) { st(n, n, sd * 7 + n, lvl); const H = L.G.players.map(() => []);
+    for (let i = 0; i < 200 * 120 && L.G.state !== 'over'; i++) { L.step(1 / 120); const G = L.G; if (G.state !== 'play' || i % 12) continue;
+      G.players.forEach((p, k) => { const h = H[k]; if (p.travel || p.frozenT > 0 || p.safe || (!p.hawk && !p.leftPocket)) { h.length = 0; return; } tot++; h.push([p.x, p.y]); if (h.length > 20) h.shift(); if (h.length < 20) return;
+        const s = j => Math.max(...h.map(q => q[j])) - Math.min(...h.map(q => q[j])); if (s(0) < 70 && s(1) < 130) { ko++; const c = (p.hawk ? 'épervier ' : 'oiseau ') + Math.round(p.x / 100) + ',' + Math.round(p.y / 100); where[c] = (where[c] || 0) + 1; } }); } }
+  return [ko / tot, Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 3)]; }"""
+
 async def main():
     bad = 0
     def ok(c, t):
@@ -52,6 +61,7 @@ async def main():
         ok(all(r['fall']), f"planche au départ pour l'oiseau seulement, vide à l'arrivée et pour l'épervier {r['fall']}")
         ok(all(r['camp']), 'un épervier ne tient pas devant un nid')
         e = await pg.evaluate(ENDS); ok(not e, f'96 parties de bots et 4 cas forcés : toutes finies {e[:4] or ""}')
+        z = await pg.evaluate(STILL); ok(z[0] < .12, f'personne ne reste planté : {z[0] * 100:.1f} % du temps, surtout {z[1]}')
         # la vraie fin à l'écran, après plusieurs manches ; et le départ n'est signalé qu'une fois (un seul ticket)
         n = await pg.evaluate("() => { " + START + " st(4, 3, 2, 'debutant'); let n = 0, was = false; L.G.players.forEach(p => { if (!p.bot) p.ctrl = C(0); }); for (let i = 0; i < 400 * 120 && L.G.state !== 'over'; i++) { L.step(1 / 120); if (L.G.reported && !was) n++; was = !!L.G.reported; } return [n, L.G.ep.round]; }")
         await pg.wait_for_timeout(1800); scr = await pg.evaluate("document.querySelector('.screen.on') && document.querySelector('.screen.on').id")

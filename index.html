@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="27.7">
+<meta name="ldm-version" content="27.8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -38,7 +38,7 @@
   <!-- barre du haut : commune à l'accueil, aux amis et aux ligues -->
   <header id="topBar">
     <h1 class="title" id="title"></h1>
-    <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i><span>Jouer</span></button><button data-go="scrFriends" id="btnFriends"><i>👥</i><span>Amis</span><b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i><span>Ligues</span></button><button data-go="scrLocker" data-sea hidden><i>🧥</i><span>Casier</span><b class="nb" id="lkN" hidden></b></button><button data-go="scrPass" data-sea hidden><i>⛄</i><span>Pass</span><b class="nb" id="psN" hidden></b></button><button data-go="scrShop" data-sea hidden><i>🎁</i><span>Boutique</span></button><button data-go="scrCoral" data-sea hidden class="coTab" aria-label="Tes coraux"><canvas class="ci" id="coIco" width="44" height="44"></canvas><span id="coN">0</span></button></nav>
+    <nav class="tabs" id="tabs"><button data-go="scrOnline"><i>🎮</i><span>Jouer</span></button><button data-go="scrFriends" id="btnFriends"><i>👥</i><span>Amis</span><b class="nb" id="frBadge" hidden></b></button><button data-go="scrLeague" id="btnLeague" hidden><i>🏆</i><span>Ligues</span></button><button data-go="scrLocker" data-sea hidden><i>👕</i><span>Casier</span><b class="nb" id="lkN" hidden></b></button><button data-go="scrPass" data-sea hidden><i>⛄</i><span>Pass</span><b class="nb" id="psN" hidden></b></button><button data-go="scrShop" data-sea hidden><i>🎁</i><span>Boutique</span></button><button data-go="scrCoral" data-sea hidden class="coTab" aria-label="Tes coraux"><canvas class="ci" id="coIco" width="44" height="44"></canvas><span id="coN">0</span></button></nav>
     <div class="topR"><button class="ghost" id="btnAcc" hidden>👤 Se connecter</button><button class="ghost ico" id="btnMus" title="Musique" aria-label="Musique"><svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M9 18V5.6l11-2.4v12.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="6.4" cy="18" r="3" fill="currentColor"/><circle cx="17.4" cy="15.7" r="3" fill="currentColor"/></svg></button><button class="ghost ico" id="btnCfg" title="Paramètres : sensibilité, touches, installation, suggestions" aria-label="Paramètres">⚙️</button></div>
   </header>
 
@@ -50,7 +50,7 @@
     <button class="roomChip" id="roomChip" hidden></button>
     <section class="tourCard" id="tourCard" hidden></section>
     <div class="dock">
-      <button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button>
+      <div class="dkPa"><button class="qChip" id="qChip" hidden></button><button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button></div>
       <div class="dkPl" id="dkPl">
         <div class="dkLoc" id="dkLoc"></div>
         <div class="dkBots" id="dkBots" role="group" aria-label="Bots"><button id="botLess" aria-label="Retirer un bot">−</button><span id="botN" aria-live="polite"></span><button id="botMore" aria-label="Ajouter un bot">+</button></div><button class="dk" id="btnDance" hidden title="Faire ta danse au salon">💃 Danser</button>

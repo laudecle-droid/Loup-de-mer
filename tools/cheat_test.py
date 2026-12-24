@@ -86,7 +86,11 @@ D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
 ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 75, 'touches impossibles : ramenées à la durée')
-ok(sc('dropper', [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]], 1) == 10 and sc('parcours', [[0, 1, 1], [1, 2, 0]], 0) == 10, 'Dropper et Parcours')
+ok(sc('dropper', [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]], 1) == 10, 'Dropper')
+P = lambda a, b: [sc('parcours', [[0, *a], [1, *b]], k) for k in (0, 1)]
+ok(P((1, 1, 1, 1, 0), (2, 0, 0, 0, 0)) == [8, 0], 'Parcours : souris gagnante 2 + 3 + 3, chat 0')
+ok(P((2, 0, 1, 1, 0), (1, 1, 0, 0, 0)) == [2, 6] and P((2, 0, 0, 1, 0), (1, 1, 0, 0, 0)) == [0, 6], 'Parcours : souris prise après ou avant le levier 2 ou 0, chat 3 + 3')
+ok(P((2, 0, 99, 0, 0), (1, 1, 9, 0, 0)) == [0, 6], 'Parcours : chat qui prétend avoir tiré le levier : rien de plus')
 # tournoi : bonus à la dernière manche seulement, classement refait par le serveur
 def tournoi(of, wins, c=A, skip=None):
     tid, r = str(uuid.uuid4()), None

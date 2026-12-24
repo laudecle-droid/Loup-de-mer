@@ -125,9 +125,11 @@ update public.league_settings set daily_cap = greatest(daily_cap, 2000), solo_ca
 -- modifiable par l'administrateur (les colonnes minute_pts, max_minutes, beat_pts et win_bonus ne servent plus).
 alter table public.league_settings add column if not exists bar jsonb not null default '{}';
 update public.league_settings set game_cap = greatest(game_cap, 100), v = 4 where v < 4;
+-- barème v5 (27.8) : le Parcours a ses propres actions (levier, perle, souris attrapée, victoire) ; l'ancienne valeur enregistrée par l'admin est oubliée une fois
+update public.league_settings set bar = bar - 'pa_win', v = 5 where v < 5;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
 as $$ select '{"loup_touch":3,"loup_free":5,"loup_time":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_place":10,"dp_end":5,"pa_win":10,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_place":10,"dp_end":5,"pa_lever":2,"pa_pearl":3,"pa_catch":3,"pa_win":3,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -377,7 +379,7 @@ as $$
 $$;
 -- classement normalisé : [[indice, place, victoire, a, b, c], …] trié. a, b, c : les chiffres du mode (0 s'ils manquent)
 --   loup : touches, loup à la fin (0/1), dixièmes de seconde en loup · épervier : prises, épervier du début (0/1), nids rejoints
---   (épervier du début : manche où tout le monde est pris, 0 sinon) · drapeau : score, drapeau à la fin (0/1) · zone : touches · dropper : arrivé (0/1)
+--   (épervier du début : manche où tout le monde est pris, 0 sinon) · drapeau : score, drapeau à la fin (0/1) · zone : touches · dropper : arrivé (0/1) · parcours : levier tiré (0/1), souris (0/1)
 create or replace function public.ldm_rows(r jsonb) returns jsonb language sql immutable
 as $$ select coalesce(jsonb_agg(jsonb_build_array((x->>0)::int, (x->>1)::int, case when (x->>2) in ('1', 'true') then 1 else 0 end,
         case when (x->>3) ~ '^[0-9]{1,5}$' then (x->>3)::int else 0 end, case when (x->>4) ~ '^[0-9]{1,5}$' then (x->>4)::int else 0 end,
@@ -418,7 +420,13 @@ begin
   elsif md = 'dropper' then
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dp_place', place, round(pl * (b->>'dp_place')::numeric, 1))); end if;
     if v1 = 1 then o := o || jsonb_build_array(jsonb_build_array('dp_end', 1, (b->>'dp_end')::numeric)); end if;
-  elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, (b->>'pa_win')::numeric));
+  elsif md = 'parcours' then
+    -- v2 : souris (1) ou chat (0). Parties très courtes : 8 points au plus, pour ne pas en faire une mine de points
+    if v2 = 1 and (v1 = 1 or (r->>2) = '1') then o := o || jsonb_build_array(jsonb_build_array('pa_lever', 1, (b->>'pa_lever')::numeric)); end if;
+    if (r->>2) = '1' then
+      o := o || jsonb_build_array(case when v2 = 1 then jsonb_build_array('pa_pearl', 1, (b->>'pa_pearl')::numeric) else jsonb_build_array('pa_catch', 1, (b->>'pa_catch')::numeric) end);
+      o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, (b->>'pa_win')::numeric));
+    end if;
   end if;
   return o;
 end $$;

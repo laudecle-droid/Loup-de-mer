@@ -1,6 +1,6 @@
 import { $, esc, mulberry32, rr } from '../core/util.js';
 import { ACC, rpc } from '../account/account.js';
-import { BASE_DANCE, CHESTS, ITEMS, OFFERS, PASS, RAR, SEASON, SLOTS, levelAt, levelGift, levelPts } from '../cosmetics/catalog.js';
+import { BASE_DANCE, CARTES, CHESTS, ITEMS, MAP_SKIN, OFFERS, PASS, RAR, SEASON, SLOTS, levelAt, levelGift, levelPts } from '../cosmetics/catalog.js';
 import { DANCE_T, coralIcon, drawBadge, drawChest, drawCoins, drawFrame, drawItem, drawLook, drawPuff } from '../cosmetics/extras.js';
 import { FR } from '../account/friends.js';
 import { MODES } from '../modes/index.js';
@@ -19,8 +19,10 @@ const coral = n => `<span class="cor"><canvas class="ci" width="44" height="44">
 const chip = r => `<span class="rar r${r}">${RAR[r].name}</span>`;
 const cell = (id, live) => `<canvas class="it" data-it="${id}"${live ? ' data-live' : ''}></canvas>`;
 const chestName = r => 'Coffre ' + ['', 'épipélagique', 'mésopélagique', 'bathypélagique', 'abyssal', 'hadal'][r];
-const giftRar = e => e.i ? ITEMS[e.i].rar : e.b ? e.b : e.c >= 30 ? 4 : 3;
-const giftName = e => e.i ? ITEMS[e.i].name : e.b ? chestName(e.b) : `${e.c} coraux`;
+const itemOf = id => id === MAP_SKIN.id ? MAP_SKIN : ITEMS[id];
+const fold = g => g.some(e => e.i === CARTES[0]) ? [{ i: MAP_SKIN.id }, ...g.filter(e => !CARTES.includes(e.i))] : g;   // les trois persos des cartes : un seul cadeau
+const giftRar = e => e.i ? itemOf(e.i).rar : e.b ? e.b : e.c >= 30 ? 4 : 3;
+const giftName = e => e.i ? itemOf(e.i).name : e.b ? chestName(e.b) : `${e.c} coraux`;
 const giftId = e => e.i || (e.b ? 'x' + e.b : 'c' + e.c);
 const mine = () => { const c = colorsFor([{ worn: SEA.worn }])[0]; return c; };
 const until = () => { const ms = new Date(SEA.season.ends_at) - Date.now(), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return ms < 0 ? 'Saison finie' : d > 1 ? `Encore ${d} jours` : `Encore ${d * 24 + h} h`; };
@@ -61,20 +63,28 @@ function quests() {
   return `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind] || '🎯'}</span>`}<div><b>${(QT[q.kind] || (() => 'Défi'))(q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : 'défi difficile'}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" data-quest="${q.n}"${done ? '' : ' disabled'}>${q.coral ? coral('+' + q.coral) : `+${q.pts || 0} pts`}</button>`}</article>`; }).join('')}
     <article class="q chest${w.chest ? ' got' : all ? ' due' : ''}">${cell('x2', all && !w.chest)}<div><b>Les trois réussis</b><small>un coffre mésopélagique</small></div>${w.chest ? '<span class="qOk">✓</span>' : `<button class="${all ? 'big' : 'ghost'} sm" data-quest="4"${all ? '' : ' disabled'}>${all ? 'Prendre' : `${w.list.filter(q => q.got).length} / 3`}</button>`}</article></div></section>`;
 }
+// au salon, au-dessus de « Modifier la partie » : où j'en suis, et un raccourci vers les défis
+function questChip() {
+  const b = $('qChip'), w = SEA.week, L = w && w.list, over = SEA.season && SEA.season.over; b.hidden = !(SEA.live && ACC.on && L && L.length) || !!over || (L.every(q => q.got) && w.chest); if (b.hidden) return;
+  const ready = L.some(q => !q.got && q.have >= q.goal) || (L.every(q => q.got) && !w.chest), n = L.filter(q => !q.got).sort((a, c) => c.have / c.goal - a.have / a.goal)[0];   // le plus avancé
+  b.classList.toggle('due', ready);
+  b.innerHTML = `<small>🎯 Défis de la semaine</small><b>${ready ? 'Récompense à récupérer !' : `${(QT[n.kind] || (() => 'Défi'))(n)}${n.mode ? ` · ${MODES[n.mode].name}` : ''}`}</b><span class="qcB">${L.map(q => `<i><u style="width:${Math.min(100, Math.round(q.have / q.goal * 100))}%"></u></i>`).join('')}</span>`;
+}
 const chestBar = () => SEA.chests.length ? `<button class="chestBar" data-open>${cell('x' + SEA.chests[0].rank)}<b>${SEA.chests.length > 1 ? `${SEA.chests.length} coffres à ouvrir` : 'Un coffre à ouvrir'}</b><span class="big sm">Ouvrir</span></button>` : '';
 
 /* ---------- casier ---------- */
 let D = {}, slot = 'body', dirty = false, danceT = 0, peek = false;   // peek : l'admin regarde tout le catalogue (essayer seulement, rien n'est débloqué)
 function locker() {
   const box = $('lkBox'); if (gate(box, 'Ton casier')) return;
-  const see = ACC.admin && peek, L = Object.values(ITEMS).filter(i => i.slot === slot && (see || has(i.id))).sort((a, b) => has(b.id) - has(a.id) || b.rar - a.rar), S = SLOTS.find(s => s[0] === slot), all = Object.values(ITEMS), trying = SLOTS.some(([k]) => D[k] && !has(D[k]));
+  const see = ACC.admin && peek, L = Object.values(ITEMS).filter(i => i.slot === slot && (see || has(i.id)) && !CARTES.includes(i.id)).sort((a, b) => has(b.id) - has(a.id) || b.rar - a.rar), S = SLOTS.find(s => s[0] === slot), all = Object.values(ITEMS), trying = SLOTS.some(([k]) => D[k] && !has(D[k])), multi = slot === 'body' && has(CARTES[0]), onMap = multi && (!D.body || CARTES.includes(D.body)), mine0 = L.filter(i => has(i.id)).length + (multi ? 1 : 0);
   const from = i => ({ pass: 'Pass', bonus: 'Après le pass', shop: 'Boutique', pack: 'Boutique', chest: 'Coffres' }[i.src]);
   box.innerHTML = `${chestBar()}<div class="lk"><section class="pn lkMe"><canvas id="lkCv"></canvas><button class="ghost sm lkDance" data-try>▶ Danse</button>
     <button class="big" data-save${dirty && !trying ? '' : ' disabled'}>${trying ? 'Simple essai' : dirty ? 'Sauvegarder' : 'Tenue enregistrée'}</button>
     <h3>Tenues préenregistrées</h3><div class="lkSets">${[0, 1, 2, 3, 4, 5].map(k => SEA.sets[k] ? `<span class="lkSet"><button data-set="${k}" aria-label="Porter la tenue ${k + 1}"><canvas data-fit="${k}"></canvas><b>${k + 1}</b></button><button class="x" data-unset="${k}" aria-label="Effacer la tenue ${k + 1}">✕</button></span>` : `<span class="lkSet"><button class="no" data-keep="${k}" title="Garder la tenue affichée ici">+<b>${k + 1}</b></button></span>`).join('')}</div></section>
     <section class="pn lkAll"><div class="lkTabs">${SLOTS.map(([k, n, ic]) => `<button data-slot="${k}" class="${k === slot ? 'on' : ''}"><i>${ic}</i><span>${n}</span></button>`).join('')}</div>
-    <div class="lkN"><p><b>${S[1]}</b> · ${L.filter(i => has(i.id)).length || 'aucun'} objet${L.filter(i => has(i.id)).length > 1 ? 's' : ''} <small>(${all.filter(i => has(i.id)).length} en tout)</small></p>${ACC.admin ? `<button class="ghost sm" data-peek>${peek ? '✓ Tout le catalogue' : '👁 Tout voir (admin)'}</button>` : ''}</div>
-    <div class="grid"><button class="cd r0${D[slot] ? '' : ' sel'}" data-wear=""><span class="none">∅</span><b>${slot === 'dance' ? BASE_DANCE.name : slot === 'color' ? 'Celle de ta place' : 'Rien'}</b></button>${L.map(i => `<button class="cd r${i.rar}${D[slot] === i.id ? ' sel' : ''}" data-wear="${i.id}">${cell(i.id, slot === 'dance' || slot === 'trail' || slot === 'badge')}<b>${esc(i.name)}</b>${has(i.id) ? '' : `<small>Aperçu · ${from(i)}</small>`}</button>`).join('')}</div>
+    <div class="lkN"><p><b>${S[1]}</b> · ${mine0 || 'aucun'} objet${mine0 > 1 ? 's' : ''} <small>(${all.filter(i => has(i.id)).length - (has(CARTES[0]) ? 2 : 0)} en tout)</small></p>${ACC.admin ? `<button class="ghost sm" data-peek>${peek ? '✓ Tout le catalogue' : '👁 Tout voir (admin)'}</button>` : ''}</div>
+    ${onMap ? `<div class="lkMod"><b>Modèle</b><div class="seg"><button data-wear="" class="${D.body ? '' : 'on'}">Auto</button>${CARTES.map(i => `<button data-wear="${i}" class="${D.body === i ? 'on' : ''}">${ITEMS[i].name}</button>`).join('')}</div><small>${D.body ? 'Le même sur toutes les cartes.' : `Poisson dans l’eau, oiseau dans l’arbre, chevalier au Drapeau${has('s-lutin') ? ', lutin dans la neige' : ''}.`}</small></div>` : ''}
+    <div class="grid">${multi ? `<button class="cd r1${onMap ? ' sel' : ''}" data-wear="">${cell(MAP_SKIN.id, true)}<b>${MAP_SKIN.name}</b></button>` : `<button class="cd r0${D[slot] ? '' : ' sel'}" data-wear=""><span class="none">∅</span><b>${slot === 'dance' ? BASE_DANCE.name : slot === 'color' ? 'Celle de ta place' : 'Rien'}</b></button>`}${L.map(i => `<button class="cd r${i.rar}${D[slot] === i.id ? ' sel' : ''}" data-wear="${i.id}">${cell(i.id, slot === 'dance' || slot === 'trail' || slot === 'badge')}<b>${esc(i.name)}</b>${has(i.id) ? '' : `<small>Aperçu · ${from(i)}</small>`}</button>`).join('')}</div>
     ${L.length ? '' : `<div class="lkNo"><p>Rien ici pour l’instant. Tu en trouveras dans le pass, la boutique et les coffres.</p><div class="row"><button class="ghost" data-goto="scrPass">☃️ Le pass</button><button class="ghost" data-goto="scrShop">🎁 La boutique</button></div></div>`}</section></div>`;
   icons(box); box.querySelectorAll('canvas[data-fit]').forEach(cv => { cv.width = cv.height = 96; const c = cv.getContext('2d'), w = SEA.sets[+cv.dataset.fit], k = ITEMS[w.color] || null, m = mine(); c.translate(46, 84); drawLook(c, { fit: fitOn(w), color: k ? k.hex : m.color, dark: k ? k.dk : m.dark }, 1, 2.1, 1); });
   wakeSeason();
@@ -86,7 +96,8 @@ function drawStand(t) {
   const fy = H * .8, k = Math.min(W / 74, H / 66), col = ITEMS[D.color], m = mine(); c.fillStyle = '#eef5ff'; c.beginPath(); c.ellipse(W / 2, H, W * .75, H * .2, 0, 0, 7); c.fill();
   g = c.createLinearGradient(0, fy, 0, fy + k * 9); g.addColorStop(0, '#ff6b74'); g.addColorStop(1, '#8f1c2b'); c.fillStyle = g; c.beginPath(); c.ellipse(W / 2, fy + k * 5, k * 20, k * 5, 0, 0, 7); c.rect(W / 2 - k * 20, fy, k * 40, k * 5); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(W / 2, fy, k * 20, k * 4.6, 0, 0, 7); c.fill(); c.strokeStyle = '#ffcf4a'; c.lineWidth = 2; c.stroke();
   if (D.trail) for (let i = 0; i < 6; i++) { const a = (t * .8 + i / 6) % 1; c.save(); c.translate(W / 2 - k * (9 + a * 20), fy); c.scale(k, k); drawPuff(c, D.trail, a, (i * .37) % 1, 1); c.restore(); }
-  c.save(); c.translate(W / 2 - k, fy + 1); const dn = D.dance || BASE_DANCE.id, dt = Math.max(0, t - danceT); drawLook(c, { fit: fitOn(D), pet: D.pet, color: col ? col.hex : m.color, dark: col ? col.dk : m.dark }, 1, k, t, { pet: true, sy: 1 + Math.sin(t * 2) * .012, dance: dt < DANCE_T[dn] * 2 ? dn : null, dt }); c.restore();
+  c.save(); c.translate(W / 2 - k, fy + 1); const dn = D.dance || BASE_DANCE.id, dt = Math.max(0, t - danceT); const fit = fitOn(D); if (!D.body && has(CARTES[0])) fit.body = CARTES[Math.floor(t / 1.5) % 3];   // auto : on montre les modèles tour à tour
+  drawLook(c, { fit, pet: D.pet, color: col ? col.hex : m.color, dark: col ? col.dk : m.dark }, 1, k, t, { pet: true, sy: 1 + Math.sin(t * 2) * .012, dance: dt < DANCE_T[dn] * 2 ? dn : null, dt }); c.restore();
   const name = ACC.prof ? ACC.prof.pseudo : '', fs = Math.max(13, H * .055); c.font = `800 ${fs}px system-ui,sans-serif`; const w = c.measureText(name).width + 26, y = H * .07; if (D.badge) drawBadge(c, D.badge, W / 2 - w / 2, y, w, fs * 1.7, t); else { c.fillStyle = 'rgba(6,22,32,.75)'; rr(c, W / 2 - w / 2, y, w, fs * 1.7, fs * .85); c.fill(); }
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,14,24,.8)'; c.strokeText(name, W / 2, y + fs * .88); c.fillStyle = '#fff'; c.fillText(name, W / 2, y + fs * .88);
   if (D.frame) drawFrame(c, D.frame, W, H, Math.max(8, W * .035), t);
@@ -102,7 +113,7 @@ function pass() {
   const track = (from, to) => {
     const X = n => 7 + (n - from) * 8.6, Y = n => 50 + Math.sin(n * .9) * 19, W = X(to) + 9, au = from > 30; let p = ''; for (let q = from; q <= to; q += .25) p += `${q === from ? 'M' : 'L'}${X(q).toFixed(2)} ${(Y(q) * .19).toFixed(2)} `;
     return `<div class="psTrack${au ? ' au' : ''}"><div class="psIn" style="width:${W}rem"><canvas class="psBg"${au ? ' data-au' : ''}></canvas><svg viewBox="0 0 ${W} 19" preserveAspectRatio="none"><path d="${p}" class="p0"/><path d="${p}" class="p1"/></svg>
-    ${Array.from({ length: to - from + 1 }, (_, k) => { const n = from + k, g = levelGift(n), e = g[0], st = got.has(n) ? 'got' : n <= lv ? s.pass ? 'due' : 'open' : ''; return `<button class="nd r${giftRar(e)} ${st}${n === 30 ? ' top' : ''}" style="left:${X(n)}rem;top:${Y(n)}%" data-lv="${n}">${cell(giftId(e))}${g.length > 1 ? `<em>+${g.length - 1}</em>` : e.c ? `<em>${e.c}</em>` : ''}<b class="no${au ? ' s' : ''}">${au ? levelPts(n).toLocaleString('fr') : n}</b>${st === 'got' ? '<u>✓</u>' : st === 'due' ? '<u class="go">Ouvrir</u>' : ''}</button>`; }).join('')}</div></div>`;
+    ${Array.from({ length: to - from + 1 }, (_, k) => { const n = from + k, g = fold(levelGift(n)), e = g[0], st = got.has(n) ? 'got' : n <= lv ? s.pass ? 'due' : 'open' : ''; return `<button class="nd r${giftRar(e)} ${st}${n === 30 ? ' top' : ''}" style="left:${X(n)}rem;top:${Y(n)}%" data-lv="${n}">${cell(giftId(e))}${g.length > 1 ? `<em>+${g.length - 1}</em>` : e.c ? `<em>${e.c}</em>` : ''}<b class="no${au ? ' s' : ''}">${au ? levelPts(n).toLocaleString('fr') : n}</b>${st === 'got' ? '<u>✓</u>' : st === 'due' ? '<u class="go">Ouvrir</u>' : ''}</button>`; }).join('')}</div></div>`;
   };
   box.innerHTML = `${chestBar()}<section class="psHead"><div><small>Saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2><button class="gv psFilm" data-film>🎬 Revoir le trailer</button></div>
     <div class="psBar"><b>${lv ? `Palier ${lv}` : 'Départ'}</b><span><i style="width:${Math.min(100, (s.pts - prev) / (next - prev) * 100).toFixed(1)}%"></i></span><small>${Math.floor(s.pts).toLocaleString('fr')} points · palier ${lv + 1} à ${next.toLocaleString('fr')}</small></div>
@@ -157,7 +168,7 @@ let queue = [];
 async function claim(list) {
   try { for (const n of list) {   // le premier palier s'ouvre tout de suite, les suivants arrivent derrière
     const r = await rpc('claim_level', { p_n: n }); if (!r || r.error) { if (r && r.error === 'owned') continue; throw new Error('Impossible pour le moment.'); }
-    const g = r.gift.filter(x => x.new !== false); g.forEach(e => { if (e.i) SEA.items.add(e.i); }); SEA.season.claims.push(n);
+    const g0 = r.gift.filter(x => x.new !== false); g0.forEach(e => { if (e.i) SEA.items.add(e.i); }); const g = fold(g0); SEA.season.claims.push(n);
     queue.push({ kind: 'level', n, rar: Math.max(1, ...g.map(giftRar)) }, ...g.map(e => ({ kind: 'item', e }))); if (!R) nextReveal(); else buttons();
   } } finally { await loadSeason(); }
 }
@@ -176,8 +187,8 @@ function buttons() {
   if (R.kind === 'gold') { b.innerHTML = '<span class="rar r4">Secret</span><h2>Section dorée débloquée !</h2><p>Tu as fini les 30 paliers. Voilà ce qui se cachait derrière.</p><div class="row"><button class="big" data-rv="next">Entrer</button></div>'; return; }
   if (R.kind === 'level') { b.innerHTML = `<h2>Palier ${R.n}</h2><p>${R.n === 1 ? 'Tes premiers cadeaux de la saison !' : 'Il s’ouvre…'}</p><div class="row"><button class="ghost" data-rv="next">Passer</button></div>`; return; }
   if (R.kind === 'chest') { b.innerHTML = `${chip(R.rank)}<h2>${chestName(R.rank)}</h2><p>${CHESTS[R.rank].n} élément${CHESTS[R.rank].n > 1 ? 's' : ''} à découvrir</p><div class="row">${R.busy ? '' : '<button class="ghost" data-rv="skip">Plus tard</button><button class="big" data-rv="open">Ouvrir</button>'}</div>`; return; }
-  const it = e.i && ITEMS[e.i], S = it && SLOTS.find(s => s[0] === it.slot), can = it && has(it.id) && !e.dup;
-  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.from ? `<b class="gvBy">🎁 De la part de ${esc(e.from)}</b><br>${esc(e.note)}<br>` : ''}${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
+  const it = e.i && itemOf(e.i), S = it && SLOTS.find(s => s[0] === it.slot), can = it && has(it === MAP_SKIN ? CARTES[0] : it.id) && !e.dup;
+  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.from ? `<b class="gvBy">🎁 De la part de ${esc(e.from)}</b><br>${esc(e.note)}<br>` : ''}${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it === MAP_SKIN ? 'Poisson, oiseau ou chevalier : il change tout seul selon la carte. Tu peux aussi garder un seul modèle, dans ton casier.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
     <div class="row">${R.look && !can ? '<button class="big" data-rv="next">Fermer</button>' : e.dup ? '<button class="ghost" data-rv="next">Plus tard</button><button class="big" data-rv="swap">Échanger</button>' : `<button class="ghost" data-rv="next">${queue.length ? 'Suivant' : 'Fermer'}</button>${can ? `<button class="big" data-rv="wear">Équiper</button>` : ''}`}</div>${queue.length ? `<small>Encore ${queue.length}</small>` : ''}`;
 }
 async function openChest() {
@@ -258,7 +269,7 @@ function redraw() {
   $('coN').textContent = SEA.ready ? SEA.coral.toLocaleString('fr') : '0'; const s = SEA.season, lv = s ? levelAt(s.pts) : 0, due = s && s.pass ? [...Array(lv).keys()].filter(k => !s.claims.includes(k + 1)).length : 0;
   const qd = SEA.week && SEA.week.list ? SEA.week.list.filter(q => !q.got && q.have >= q.goal).length + (SEA.week.list.every(q => q.got) && !SEA.week.chest ? 1 : 0) : 0; $('psN').hidden = !(due + qd); $('psN').textContent = due + qd; $('lkN').hidden = !SEA.chests.length; $('lkN').textContent = SEA.chests.length;
   carL = Object.values(ITEMS).filter(i => i.src === 'shop' && !has(i.id)).concat(OFFERS.filter(o => o.pack)).sort((a, b) => b.rar - a.rar); $('carou').hidden = !on || !carL.length || !!(s && s.over);
-  if (!dirty) D = { ...SEA.worn }; const cur = document.querySelector('.screen.sea.on'); if (cur) DRAW[cur.id](); offerPass(); showGifts(); wakeSeason();
+  questChip(); if (!dirty) D = { ...SEA.worn }; const cur = document.querySelector('.screen.sea.on'); if (cur) DRAW[cur.id](); offerPass(); showGifts(); wakeSeason();
 }
 // à la création du compte (ou à la première visite de la saison) : le pass est proposé, une seule fois
 let offering = false;
@@ -287,6 +298,7 @@ export function initSeasonUI() {
   for (const id of Object.keys(PAGES)) showHooks[id] = () => { DRAW[id](); if (SEA.live) loadSeason(); };
   onSeason(redraw); redraw();
   $('carou').onclick = () => { sfx.tap(); aim = { id: $('caCv').dataset.it, t: Date.now(), go: true }; show('scrShop'); };
+  $('qChip').onclick = () => { sfx.tap(); show('scrPass'); requestAnimationFrame(() => { const q = document.querySelector('#psBox .qs'); if (q) { q.scrollIntoView({ block: 'center' }); q.classList.add('aim'); } }); };
   document.querySelectorAll('.screen.sea').forEach(p => p.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.acc) openAccount(d.acc); else if ('retry' in d) loadSeason();
@@ -302,7 +314,7 @@ export function initSeasonUI() {
     else if (d.unset) { const s = Array.from({ length: 6 }, (_, k) => SEA.sets[k] || null); s[+d.unset] = null; run(b, async () => { await saveOutfit(null, s); locker(); }); }
     else if ('buypass' in d) run(b, async () => { await act('buy_pass'); await claim(dueNow()); });
     else if (d.claim) run(b, () => claim(dueNow()));
-    else if (d.lv) { const n = +d.lv, s = SEA.season; if (s.pass && n <= levelAt(s.pts) && !s.claims.includes(n)) run(b, () => claim([n])); else reveal(levelGift(n), { look: true }); }
+    else if (d.lv) { const n = +d.lv, s = SEA.season; if (s.pass && n <= levelAt(s.pts) && !s.claims.includes(n)) run(b, () => claim([n])); else reveal(fold(levelGift(n)), { look: true }); }
     else if (d.see) { const o = ITEMS[d.see] ? { i: d.see } : null, f = OFFERS.find(q => q.id === d.see); reveal(o ? [o] : f.pack || [{ b: f.chest }], { look: true }); }
     else if (d.odds) { const o = CHESTS[d.odds]; toast(`<b>Chances pour chaque élément</b> : ${o.odds.map((v, i) => v ? `${RAR[i + 1].name} ${String(v / 10).replace('.', ',')} %` : '').filter(Boolean).join(' · ')}. Une fois sur cinq, ${o.coral} coraux à la place.`, [], 12000); }
     else if (d.buy) { if (!b.classList.contains('sure')) { if (b.classList.contains('poor')) { sfx.no(); toast('Il te manque des coraux.', [], 4000); return; } b.classList.add('sure'); b.firstChild.textContent = 'Confirmer '; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.firstChild.textContent = 'Obtenir '; } }, 3500); return; } run(b, async () => { const r = await act('buy_item', { p_id: d.buy }); reveal(r.gift.filter(x => x.new !== false)); }); }
@@ -310,7 +322,7 @@ export function initSeasonUI() {
   $('reveal').addEventListener('click', e => {
     const b = e.target.closest('[data-rv]'); if (!b || !R) return; const a = b.dataset.rv;
     if (a === 'open') openChest(); else if (a === 'skip') { queue = queue.filter(q => q.kind !== 'chest'); nextReveal(); } else if (a === 'next') nextReveal();
-    else if (a === 'wear') { const it = ITEMS[R.e.i]; run(b, async () => { await saveOutfit({ ...SEA.worn, [it.slot]: it.id }, null); dirty = false; D = { ...SEA.worn }; sfx.tap(); nextReveal(); }); }
+    else if (a === 'wear') { const it = itemOf(R.e.i); run(b, async () => { const w = { ...SEA.worn, [it.slot]: it.id }; if (it === MAP_SKIN) delete w.body; await saveOutfit(w, null); dirty = false; D = { ...SEA.worn }; sfx.tap(); nextReveal(); }); }
     else if (a === 'swap') run(b, async () => { const r = await act('swap_loot', { p_id: R.chest, p_k: R.k }); queue.unshift({ kind: 'item', e: r.loot, chest: R.chest, k: R.k }); nextReveal(); });
   });
 }

@@ -117,19 +117,23 @@ function remoteController() {
 /* ---------- HÔTE ---------- */
 const newToken = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 // code : rouvrir le même salon (après un rechargement de la page de l'hôte) ; les invités s'y reconnectent seuls
+let openSeq = 0;   // change à chaque départ : une ouverture lente ne doit pas prendre la place de ce qu'on a fait entre-temps
 export async function hostRoom(name, code) {
-  await leave(true);
+  await leave(true); const seq = openSeq;
   NET.name = name; NET.status = code ? `Réouverture du salon ${code}…` : 'Création du salon…'; NET.onChange();
   for (let tries = 0; tries < (code ? 8 : 4); tries++) {
     const c = code || newRoomCode();
     try {
-      NET.link = await openHost(c, { onPeer: () => {}, onData: hostData, onLeave: hostLeave, onError: t => { NET.status = t; NET.onChange(); } });
+      const l = await openHost(c, { onPeer: () => {}, onData: hostData, onLeave: hostLeave, onError: t => { NET.status = t; NET.onChange(); } });
+      if (seq !== openSeq) { l.close(); return false; }
+      NET.link = l;
       NET.role = 'host'; NET.code = c; NET.token = newToken(); NET.go = 0;
       NET.lobby = [{ peer: null, name, token: NET.token, ready: false, where: 'lobby' }];
       NET.status = 'Salon ouvert : envoie le code à tes amis. Garde cette page ouverte : la partie tourne chez toi.';
       saveRoom({ role: 'host', code: c, name });
       NET.onChange(); return true;
     } catch (e) {
+      if (seq !== openSeq) return false;
       NET.status = e.message; if (!/pris/.test(e.message)) break;
       if (code) await new Promise(ok => setTimeout(ok, 4000));   // l'ancien salon n'est pas encore libéré
     }
@@ -353,8 +357,9 @@ const hello = () => NET.link.send({ t: 'hello', name: NET.name, v: VERSION, toke
 export async function joinRoom(code, name, token, watch) {
   await leave(true);
   code = code.trim().toUpperCase(); NET.name = name; NET.token = token || newToken(); NET.status = (token ? 'Reconnexion au salon ' : 'Connexion au salon ') + code + '…'; NET.onChange();
-  try { NET.link = await openClient(code, clientHandlers()); }
-  catch (e) { NET.status = e.message; NET.onChange(); return false; }
+  const seq = openSeq;
+  try { const l = await openClient(code, clientHandlers()); if (seq !== openSeq) { l.close(); return false; } NET.link = l; }
+  catch (e) { if (seq !== openSeq) return false; NET.status = e.message; NET.onChange(); return false; }
   NET.role = 'client'; NET.code = code; NET.watchers = 0;
   if (watch) { NET.watch = true; NET.watchName = watch.name || ''; NET.own = watch.own; }
   hello();
@@ -374,10 +379,11 @@ async function tryRejoin() {
   if (Date.now() > rejoin.until) { rejoin = null; NET.role = null; saveRoom(null); hooks.toMenu && hooks.toMenu('Connexion au salon perdue.'); return; }
   rejoin.busy = true;
   try {
-    NET.link = await openClient(rejoin.code, clientHandlers());
+    const l = await openClient(rejoin.code, clientHandlers()); if (!rejoin || NET.role !== 'client') { l.close(); return; }   // parti entre-temps
+    NET.link = l;
     hello();
     rejoin = null;
-  } catch (e) { rejoin.busy = false; setTimeout(tryRejoin, 3000); }
+  } catch (e) { if (!rejoin) return; rejoin.busy = false; setTimeout(tryRejoin, 3000); }
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) tryRejoin(); });
 function clientData(_, m) {
@@ -551,6 +557,7 @@ export function hostContacts(on) { trail.clear(); setContactHook(on ? lagContact
 
 /* ---------- commun ---------- */
 export async function leave(silent) {
+  openSeq++;
   const l = NET.link, role = NET.role; NET.link = null; NET.role = null; NET.lobby = []; NET.code = ''; NET.go = 0; NET.specs = []; NET.watchers = 0; rejoin = null;
   if (NET.watch) { NET.watch = false; NET.watchName = ''; if (NET.own) Object.assign(settings, NET.own); NET.own = null; }   // je reprends mes propres réglages
   clearInterval(goTimer);

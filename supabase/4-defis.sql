@@ -9,6 +9,18 @@ create table if not exists public.gifts (id bigserial primary key, from_id uuid 
 create index if not exists gifts_from on public.gifts (from_id, at);
 do $$ declare t text; begin foreach t in array array['quest_claims', 'gifts'] loop execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); end loop; end $$;
 
+-- la tenue des joueurs du classement (écran Ligues), par pseudo. Compte privé : rien n'est donné.
+create or replace function public.league_looks(p_period text default 'week', p_offset int default 0, p_mode text default null) returns jsonb language sql stable security definer set search_path = public
+as $$
+  with b as (select * from public.ldm_period(p_period, p_offset)),
+  s as (select x.user_id, sum(x.pts) pts from public.points x, b where x.day between b.d_from and b.d_to and (p_mode is null or x.mode = p_mode) group by x.user_id having sum(x.pts) > 0)
+  select coalesce(jsonb_object_agg(q.pseudo, q.worn), '{}') from (
+    select pr.pseudo, w.worn from s join public.profiles pr on pr.id = s.user_id join public.wallets w on w.user_id = s.user_id
+    where pr.in_league and not pr.league_ban and not pr.banned and not pr.private order by s.pts desc limit 110) q
+$$;
+revoke execute on function public.league_looks(text, int, text) from public;
+grant execute on function public.league_looks(text, int, text) to anon, authenticated;
+
 create or replace function public.ldm_week() returns date language sql stable as $$ select date_trunc('week', public.ldm_today())::date $$;
 -- les trois défis d'une semaine, les mêmes pour tout le monde : gagner dans un mode, jouer à un autre (points de ligue), puis un défi vraiment dur (coraux).
 -- Les trois réussis : un coffre. Ils tournent tout seuls.

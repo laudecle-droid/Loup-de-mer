@@ -35,8 +35,17 @@ export const sfx = {
 const files = {};
 export function sample(name) { return files[name] = files[name] || (async () => { const a = ac(); if (!a) return null; try { const r = await fetch(`./audio/${name}.mp3`); return r.ok ? await a.decodeAudioData(await r.arrayBuffer()) : null; } catch (e) { return null; } })(); }
 let lastPlay = {};
+const live = {};   // sons en cours, pour pouvoir les fondre
+const stopAt = {};
 sfx.play = async (name, v = .8, at = 0, gap = 0) => {   // at : départ dans n secondes ; gap : pas deux fois en moins de n secondes
   const a = ac(), now = performance.now() / 1000; if (!a || !vol() || (gap && now - (lastPlay[name] || -99) < gap)) return; lastPlay[name] = now; const t0 = a.currentTime;
-  const b = await sample(name); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = v * vol(); s.connect(g).connect(a.destination); s.start(Math.max(a.currentTime, t0 + at));
+  const b = await sample(name); if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = v * vol(); s.connect(g).connect(a.destination); if (stopAt[name] > now) return; s.start(Math.max(a.currentTime, t0 + at));
+  const L = live[name] = live[name] || new Set(), e = { s, g }; L.add(e); s.onended = () => L.delete(e);
+};
+// fondu : le joueur passe à la suite, le son s'éteint en douceur (même s'il n'a pas encore commencé)
+sfx.fade = (name, len = .5) => {
+  const a = ctx; stopAt[name] = performance.now() / 1000; if (!a || !live[name]) return;
+  for (const { s, g } of live[name]) { const t = a.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + len); try { s.stop(t + len + .02); } catch (e) { /* déjà fini */ } }
+  live[name].clear();
 };
 export const audioCtx = () => ac();

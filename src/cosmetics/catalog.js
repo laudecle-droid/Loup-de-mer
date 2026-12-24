@@ -52,6 +52,10 @@ add('pet', 'pass', [['p-cadeau', 'Cadeau de compagnie', 2]]);
 add('pet', 'shop', [['p-buche', 'Bûche à roulettes', 2, { price: 20 }], ['p-pingouin', 'Pingouin patineur', 3, { price: 30 }], ['p-renne', 'Renne d’or', 5, { price: 100 }]]);
 add('pet', 'chest', [['p-souris', 'Souris au bonnet', 3], ['p-mini', 'Mini bonhomme de neige', 4]]);
 
+// les trois persos du palier 1 sont un seul et même habit : il change selon la carte, ou reste sur le modèle choisi.
+// (Dans la base, ce sont toujours trois objets ; « s-cartes » n'existe qu'à l'écran.)
+export const CARTES = ['s-poisson', 's-oiseau', 's-chevalier'];
+export const MAP_SKIN = { id: 's-cartes', name: 'Perso des cartes', slot: 'body', rar: 1, src: 'pass' };
 export const BASE_DANCE = { id: 'd-saut', name: 'Saut', slot: 'dance', rar: 1, src: 'base' };
 export const SEASON = { id: 1, name: 'Banquise Party', from: '2026-12-23', to: '2027-01-31', price: 100, step: 120 };
 // coffres : nombre d'éléments, chances de chaque rareté (en ‰), coraux quand le tirage en donne (1 fois sur 5)

@@ -19,7 +19,7 @@ export function playPodium(canvas, l, fin) {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function frame(now) {
-  raf = 0; if (!cv || !cv.isConnected || !cv.offsetParent) return;
+  raf = 0; if (!cv || !cv.isConnected || !cv.offsetParent) { sfx.fade('foule'); return; }   // on passe à la suite : les applaudissements s'éteignent
   draw((now - t0) / 1000); raf = requestAnimationFrame(frame);
 }
 

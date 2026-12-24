@@ -14,7 +14,7 @@ import { oscMover } from '../engine/world.js';
    ========================================================= */
 export const NEST = 1.5, NEST_IN = 1.25;   // largeur du plancher d'un nid ; de son intérieur (le reste est le seuil, interdit à l'épervier)
 export function mapEpervier() {
-  const W = 14, m = newMap({ id: 'epervier', name: 'Le Grand Arbre', skin: 'bird', pale: [.42, .3], W: W * U, H: 8.8 * U, FLOOR: 8.4 * U, edge: '#000' });
+  const W = 14, m = newMap({ id: 'epervier', name: 'Le Grand Arbre', skin: 'bird', pale: [.16, .1], W: W * U, H: 8.8 * U, FLOOR: 8.4 * U, edge: '#000' });
   const L = m.L, np = { noPaint: true };
   m.fallY = L(0.9);   // plus bas que la dernière branche : on est tombé
   m.pushers = {};

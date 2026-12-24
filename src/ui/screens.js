@@ -99,9 +99,11 @@ export function buildResults() {
 // écrans qui ont besoin d'être prévenus quand on les affiche (le salon : accueil des joueurs connectés)
 export const showHooks = {};
 // barre du haut : si le titre ou les boutons touchent les onglets, on ne garde que les icônes, puis on resserre
+// la plus grande taille qui tient, sans que rien ne se touche ni ne dépasse (classes t1 à t4 dans style.css)
 export function fitBar() {
-  const b = $('topBar'); if (b.hidden) return; const R = e => e.getBoundingClientRect(), hit = () => { const a = R($('title')), t = R($('tabs')), r = R($('btnAcc').hidden ? $('btnMus') : $('btnAcc')), same = t.top < a.bottom - 4; return a.right + 10 > r.left || (same && (a.right + 16 > t.left || t.right + 16 > r.left)); };
-  b.classList.remove('tight', 'tighter'); if (hit()) b.classList.add('tight'); if (hit()) b.classList.add('tighter');
+  const b = $('topBar'), T = $('tabs'); if (b.hidden) return; const R = e => e.getBoundingClientRect();
+  const hit = () => { const a = R($('title')), t = R(T), r = R($('btnAcc').hidden ? $('btnMus') : $('btnAcc')), same = t.top < a.bottom - 4; return a.right + 10 > r.left || T.scrollWidth > T.clientWidth + 1 || t.left < 2 || t.right > innerWidth - 2 || (same && (a.right + 16 > t.left || t.right + 16 > r.left)); };
+  b.classList.remove('t1', 't2', 't3', 't4'); for (const c of ['t1', 't2', 't3', 't4']) { if (!hit()) return; b.classList.remove('t1', 't2', 't3'); b.classList.add(c); }
 }
 export function show(id) {
   if (id === 'scrMenu') id = 'scrOnline';   // l'accueil, c'est le salon (pour tout le monde ; ancien nom gardé pour les retours « Menu »)

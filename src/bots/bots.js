@@ -50,6 +50,14 @@ export const isRide = o => !!o && ((!!o.update && o.state === undefined) || o.ha
    // plateforme mobile ou carré tournant (pas les blocs qui tombent)
 
 /* ---------- objectifs par mode ---------- */
+// postes des éperviers : de vraies branches, du côté de l'arrivée. L'arbre n'est pas symétrique : un poste en miroir tombait dans le
+// vide, et l'épervier restait planté tout en bas du tronc. Il patrouille d'un bout à l'autre de sa branche (jamais immobile).
+const EP_POSTS = { 1: [[8.5, 4], [9.6, 2], [9.75, 3], [7, 6], [9.4, 5]], '-1': [[5, 4], [4.5, 2], [2.9, 4], [7, 6], [5.6, 5]] };
+function epPost(m, k, dir) {
+  const [px, lv] = EP_POSTS[dir > 0 ? 1 : -1][k % 5], g = navGraph('epervier'), i = surfAt(g, px * U, m.L(lv), true), s = g.S[i];
+  const x = clamp(px * U + Math.sin(G.elapsed * .8 + k * 1.7) * 1.1 * U, s[1] + 14, s[3] - 14); return { x, y: surfY(s, x) };
+}
+
 export function botGoal(p) {
   const md = G.mode, m = G.map, L = p.bot.lvl;
   if (md === ModeLoup) {
@@ -64,6 +72,9 @@ export function botGoal(p) {
     return { flee: G.wolf, avoid: G.wolf };
   }
   if (md === ModeEpervier) {
+    // ne jamais rester planté : depuis combien de temps tourne-t-on autour du même endroit ?
+    const B = p.bot, now = G.elapsed; if (!B.epA || B.epA.r !== G.ep.round || now < B.epA.t || p.travel || p.frozenT > 0 || Math.hypot(p.x - B.epA.x, p.y - B.epA.y) > 2.2 * U) B.epA = { x: p.x, y: p.y, t: now, r: G.ep.round };
+    const still = now - B.epA.t;
     const hawks = G.players.filter(q => q.hawk && !q.travel), rank = G.players.filter(q => q.hawk).indexOf(p);
     if (p.hawk) {
       // plusieurs éperviers : chacun prend un oiseau différent (le plus proche qui n'est pas déjà chassé par
@@ -75,13 +86,12 @@ export function botGoal(p) {
       if (!q && prey.length && rank === 0) q = nearestOther(p, r => prey.includes(r));
       const dest = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
       if (q && hawks.length > 1 && best > U) { const lim = 1 + Math.floor(hawks.length / 3), nearer = hawks.filter(h => h !== p && Math.min(...prey.map(r => dist(h, r))) < best).length; if (nearer >= lim) q = null; }   // les mieux placés chassent, les autres gardent leur zone
+      // sa proie est hors d'atteinte et l'attend : il fait un tour ailleurs au lieu de la fixer, ce qui la pousse aussi à sortir
+      if (q && still > 2.4 && best > .9 * U) { B.epTour = now + 1.8; B.epA.t = now; }
+      if (q && now < B.epTour && best > .9 * U) return epPost(m, rank + 2, G.ep.dir);
       if (!q) {   // personne pour lui : on garde le milieu ou l’arrivée, selon son rang (pas la sortie du nid : les oiseaux n’osaient plus partir)
-        const dir = G.ep.dir, c = m.W / 2;
-        if (rank < 2 && G.players.some(r => !r.hawk && r.travel)) return { x: c + dir * (1.1 + rank) * U, y: m.L(rank ? 2 : 4) };   // un oiseau est tombé : il va ressortir sur le tronc
-        const posts = [{ x: c + dir * 0.7 * U, y: m.L(4) }, { x: c + dir * 3.4 * U, y: m.L(3) }, { x: c, y: m.L(6) }, { x: c + dir * 2.4 * U, y: m.L(2) }, { x: c - dir * 2.6 * U, y: m.L(5) }];
-        // il patrouille autour de son poste (un épervier planté sur place avait l'air bloqué)
-        const post = posts[Math.max(0, rank) % posts.length];
-        return { x: post.x + Math.sin(G.elapsed * 0.7 + rank * 1.7) * 1.2 * U, y: post.y };
+        if (rank < 2 && G.players.some(r => !r.hawk && r.travel)) return epPost(m, rank ? 1 : 0, G.ep.dir);   // un oiseau est tombé : il va ressortir sur le tronc
+        return epPost(m, Math.max(0, rank), G.ep.dir);
       }
       return Object.assign(pt(q), { dest });
     }
@@ -99,6 +109,9 @@ export function botGoal(p) {
         if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return { wait: true };
       }
     }
+    // coincé dans un coin par la peur (souvent au pied du tronc) : il prend son courage à deux ailes et tente le passage
+    if (p.leftPocket && still > (L.ant ? 1.5 : L.wait ? 2.2 : 3)) { B.epBold = now + 2.8; B.epA.t = now; }
+    if (now < B.epBold) return { x: s.x, y: s.y, avoid: hawk, race: hawks, bold: true };
     // personne ne fonce dans l'épervier : tout près, on fait demi-tour (attendre un chemin sûr figeait les plus forts jusqu'à la fin du temps)
     if (hawk && p.leftPocket && G.ep.time > 6 && Math.hypot(hawk.x - p.x, hawk.y - p.y) < (L.ant ? 3 : 2.4) * U && (hawk.x - p.x) * G.ep.dir > -20) return { flee: hawk, avoid: hawk };
     return { x: s.x, y: s.y, avoid: hawk, race: hawks };
@@ -302,7 +315,7 @@ export function botWalker(p, dt) {
     if (Math.random() < L.hesit) { b.hesT = 0.2 + Math.random() * 0.25; b.dir = 0; return; }
     b.goal = botGoal(p); b.gs = undefined; b.pen = undefined;
     b.extra = orbEdges(p, g);
-    if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra); }
+    if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra); if (b.goal.bold && b.pen) b.pen = b.pen.map(v => v * .4); }
   }
   const goal = b.goal;
   if (!goal) {   // rien à faire (à l'abri, en attente) : on fait les cent pas plutôt que rester figé

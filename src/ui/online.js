@@ -205,12 +205,16 @@ function drawParty(s, md, mapId, bots, lvl, client) {
 let offTold = false;
 export function offlineNote(force) {
   if (offTold && !force) return; offTold = true;
-  toast(navigator.onLine ? 'Le service en ligne ne répond pas : impossible de jouer avec des amis à distance pour l’instant. Tu peux jouer sur cet écran.' : '<b>Pas de connexion Internet</b> : impossible de jouer en ligne. Tu peux jouer sur cet écran.', [], 9000);
+  toast(navigator.onLine ? '<b>Le serveur qui relie les joueurs ne répond pas.</b> Ta connexion va bien : réessaie dans un instant. Le reste du jeu marche.' : '<b>Pas de connexion Internet</b> : impossible de jouer en ligne. Tu peux jouer sur cet écran.', [], 9000);
 }
 // ouvre mon salon en ligne ; prévient si le réseau manque
-async function openRoom() {
+// auto : ouverture toute seule à l'arrivée ; si elle rate, pas d'alerte (rien n'a été demandé) : on réessaie en silence
+let again = 0, tries = 0;
+async function openRoom(auto) {
   const ok = await hostRoom(mainName()); syncLocal();
-  if (ok) offTold = false; else offlineNote(true);
+  clearTimeout(again);
+  if (ok || NET.role) { offTold = false; tries = 0; } else if (!auto) offlineNote(true);
+  else again = setTimeout(() => { if (!NET.role && document.querySelector('#scrOnline.on')) enterHome(); }, Math.min(120000, 15000 * 2 ** tries++));
   renderOnline(); return ok;
 }
 
@@ -299,7 +303,7 @@ export async function enterHome() {
   renderOnline();
   if (!lobbyHome() || NET.role || autoBusy || resuming) return;
   autoBusy = true;
-  try { if (navigator.onLine) await openRoom(); else offlineNote(); } finally { autoBusy = false; }
+  try { if (navigator.onLine) await openRoom(true); else offlineNote(); } finally { autoBusy = false; }
 }
 const joinFriend = () => joinCode($('onCode').value.trim().toUpperCase());
 // rejoindre un salon (code tapé, lien, ou bouton « Rejoindre » d'un ami) : une fois dedans, on arrive au salon

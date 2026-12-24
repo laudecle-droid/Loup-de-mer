@@ -450,7 +450,6 @@ body.season #topBar{grid-template-columns:auto minmax(0,1fr) auto}body.season .t
 /* carrousel et danse au salon */
 .carou{display:flex;align-items:center;gap:.6rem;width:15rem;text-align:left;color:#fff;border:2px solid var(--r);border-radius:1rem;padding:.3rem .7rem .3rem .4rem;background:linear-gradient(90deg,color-mix(in srgb,var(--r) 55%,#0b2a36),rgba(4,24,34,.9))}.carou .it{width:4.4rem;height:4rem;flex:none}.carou span:not(.cor){display:grid;line-height:1.2}.carou small{color:var(--r);font-weight:800}.carou:hover{border-color:#fff}
 @media (orientation:portrait){.rvTxt{left:6%;right:6%;top:auto;bottom:7%;transform:none;width:auto;justify-items:center;text-align:center}.psHead{grid-template-columns:minmax(0,1fr) auto}.psBar{grid-column:1/3;grid-row:2}.lk,.co{grid-template-columns:minmax(0,1fr)}.lkMe{position:relative}.lkMe canvas#lkCv{aspect-ratio:1/.7}.shHd{display:block}.shHd p{text-align:left}.carou{width:100%}.carou .it{height:3rem}}
-@media (max-width:1240px){body.season .tabs button span:not(#coN){display:none}body.season .tabs button.on span{display:inline}body.season .tabs button{padding:.42rem .7rem}}
 @media (max-width:1100px) and (orientation:portrait){body.season #topBar{grid-template-columns:minmax(0,1fr) auto}body.season .tabs{justify-self:stretch}body.season .tabs button{flex:0 1 auto;flex-grow:1;padding:.45rem .2rem}}
 @media (max-height:480px) and (orientation:landscape){.lk{grid-template-columns:13.5rem minmax(0,1fr)}.lkMe{padding:.6rem}.lkMe h3{margin:.2rem 0}.psIn{height:14.5rem}.nd{width:5.2rem;height:5.2rem;margin:-2.6rem 0 0 -2.6rem}.nd.top{width:6.6rem;height:6.6rem;margin:-3.3rem 0 0 -3.3rem}.psHead h2,.shHd h2{font-size:1.3rem}.carou{width:12.5rem}.carou .it{width:3.2rem;height:2.8rem}.cd{grid-template-rows:4.8rem auto}.rvTxt h2{font-size:1.6rem}.psHint{margin:.6rem 0 0}}
 @media (prefers-reduced-motion:reduce){.nd.due{animation:none;box-shadow:0 0 0 .25rem #fff}}
@@ -518,8 +517,27 @@ body.season #topBar{grid-template-columns:auto minmax(0,1fr) auto}body.season .t
 .psFilm{padding:0;font-size:.82rem}
 @media (prefers-reduced-motion:reduce){.sn,#load b{animation:none!important}}
 .ldT .row,.fmEnd .row{justify-content:center}.fmEnd .ghost,.ldT .ghost{background:rgba(5,12,34,.55);color:#fff;border-color:rgba(255,255,255,.7)}
-#topBar.tight .tabs button span:not(#coN){display:none}#topBar.tight .tabs button.on span:not(#coN){display:none}#topBar.tighter #title{font-size:1.05rem}#topBar.tighter .tabs button{padding:.42rem .5rem}#topBar.tighter #btnAcc{max-width:7rem}#title{white-space:nowrap}
+/* barre du haut : quatre tailles, la première qui tient (fitBar). Les noms restent tant qu'il y a la place :
+   t1 noms serrés, t2 nom sous l'icône, t3 grandes icônes seules, t4 le minimum */
+#title{white-space:nowrap}
+body.season #topBar.t1 .tabs{gap:.1rem}body.season #topBar.t1 .tabs button{padding:.42rem .55rem;gap:.22rem;font-size:.86rem}
+body.season #topBar.t2 .tabs,#topBar.t2 .tabs{gap:.05rem;padding:.12rem .5rem;border-radius:1.1rem}
+body.season #topBar.t2 .tabs button,#topBar.t2 .tabs button{flex-direction:column;justify-content:center;gap:.08rem;padding:.2rem .5rem;border-radius:.9rem;font-size:.7rem;line-height:1;min-width:3.1rem}
+#topBar.t2 .tabs button i{font-size:1.2rem;line-height:1.1}#topBar.t2 .coTab .ci{width:1.32rem;height:1.32rem}#topBar.t2 .tabs .nb{top:-.2rem;right:.15rem}
+body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1rem}#topBar:is(.t3,.t4) .tabs button span:not(#coN){display:none}#topBar:is(.t3,.t4) .tabs button i{font-size:1.35rem;line-height:1.1}
+#topBar.t4 #title{font-size:1.05rem}body.season #topBar.t4 .tabs button{padding:.3rem .36rem}#topBar.t4 #btnAcc{max-width:7rem}
 #topBar{column-gap:1rem}
 .sc.aim{animation:aim 1s ease-in-out 3}@keyframes aim{50%{box-shadow:0 0 0 .35rem #fff,0 0 2.2rem var(--r);transform:scale(1.03)}}
 .psGold{margin-top:1.1rem;padding:.9rem;border-radius:1.4rem;background:linear-gradient(135deg,#6b4206,#d99a1c 35%,#ffe59a 50%,#d99a1c 65%,#6b4206);box-shadow:0 0 1.8rem rgba(255,200,70,.35)}.psGold h3{margin:0;text-align:center;font-size:1.5rem;color:#fff;text-shadow:0 .08em 0 #7a4803,0 0 .4em rgba(80,40,0,.6)}.psGold h3 i{font-style:normal;color:#fff6cf}.psGold p{margin:.1rem 0 .6rem;text-align:center;font-weight:700;color:#3a2002}.psTrack.au{border-color:#fff0b8}.psTrack.au .p0{stroke:rgba(120,70,0,.35)}
 .psTrack.au{width:fit-content;max-width:100%;margin:0 auto}
+.lkMod{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .7rem;margin:.1rem 0 .7rem}.lkMod small{opacity:.8}
+.lgAv{width:2.7rem;height:2.7rem;flex:none;margin:-.3rem 0}.lgPod .lgAv{width:5rem;height:5rem;margin:0 0 -.2rem}.lgPod .p1 .lgAv{width:6.6rem;height:6.6rem}
+.dkPa{justify-self:start;display:flex;flex-direction:column;align-items:stretch;gap:.45rem;min-width:0;max-width:100%}
+.qChip{display:grid;gap:.12rem;text-align:left;color:var(--foam);background:rgba(4,24,34,.86);border:2px solid var(--line);border-radius:1rem;padding:.4rem .8rem .5rem;line-height:1.2}.qChip[hidden]{display:none}.qChip small{color:#ffd97a;font-weight:800;font-size:.78rem}.qChip b{font-size:.95rem}
+.qChip:hover{border-color:#ffd97a}.qChip.due{border-color:#ffd34d;background:linear-gradient(90deg,rgba(120,80,4,.92),rgba(4,24,34,.9))}
+.qcB{display:flex;gap:.3rem;margin-top:.15rem}.qcB i{flex:1;height:.36rem;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}.qcB u{display:block;height:100%;background:#ffd34d;border-radius:9px}
+.qs.aim{animation:qsAim 1s ease-in-out 2}@keyframes qsAim{50%{box-shadow:0 0 0 .25rem #ffd34d}}
+@media (orientation:portrait){.dkPa{justify-self:stretch}.qChip{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.7rem;padding:.35rem .7rem}.qChip small{grid-column:1/3}.qChip b{font-size:.85rem}}
+@media (max-height:480px) and (orientation:landscape){.dkPa{gap:.3rem}.qChip{padding:.25rem .65rem .35rem}.qChip small{font-size:.7rem}.qChip b{font-size:.8rem}}
+@media (orientation:portrait) and (max-height:700px){.carou{display:none}}   /* petit téléphone : la boutique reste dans la barre du haut */
+.lgRules summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem}.lgRules summary::-webkit-details-marker{display:none}.lgRules summary h2{margin:0}.lgRules summary::after{content:"";width:.6rem;height:.6rem;flex:none;margin-right:.3rem;border:solid var(--aqua);border-width:0 .2rem .2rem 0;transform:translateY(-.15rem) rotate(45deg);transition:transform .2s}.lgRules[open] summary::after{transform:translateY(.15rem) rotate(225deg)}.lgRules[open] summary{margin-bottom:.8rem}
