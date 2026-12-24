@@ -89,7 +89,7 @@ export function mapEpave() {
 
 /* ---------------- L'ÉPAVE ---------------- */
 export function decorEpave(m) {
-  m.orb = { hi: '#ffffff', mid: '#ffe3dc', lo: '#d79aa6', line: 'rgba(74,40,62,.8)', halo: '255,232,224' };   // perle de nacre rosée
+  m.orb = { hi: '#fffdf0', mid: '#ffd98c', lo: '#d58a45', line: '#6b3a17', halo: '255,232,170', deco: 'nacre' };   // perle dorée, tombée du trésor : chaude dans l'eau verte
   const L = m.L;
   m.paintBack = g => {
     const rnd = mulberry32(21);

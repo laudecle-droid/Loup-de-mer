@@ -4,6 +4,7 @@ import { PAL } from '../maps/kit.js';
 import { T } from '../game/loop.js';
 import { drawBough, drawLiftBranch, drawNestGate, drawPlank } from '../maps/epervier.js';
 import { drawBreakIce, drawXmasTree } from '../maps/neige.js';
+import { drawCloudGate, drawCloudPush, drawCloudStep } from '../maps/nuages.js';
 import { drawPlayerAt } from './skins.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
 import { poly, rotVerts } from '../engine/geometry.js';
@@ -37,6 +38,9 @@ export function drawDyn(c, s) {
     case 'bough': drawBough(c, s); break;
     case 'liftbranch': drawLiftBranch(c, s); break;
     case 'plank': drawPlank(c, s); break;
+    case 'nuepousse': drawCloudPush(c, s); break;
+    case 'nuegate': drawCloudGate(c, s); break;
+    case 'nuemarche': drawCloudStep(c, s); break;
     case 'wood': texClean(c, s, PAL.wood); break;
     case 'xmastree': drawXmasTree(c, s); break;
     case 'breakice': drawBreakIce(c, s); break;
@@ -186,23 +190,30 @@ export function drawStar(c, R) {
 }
 
 // Orbe de téléportation : une boule douce et translucide, comme une matière du décor (nacre, verre, résine…), jamais un « portail ».
-// Chaque carte donne ses tons (m.orb) : hi reflet, mid matière, lo ombre, line contour, halo lueur ; frost : un peu de neige posée dessus.
+// Chaque carte donne ses tons (m.orb) : hi reflet, mid matière, lo ombre, line contour, halo lueur ; deco : ce qui vit au cœur de la perle (propre à chaque carte).
 const ORB = { hi: '#ffffff', mid: '#e4f7f1', lo: '#8fc3bd', line: 'rgba(24,66,68,.75)', halo: '225,255,248' };
+function orbCore(c, o, x, y, R) {
+  const h = a => `rgba(${o.halo},${a})`, a = T * .9; c.lineCap = 'round'; c.lineJoin = 'round';
+  if (o.deco === 'flocon') { c.strokeStyle = 'rgba(178,255,226,.55)'; c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(x - R + i * R / 5, y + R * .35 + Math.sin(i * .8 + T * 1.6) * 4); c.stroke(); c.save(); c.translate(x, y); c.rotate(a * .5); c.strokeStyle = '#fff'; c.lineWidth = 1.7; c.beginPath(); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.moveTo(0, 0); c.lineTo(0, -R * .66); c.moveTo(-2.6, -R * .56); c.lineTo(0, -R * .36); c.lineTo(2.6, -R * .56); } c.stroke(); c.restore(); }
+  else if (o.deco === 'azulejo') { c.save(); c.translate(x, y); c.rotate(a * .35); c.fillStyle = 'rgba(255,255,255,.92)'; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-5, -R * .4, 0, -R * .74); c.quadraticCurveTo(5, -R * .4, 0, 0); c.fill(); c.beginPath(); c.arc(R * .52, -R * .52, 1.7, 0, 7); c.fill(); } c.fillStyle = '#ffc94a'; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); c.restore(); }
+  else if (o.deco === 'ambre') { c.save(); c.translate(x + 1, y + 1); c.rotate(-.6 + Math.sin(T) * .12); c.fillStyle = 'rgba(112,46,8,.72)'; c.beginPath(); c.moveTo(0, -R * .62); c.quadraticCurveTo(R * .5, 0, 0, R * .62); c.quadraticCurveTo(-R * .5, 0, 0, -R * .62); c.fill(); c.strokeStyle = 'rgba(255,214,120,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -R * .5); c.lineTo(0, R * .8); c.stroke(); c.restore(); c.fillStyle = h(.9); for (const [q, w] of [[.5, 1.4], [2.6, 1], [4.4, 1.2]]) { c.beginPath(); c.arc(x + Math.cos(q + a * .3) * R * .68, y + Math.sin(q + a * .3) * R * .68, w, 0, 7); c.fill(); } }
+  else if (o.deco === 'plasma') { c.strokeStyle = 'rgba(255,235,255,.95)'; c.lineWidth = 1.5; const s = Math.floor(T * 9); for (let i = 0; i < 4; i++) { const an = i * 1.57 + s * .7, z = k => Math.sin(s * 12.9 + i * 7 + k * 31) * 3.4; c.beginPath(); c.moveTo(x, y); for (let k = 1; k < 4; k++) c.lineTo(x + Math.cos(an) * R * k / 3 + z(k), y + Math.sin(an) * R * k / 3 + z(k + 5)); c.stroke(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 2.8, 0, 7); c.fill(); }
+  else if (o.deco === 'nacre') { for (const [q, col] of [[0, 'rgba(255,170,190,.5)'], [2.1, 'rgba(150,240,225,.5)'], [4.2, 'rgba(255,255,235,.6)']]) { c.strokeStyle = col; c.lineWidth = 3.4; c.beginPath(); c.arc(x + Math.cos(a * .5 + q) * 4, y + Math.sin(a * .5 + q) * 4, R * .62, a * .5 + q, a * .5 + q + 1.5); c.stroke(); } }
+  else { c.strokeStyle = h(.5); c.lineWidth = 2.4; for (let i = 0; i < 2; i++) { const b = a + i * Math.PI; c.beginPath(); c.moveTo(x + Math.cos(b) * R, y + Math.sin(b) * R); c.quadraticCurveTo(x + Math.cos(b + 1.3) * R * .7, y + Math.sin(b + 1.3) * R * .7, x + Math.cos(b + 2.2) * 2, y + Math.sin(b + 2.2) * 2); c.stroke(); } }
+}
 export function drawPearl(c, pt, k, style) {
   if (k <= 0) return;
   const o = (G && G.map && G.map.orb) || ORB, x = pt.x, y = pt.y - 26 + Math.sin(T * 1.8 + pt.x) * 1.6, R = PORTAL_R, br = 1 + Math.sin(T * 2.4 + pt.x) * .06;
   c.save(); c.globalAlpha = k;
   const gl = c.createRadialGradient(x, y, R * .8, x, y, R * 2 * br); gl.addColorStop(0, `rgba(${o.halo},.5)`); gl.addColorStop(.5, `rgba(${o.halo},.18)`); gl.addColorStop(1, `rgba(${o.halo},0)`);
   c.fillStyle = gl; c.beginPath(); c.arc(x, y, R * 2 * br, 0, Math.PI * 2); c.fill();
+  if (o.deco === 'soleil') { c.save(); c.translate(x, y); c.rotate(T * .5); c.fillStyle = o.mid; c.strokeStyle = o.line; c.lineWidth = 1.3; for (let i = 0; i < 8; i++) { c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(-4, -R - 1); c.lineTo(0, -R - 8 - (i % 2) * 2); c.lineTo(4, -R - 1); c.closePath(); c.fill(); c.stroke(); } c.restore(); }
   const g = c.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R); g.addColorStop(0, o.hi); g.addColorStop(.42, o.mid); g.addColorStop(1, o.lo);
   c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-  // volutes lentes dans la matière, lumière renvoyée par le sol en bas
-  c.save(); c.beginPath(); c.arc(x, y, R - 1, 0, Math.PI * 2); c.clip(); c.strokeStyle = `rgba(${o.halo},.5)`; c.lineWidth = 2.4; c.lineCap = 'round';
-  for (let i = 0; i < 2; i++) { const a = T * .9 + i * Math.PI; c.beginPath(); c.moveTo(x + Math.cos(a) * R, y + Math.sin(a) * R); c.quadraticCurveTo(x + Math.cos(a + 1.3) * R * .7, y + Math.sin(a + 1.3) * R * .7, x + Math.cos(a + 2.2) * 2, y + Math.sin(a + 2.2) * 2); c.stroke(); }
-  c.strokeStyle = `rgba(${o.halo},.65)`; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R - 3, .35, 1.7); c.stroke(); c.restore();
+  c.save(); c.beginPath(); c.arc(x, y, R - 1, 0, Math.PI * 2); c.clip(); orbCore(c, o, x, y, R);
+  c.strokeStyle = `rgba(${o.halo},.65)`; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, R - 3, .35, 1.7); c.stroke(); c.restore();
   c.strokeStyle = o.line; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
   c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.ellipse(x - R * .38, y - R * .42, 3.8, 2.6, -.6, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(x + R * .3, y - R * .5, 1.1, 0, Math.PI * 2); c.fill();
-  if (o.frost) { c.fillStyle = '#fbfdff'; c.beginPath(); c.moveTo(x - R * .82, y - R * .52); c.quadraticCurveTo(x - R * .5, y - R * 1.28, x + R * .05, y - R * 1.2); c.quadraticCurveTo(x + R * .62, y - R * 1.2, x + R * .82, y - R * .5); c.quadraticCurveTo(x + R * .55, y - R * .3, x + R * .4, y - R * .62); c.quadraticCurveTo(x + R * .1, y - R * .3, x - R * .12, y - R * .66); c.quadraticCurveTo(x - R * .45, y - R * .28, x - R * .82, y - R * .52); c.fill(); c.strokeStyle = 'rgba(120,140,200,.55)'; c.lineWidth = 1; c.stroke(); }
   c.restore();
 }
 
@@ -281,14 +292,14 @@ export function drawModeWorld(c) {
   if (G.ep) {   // le nid d'arrivée brille doucement ; départ et arrivée sont écrits sous les nids
     const L = m.L, right = G.ep.dir > 0, gx = right ? m.W : 0;
     const gl = c.createRadialGradient(gx, L(3.4), 10, gx, L(3.4), 1.7 * U), a = 0.42 + 0.2 * Math.sin(T * 4);
-    gl.addColorStop(0, `rgba(255,236,150,${a})`); gl.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = gl; c.fillRect(right ? m.W - 1.5 * U : 0, L(4), 1.5 * U, U);
+    gl.addColorStop(0, `rgba(255,236,150,${a})`); gl.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = gl; c.fillRect(right ? m.W - m.ep.out : 0, L(m.ep.tree ? 4 : 4.5), m.ep.out, (m.ep.tree ? 1 : 1.5) * U);
   }
 }
 // noms des nids et oiseaux à l'abri : par-dessus le décor
 export function drawNests(c) {
-  const m = G.map, L = m.L, right = G.ep.dir > 0, nx = side => side ? m.W - 0.72 * U : 0.72 * U;
+  const m = G.map, right = G.ep.dir > 0, nx = side => side ? m.W - m.ep.tx : m.ep.tx;
   c.font = `900 16px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(40,22,30,.8)';
-  for (const [txt, side, col] of [['ARRIVÉE', right, '#ffe9a0'], ['DÉPART', !right, '#f3e4dc']]) { c.strokeText(txt, nx(side), L(2.3)); c.fillStyle = col; c.fillText(txt, nx(side), L(2.3)); }
+  for (const [txt, side, col] of [['ARRIVÉE', right, '#ffe9a0'], ['DÉPART', !right, '#f3e4dc']]) { c.strokeText(txt, nx(side), m.ep.ty); c.fillStyle = col; c.fillText(txt, nx(side), m.ep.ty); }
 }
 
 /* =========================================================

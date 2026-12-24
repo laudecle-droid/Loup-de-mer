@@ -1,7 +1,6 @@
 import { FREEZE_TAG } from './loup.js';
 import { G, settings } from '../core/state.js';
-import { NEST, NEST_IN } from '../maps/epervier.js';
-import { PH, PLAYER_DEFS, PW, U } from '../core/config.js';
+import { PH, PLAYER_DEFS, PW } from '../core/config.js';
 import { burst } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { endGame } from '../game/game.js';
@@ -19,9 +18,9 @@ const NEVER = 999;    // « jamais attrapé » (pas Infinity : il ne passe pas d
 export const ModeEpervier = {
   // —— fiche du mode (menu, préparation) ——
   id: 'epervier', name: 'Épervier', PUSH_T,
-  desc: "Un épervier au milieu de l'arbre, les oiseaux dans un nid (à gauche ou à droite, tiré au sort). Au signal, traversez jusqu'au nid d'en face sans vous faire toucher : chaque oiseau touché devient épervier à son tour. Le dernier oiseau libre gagne.",
-  timed: false, maps: ['epervier'], players: { min: 2, max: 6 }, time: 'round',
-  rules: () => `L’<b>épervier</b> sort du tronc, au centre. Les oiseaux partent d’un <b>nid</b> (gauche ou droite, tiré au sort) et doivent atteindre le <b>nid d’en face</b> : là, on est à l’abri. Un oiseau touché devient épervier. Il n’y a pas de sol : <b>qui tombe est ramené au centre</b>, sur le tronc. Au bout de <b>10 s</b>, une <b>branche</b> pousse hors du nid ceux qui y sont restés. Les <b>perles</b>, contre le tronc, mènent de tout en bas à tout en haut. Chaque manche dure 30 s : qui n’est pas arrivé est pris. On repart de l’autre côté à la manche suivante.`,
+  desc: "Un épervier au milieu, les oiseaux dans un nid (à gauche ou à droite, tiré au sort). Au signal, traversez jusqu'au nid d'en face sans vous faire toucher : chaque oiseau touché devient épervier à son tour. Le dernier oiseau libre gagne.",
+  timed: false, maps: ['epervier', 'nuages'], players: { min: 2, max: 6 }, time: 'round',
+  rules: () => `L’<b>épervier</b> part du centre. Les oiseaux partent d’un <b>nid</b> (gauche ou droite, tiré au sort) et doivent atteindre le <b>nid d’en face</b> : là, on est à l’abri. Un oiseau touché devient épervier. ${settings.map === 'nuages' ? 'Dans les nuages, on ne peut pas tomber' : 'Dans l’arbre, il n’y a pas de sol : <b>qui tombe est ramené au centre</b>, sur le tronc'}. Au bout de <b>10 s</b>, une <b>branche</b> (ou un <b>nuage</b>) pousse hors du nid ceux qui y sont restés. Les <b>perles</b> mènent d’en bas à en haut. Chaque manche dure 30 s : qui n’est pas arrivé est pris. On repart de l’autre côté à la manche suivante.`,
   // —— déroulement ——
   init() {
     const m = G.map;
@@ -42,7 +41,7 @@ export const ModeEpervier = {
     G.ep.time = settings.epRound; G.ep.warned = false;
     // branches des nids au repos, branche mouvante en bas de sa course
     for (const side of ['L', 'R']) { const b = m.pushers[side]; b.x = b.rest; }
-    m.lift.t = 0;
+    if (m.lift) m.lift.t = 0;
     m.orbPairs = G.ep.dir > 0 ? [m.orbSets.L, m.orbSets.R] : [m.orbSets.R, m.orbSets.L];   // la première perle est du côté du départ
     orbsInit(grand(10, 14));
   },
@@ -56,13 +55,13 @@ export const ModeEpervier = {
   // la planche devant le nid de départ porte les oiseaux, pas les éperviers. Elle reste en place toute la manche (demande de Clément).
   plank: (side, p) => !!G.ep && !p.hawk && side === (G.ep.dir > 0 ? 'L' : 'R'),
   // pendant le compte à rebours, les éperviers sortent du creux du tronc (affichage seulement)
-  sink: p => p.hawk && G.state === 'countdown' ? Math.max(0, Math.min(1, (G.cd - 0.5) / 1.2)) * 34 : 0,
+  sink: p => p.hawk && G.map.ep.tree && G.state === 'countdown' ? Math.max(0, Math.min(1, (G.cd - 0.5) / 1.2)) * 34 : 0,
   onStart() { G.banner = { text: G.ep.dir > 0 ? 'Volez jusqu’au nid de droite →' : '← Volez jusqu’au nid de gauche', t: 1.6 }; },
   canMove: () => true,
   canUseOrb: p => !p.hawk,
   onCrush(p) {
     // coincé par la branche : il est mis dehors, juste devant le nid
-    if (!p.hawk && !p.leftPocket) { const m = G.map, L = G.ep.dir > 0; placeAt(p, L ? NEST * U + PW : m.W - NEST * U - PW, m.L(3)); p.leftPocket = true; return; }
+    if (!p.hawk && !p.leftPocket) { const m = G.map, L = G.ep.dir > 0; placeAt(p, L ? m.ep.out + PW : m.W - m.ep.out - PW, m.L(3)); p.leftPocket = true; return; }
     respawnAt(p, p.hawk || p.leftPocket ? G.map.hawkSpawn : (G.ep.dir > 0 ? G.map.pocketSpots : G.map.pocketSpotsR)[1]);
   },
   // tombé de l'arbre : ramené au centre, sur le tronc (épervier ou oiseau). L'oiseau est protégé un court instant,
@@ -73,17 +72,17 @@ export const ModeEpervier = {
     p.frozenT = p.hawk ? 0.9 : 0.5; p.frozenMax = p.frozenT; p.immuneT = p.hawk ? 0 : 1.3;
   },
   update(dt) {
-    const ep = G.ep, m = G.map, W = m.W, out = NEST * U;
+    const ep = G.ep, m = G.map, W = m.W, { out, inn, gone, push } = m.ep;
     ep.time -= dt;
     for (const p of G.players) if (!p.travel && p.y + PH > m.fallY) this.fell(p);
     for (const p of G.players) {
       if (p.hawk || p.safe || p.travel) continue;
       if (ep.dir > 0 ? p.x >= out - 0.5 : p.x + PW <= W - out + 0.5) { if (!p.leftPocket) p.outT = ep.time; p.leftPocket = true; }
       // passé la planche : les bots ne la comptent plus dans leurs chemins (ils s'y réfugiaient, hors d'atteinte, et la manche se figeait)
-      if (p.leftPocket && p.onGround) p.gone = ep.dir > 0 ? p.x > 2.3 * U : p.x + PW < W - 2.3 * U;
-      if (p.leftPocket && (ep.dir > 0 ? p.x >= W - NEST_IN * U : p.x + PW <= NEST_IN * U)) { p.safe = true; p.nests = (p.nests || 0) + 1; burst(p.x + PW / 2, p.y + PH / 2, [p.color, '#fff']); G.banner = { text: `${p.name} est à l'abri !`, t: 1 }; }
+      if (p.leftPocket && p.onGround) p.gone = ep.dir > 0 ? p.x > gone : p.x + PW < W - gone;
+      if (p.leftPocket && (ep.dir > 0 ? p.x >= W - inn : p.x + PW <= inn)) { p.safe = true; p.nests = (p.nests || 0) + 1; burst(p.x + PW / 2, p.y + PH / 2, [p.color, '#fff']); G.banner = { text: `${p.name} est à l'abri !`, t: 1 }; }
     }
-    if (!ep.warned && settings.epRound - ep.time >= PUSH_T - 3 && G.players.some(p => !p.hawk && !p.leftPocket)) { ep.warned = true; G.banner = { text: 'Sortez ! La branche arrive dans 3 s', t: 1.6 }; }
+    if (!ep.warned && settings.epRound - ep.time >= PUSH_T - 3 && G.players.some(p => !p.hawk && !p.leftPocket)) { ep.warned = true; G.banner = { text: `Sortez ! ${push} arrive dans 3 s`, t: 1.6 }; }
     for (const h of G.players) {
       if (!h.hawk || h.frozenT > 0 || h.travel) continue;
       for (const p of G.players) {

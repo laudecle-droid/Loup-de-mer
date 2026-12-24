@@ -52,9 +52,10 @@ export const isRide = o => !!o && ((!!o.update && o.state === undefined) || o.ha
 /* ---------- objectifs par mode ---------- */
 // postes des éperviers : de vraies branches, du côté de l'arrivée. L'arbre n'est pas symétrique : un poste en miroir tombait dans le
 // vide, et l'épervier restait planté tout en bas du tronc. Il patrouille d'un bout à l'autre de sa branche (jamais immobile).
+const EP_POSTS_N = { 1: [[8.2, 4], [9.2, 2], [9, 3], [7, 6], [8.2, 5]], '-1': [[2.5, 4], [2.4, 1], [1.8, 3], [2, 6], [5, 5]] };   // « Les Nuages »
 const EP_POSTS = { 1: [[8.5, 4], [9.6, 2], [9.75, 3], [7, 6], [9.4, 5]], '-1': [[5, 4], [4.5, 2], [2.9, 4], [7, 6], [5.6, 5]] };
 function epPost(m, k, dir) {
-  const [px, lv] = EP_POSTS[dir > 0 ? 1 : -1][k % 5], g = navGraph('epervier'), i = surfAt(g, px * U, m.L(lv), true), s = g.S[i];
+  const nu = m.id === 'nuages', [px, lv] = (nu ? EP_POSTS_N : EP_POSTS)[dir > 0 ? 1 : -1][k % 5], g = navGraph(nu ? 'nuages' : 'epervier'), i = surfAt(g, px * U, m.L(lv), true), s = g.S[i];
   const x = clamp(px * U + Math.sin(G.elapsed * .8 + k * 1.7) * 1.1 * U, s[1] + 14, s[3] - 14); return { x, y: surfY(s, x) };
 }
 

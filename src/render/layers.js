@@ -11,7 +11,7 @@ export function buildLayer(m, paint, sc, pale = 0) {
   const c = document.createElement('canvas');
   c.width = Math.ceil((m.W + 2 * MARGIN) * sc); c.height = Math.ceil((m.H + 2 * MARGIN) * sc);
   const g = c.getContext('2d');
-  g.setTransform(sc, 0, 0, sc, MARGIN * sc, MARGIN * sc);
+  { const kx = c.width / (m.W + 2 * MARGIN), ky = c.height / (m.H + 2 * MARGIN); g.setTransform(kx, 0, 0, ky, MARGIN * kx, MARGIN * ky); }   // jusqu'au dernier pixel : sinon un fin trait noir au bord de la carte
   paint(g);
   if (pale) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(250,234,232,${pale})`; g.fillRect(0, 0, c.width, c.height); g.restore(); }
   c.g = g;

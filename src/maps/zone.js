@@ -53,7 +53,7 @@ export function mapZone() {
   // blocs de basalte suspendus qui tombent sur le sommet
   addS(m, thwompMover({ x: 10.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
   addS(m, thwompMover({ x: 14.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
-  m.orb = { hi: '#f2ffff', mid: '#35c4ea', lo: '#0d5f96', line: '#062b47', halo: '190,245,255' };   // cristal d'eau : la seule chose bleue au milieu de la lave
+  m.orb = { hi: '#fff1ff', mid: '#c65cff', lo: '#5a14a8', line: '#2a0752', halo: '236,170,255', deco: 'plasma' };   // plasma violet, parcouru d'éclairs : proche des roches prune, jamais pris pour de la lave
   m.orbPairs.push(
     { a: { x: 2.37 * U, y: L(12) }, b: { x: 22.37 * U, y: L(3) }, style: 'ring' },
     { a: { x: 23.87 * U, y: L(12) }, b: { x: 2.37 * U, y: L(3) }, style: 'ring' },

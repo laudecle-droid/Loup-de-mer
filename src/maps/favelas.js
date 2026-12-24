@@ -29,7 +29,7 @@ export function mapFavelas() {
   P(m, 9, 11, 1, 'slab');
   P(m, 9.5, 12, 2, 'slab');
   m.hide.push({ x1: 3.75 * U, x2: 4.85 * U, y: L(0), type: 'cactus' }, { x1: 2.52 * U, x2: 3.22 * U, y: L(2), type: 'laundry' }, { x1: 0.8 * U, x2: 1.3 * U, y: L(1), type: 'plant' }, { x1: 10.1 * U, x2: 10.6 * U, y: L(1), type: 'plant' });
-  m.orbPairs.push({ a: { x: 2 * U, y: L(0) }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });
+  m.orbPairs.push({ a: { x: 1.75 * U, y: L(1) }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });
   m.spawns = [{ x: 0.4 * U, y: L(0) }, { x: 11.6 * U, y: L(0) }, { x: 6.3 * U, y: L(1) }, { x: 9.5 * U, y: L(1) }, { x: 0.75 * U, y: L(3) }, { x: 7 * U, y: L(4) }];
   m.paintFar = g => farFavelas(g, m);
   m.paintBack = g => {
@@ -92,7 +92,7 @@ export function mapFavelas() {
 
 /* ---------------- LES FAVELAS : maisons empilées de toutes les couleurs ---------------- */
 export function decorFavelas(m) {
-  m.orb = { hi: '#fff9b0', mid: '#27b862', lo: '#0c7440', line: '#08422a', halo: '255,238,120' };   // verte au cœur doré, les couleurs du Brésil : elle tranche sur les murs pastel
+  m.orb = { hi: '#eafffb', mid: '#1fb5b0', lo: '#0b6a7e', line: '#083f4e', halo: '255,244,214', deco: 'azulejo' };   // carreau de faïence bleu et blanc : la mer de Rio au milieu des murs orange
   const L = m.L;
   const PALETTE = ['#e86a5a', '#f2b544', '#5bb6c9', '#8bc46a', '#c776b8', '#f08a3c', '#6f8fd8', '#e9d36a', '#4fb39a', '#d95f8c', '#b8a07a', '#9ad1e0'];
   m.paintBack = g => {

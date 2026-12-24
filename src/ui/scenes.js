@@ -155,6 +155,25 @@ const S = {
       g.fillStyle = '#fbfaff'; g.beginPath(); g.moveTo(-w, -2); g.lineTo(w, -2); for (let x = w; x >= -w; x -= 16) g.lineTo(x, 9 + 6 * Math.sin(x * .03) + 3 * Math.sin(x * .11)); g.fill();
     } },
 
+  /* ---------------- LES NUAGES : plein ciel, îles de nuages, courants d'air ---------------- */
+  nuages: {
+    gloss: .06, air: '',
+    back(g, w, r) {
+      box(g, w, lin(g, 0, -TOP, 0, 0, [[0, '#2478d4'], [.5, '#5caef0'], [1, '#c4e8fc']])); const sx = Math.min(w * .5, 380); glow(g, sx, -430, 460, '255,248,206', .95); disc(g, sx, -430, 46, '#fffbe6');
+      for (const [x, y, l] of [[-.72, -440, 330], [.12, -480, 260], [.78, -300, 330], [-.35, -290, 300], [-.95, -210, 300], [.4, -200, 360]]) cloud(g, x * w, y, l, 'rgba(232,246,255,.75)', 'rgba(150,200,240,.6)');
+      // îles qui portent : dessus droit, dessous en boules, cernées de bleu
+      const isle = (x, y, l, h) => { const n = Math.max(3, Math.round(l / 46)), s = l / n; g.beginPath(); g.moveTo(x - l / 2 + 10, y); g.lineTo(x + l / 2 - 10, y); g.quadraticCurveTo(x + l / 2 + 6, y, x + l / 2 + 3, y + h * .5); for (let i = n - 1; i >= 0; i--) { const a = x - l / 2 + (i + 1) * s, b = x - l / 2 + i * s, d = y + h * (.85 + r() * .55); g.bezierCurveTo(a + 2, d, b - 2, d, b, y + h * .5); } g.quadraticCurveTo(x - l / 2 - 6, y, x - l / 2 + 10, y); g.closePath(); g.fillStyle = lin(g, 0, y, 0, y + h * 1.3, [[0, '#fff'], [.5, '#eef7ff'], [1, '#a3caf0']]); g.fill(); g.lineJoin = 'round'; g.strokeStyle = '#2f62a3'; g.lineWidth = 3.4; g.stroke(); line(g, [[x - l / 2 + 14, y + 6], [x + l / 2 - 14, y + 6]], '#fff', 4); };
+      const e = Math.min(w * .8, 620); isle(-e * .82, -330, e * .5, 44); isle(e * .74, -258, e * .5, 44); isle(-e * .5, -168, e * .42, 40); isle(e * .1, -372, e * .3, 38); isle(e * 1.02, -120, e * .4, 42); isle(-e * 1.1, -84, e * .34, 40);
+      // le nid de l'épervier sur son île
+      for (let i = 0; i < 34; i++) { const a = r() * Math.PI, x = e * .1 + Math.cos(a) * 44, y = -374 + Math.sin(a) * 13 - 6; line(g, [[x - 12, y + (r() - .5) * 8], [x + 12, y + (r() - .5) * 8]], ['#a9743f', '#7d5128', '#c99556'][i % 3], 3.4); }
+      // courants d'air
+      g.lineCap = 'round'; for (const [x, y, l, d] of [[-.45, -400, 230, 1], [.5, -330, 210, 1], [-.1, -230, 250, -1], [.72, -190, 170, 1], [-.85, -140, 190, 1]]) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4; g.beginPath(); for (let k = 0; k <= 16; k++) g.lineTo(x * w - d * l * (1 - k / 16), y + Math.sin(k * .35) * 9); const ey = y + Math.sin(5.6) * 9; for (let k = 1; k <= 16; k++) { const t = k / 16 * 4.4, R = 21 * (1 - k / 24); g.lineTo(x * w + d * Math.sin(t) * R, ey - 21 + Math.cos(t) * R); } g.stroke(); line(g, [[x * w - d * l * .8, y + 18], [x * w - d * l * .2, y + 20]], 'rgba(255,255,255,.55)', 2.6); }
+      for (let i = 0; i < 12; i++) disc(g, -w + (i + r()) * w / 5.5, 6, 46 + r() * 34, `rgba(236,247,255,${.55 + r() * .4})`);
+    },
+    floor(g, w, D, r) {
+      ground(g, w, D, [[0, '#f4faff'], [.4, '#dcedfc'], [1, '#a9cef2']]); for (let i = 0; i < 46; i++) { const y = depth(D, r() * 10, 10), k = 1 + y / VP, x = (r() * 2 - 1) * w * 1.2, q = (26 + r() * 46) * k; g.fillStyle = `rgba(255,255,255,${.3 + r() * .4})`; g.beginPath(); g.ellipse(x, y, q, q * .28, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(110,160,215,.22)'; g.lineWidth = 2.4 * k; g.beginPath(); g.ellipse(x, y, q, q * .28, 0, .3, 2.6); g.stroke(); }
+    } },
+
   /* ---------------- LE GRAND ARBRE : le tronc de la chouette, les branches, les nids, le couchant ---------------- */
   epervier: {
     gloss: .07, air: 'fireflies',

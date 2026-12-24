@@ -59,7 +59,12 @@ export function farFavelas(g, m) {
   for (const [x, k, h, l] of [[2.95, 1.25, 112, .5], [4.35, 1.0, 88, -.4], [5.9, 1.3, 96, .3], [8.05, 1.1, 92, -.5], [11.75, 1.45, 104, -.4], [1.0, 1.5, 96, .4], [10.75, 1.2, 80, .3]]) palmTree(g, x * U, L(k) + 40, h, { trunk: '#a07d68', leaf: ['#8a8a68', '#97966f', '#aaa57a'], lean: l, seed: x });
   g.fillStyle = lin(g, 0, L(3), 0, y0, [[0, 'rgba(248,178,130,0)'], [1, 'rgba(248,178,130,.5)']]); g.fillRect(0, L(3), W, y0 - L(3));
   // cerfs-volants et oiseaux
-  for (const [x, y, c, a] of [[3.75, .95, '#d9655c', .4], [6.9, 1.35, '#e6b64a', -.3], [9.2, .75, '#5f9fb5', .2]]) { g.save(); g.translate(x * U, y * U); g.strokeStyle = 'rgba(120,80,80,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-30, 80, -80, 170); g.stroke(); g.rotate(a); g.fillStyle = mix(c, '#f3d3a8', .25); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 0); g.lineTo(0, 15); g.lineTo(-9, 0); g.fill(); g.restore(); }
+  // chacun tient par son fil à un toit de la colline ; aucun ne passe derrière une maison du premier plan ni devant le soleil
+  for (const [x, y, c, a, ax, ay] of [[4.95, .92, '#d9655c', .35, 4.55, 3.62], [5.55, 1.72, '#4f9db8', -.25, 5.2, 3.7], [8.45, 1.5, '#e6b64a', .3, 8.62, 3.66]]) {
+    const X = x * U, Y = y * U, AX = ax * U, AY = ay * U; g.save(); g.strokeStyle = 'rgba(110,70,75,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X, Y + 3); g.quadraticCurveTo(X + (AX - X) * .25, Y + (AY - Y) * .7, AX, AY); g.stroke();
+    g.translate(X, Y); g.rotate(a); const col = mix(c, '#f3d3a8', .18); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, 17); g.bezierCurveTo(9, 27, -8, 36, 3, 48); g.stroke(); for (const [tx, ty] of [[3, 25], [-2, 35], [2, 46]]) { g.fillStyle = col; g.beginPath(); g.moveTo(tx - 4, ty - 3); g.lineTo(tx + 4, ty + 3); g.lineTo(tx + 4, ty - 3); g.lineTo(tx - 4, ty + 3); g.fill(); }
+    g.beginPath(); g.moveTo(0, -15); g.lineTo(11, 0); g.lineTo(0, 17); g.lineTo(-11, 0); g.closePath(); g.fillStyle = col; g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 17); g.lineTo(-11, 0); g.fill(); g.strokeStyle = 'rgba(90,50,55,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -15); g.lineTo(0, 17); g.moveTo(-11, 0); g.lineTo(11, 0); g.stroke(); g.restore();
+  }
   g.strokeStyle = 'rgba(110,75,85,.55)'; g.lineWidth = 1.8; for (let i = 0; i < 9; i++) { const x = (4.4 + r() * 2.2) * U, y = (.5 + r() * .7) * U, s = 4 + r() * 4; g.beginPath(); g.moveTo(x - s, y - s * .5); g.quadraticCurveTo(x - s * .3, y - s * .7, x, y); g.quadraticCurveTo(x + s * .3, y - s * .7, x + s, y - s * .5); g.stroke(); }
 }
 

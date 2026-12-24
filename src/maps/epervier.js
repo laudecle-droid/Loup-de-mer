@@ -17,6 +17,7 @@ export const NEST = 1.5, NEST_IN = 1.25;   // largeur du plancher d'un nid ; de 
 export function mapEpervier() {
   const W = 14, m = newMap({ id: 'epervier', name: 'Le Grand Arbre', skin: 'bird', pale: [.16, .1], W: W * U, H: 8.8 * U, FLOOR: 8.4 * U, edge: '#000' });
   const L = m.L, np = { noPaint: true };
+  m.ep = { out: NEST * U, inn: NEST_IN * U, gone: 2.3 * U, push: 'La branche', tx: .72 * U, ty: L(2.3), tree: true };   // ce que le mode doit savoir de la carte
   m.fallY = L(0.9);   // plus bas que la dernière branche : on est tombé
   m.pushers = {};
   for (const side of ['L', 'R']) {
@@ -63,7 +64,7 @@ export function mapEpervier() {
   const pearl = (x1, x2) => ({ a: { x: x1 * U, y: L(1) }, b: { x: x2 * U, y: L(6) }, style: 'ring' });
   m.orbSets = { L: pearl(6.25, 6.5), R: pearl(7.75, 7.5) };
   m.orbPairs = [m.orbSets.L, m.orbSets.R];
-  m.orb = { hi: '#ffffff', mid: '#8fe9fb', lo: '#2a93bd', line: '#0b3a52', halo: '205,248,255' };   // goutte de rosée : verte, elle se perdait dans la mousse
+  m.orb = { hi: '#fff6c4', mid: '#ffa62b', lo: '#c4480e', line: '#5b1d08', halo: '255,214,120', deco: 'ambre' };   // goutte de résine de l'arbre, une feuille prise dedans
   m.hawkSpawn = { x: 7 * U, y: L(3) };
   m.hawkSpots = [[7, 3], [6.72, 3], [7.28, 3], [6.25, 2], [7.75, 2]].map(([x, k]) => ({ x: x * U, y: L(k) }));
   // places de départ dans le nid (jusqu'à 5 oiseaux)
