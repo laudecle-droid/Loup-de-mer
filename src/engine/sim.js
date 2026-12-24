@@ -14,7 +14,7 @@ export function sim(x, y, plan, mapId) {
     const d = (plan.sw && t >= plan.sw[0]) ? plan.sw[1] : plan.dir;
     p.cmd = { dir: d || 0, jump: !!plan.jump && t === 0 };
     updatePlayer(p, STEP); t += STEP;
-    for (const s of m.solids) if (s.kind === 'oneway' && p.y + PH <= s.y + 0.5 && p.x + PW > s.x && p.x < s.x + s.w) s.solidFor.add(p);
+    for (const s of m.solids) if (s.kind === 'oneway' && p.y + PH <= s.y && p.x + PW > s.x && p.x < s.x + s.w) s.solidFor.add(p);
     if (!p.onGround) air = true;
     if (air && p.onGround) { res = { x: p.x + PW / 2, y: p.y + PH, time: t }; break; }
   }

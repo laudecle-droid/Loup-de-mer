@@ -1,3 +1,4 @@
+import { BOT_PLANS } from './plans.js';
 import { G, setG } from '../core/state.js';
 import { PH, PLAYER_DEFS, PW, RUN, STEP } from '../core/config.js';
 import { carryRot, rotVerts } from '../engine/geometry.js';
@@ -35,7 +36,7 @@ export function dynSim(p, sc0, maxT, onTick) {
   Object.assign(q, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, mvx: p.mvx, kbVx: p.kbVx, onGround: p.onGround, coyote: p.coyote, launchT: p.launchT, launchVx: p.launchVx, face: p.face, iceT: p.iceT, jumpBuf: 0 });
   q.hawk = p.hawk; q.gone = p.gone;
   if (p.ground) q.ground = p.ground.s ? { s: clones.get(p.ground.s) || p.ground.s } : p.ground.rot ? { rot } : Object.assign({}, p.ground);
-  G.players.push(q);
+  G.players.push(q); const one = saveG.mouse === p ? solids.filter(s => s.solidFor) : []; for (const s of one) if (s.solidFor.has(p)) s.solidFor.add(q);   // hachures du Parcours déjà franchies par la souris
   const sc = Object.assign({}, sc0, { phase: 0, tau: 0, air: false });
   let t = 0, res = null;
   try {
@@ -48,12 +49,12 @@ export function dynSim(p, sc0, maxT, onTick) {
       const r = scriptStep(sc, q, STEP);
       if (r.done) { res = { land: true }; break; }
       q.cmd = { dir: r.dir || 0, jump: !!r.jump };
-      updatePlayer(q, STEP); t += STEP;
+      updatePlayer(q, STEP); t += STEP; for (const s of one) if (q.y + PH <= s.y && q.x + PW > s.x && q.x < s.x + s.w) s.solidFor.add(q);
       const v = onTick && onTick(q, t, sc);
       if (v !== undefined && v !== null) { res = { hit: v }; break; }
       if (q.y > saveG.map.H + 200) break;
     }
-  } finally { setG(saveG); }
+  } finally { setG(saveG); for (const s of one) s.solidFor.delete(q); }
   let sup = null;
   if (q.onGround && q.ground) { const o = q.ground.s || q.ground.rot || q.ground.sl; for (const [k, c] of clones) if (c === o) sup = k; if (!sup) sup = o; }
   return Object.assign(res || {}, { x: q.x + PW / 2, y: q.y + PH, t, sup, ground: q.onGround });
@@ -90,6 +91,19 @@ export function localSearch(p, mode, info) {
       score = 900 - info.dist[j] * 80 - r.t * 20;
     }
     if (score > -1e9 && (!best || score > best.score)) best = { score, sc };
+  }
+  return best;
+}
+
+// Le saut prévu par le graphe réussit-il vraiment d'ici, avec cet élan, cette sensibilité et ces plateformes qui bougent ? Sinon, un autre
+// saut qui mène au même endroit, ou au moins plus près du but. Rend null s'il n'y en a pas : inutile de sauter pour rien.
+export function checkJump(p, g, to, pl, left) {
+  const x = p.x + PW / 2, t0 = performance.now(), land = q => { const r = dynSim(p, { xs: x, dA: 0, pl: q }, 2.6), j = r.ground && r.sup && !isDyn(r.sup) ? surfAt(g, r.x, r.y, false) : -1; return j; };
+  if (land(pl) === to) return pl;
+  const here = left ? left[surfAt(g, x, p.y + PH, false)] ?? 1e9 : 0; let best = null, bd = here - .25;
+  for (const q of BOT_PLANS) {
+    if (performance.now() - t0 > 6) break; if (q === pl) continue;
+    const j = land(q); if (j === to) return q; if (j >= 0 && left && left[j] < bd) { bd = left[j]; best = q; }
   }
   return best;
 }

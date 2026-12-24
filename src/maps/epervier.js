@@ -41,8 +41,9 @@ export function mapEpervier() {
   R(2.25, 2, 3.75, 1); B(3.75, 6.5, 1);            // tout en bas : on ne peut tomber que devant les nids
   // (entre deux branches d'un même étage : 0,75 unité au moins, sinon on passe le trou en courant sans tomber)
   B(3.75, 5.25, 2); R(3, 2.5, 4.125, 3.25); R(4.5, 2.5, 5.625, 3.25);
-  B(2.25, 3.5, 4); B(4.25, 5.75, 4);
-  R(4.25, 4.5, 5, 5); B(5, 6.25, 5);
+  // (retouches de Clément : la branche du milieu est plus basse et plus longue, celle du dessus plus courte : on monte par son bout droit)
+  B(2.25, 3.5, 4); B(4.25, 6.25, 3.75);
+  R(4.25, 4.5, 5, 5); B(5, 6, 5);
   B(1.75, 3, 6);
   // la branche qui monte et descend, en haut à gauche (un peu sous l'étage 6 → étage 6,6)
   m.lift = addS(m, { x: 3.5 * U, y: L(5.75), w: 0.5 * U, h: TH, kind: 'plat', mat: 'liftbranch', dyn: true });
@@ -57,7 +58,7 @@ export function mapEpervier() {
   lean(10, 1, 11.1, 1.75);
   // la seconde, presque verticale, est un mur : en pente praticable, on la montait en courant, le corps au travers
   { const x1 = 11.1 * U, y1 = L(1.75), x2 = 11.75 * U, y2 = L(3), t = TH * Math.hypot(1, (y2 - y1) / (x2 - x1)); m.polys.push({ verts: [[x1, y1], [x2, y2], [x2, y2 + t], [x1, y1 + t]], mat: 'lean', t }); }
-  B(7.5, 9.5, 4); R(7, 4 + 1 / 3, 8, 5);
+  B(7.75, 9.5, 4); R(7, 4 + 1 / 3, 8, 5);
   R(10, 4, 11.5, 3.5);
   B(8.75, 10, 5); B(10.75, 11.5, 5); R(11.5, 5, 12.25, 4.5);
   // perles : seulement de tout en bas à tout en haut, contre le tronc, pareilles des deux côtés

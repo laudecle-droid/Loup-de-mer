@@ -8,7 +8,7 @@ import { ModeParcours } from '../modes/parcours.js';
 import { ModeZone, ZONE_MAX, zoneRadius } from '../modes/zone.js';
 import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { botDropper } from './dropper.js';
-import { canSearch, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
+import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
 import { clamp } from '../core/util.js';
 import { makeController } from '../input/index.js';
 import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.js';
@@ -183,7 +183,7 @@ export function pickGoalSurface(p, g, cur, goal, extra) {   // fuite / garder le
   for (let i = 0; i < g.S.length; i++) {
     if (mine[i] > (home ? 60 : 5)) continue;
     const s = g.S[i], cx = (s[1] + s[3]) / 2, cy = surfY(s, cx);
-    if (goal.keepAway && !scoresAt(p.zone, cx, cy - 14)) continue;
+    if (goal.keepAway && !scoresAt(p.zone, cx, cy - 14) || shut(p, cx)) continue;
     if (goal.zoneR && Math.hypot(cx - G.zone.cx, cy - 14 - G.zone.cy) > goal.zoneR * 0.75) continue;   // fuir, mais pas hors de la zone
     const fd = foeD ? Math.min(foeD[i], 6) : 3, eu = foe ? Math.hypot(cx - foe.x, cy - foe.y) : 0;
     let sc = home ? -mine[i] * 1.5 + clamp(fd - mine[i], -2, 2) * 0.7 + Math.min(g.open[i], 6) * 0.05
@@ -225,6 +225,26 @@ export function updateBots(dt) {
   for (const p of G.players) { if (p.onGround) { p.navY = p.y + PH; p.airT = 0; } else p.airT = (p.airT || 0) + dt; }
   if (G.state !== 'play') { for (const p of G.players) if (p.bot) p.bot.dir = 0; return; }
   for (const p of G.players) if (p.bot && !p.out && !p.finished) (G.mode === ModeDropper ? botDropper : botWalker)(p, dt);
+}
+
+// Épervier : une fois sorti, le nid de départ est refermé. Les oiseaux qui voulaient s'y réfugier sautillaient contre sa porte
+const shut = (p, cx) => G.mode === ModeEpervier && !p.hawk && p.leftPocket && (G.ep.dir > 0 ? cx < G.map.ep.out : cx > G.map.W - G.map.ep.out);
+// Garde-fou : plus de 2 s au même endroit (à sautiller, à attendre sous sa cible, à fuir dans un coin) ? Il fait un tour ailleurs,
+// pas trop loin, là où l'adversaire n'arrive pas avant lui : on repart souvent d'un meilleur endroit
+function boredom(p, g, x, y, goal) {
+  const b = p.bot, now = G.elapsed, foe = goal && (goal.flee || goal.avoid), near = goal && goal.q && Math.hypot(goal.q.x - p.x, goal.q.y - p.y) < 70;
+  if (!b.wd || now < b.wd.t || Math.abs(x - b.wd.x) > 75 || Math.abs(y - b.wd.y) > 190 || near || !goal || goal.wait || p.frozenT > 0) b.wd = { x, y, t: now };
+  if (b.det && (now > b.det.t || (Math.abs(b.det.x - x) < 14 && Math.abs(b.det.y - y) < 12) || near)) { b.det = null; b.t = 0; b.gs = undefined; }
+  if (b.det || now - b.wd.t < b.lvl.ls + 1.7) return;
+  const cur = surfAt(g, x, y, false); b.wd = { x, y, t: now }; if (cur < 0) return; b.ban = null; b.runup = false;
+  const mine = navPlan(g, cur, x, undefined, 0, { noRun: !b.lvl.run }).dist, fs = foe ? feetSurf(g, foe) : -1, fd = fs >= 0 ? navPlan(g, fs, foe.x + PW / 2).dist : null; let best = -1, bs = -1e9;
+  for (let i = 0; i < g.S.length; i++) {
+    const s = g.S[i], cx = (s[1] + s[3]) / 2, cy = surfY(s, cx); if (i === cur && s[3] - s[1] < 170 || mine[i] > 3.2 || shut(p, cx) || g.wet[i] || s[3] - s[1] < 30) continue;
+    if (goal.keepAway && !scoresAt(p.zone, cx, cy - 14) || goal.zoneR && Math.hypot(cx - G.zone.cx, cy - G.zone.cy) > goal.zoneR * .75) continue;
+    let sc = Math.random() * 1.6 - Math.abs(mine[i] - 1.1) * .5; if (fd) sc += clamp(fd[i] - mine[i], -2, 1.5) * 1.6; if (goal.x !== undefined) sc -= Math.hypot(goal.x - cx, goal.y - cy) / 700;
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  if (best < 0) return; const s = g.S[best], dx = best === cur ? (x - s[1] > s[3] - x ? s[1] + 14 : s[3] - 14) : (s[1] + s[3]) / 2; b.det = { x: dx, y: surfY(s, dx), t: now + 2.6 };
 }
 
 // sortir d'un trampoline : vers le but s'il est à côté, sinon (but au-dessus, ou déjà trois rebonds) par le bord le plus proche
@@ -318,7 +338,8 @@ export function botWalker(p, dt) {
     b.extra = orbEdges(p, g);
     if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra); if (b.goal.bold && b.pen) b.pen = b.pen.map(v => v * .4); }
   }
-  const goal = b.goal;
+  boredom(p, g, x, y, b.goal);
+  const goal = b.det ? { x: b.det.x, y: b.det.y } : b.goal;
   if (!goal) {   // rien à faire (à l'abri, en attente) : on fait les cent pas plutôt que rester figé
     const c = surfAt(g, x, y, false); if (c < 0) { b.dir = 0; b.why = 'nogoal'; return; }
     const s = g.S[c]; if (b.wx === undefined || b.wxS !== c || Math.abs(b.wx - x) < 8 || G.elapsed > b.wxT) { b.wx = s[1] + 8 + Math.random() * Math.max(0, s[3] - s[1] - 16); b.wxS = c; b.wxT = G.elapsed + 1 + Math.random() * 2; }
@@ -402,9 +423,18 @@ export function botWalker(p, dt) {
   if (gs !== cur) {
     r = navPlan(g, cur, x, gs, gx, opt);
     if (!r.edge && opt.noRun) r = navPlan(g, cur, x, gs, gx, Object.assign({}, opt, { noRun: false }));   // un débutant ose le saut en course quand c'est la seule issue (sortie du nid)
+    if (!r.edge && b.ban && b.ban.size) { r = navPlan(g, cur, x, gs, gx, Object.assign({}, opt, { noRun: false, ban: null })); if (r.edge) b.ban = null; }   // tout est interdit : on oublie
     if (r.edge) b.lastCost = r.cost;
     else {   // inatteignable par le graphe : on vise la surface accessible la plus proche du but
       const { dist } = navPlan(g, cur, x, undefined, 0, opt);
+      // … ou seulement par ce qui bouge (carré du Château, étoile de la Neige) : on va sauter dessus, il nous y mènera
+      const ride = rideFor(g, dist, goal, gs, gx, y);
+      if (ride) {
+        if (Math.abs(ride.x - x) < 210 && canSearch(p)) { const best = localSearch(p, 'onto', { sup: ride.o, tx: ride.x, ty: ride.y, g }); if (best) { startLocal(p, best); return; } }
+        const S = g.S[ride.s], tx = clamp(ride.x, S[1] + 14, S[3] - 14);
+        if (ride.s === cur) { b.dir = Math.abs(tx - x) > 8 ? Math.sign(tx - x) : 0; b.why = 'waitride'; return; }
+        gs = ride.s; gx = tx; r = navPlan(g, cur, x, gs, gx, opt); if (r.edge) { followEdge(p, g, cur, gs, r.edge, x, dt); return; }
+      }
       let bi = cur, bd = 1e9; const gy = goal.y !== undefined ? goal.y : surfY(g.S[gs], gx);
       for (let i = 0; i < g.S.length; i++) { if (dist[i] > 50) continue; const S = g.S[i], cx = clamp(gx, S[1], S[3]); const d = Math.hypot(cx - gx, surfY(S, cx) - gy) + dist[i] * 40; if (d < bd) { bd = d; bi = i; } }
       // la cible est dessous, sous la glace du lac : au lieu de rester planté au-dessus d'elle (comme s'il l'avait touchée),
@@ -427,13 +457,27 @@ export function botWalker(p, dt) {
     if (tq && !goal.stomp && Math.abs(tq.x - p.x) < 60 && tq.y < p.y - 12 && tq.y > p.y - 70 && Math.random() < L.stomp * dt * 8) { botJump(p, null, [Math.sign(tq.x - p.x) || 1, 1, -1, 0]); return; }
     return;
   }
-  const e = r.edge;
+  followEdge(p, g, cur, gs, r.edge, x, dt);
+}
+function rideFor(g, dist, goal, gs, gx, y) {
+  const list = (G.rot ? [G.rot] : []).concat((G.movers || []).filter(isRide)); if (!list.length || G.mode === ModeEpervier) return null;
+  let best = null, bd = 1e9; const gy = goal.y !== undefined ? goal.y : y;
+  for (const o of list) {
+    const cx = o.cx !== undefined ? o.cx : o.x + o.w / 2, cy = o.cx !== undefined ? o.cy - (o.half || o.rOut) : o.y, far = Math.hypot(cx - gx, cy - gy);
+    for (let i = 0; i < g.S.length; i++) { if (dist[i] > 50) continue; const S = g.S[i], px = clamp(cx, S[1], S[3]), py = surfY(S, px); if (py < cy - 60 || py > cy + 230) continue;
+      const d = Math.hypot(px - cx, py - cy) * 2 + far + dist[i] * 40; if (d < bd) { bd = d; best = { o, s: i, x: cx, y: cy }; } }
+  }
+  return best && Math.hypot(best.x - gx, best.y - gy) < 4.5 * U ? best : null;
+}
+// suivre un passage du graphe : marcher, prendre de l'élan, sauter
+function followEdge(p, g, cur, gs, e, x, dt) {
+  const b = p.bot;
   if (e[2] === -3) { const dx = e[1] - x; b.dir = Math.abs(dx) > 3 ? Math.sign(dx) : 0; b.why = 'orb'; return; }   // vers la perle
   if (e[2] < 0) { b.dir = e[2] === -1 ? 1 : -1; b.why = 'step'; return; }   // passage à pied vers la surface voisine
   const pl = BOT_PLANS[e[2]], d = pl[0];
   if (e[6]) {   // saut en pleine course
     const H = handlingFor(settings.sens), RX = RUN * H.run, need = RX * 0.9;
-    const ahead = (e[1] - x) * d, room = (x - g.S[cur][d > 0 ? 1 : 3]) * d, vd = p.mvx * d;
+    const ahead = (e[1] - x) * d, room = b.runup && b.stuckT > .05 ? 0 : (x - g.S[cur][d > 0 ? 1 : 3]) * d, vd = p.mvx * d;
     const vt2 = vd >= 0 ? vd * vd + 2 * H.aa * ahead : 2 * H.aa * ahead - 2 * vd * vd;   // vitesse prévue au point d'appel
     const goRunup = () => { if (b.ruE !== e) { b.ruE = e; b.ruN = 0; } if (++b.ruN > 2) { botBan(b, e, 6); b.dir = 0; return; } b.runup = true; b.ruT = 0; b.dir = -d; b.why = 'runup'; };
     if (b.runup) { b.ruT = (b.ruT || 0) + dt; if (b.ruT > 0.9) { botBan(b, e, 6); b.dir = 0; return; } if (ahead >= 50 || room < 6) b.runup = false; else { b.dir = -d; b.why = 'runup'; return; } }
@@ -441,11 +485,17 @@ export function botWalker(p, dt) {
       if (vt2 < need * need && room > 12 && Math.abs(p.mvx) < 60) { goRunup(); return; }
       b.dir = d; b.why = 'run'; return;
     }
-    if (ahead > -10 && (vd >= need || room < 12)) { botJump(p, e, pl); return; }
+    if (ahead > -10 && (vd >= need || room < 12)) { tryJump(p, g, e, pl, gs); return; }
     if (room > 12) { goRunup(); return; }
   }
   const dx = e[1] - x;
-  if (Math.abs(dx) > 5) { b.dir = Math.sign(dx); b.why = 'toedge'; return; }
+  if (Math.abs(dx) > 5 && !(b.stuckT > .1 && Math.abs(dx) < 20)) { b.dir = Math.sign(dx); b.why = 'toedge'; return; }   // contre un mur ou le bord de la carte : on saute d'ici
   if (Math.abs(p.mvx) > 40) { b.dir = 0; b.why = 'brake'; return; }   // on s'arrête net avant de sauter (plans testés à l'arrêt)
-  botJump(p, e, pl);
+  tryJump(p, g, e, pl, gs);
 }
+// saut du graphe, vérifié juste avant : les graphes sont faits avec la sensibilité 5 et des plateformes au repos
+function tryJump(p, g, e, pl, gs) {
+  const b = p.bot, q = e[7] === 1 ? pl : checkJump(p, g, e[3], pl, navDistTo(g, gs));
+  if (q) botJump(p, e, q); else { botBan(b, e, 3); b.dir = 0; b.why = 'nojump'; }
+}
+

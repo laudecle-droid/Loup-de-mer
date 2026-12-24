@@ -36,9 +36,9 @@ export const ModeParcours = {
   update(dt) {
     const m = G.map;
     for (const b of m.balls) { b.x += b.v * dt; if (b.x < b.x0 + b.r || b.x > b.x1 - b.r) { b.v = -b.v; b.x = clamp(b.x, b.x0 + b.r, b.x1 - b.r); } }
-    // les plateformes hachurées deviennent solides pour la souris une fois franchies ; le chat, lui, passe toujours au travers
+    // les plateformes hachurées deviennent solides pour la souris une fois franchies (entièrement : à un demi-pixel près, elle était projetée sur le côté, dans les pics) ; le chat, lui, passe toujours au travers
     const mo0 = G.mouse;
-    for (const s of G.solids) if (s.kind === 'oneway' && !s.solidFor.has(mo0) && !mo0.travel && mo0.y + PH <= s.y + 0.5 && mo0.x + PW > s.x && mo0.x < s.x + s.w) s.solidFor.add(mo0);
+    for (const s of G.solids) if (s.kind === 'oneway' && !s.solidFor.has(mo0) && !mo0.travel && mo0.y + PH <= s.y && mo0.x + PW > s.x && mo0.x < s.x + s.w) s.solidFor.add(mo0);
     for (const p of G.players) {
       if (p.travel) continue;
       let hurt = m.hazards.some(h => rectTouch(p, h)) || m.balls.some(b => circleRect(b.x, b.y, b.r, p));

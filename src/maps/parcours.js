@@ -39,12 +39,12 @@ export function mapParcours() {
   P(m, 10.5, 12.5, 3, 'shelf');                              // sous la trappe
   // ===== en bas à droite =====
   P(m, 10.5, 12.25, 1, 'shelf');                             // buisson
-  Wv(m, 10.5, 0, 0.5, 'wallwood', 'L'); Wv(m, 11.25, 0.25, 1, 'wallwood', 'L'); Wv(m, 12.25, 0, 0.5, 'wallwood', 'R');
+  Wv(m, 10.75, 0, 0.25, 'wallwood', 'L'); Wv(m, 11.25, 0.5, 1, 'wallwood', 'L'); Wv(m, 12.25, 0, 0.25, 'wallwood', 'R');   // deux seuils bas : on les saute sous la plateforme (trajet dessiné par Clément)
   S(m, 12.25, 1, 13.5, 2, 'shelf'); P(m, 13.5, 14.5, 2, 'shelf'); Wv(m, 14.5, 1, 2, 'wallwood', 'R');
   P(m, 14.5, 15, 1, 'shelf'); P(m, 15.25, 16, 2, 'shelf');
   S(m, 12.75, 0, 14, 1, 'shelf');
   // ===== la colonne de droite =====
-  Wv(m, 13.5, 2.4, 9, 'wallwood', 'R');                        // on n'y entre que par en dessous (après la trappe)
+  Wv(m, 13.5, 2, 9, 'wallwood', 'R');                          // fermée jusqu'à l'étage 2 : on n'y entre que par tout en bas, sous les plateformes
   P(m, 14.25, 16, 3, 'shelf');                               // buisson
   addS(m, { x: 13.5 * U, y: L(4), w: 2.5 * U, h: TH, kind: 'oneway', mat: 'hatched', dyn: true, solidFor: new Set() });
   addS(m, { x: 13.5 * U, y: L(5), w: 2.5 * U, h: TH, kind: 'oneway', mat: 'hatched', dyn: true, solidFor: new Set() });

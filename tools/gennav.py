@@ -45,7 +45,7 @@ JS = r"""([mapId, variant])=>{
    if(s.x+s.w-x>8) surf.push([0,x,s.y,s.x+s.w,s.y]); });
  // pentes : seulement les parties où un joueur passe (une branche ou un plafond trop bas au-dessus coupe la pente)
  m.slopes.forEach(sl=>{ const yy=x=>sl.y1+(x-sl.x1)*(sl.y2-sl.y1)/(sl.x2-sl.x1), at=x=>Math.min(Math.max(x,sl.x1),sl.x2);
-   if(mapId!=='epervier' && mapId!=='nuages'){ surf.push([1,sl.x1,sl.y1,sl.x2,sl.y2]); return; }
+   if(!['epervier','nuages','parcours'].includes(mapId)){ surf.push([1,sl.x1,sl.y1,sl.x2,sl.y2]); return; }
    let s0=null, last=sl.x1; const end=x=>{ if(s0!==null && x-s0>8) surf.push([1,s0,yy(s0),x,yy(x)]); s0=null; };
    for(let x=sl.x1;x<=sl.x2+0.1;x+=3){ const ok=[1,9,17].some(d=>Lq.freeAt(m, x-PW/2, yy(at(x))-28-d)); if(ok){ if(s0===null) s0=x; last=x; } else end(last); }
    if(s0!==null) end(sl.x2); });
