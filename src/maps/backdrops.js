@@ -1,5 +1,6 @@
 import { U } from '../core/config.js';
 import { lerp, mulberry32 } from '../core/util.js';
+import { palmTree } from '../render/plants.js';
 /* =========================================================
    ARRIÈRE-PLANS LOINTAINS (Favelas, Neige, Épave)
    Règle : plus c'est loin, plus c'est pâle et proche de la couleur du ciel (ou de l'eau) ;
@@ -31,7 +32,8 @@ export function farFavelas(g, m) {
   rock(5.3 * U, 3.35, 70, 8, '#d9a596'); rock(6.35 * U, 2.95, 95, -10, '#d6a08f'); rock(8.55 * U, 4.05, 62, 14, '#cf988c'); rock(1.9 * U, 3.5, 120, 20, '#d9a898');
   g.fillStyle = lin(g, 0, L(4.2), 0, L(2.4), [[0, 'rgba(248,196,150,0)'], [1, 'rgba(248,196,150,.6)']]); g.fillRect(0, L(4.2), W, L(2) - L(4.2));
   // téléphérique : deux pylônes, câble, cabines
-  const pyl = (x, k) => { g.strokeStyle = 'rgba(120,75,75,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 9, L(k) + 90); g.lineTo(x, L(k)); g.lineTo(x + 9, L(k) + 90); g.moveTo(x - 14, L(k)); g.lineTo(x + 14, L(k)); g.stroke(); };
+  // (chaque pylône descend jusqu'à la colline : aucun pied dans le vide)
+  const pyl = (x, k, f) => { const y = L(k), b = f(x) + 16, w = 7 + (b - y) * .07; g.strokeStyle = 'rgba(120,75,75,.7)'; g.lineWidth = 2.6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - w, b); g.lineTo(x - 3, y); g.lineTo(x + 3, y); g.lineTo(x + w, b); g.stroke(); g.lineWidth = 1.4; g.beginPath(); const n = Math.max(2, Math.round((b - y) / 26)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, w0 = 3 + (w - 3) * t0, w1 = 3 + (w - 3) * t1, y0 = y + (b - y) * t0, y1 = y + (b - y) * t1; g.moveTo(x - w0, y0); g.lineTo(x + w1, y1); g.moveTo(x + w0, y0); g.lineTo(x - w1, y1); } g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(x - 13, y); g.lineTo(x + 13, y); g.stroke(); };
   // collines : de la plus pâle à la plus proche, les maisons empilées suivent la pente, fenêtres allumées
   const HOUSE = ['#e7a28c', '#f0c493', '#a7c3b4', '#d98d86', '#ecd9b4', '#c3a4b8', '#e5b06f', '#9fb6c9'];
   const slope = (y, haze, cell, seed, dens) => {
@@ -48,14 +50,13 @@ export function farFavelas(g, m) {
       g.fillRect(x + w * .42, yb - h * .68, w * .16, h * .28); if (w > 13) g.fillRect(x + w * .7, yb - h * .68, w * .16, h * .28);
     }
   };
-  slope(ridge(L(2.75), 60, .0042, .4), .68, 15, 21, .88);
-  g.strokeStyle = 'rgba(95,60,65,.55)'; g.lineWidth = 1.6; pyl(4.1 * U, 3.55); pyl(8.9 * U, 3.75);
+  const farHill = ridge(L(2.75), 60, .0042, .4); slope(farHill, .68, 15, 21, .88);
+  g.strokeStyle = 'rgba(95,60,65,.55)'; g.lineWidth = 1.6; pyl(4.1 * U, 3.55, farHill); pyl(8.9 * U, 3.75, farHill);
   g.beginPath(); g.moveTo(0, L(2.9)); g.quadraticCurveTo(2.2 * U, L(2.9), 4.1 * U, L(3.55)); g.quadraticCurveTo(6.5 * U, L(3.05), 8.9 * U, L(3.75)); g.quadraticCurveTo(10.6 * U, L(3.5), W, L(4.2)); g.stroke();
   for (const [x, k, c] of [[5.35, 3.27, '#d8685a'], [7.55, 3.34, '#e9c05a'], [2.6, 3.03, '#6aa5b4']]) { g.strokeStyle = 'rgba(95,60,65,.6)'; g.beginPath(); g.moveTo(x * U, L(k)); g.lineTo(x * U, L(k) + 9); g.stroke(); g.fillStyle = mix(c, '#f5b98d', .3); g.beginPath(); g.roundRect(x * U - 10, L(k) + 9, 20, 14, 4); g.fill(); g.fillStyle = 'rgba(255,246,220,.8)'; g.fillRect(x * U - 7, L(k) + 12, 14, 4.5); }
   slope(ridge(L(1.95), 46, .006, 2.6), .5, 25, 33, .84);
   // palmiers entre les maisons
-  const palm = (x, y, h, c) => { g.strokeStyle = c; g.lineCap = 'round'; g.lineWidth = h * .055; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + h * .1, y - h * .5, x + h * .04, y - h); g.stroke(); g.lineWidth = h * .045; for (let i = 0; i < 7; i++) { const a = -Math.PI * (.02 + i * .16), l = h * .42; g.beginPath(); g.moveTo(x + h * .04, y - h); g.quadraticCurveTo(x + h * .04 + Math.cos(a) * l * .6, y - h + Math.sin(a) * l * .7 - h * .08, x + h * .04 + Math.cos(a) * l, y - h + Math.sin(a) * l * .35 + h * .14); g.stroke(); } };
-  for (const [x, k, h] of [[2.95, 1.25, 105], [4.35, 1.0, 82], [5.9, 1.3, 92], [8.05, 1.1, 88], [11.75, 1.45, 100], [1.0, 1.5, 90], [10.75, 1.2, 74]]) palm(x * U, L(k) + 40, h, 'rgba(118,96,80,.62)');
+  for (const [x, k, h, l] of [[2.95, 1.25, 112, .5], [4.35, 1.0, 88, -.4], [5.9, 1.3, 96, .3], [8.05, 1.1, 92, -.5], [11.75, 1.45, 104, -.4], [1.0, 1.5, 96, .4], [10.75, 1.2, 80, .3]]) palmTree(g, x * U, L(k) + 40, h, { trunk: '#a07d68', leaf: ['#8a8a68', '#97966f', '#aaa57a'], lean: l, seed: x });
   g.fillStyle = lin(g, 0, L(3), 0, y0, [[0, 'rgba(248,178,130,0)'], [1, 'rgba(248,178,130,.5)']]); g.fillRect(0, L(3), W, y0 - L(3));
   // cerfs-volants et oiseaux
   for (const [x, y, c, a] of [[3.75, .95, '#d9655c', .4], [6.9, 1.35, '#e6b64a', -.3], [9.2, .75, '#5f9fb5', .2]]) { g.save(); g.translate(x * U, y * U); g.strokeStyle = 'rgba(120,80,80,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-30, 80, -80, 170); g.stroke(); g.rotate(a); g.fillStyle = mix(c, '#f3d3a8', .25); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 0); g.lineTo(0, 15); g.lineTo(-9, 0); g.fill(); g.restore(); }

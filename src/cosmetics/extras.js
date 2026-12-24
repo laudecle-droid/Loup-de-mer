@@ -33,7 +33,7 @@ export function drawLook(c, look, face, s, t, o = {}) {
   c.save();
   if (p) { c.scale(s, s); if (p.under) p.under(c); c.scale(1 / s, 1 / s); c.translate((p.x || 0) * s, (p.y || 0) * s); if (p.rot) { c.translate(0, -13 * s); c.rotate(p.rot * face); c.translate(0, 13 * s); } }
   const g = p && p.face ? face * p.face : face, sx = s * (p && p.sx || 1) * (o.sx || 1), sy = s * (p && p.sy || 1) * (o.sy || 1), flyHat = p && p.hat && f.head;
-  drawFit(c, flyHat ? { ...f, head: null } : f, L.color, L.dark, g, { sx, sy, wag: o.wag, wolf: o.wolf, t, game: o.game });
+  drawFit(c, flyHat ? { ...f, head: null } : f, L.color, L.dark, g, { sx, sy, wag: o.wag, t, game: o.game });
   if (flyHat) { c.translate(0, p.hat.y * s - 26 * s); c.rotate(p.hat.rot); c.translate(0, 26 * s); drawFit(c, { head: f.head, ghost: true }, L.color, L.dark, g, { sx: s, sy: s, t }); }
   if (p && p.over) { c.scale(s * face, s); p.over(c); }
   c.restore();

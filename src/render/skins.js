@@ -86,9 +86,9 @@ export function skinOf(p) { if (G.map.id === 'parcours') return p.role; return G
 export function drawPlayerAt(c, p, x, y, sc, rot) {
   c.save(); c.translate(x, y); if (rot) c.rotate(rot);
   const sq = p.squash || 0;
-  const sk = skinOf(p), wolf = G.mode.isWolf(p);
+  const sk = skinOf(p);
   // une perruque ou un chapeau n'aide ni ne gêne : la zone de contact reste celle du corps
-  drawWho(c, { skin: sk, look: gameLook(p), color: p.color, dark: p.dark }, sc, p.face, T, { sx: 1 + sq * .22, sy: 1 - sq * .22, wag: Math.sin(p.walkT * 0.12) * 3, game: true, wolf: wolf && G.map.id === 'epervier' ? 'hawk' : wolf });
+  drawWho(c, { skin: sk, look: gameLook(p), color: p.color, dark: p.dark }, sc, p.face, T, { sx: 1 + sq * .22, sy: 1 - sq * .22, wag: Math.sin(p.walkT * 0.12) * 3, game: true });
   c.restore();
 }
 
@@ -142,7 +142,8 @@ export function drawMarkers(c) {
     if (G.mode.isWolf(p) && !p.travel) {
       const b = Math.sin(T * 6) * 2;
       c.fillStyle = '#ff3b30'; c.strokeStyle = 'rgba(20,10,10,.8)'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x - 7, y - 22 + b); c.lineTo(x + 7, y - 22 + b); c.lineTo(x, y - 12 + b); c.closePath(); c.fill(); c.stroke();
+      // seul signe du loup ou de l'épervier : une flèche bien rouge, bordée de blanc puis de noir, lisible sur tous les décors, au-dessus des chapeaux
+      const Y = y - 21 + b; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 9, Y - 13); c.lineTo(x + 9, Y - 13); c.lineTo(x, Y); c.closePath(); c.strokeStyle = 'rgba(20,10,10,.75)'; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 3.2; c.stroke(); c.fill();
     }
     if (G.mode.hpBars && !p.travel) {
       const n = Math.max(ZONE_HP, p.hp), pw = 6, gap = 2, tw = n * pw + (n - 1) * gap, x0 = x - tw / 2, yy = y - 12;

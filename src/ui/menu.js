@@ -189,6 +189,9 @@ export function initMenu() {
   setSens(settings.sens);
   const showVol = () => { $('sfxV').value = settings.sfx ?? 5; $('sfxVal').textContent = settings.sfx ?? 5; }; showVol();
   $('sfxV').addEventListener('input', e => { settings.sfx = +e.target.value; showVol(); saveSettings(); });
+  // luminosité : un filtre sur l'image du jeu et du salon (rien à 100 %, donc aucun coût)
+  const showLum = () => { const v = settings.lum ?? 100; $('lumV').value = v; $('lumVal').textContent = v + ' %'; for (const id of ['cv', 'onStage']) $(id).style.filter = v === 100 ? '' : `brightness(${v}%)`; }; showLum();
+  $('lumV').addEventListener('input', e => { settings.lum = +e.target.value; showLum(); saveSettings(); });
   $('sfxV').addEventListener('change', () => sfx.coin());   // on entend le nouveau volume en lâchant le curseur
   const showMus = () => { $('musV').value = settings.music ?? 4; $('musVal').textContent = settings.music ?? 4; }; showMus();
   $('musV').addEventListener('input', e => { settings.music = +e.target.value; showMus(); setVol(); saveSettings(); });

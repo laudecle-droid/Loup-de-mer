@@ -5,6 +5,7 @@ import { P, S, Wv, addS, newMap } from './kit.js';
 import { T } from '../game/loop.js';
 import { hexRgb, mulberry32 } from '../core/util.js';
 import { oscMover } from '../engine/world.js';
+import { palmTree } from '../render/plants.js';
 /* =========================================================
    3. L'ÉPERVIER — « Le Grand Arbre » (14 × 8,8 unités), d'après le dessin de Clément
    On est dans les airs, dans un arbre. Deux nids (x 0 → 1,5 et 12,5 → 14), le tronc au centre d'où sort l'épervier,
@@ -62,7 +63,7 @@ export function mapEpervier() {
   const pearl = (x1, x2) => ({ a: { x: x1 * U, y: L(1) }, b: { x: x2 * U, y: L(6) }, style: 'ring' });
   m.orbSets = { L: pearl(6.25, 6.5), R: pearl(7.75, 7.5) };
   m.orbPairs = [m.orbSets.L, m.orbSets.R];
-  m.orb = { hi: '#fbffe0', mid: '#c9e667', lo: '#5f9a3c', line: '#2c4a20', halo: '236,255,170' };   // goutte de sève, vert tendre comme la mousse
+  m.orb = { hi: '#ffffff', mid: '#8fe9fb', lo: '#2a93bd', line: '#0b3a52', halo: '205,248,255' };   // goutte de rosée : verte, elle se perdait dans la mousse
   m.hawkSpawn = { x: 7 * U, y: L(3) };
   m.hawkSpots = [[7, 3], [6.72, 3], [7.28, 3], [6.25, 2], [7.75, 2]].map(([x, k]) => ({ x: x * U, y: L(k) }));
   // places de départ dans le nid (jusqu'à 5 oiseaux)
@@ -175,6 +176,9 @@ function vine(g, r, x, y, len, cols, flower) {
   if (flower) { const fx = x + sw * .4, fy = y + len + 3; for (let i = 0; i < 6; i++) leaf(g, fx, fy, 11, i / 6 * Math.PI * 2, flower); g.fillStyle = '#ffe28a'; g.beginPath(); g.arc(fx, fy, 3, 0, Math.PI * 2); g.fill(); }
 }
 
+// les outils de l'arbre, partagés avec le décor du salon
+export const TREE = { leaf, foliage, bough, vine, bigLeaf };
+
 /* ---------- décor ---------- */
 export function decorEpervier(m) {
   const L = m.L, W = m.W, cx = 7 * U;
@@ -214,7 +218,7 @@ export function decorEpervier(m) {
     g.fillStyle = lin(HZ, m.H, [0, '#ffd2a0'], [.22, '#eda08c'], [.6, '#a8688f'], [1, '#6a4a80']); g.fillRect(-MARGIN, HZ, W + 2 * MARGIN, m.H - HZ + MARGIN);
     for (let i = 0; i < 150; i++) { const t = rnd() ** 1.4, y = HZ + 3 + t * (m.H - HZ), near = rnd() < .5, x = near ? sx + (rnd() - .5) * (40 + t * 210) : rnd() * W, w = (near ? 14 : 22) + t * 70 * rnd(); g.fillStyle = near ? `rgba(255,244,205,${.5 - t * .32})` : `rgba(${rnd() < .5 ? '255,214,180' : '92,58,120'},.14)`; g.beginPath(); g.ellipse(x, y, w / 2, .8 + t * 1.5, 0, 0, Math.PI * 2); g.fill(); }
     // rives de jungle : houppiers ronds et palmiers, de plus en plus sombres en approchant
-    const palm = (x, y, h, c) => { const lean2 = (rnd() - .5) * h * .3, tx = x + lean2, ty = y - h; g.strokeStyle = c; g.lineWidth = Math.max(1.4, h * .045); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean2 * .2, y - h * .6, tx, ty); g.stroke(); g.fillStyle = c; for (let i = 0; i < 8; i++) { const a = -Math.PI * (i / 7) + (rnd() - .5) * .2, l = h * (.36 + rnd() * .1), ex = tx + Math.cos(a) * l, ey = ty + Math.sin(a) * l * .55 + l * .3; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + Math.cos(a) * l * .55, ty + Math.sin(a) * l * .75, ex, ey); g.quadraticCurveTo(tx + Math.cos(a) * l * .45, ty + Math.sin(a) * l * .4, tx, ty); g.fill(); } };
+    const palm = (x, y, h, c) => palmTree(g, x, y, h, { trunk: c, leaf: [c, c, c], lean: rnd() * 1.4 - .7, seed: x });
     const shore = (y0, amp, size, c, lit, dens, hole) => { for (let x = -40; x < W + 40; x += size * dens) {
       const u = x / U, d = Math.min(1, Math.max(0, (Math.abs(u - hole[0]) - hole[1]) / 1.6)); if (!d) continue;   // la rive s'ouvre sur l'eau
       const h = size * (.7 + rnd() * .7) * (.45 + .55 * d), y = y0 + Math.sin(u * 1.3) * amp; g.fillStyle = c;

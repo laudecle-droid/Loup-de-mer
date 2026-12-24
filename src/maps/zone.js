@@ -53,12 +53,12 @@ export function mapZone() {
   // blocs de basalte suspendus qui tombent sur le sommet
   addS(m, thwompMover({ x: 10.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
   addS(m, thwompMover({ x: 14.6 * U, y: 0.08 * U, w: 0.8 * U, h: 0.62 * U, kind: 'plat', mat: 'basaltblock', dyn: true }, L(12)));
-  m.orb = { hi: '#ffffff', mid: '#ffef9e', lo: '#e8932a', line: '#33160f', halo: '255,246,196' };   // goutte de lave claire, presque blanche
+  m.orb = { hi: '#f2ffff', mid: '#35c4ea', lo: '#0d5f96', line: '#062b47', halo: '190,245,255' };   // cristal d'eau : la seule chose bleue au milieu de la lave
   m.orbPairs.push(
-    { a: { x: 2.4 * U, y: L(12) }, b: { x: 23.5 * U, y: L(3) }, style: 'ring' },
-    { a: { x: 24 * U, y: L(12) }, b: { x: 2.4 * U, y: L(3) }, style: 'ring' },
-    { a: { x: 10 * U, y: L(6) }, b: { x: 16 * U, y: L(9) }, style: 'full' },
-    { a: { x: 16 * U, y: L(3) }, b: { x: 10 * U, y: L(9) }, style: 'full' });
+    { a: { x: 2.37 * U, y: L(12) }, b: { x: 22.37 * U, y: L(3) }, style: 'ring' },
+    { a: { x: 23.87 * U, y: L(12) }, b: { x: 2.37 * U, y: L(3) }, style: 'ring' },
+    { a: { x: 10.3 * U, y: L(6) }, b: { x: 16.2 * U, y: L(9) }, style: 'full' },
+    { a: { x: 15.95 * U, y: L(3) }, b: { x: 10 * U, y: L(9) }, style: 'full' });
   m.spawns = [{ x: 2 * U, y: L(0) }, { x: 24 * U, y: L(0) }, { x: 9 * U, y: L(3) }, { x: 17 * U, y: L(6) }, { x: 3 * U, y: L(6) }, { x: 22.5 * U, y: L(3) }];
   m.paintFar = g => {};
   m.paintBack = g => {};

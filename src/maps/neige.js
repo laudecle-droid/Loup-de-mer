@@ -66,7 +66,7 @@ export function mapNeige() {
   // ---------- le canon à boules de neige (collé au bord gauche) : il bouscule et fige un instant ----------
   m.cannon = { x: 0.28 * U, y: L(7) - 17, dir: 1, period: 2.6, first: 2.0, speed: 320, r: 10, push: 340, hop: 150, freeze: 0.45 };
   // ---------- perles, cachettes, apparitions ----------
-  m.orbPairs.push({ a: { x: 2.2 * U, y: L(1) }, b: { x: 11.4 * U, y: L(8) }, style: 'full' }, { a: { x: 3.0 * U, y: L(7) }, b: { x: 15.4 * U, y: L(4) }, style: 'ring' });
+  m.orbPairs.push({ a: { x: 2.75 * U, y: L(1) }, b: { x: 10.75 * U, y: L(8) }, style: 'full' }, { a: { x: 3.12 * U, y: L(7) }, b: { x: 15.37 * U, y: L(4) }, style: 'ring' });
   m.hide.push({ x1: 2.7 * U, x2: 3.6 * U, y: L(1), type: 'xmas' }, { x1: 1.0 * U, x2: 1.9 * U, y: L(4), type: 'xmas' }, { x1: 13.85 * U, x2: 14.65 * U, y: L(2), type: 'xmas' });
   m.spawns = [{ x: 2.0 * U, y: L(1) }, { x: 12.4 * U, y: L(2) }, { x: 3.4 * U, y: L(4) }, { x: 7.75 * U, y: L(2) }, { x: 2.6 * U, y: L(7) }, { x: 10.4 * U, y: L(8) }, { x: 15.4 * U, y: L(4) }];
   m.flagBase = { x: cx * U, y: L(5) };   // Drapeau : au fond de la courbe

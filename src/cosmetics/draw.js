@@ -138,9 +138,9 @@ const SKINS = {
 };
 
 /* ---------- le personnage complet ---------- */
-// fit : { body, head, face, neck, feet } ; o : { t, wag, wolf, sx, sy }
+// fit : { body, head, face, neck, feet } ; o : { t, wag, sx, sy } ; le loup et l'épervier n'ont pas de déguisement : la flèche suffit (décision de Clément)
 export function drawFit(c, fit, col, dark, face, o = {}) {
-  const f = fit || {}, q = Object.assign({ t: 0 }, o, { col, dark, nohat: !!f.head || !!o.wolf }), body = ITEMS[f.body], skin = body && body.skin;
+  const f = fit || {}, q = Object.assign({ t: 0 }, o, { col, dark, nohat: !!f.head }), body = ITEMS[f.body], skin = body && body.skin;
   c.save(); c.scale(face * (o.sx || 1), o.sy || 1);
   // en partie : un habit déborde un peu du corps, on le réduit d'autant pour que personne ne paraisse plus gros
   if (o.game && f.body) { c.translate(1, 0); c.scale(.94, .94); c.translate(-1, 0); }
@@ -153,16 +153,10 @@ export function drawFit(c, fit, col, dark, face, o = {}) {
       else { trunk(c, col, dark); if (HABITS[f.body]) HABITS[f.body](c, q); eye(c, 4, -14, 4); }
     }
   }
-  // huppe de l'épervier et oreilles du loup : derrière les accessoires, jamais devant un chapeau
-  if (o.wolf === 'hawk') { form(c, 'M-7.6 -20.4 Q-11 -26 -10 -30.4 Q-6.4 -29.4 -4.4 -26 Q-4 -31 -.6 -33.4 Q1.8 -30 1.6 -26 Q4 -29.6 7.4 -30.4 Q8.4 -25.6 7 -21.6 Z', '#7a5538', { w: 2 }); }
-  else if (o.wolf) { form(c, 'M-7.2 -20.6 Q-7.6 -28.4 -4.6 -33.4 Q.6 -29.4 1.4 -23.4 Z M2.8 -23.6 Q5.4 -30 9.4 -33 Q12 -27 10.2 -20 Z', '#566073', { w: 2, line: '#141a2b', lw: 1.1 }); form(c, 'M-5 -23.4 Q-5.2 -27.6 -3.8 -29.8 Q-1.4 -27.2 -.8 -24.2 Z M5 -24.4 Q6.6 -28 8.4 -29.6 Q9.4 -26.4 8.6 -23.2 Z', '#ff9aa6', { lw: 0, w: 1 }); }
   if (FEET[f.feet]) FEET[f.feet](c, q);
   if (NECKS[f.neck]) NECKS[f.neck](c, q);
   if (FACES[f.face]) FACES[f.face](c, q);
   if (HEADS[f.head]) { const hs = o.game ? .84 : .92; c.save(); c.translate(1, -20); c.scale(hs, hs); c.translate(-1, 20); HEADS[f.head](c, q); c.restore(); }
-  // loup, épervier : sourcils, bec et croc par-dessus tout (c'est le rôle qui compte)
-  if (o.wolf === 'hawk') { form(c, 'M8.6 -14.4 Q17.4 -15 16 -6 Q13.4 -9 8.8 -9.2 Z', '#4b4f5c', { w: 1.8 }); line(c, 'M.2 -20 L9 -17.4', INK, 2.3); }
-  else if (o.wolf) { line(c, 'M.4 -20.6 L8.8 -18', INK, 2.2); form(c, 'M5 -7.6 L6.6 -3.8 L8.2 -7.6 Z', '#fff', { lw: .5, w: .8, line: '#6f7890' }); }
   c.restore();
 }
 
