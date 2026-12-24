@@ -133,6 +133,8 @@ update public.league_settings set bar = bar - 'pa_win' - 'pa_lever' - 'pa_pearl'
 update public.league_settings set bar = bar - 'pa_win' - 'pa_min' - 'pa_time' - 'dp_place' - 'dp_first' - 'dp_end', mode_mult = mode_mult || '{"drapeau":0.4}', v = 7 where v < 7;
 -- barème v8 (28.11) : Épervier, le nid ne se multiplie plus (10 nids donnaient 340 points) : 1,5 puis 0,5 de plus à chaque nid
 update public.league_settings set bar = bar - 'ep_nest' - 'ep_mult', v = 8 where v < 8;
+-- plafonds du jour relevés (28.15) : on jouait trop vite au bout des points sans autre joueur en ligne
+update public.league_settings set solo_cap = greatest(solo_cap, 2000), daily_cap = greatest(daily_cap, 4000), v = 9 where v < 9;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
 as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":1.5,"ep_inc":0.5,"dr_div":2,"dr_flag":5,"dr_best":5,
   "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.15 — Plafonds relevés
+- **Points par jour** : 2000 au lieu de 800 dans les parties sans autre joueur en ligne, 4000 au lieu de 2000 en tout.
+- **Coin du feu** : le volume du feu est gardé d'une visite à l'autre.
+
 ## 28.14 — Le son au coin du feu
 - **Coin du feu** : un bouton 🔊 règle le feu, la musique et les sons sans quitter la pièce, et ouvre le choix de la musique. Le feu a maintenant son propre volume.
 - **Flammes** redessinées : de vraies langues qui ondulent, s'affinent en pointe et se déchirent, avec un halo.
