@@ -7,9 +7,10 @@ async def main():
     from playwright.async_api import async_playwright
     from PIL import Image
     srv, url = serve(); base = url.split('?')[0].rsplit('/', 1)[0]
+    seul = 'titre' in sys.argv   # « titre » : ne refait que le titre
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        for tall, (W, H), (w, h) in ((False, (1920, 1080), (1600, 900)), (True, (1080, 1920), (900, 1600))):
+        for tall, (W, H), (w, h) in () if seul else ((False, (1920, 1080), (1600, 900)), (True, (1080, 1920), (900, 1600))):
             g = await b.new_page(); await g.goto(base + '/manifest.webmanifest')
             await g.evaluate("""async ([W, H]) => { document.body.innerHTML = '<canvas id=c></canvas>'; const T = await import('/vendor/three.module.min.js'), F = await import('/src/trailer/film.js'); window.f = F.buildFilm(T, document.getElementById('c'), { still: true }); f.size(W, H, 1); }""", [W, H])
             for k in (0, 1, 2):
@@ -18,6 +19,6 @@ async def main():
             await g.close()
         # le titre taillé dans la banquise (écran de chargement) : même dessin que dans le trailer (src/ui/logo.js)
         g = await b.new_page(); await g.goto(base + '/manifest.webmanifest')
-        d = await g.evaluate("async () => { const L = await import('/src/ui/logo.js'), c = document.createElement('canvas'); L.drawLogo(c, false, 1); return c.toDataURL(); }"); Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).resize((1100, 362), 3).save(f'{HERE}/../img/titre.webp', quality=86, method=6); await g.close()
+        d = await g.evaluate("async () => { const L = await import('/src/ui/logo.js'), c = document.createElement('canvas'); L.drawLogo(c, false, 1); return c.toDataURL(); }"); Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).resize((1200, 607), 3).save(f'{HERE}/../img/titre.webp', quality=86, method=6); await g.close()
     srv.shutdown()
 asyncio.run(main())

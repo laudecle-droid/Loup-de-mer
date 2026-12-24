@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.6 — Le trailer de Clément
+- **Trailer réécrit** : ils construisent le bonhomme, il fond au lever du jour ; plateformes, aigle, falaise au-dessus de l'océan, la zone qui se referme ; ils sautent, trouvent le cristal, le sauvent et s'élancent du tremplin. Musique seule : plus de rires ni d'effets.
+- **Titre « BANQUISE PARTY »** en grand, sans stalactites ni éclats, « Loup de Mer » dessous dans sa typo ; le trailer finit sur l'image de l'écran de chargement.
+
 ## 28.5 — Les Nuages
 - **Épervier : deuxième carte, « Les Nuages »** : la toute première carte du mode (deux sorties à gauche, un trou à droite), en plein ciel, avec des nuages qui vident la niche de départ. Les courants d'air sont un décor pour l'instant.
 - **Perles refaites carte par carte** : faïence (Favelas), flocon d'aurore (Neige), perle dorée (Épave), ambre (Grand Arbre), plasma (Zone), soleil (Nuages). Celle des Favelas retrouve sa place sous le toit.
