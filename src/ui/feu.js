@@ -28,10 +28,10 @@ function view(W, H, q = cam) {
 }
 const ease = p => p < .5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2, IN = 2300, OUT = 850;
 function room(c, L, R, T, B) {
-  const r = mulberry32(12); let g = c.createLinearGradient(0, 100, 0, 800); g.addColorStop(0, '#2a1b33'); g.addColorStop(1, '#5a2f3a'); c.fillStyle = g; c.fillRect(L, T, R - L, 800 - T);
-  c.fillStyle = 'rgba(255,205,150,.045)'; for (let x = Math.floor(L / 80) * 80; x < R; x += 80) { c.fillRect(x, T, 40, 660 - T); for (let y = Math.floor(T / 110) * 110; y < 640; y += 110) { c.beginPath(); c.ellipse(x + 60, y + (x / 80 % 2 ? 55 : 0), 5, 11, 0, 0, TAU); c.fill(); } }
+  const r = mulberry32(12); let g = c.createLinearGradient(0, 100, 0, 800); g.addColorStop(0, '#3a1a12'); g.addColorStop(1, '#713619'); c.fillStyle = g; c.fillRect(L, T, R - L, 800 - T);
+  for (let y = 632, q = 0; y > T - 66; y -= 66, q++) { c.fillStyle = `rgba(${q % 2 ? '255,170,90' : '30,8,4'},${.05 + r() * .05})`; c.fillRect(L, y - 66, R - L, 66); c.fillStyle = 'rgba(20,6,3,.5)'; c.fillRect(L, y - 3, R - L, 4); c.fillStyle = 'rgba(255,190,120,.12)'; c.fillRect(L, y + 1, R - L, 3); c.strokeStyle = 'rgba(30,8,3,.22)'; c.lineWidth = 1.5; for (let x = L; x < R; x += 260) { const a = x + r() * 160, b = y - 16 - r() * 36; c.beginPath(); c.moveTo(a, b); c.bezierCurveTo(a + 40, b - 6, a + 90, b + 6, a + 150, b); c.stroke(); } }
   // lambris
-  c.fillStyle = '#3e2230'; c.fillRect(L, 640, R - L, 160); c.fillStyle = '#6a3a3a'; c.fillRect(L, 632, R - L, 12); for (let x = Math.floor(L / 120) * 120; x < R; x += 120) { c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 3; rr(c, x + 12, 660, 96, 108, 5); c.stroke(); c.strokeStyle = 'rgba(255,200,160,.08)'; rr(c, x + 14, 662, 96, 108, 5); c.stroke(); } c.fillStyle = '#2c1620'; c.fillRect(L, 782, R - L, 18);
+  c.fillStyle = '#4a2012'; c.fillRect(L, 640, R - L, 160); c.fillStyle = '#8a4a26'; c.fillRect(L, 632, R - L, 12); for (let x = Math.floor(L / 120) * 120; x < R; x += 120) { c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 3; rr(c, x + 12, 660, 96, 108, 5); c.stroke(); c.strokeStyle = 'rgba(255,200,160,.08)'; rr(c, x + 14, 662, 96, 108, 5); c.stroke(); } c.fillStyle = '#2c1620'; c.fillRect(L, 782, R - L, 18);
   // plancher
   g = c.createLinearGradient(0, 800, 0, Math.max(1050, B)); g.addColorStop(0, '#4a2a20'); g.addColorStop(1, '#7a4a2e'); c.fillStyle = g; c.fillRect(L, 800, R - L, B - 800); c.strokeStyle = 'rgba(30,12,8,.45)'; c.lineWidth = 2; for (let i = -26; i <= 26; i++) { c.beginPath(); c.moveTo(500 + i * 66, 800); c.lineTo(500 + i * 66 * (1 + (B - 800) / 180), B); c.stroke(); }
   // fenêtre (la neige et la nuit derrière sont animées)
@@ -40,7 +40,7 @@ function room(c, L, R, T, B) {
     c.fillStyle = '#1d3a55'; for (const [q, h] of [[-60, 84], [66, 66]]) for (let k = 0; k < 3; k++) { const w = h * (.32 - k * .07), y = 466 - k * h * .27; c.beginPath(); c.moveTo(wx + q - w, y); c.quadraticCurveTo(wx + q, y + 6, wx + q + w, y); c.lineTo(wx + q, y - h * .44); c.fill(); } }
   hearth(c, () => {
   // la cheminée : pierres rondes, linteau de bois, foyer noirci
-  const stone = (x, y, w, h) => { const q = r(); c.fillStyle = `hsl(${14 + q * 16},${14 + r() * 10}%,${30 + r() * 13}%)`; rr(c, x + 2, y + 2, w - 4, h - 4, 9); c.fill(); c.fillStyle = 'rgba(255,225,195,.10)'; rr(c, x + 5, y + 4, w - 12, 5, 3); c.fill(); };
+  const stone = (x, y, w, h) => { const q = r(); c.fillStyle = `hsl(${22 + q * 12},${24 + r() * 10}%,${36 + r() * 12}%)`; rr(c, x + 2, y + 2, w - 4, h - 4, 9); c.fill(); c.fillStyle = 'rgba(255,225,195,.10)'; rr(c, x + 5, y + 4, w - 12, 5, 3); c.fill(); };
   T = 800 + (T - 800) / HK; c.fillStyle = '#231620'; c.fillRect(268, T, 464, 460 - T); for (let y = Math.floor(T / 46) * 46 + 46 * .3; y < 440; y += 46) for (let x = 270, k = Math.round(y / 46); x < 728;) { const w = Math.min(730 - x, 52 + r() * 44 + (k % 2 && x < 280 ? -20 : 0)); if (y > T - 46) stone(x, y, w, 46); x += w; }
   c.fillStyle = '#231620'; c.fillRect(232, 440, 536, 360); for (let y = 452, k = 0; y < 790; y += 58, k++) for (const s of [0, 1]) { const x0 = s ? 662 : 236, a = k % 2 ? 40 : 62; stone(x0, y, a, 58); stone(x0 + a, y, 102 - a, 58); } for (let x = 338; x < 660; x += 54) stone(x, 452, 54, 44);
   g = c.createLinearGradient(0, 490, 0, 800); g.addColorStop(0, '#0c0508'); g.addColorStop(1, '#2b0f0a'); c.fillStyle = g; c.beginPath(); c.moveTo(338, 800); c.lineTo(338, 580); c.quadraticCurveTo(340, 498, 500, 494); c.quadraticCurveTo(660, 498, 662, 580); c.lineTo(662, 800); c.fill(); c.strokeStyle = 'rgba(255,150,80,.18)'; c.lineWidth = 5; c.stroke();
@@ -68,62 +68,73 @@ function mantel(c, t) {
   for (const [x, a, b, p] of [[262, '#c4303f', '#fff', 0], [738, '#2c7a56', '#ffe6b0', 1.4]]) { c.save(); c.translate(x, 440); c.rotate(Math.sin(t * .8 + p) * .03); c.fillStyle = a; c.beginPath(); c.moveTo(-19, 8); c.lineTo(19, 8); c.lineTo(19, 62); c.quadraticCurveTo(46, 66, 44, 84); c.quadraticCurveTo(42, 98, 16, 96); c.lineTo(-6, 92); c.quadraticCurveTo(-20, 88, -19, 66); c.fill(); c.fillStyle = b; rr(c, -24, 0, 48, 19, 8); c.fill(); c.beginPath(); c.arc(36, 85, 10, 0, TAU); c.fill(); c.restore(); }
   for (const [x, h] of [[322, 44], [350, 30], [676, 36]]) { c.fillStyle = '#f4e8d4'; rr(c, x - 9, 404 - h, 18, h, 4); c.fill(); c.fillStyle = 'rgba(150,90,50,.2)'; c.fillRect(x + 3, 406 - h, 6, h - 4); const f = 1 + Math.sin(t * 9 + x) * .1; let g = c.createRadialGradient(x, 392 - h, 0, x, 392 - h, 46); g.addColorStop(0, 'rgba(255,200,110,.45)'); g.addColorStop(1, 'rgba(255,170,80,0)'); c.fillStyle = g; c.fillRect(x - 46, 346 - h, 92, 92); c.fillStyle = '#ffb038'; c.beginPath(); c.moveTo(x, 380 - h - 8 * f); c.quadraticCurveTo(x + 7, 396 - h, x, 402 - h); c.quadraticCurveTo(x - 7, 396 - h, x, 380 - h - 8 * f); c.fill(); c.fillStyle = '#fff6cf'; c.beginPath(); c.ellipse(x, 397 - h, 2, 4.5, 0, 0, TAU); c.fill(); }
 }
-/* ---------- le feu : de vraies flammes, calculées par la carte graphique (bruit qui monte et se déchire), en quatre teintes franches.
-   Sans carte graphique, des langues souples superposées. Autour : bûches, braises, étincelles. ---------- */
-const FW = 480, FH = 480, FRAG = `precision highp float; uniform float t, k; varying vec2 u;
+/* ---------- le feu : un lit de petites flammes fines et lumineuses sur une grille en fer (référence de Clément), devant des briques dorées.
+   Calculé par la carte graphique ; sans elle, des langues souples superposées. ---------- */
+const FW = 560, FH = 400, FRAG = `precision highp float; uniform float t, k, s; varying vec2 u;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-float fb(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
-// une langue : elle part de x, ondule de bas en haut, s'affine en pointe et change sans cesse de hauteur
-float tongue(vec2 p, float x, float w, float H, float s) {
-  H *= k * (.62 + .62 * n(vec2(s * 7.3, t * 1.25 + s)) + .07 * sin(t * 6.1 + s * 4.)); float y = p.y / H; if (y > 1.) return 0.;
-  float c = x * (1. - .42 * y) + smoothstep(0., .8, y) * (.075 * sin(t * 4.2 + s * 5. - p.y * 7.5) + .30 * (n(vec2(s * 3.1, t * 1.1 - p.y * 1.4)) - .5));
-  float q = w * pow(1. - y, .82) * (.72 + .5 * smoothstep(0., .25, y)); return clamp(1. - abs(p.x - c) / max(q, .002), 0., 1.) * (1. - .3 * y); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+float fb(vec2 p) { float a = .5, r = 0.; for (int i = 0; i < 5; i++) { r += a * n(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; a *= .5; } return r; }
 void main() {
-  vec2 p = vec2(u.x * 2. - 1., u.y * 1.08 - .02); vec2 q = p; float up = smoothstep(.04, .55, p.y);
-  q.x += (fb(vec2(p.x * 3.1, p.y * 2.6 - t * 2.1)) - .47) * .34 * up; q.y += (fb(vec2(p.x * 3.6 + 9., p.y * 2.2 - t * 2.4)) - .47) * .20 * up;
-  float g = 1.;
-  g *= 1. - tongue(q, .02, .36, .98, 1.); g *= 1. - tongue(q, -.30, .27, .80, 2.); g *= 1. - tongue(q, .33, .27, .84, 3.); g *= 1. - tongue(q, -.56, .22, .68, 4.);
-  g *= 1. - tongue(q, .59, .22, .66, 5.); g *= 1. - tongue(q, -.14, .22, .90, 6.); g *= 1. - tongue(q, .17, .20, .72, 7.); g *= 1. - tongue(q, -.76, .13, .32, 8.); g *= 1. - tongue(q, .77, .13, .34, 9.);
-  float f = 1. - g, e = fb(vec2(p.x * 6.2, p.y * 3.1 - t * 2.9));   // le feu se déchire vers le haut
-  f -= max(0., .60 - e) * 1.5 * up * (1. - .55 * f);
-  // des flammèches se détachent et montent seules
-  float w = fb(vec2(p.x * 5.4 + 3. + .5 * sin(t + p.y * 4.), p.y * 3. - t * 2.2)) - .665 - .5 * p.x * p.x - 1.1 * abs(p.y - .66); f = max(f, w * 3.2);
-  float a = smoothstep(.02, .13, f), z = clamp(f * (1.08 - .74 * p.y) + .10 * (e - .45), 0., 1.);
-  vec3 c = mix(vec3(.62, .07, .03), vec3(.95, .25, .04), smoothstep(.04, .20, z)); c = mix(c, vec3(1., .47, .07), smoothstep(.20, .36, z)); c = mix(c, vec3(1., .70, .17), smoothstep(.38, .52, z)); c = mix(c, vec3(1., .88, .43), smoothstep(.56, .70, z)); c = mix(c, vec3(1., .975, .82), smoothstep(.78, .96, z));
-  a *= smoothstep(1.03, .88, u.y) * smoothstep(1., .93, abs(p.x)) * (1. - .28 * smoothstep(.25, .0, f)); gl_FragColor = vec4(c * a, a); }`;
+  vec2 p = vec2(u.x * 2. - 1., u.y); float T = t * 1.0 + s * 17.;
+  // l'air chaud tire les flammes vers le haut et les fait serpenter
+  float wx = fb(vec2(p.x * 2.6 + s, p.y * 2.4 - T * 1.5)) - .48, wy = fb(vec2(p.x * 5. + 5.2, p.y * 3. - T * 2.)) - .48; vec2 q = p + vec2(wx * .42 * smoothstep(0., .8, p.y) + wy * .10 * smoothstep(0., .3, p.y), wy * .12);
+  // hauteur de chaque flamme : des larges, des fines, qui naissent et retombent
+  float H = .16 + .52 * n(vec2(q.x * 3.2 + s * 5., T * .8)) + .34 * n(vec2(q.x * 7.5 - s * 3., T * 1.5)) + .13 * n(vec2(q.x * 17., T * 2.4)); H *= k * (1. - .62 * p.x * p.x);
+  float y = q.y / max(H, .04), veil = fb(vec2(q.x * 7.5 + s, q.y * 2.7 - T * 2.6)), fil = 1. - abs(2. * fb(vec2(q.x * 10.5 - s, q.y * 2.3 - T * 2.2)) - .96);   // voiles et filaments
+  float d = (1. - y) * 1.25 + (veil - .52) * 1.7 * smoothstep(0., .9, y) + (fil - .80) * .85 * smoothstep(.05, .7, y); d *= smoothstep(1., .80, abs(p.x)) * smoothstep(1., .82, p.y);
+  float c = clamp(d, 0., 1.), z = clamp(c * (.98 - .55 * p.y) + (fil - .8) * .40, 0., 1.);
+  vec3 col = mix(vec3(.95, .23, .03), vec3(1., .46, .06), smoothstep(.0, .32, z)); col = mix(col, vec3(1., .70, .18), smoothstep(.26, .58, z)); col = mix(col, vec3(1., .90, .52), smoothstep(.55, .85, z)); col = mix(col, vec3(1., .98, .86), smoothstep(.84, 1., z));
+  float a = smoothstep(.0, .46, c); a *= .35 + .65 * smoothstep(.05, .5, z); a *= smoothstep(-.01, .05, p.y); gl_FragColor = vec4(col * a, a * .94); }`;   // un peu additif : le cœur reste lumineux, les bords transparents
 let gl = null, glc = null, gU = null, halo = null;
 function flames() {   // une seule fois : si la carte graphique refuse, on garde les langues dessinées
   if (gl !== null) return gl; gl = false; try {
     glc = document.createElement('canvas'); glc.width = FW; glc.height = FH; halo = document.createElement('canvas'); halo.width = halo.height = 40; const g = glc.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, depth: false }); if (!g) return gl; const P = g.createProgram();
     for (const [k, src] of [[g.VERTEX_SHADER, 'attribute vec2 a; varying vec2 u; void main() { u = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }'], [g.FRAGMENT_SHADER, FRAG]]) { const q = g.createShader(k); g.shaderSource(q, src); g.compileShader(q); if (!g.getShaderParameter(q, g.COMPILE_STATUS)) return gl; g.attachShader(P, q); }
     g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) return gl; g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.bindAttribLocation(P, 0, 'a'); const a = g.getAttribLocation(P, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0);
-    gU = [g.getUniformLocation(P, 't'), g.getUniformLocation(P, 'k')]; glc.addEventListener('webglcontextlost', () => { gl = false; }); gl = g;
+    gU = [g.getUniformLocation(P, 't'), g.getUniformLocation(P, 'k'), g.getUniformLocation(P, 's')]; glc.addEventListener('webglcontextlost', () => { gl = false; }); gl = g;
   } catch (e) { gl = false; } return gl;
 }
 function sprite() { spr = document.createElement('canvas'); spr.width = 128 * 4; spr.height = 128; const c = spr.getContext('2d'); [['255,70,20', .55], ['255,135,30', .6], ['255,205,80', .65], ['255,246,205', .75]].forEach(([k, a], i) => { const g = c.createRadialGradient(64 + i * 128, 64, 0, 64 + i * 128, 64, 62); g.addColorStop(0, `rgba(${k},${a})`); g.addColorStop(.45, `rgba(${k},${a * .45})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(i * 128, 0, 128, 128); }); }
-function log(c, x, y, l, a, w) { c.save(); c.translate(x, y); c.rotate(a); let g = c.createLinearGradient(0, -w, 0, w); g.addColorStop(0, '#7a4a2c'); g.addColorStop(.6, '#40221a'); g.addColorStop(1, '#ff6a24'); c.fillStyle = g; rr(c, -l / 2, -w, l, w * 2, w * .8); c.fill(); c.strokeStyle = 'rgba(20,6,4,.5)'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-l * .42 + i * l * .2, -w * .5); c.lineTo(-l * .3 + i * l * .2, -w * .2); c.stroke(); } c.fillStyle = '#d9a26c'; c.beginPath(); c.ellipse(l / 2 - 3, 0, w * .55, w * .95, 0, 0, TAU); c.fill(); c.strokeStyle = '#8a5a34'; c.beginPath(); c.ellipse(l / 2 - 3, 0, w * .3, w * .55, 0, 0, TAU); c.stroke(); c.restore(); }
+// une bûche qui brûle : écorce noircie, veines de braise qui respirent, dessus éclairé
+function log(c, x, y, l, a, w, t, q) {
+  c.save(); c.translate(x, y); c.rotate(a); let g = c.createLinearGradient(0, -w, 0, w); g.addColorStop(0, '#a85a22'); g.addColorStop(.28, '#5a2a14'); g.addColorStop(.7, '#2a120c'); g.addColorStop(1, '#8a3410'); c.fillStyle = g; c.beginPath(); c.moveTo(-l / 2 + 5, -w); for (let i = 1; i <= 12; i++) c.lineTo(-l / 2 + 5 + i * (l - 10) / 12, -w + Math.sin(i * 2.7 + q) * w * .13); c.quadraticCurveTo(l / 2 + 4, 0, l / 2 - 5, w); for (let i = 11; i >= 0; i--) c.lineTo(-l / 2 + 5 + i * (l - 10) / 12, w + Math.sin(i * 1.9 + q) * w * .1); c.quadraticCurveTo(-l / 2 - 4, 0, -l / 2 + 5, -w); c.fill(); c.save(); c.clip();
+  for (let i = 0; i < 15; i++) { const X = -l / 2 + (i + .5) * l / 15 + Math.sin(i * 7 + q) * 5, Y = Math.sin(i * 4.3 + q) * w * .55, b = .5 + .5 * Math.sin(t * 1.6 + i * 1.9 + q); c.strokeStyle = `rgba(255,${90 + b * 90 | 0},30,${.35 + b * .55})`; c.lineWidth = 1.1 + b * 1.1; c.beginPath(); c.moveTo(X - 9, Y - 2); c.lineTo(X - 2, Y + 2); c.lineTo(X + 4, Y - 1); c.lineTo(X + 10, Y + 3); c.stroke(); if (i % 3 === 0) { c.beginPath(); c.moveTo(X, Y - w * .5); c.lineTo(X + 3, Y + w * .5); c.stroke(); } }
+  c.restore(); g = c.createRadialGradient(l / 2 - 5, 0, 1, l / 2 - 5, 0, w); g.addColorStop(0, '#ffb35a'); g.addColorStop(.5, '#b8571c'); g.addColorStop(1, '#4a1d0e'); c.fillStyle = g; c.beginPath(); c.ellipse(l / 2 - 5, 0, w * .5, w * .93, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(60,20,8,.6)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(l / 2 - 5, 0, w * .28, w * .55, 0, 0, TAU); c.stroke(); c.restore(); }
+// le fond du foyer, en profondeur : mur de briques, joues et sol
+let wallC = null;
+function back() {
+  wallC = document.createElement('canvas'); wallC.width = 960; wallC.height = 960; const c = wallC.getContext('2d'), r = mulberry32(9); c.scale(3, 3); c.translate(-340, -485); c.fillStyle = '#5a2c12'; c.fillRect(340, 485, 320, 320);
+  const brick = (x, y, w, h, l) => { c.fillStyle = `hsl(${25 + r() * 9},${58 + r() * 14}%,${l + r() * 9}%)`; rr(c, x + 1.2, y + 1.2, w - 2.4, h - 2.4, 3); c.fill(); c.fillStyle = 'rgba(255,225,150,.16)'; rr(c, x + 2.5, y + 2, w - 5, 2.4, 1.2); c.fill(); c.fillStyle = 'rgba(50,15,0,.20)'; rr(c, x + 2.5, y + h - 5, w - 5, 3, 1.5); c.fill(); };
+  for (let y = 486, q = 0; y < 768; y += 25.6, q++) for (let x = 372 - (q % 2) * 24, w; x < 630; x += w) { w = 40 + r() * 16; brick(x, y, w, 25.6, 31); }
+  for (const m of [1, -1]) { c.save(); if (m < 0) { c.translate(1000, 0); c.scale(-1, 1); } c.beginPath(); c.moveTo(338, 480); c.lineTo(378, 480); c.lineTo(378, 766); c.lineTo(338, 802); c.fillStyle = '#4a2210'; c.fill(); c.clip(); for (let y = 482; y < 800; y += 27) { c.save(); c.transform(1, -.16 * (y - 560) / 240, 0, 1, 0, .16 * (y - 560) / 240 * 378); brick(334, y, 26 + (y / 27 & 1) * 12, 27, 27); brick(360 + (y / 27 & 1) * 12, y, 30, 27, 30); c.restore(); } c.restore(); }
+  c.fillStyle = '#6b3516'; c.beginPath(); c.moveTo(378, 766); c.lineTo(622, 766); c.lineTo(664, 806); c.lineTo(336, 806); c.fill(); c.strokeStyle = 'rgba(40,14,4,.5)'; c.lineWidth = 1.5; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(378 + i * 40.6, 766); c.lineTo(336 + i * 54.6, 806); c.stroke(); }
+}
 const MOUTH = c => { c.beginPath(); c.moveTo(340, 800); c.lineTo(340, 580); c.quadraticCurveTo(342, 500, 500, 496); c.quadraticCurveTo(658, 500, 660, 580); c.lineTo(660, 800); };
+const LW = 300, LH = 220;   // les petites flammes se calculent en plus petit : le téléphone respire
+const lick = (g, t, k, q) => { g.viewport(0, 0, q ? LW : FW, q ? LH : FH); g.uniform1f(gU[0], t % 600); g.uniform1f(gU[1], k); g.uniform1f(gU[2], q); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); };
 function fire(c, t, k) {
-  if (!spr) sprite(); const g1 = flames(); c.save(); MOUTH(c); c.clip();
-  let g = c.createRadialGradient(500, 730, 10, 500, 690, 260); g.addColorStop(0, `rgba(255,120,40,${.75 * k})`); g.addColorStop(1, 'rgba(140,28,10,0)'); c.fillStyle = g; c.fillRect(330, 480, 340, 330);
-  // le fond de l'âtre : briques que le feu éclaire
-  c.strokeStyle = `rgba(255,140,70,${.16 * k})`; c.lineWidth = 2; for (let y = 520, q = 0; y < 780; y += 26, q++) { c.beginPath(); c.moveTo(340, y); c.lineTo(660, y); for (let x = 340 + (q % 2) * 27; x < 660; x += 54) { c.moveTo(x, y); c.lineTo(x, y + 26); } c.stroke(); }
-  c.fillStyle = '#1a1014'; for (const x of [382, 618]) { rr(c, x - 6, 704, 12, 88, 4); c.fill(); } rr(c, 366, 770, 268, 9, 4); c.fill();
-  log(c, 456, 760, 216, -.05, 18); log(c, 548, 757, 210, .08, 17);
-  if (g1) {   // la grande nappe, devant et derrière les bûches
-    g1.viewport(0, 0, FW, FH); g1.uniform1f(gU[0], t % 600); g1.uniform1f(gU[1], Math.min(1.12, .92 + .12 * Math.sin(t * 1.1) * Math.sin(t * .37) + glow * .25)); g1.clearColor(0, 0, 0, 0); g1.clear(g1.COLOR_BUFFER_BIT); g1.drawArrays(g1.TRIANGLES, 0, 3);
-    const b = halo.getContext('2d'); b.clearRect(0, 0, 40, 40); b.drawImage(glc, 4, 4, 32, 32);   // la même image en tout petit, étirée : un halo doux autour des flammes
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .55; c.drawImage(halo, 304, 452, 392, 362); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(glc, 346, 494, 308, 280); c.globalCompositeOperation = 'lighter';
-  } else { c.globalCompositeOperation = 'lighter';
-    for (let L = 0; L < 4; L++) for (let i = 0; i < 18; i++) { const p = (t * (.55 + (i % 5) * .09) + i * .381 + L * .17) % 1, w = 1 - L * .2, x0 = Math.sin(i * 2.4) * 104 * w, sway = Math.sin(t * 2.3 + i + p * 5) * 13 * p, up = p * (272 - L * 46) * (1 - Math.abs(x0) / 210), z = (112 - L * 20) * (1 - p * .78) * k; c.globalAlpha = Math.sin(Math.min(1, p * 5) * Math.PI / 2) * (1 - p) ** .8; c.drawImage(spr, L * 128, 0, 128, 128, 500 + x0 * (1 - p * .6) + sway - z * .5, 752 - up - z * .85, z, z * 1.55); } c.globalAlpha = 1; }
-  c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const a = .5 + .5 * Math.sin(t * 2 + i * 2.7), x = 382 + i * 8.1; g = c.createRadialGradient(x, 787, 0, x, 787, 12); g.addColorStop(0, `rgba(255,${120 + a * 90},50,${.5 + a * .45})`); g.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = g; c.fillRect(x - 12, 775, 24, 24); }
-  c.restore(); log(c, 504, 740, 176, -.03, 15);
-  c.save(); MOUTH(c); c.clip();
-  if (g1) { c.save(); c.translate(504, 744); c.scale(-1, 1); c.drawImage(glc, -86, -112, 172, 114); c.restore(); }   // quelques flammes lèchent la bûche du dessus
-  c.globalCompositeOperation = 'lighter'; for (const [x, y] of [[440, 752], [505, 736], [560, 750]]) { const a = .4 + .3 * Math.sin(t * 3 + x); g = c.createRadialGradient(x, y, 0, x, y, 34); g.addColorStop(0, `rgba(255,150,60,${a})`); g.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = g; c.fillRect(x - 34, y - 34, 68, 68); }
-  for (let i = 0; i < 26; i++) { const v = .24 + i % 5 * .06, p = (t * v + i * .37) % 1, x = 500 + Math.sin(i * 5) * 92 + Math.sin(t * 2.2 + i * 1.7) * 26 * p, y = 736 - p * 236; c.globalAlpha = (1 - p) * (.6 + .4 * Math.sin(t * 17 + i * 3)); c.fillStyle = i % 3 ? '#ffc25e' : '#fff0b8'; c.beginPath(); c.arc(x, y, 1.1 + i % 3 * .55, 0, TAU); c.fill(); }
-  c.restore(); log(c, 492, 772, 258, .015, 13);
+  if (!spr) sprite(); if (!wallC) back(); const g1 = flames(); c.save(); MOUTH(c); c.clip(); c.drawImage(wallC, 340, 485, 320, 320);
+  // la lumière du feu sur les briques : vive au milieu, sombre vers le conduit et les coins
+  const w1 = Math.sin(t * 8.1) * .5 + Math.sin(t * 13.7 + 2) * .3 + Math.sin(t * 3.3) * .4, X = 500 + Math.sin(t * 2.9) * 7; let g = c.createRadialGradient(X, 690, 40, X, 670, 235 + w1 * 7); g.addColorStop(0, 'rgba(30,6,0,0)'); g.addColorStop(.42, 'rgba(34,8,2,.24)'); g.addColorStop(.78, 'rgba(28,7,4,.68)'); g.addColorStop(1, 'rgba(16,5,6,.93)'); c.fillStyle = g; c.fillRect(330, 480, 340, 330);
+  c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(X, 690, 5, X, 680, 180); g.addColorStop(0, `rgba(255,170,50,${.34 * k})`); g.addColorStop(.5, `rgba(255,120,20,${.13 * k})`); g.addColorStop(1, 'rgba(255,90,0,0)'); c.fillStyle = g; c.fillRect(330, 480, 340, 330); c.globalCompositeOperation = 'source-over';
+  // cendres et braises tombées sous la grille
+  for (let i = 0; i < 70; i++) { const a = .5 + .5 * Math.sin(t * 1.3 + i * 2.7), f = i / 70, x = 500 + Math.sin(i * 12.9) * (92 - f * 14), y = 780 + f * 14 - (1 - Math.abs(x - 500) / 100) * 7, z = 4 + i % 4 * 1.3, q = i % 4; c.fillStyle = q ? `rgb(${70 + a * 60 | 0},${22 + a * 16 | 0},14)` : '#5d4a42'; c.beginPath(); c.moveTo(x - z, y + z * .4); c.lineTo(x - z * .5, y - z * .6); c.lineTo(x + z * .5, y - z * .5); c.lineTo(x + z, y + z * .3); c.lineTo(x + z * .2, y + z * .7); c.fill(); if (q) { c.fillStyle = `rgba(255,${110 + a * 90 | 0},40,${.25 + a * .6})`; c.beginPath(); c.ellipse(x, y + z * .25, z * .62, z * .26, .2, 0, TAU); c.fill(); } }
+  // la grille, derrière ; les bûches ; le feu entre elles
+  const iron = '#1c1110'; c.fillStyle = iron; rr(c, 398, 748, 204, 6, 3); c.fill();
+  log(c, 476, 733, 168, -.04, 13, t, 1); log(c, 530, 731, 164, .05, 13, t, 4);
+  const pw = Math.min(1.1, .94 + .10 * Math.sin(t * .9) * Math.sin(t * .31 + 1) + glow * .3);
+  if (g1) {
+    lick(g1, t, pw, 0); const b = halo.getContext('2d'); b.clearRect(0, 0, 40, 40); b.drawImage(glc, 5, 5, 30, 30);   // la même image en tout petit, étirée : un halo doux
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = .28; c.drawImage(halo, 366, 512, 268, 268); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.drawImage(glc, 386, 520, 228, 220);
+  } else { c.globalCompositeOperation = 'lighter'; for (let L = 0; L < 4; L++) for (let i = 0; i < 22; i++) { const p = (t * (.7 + (i % 5) * .1) + i * .381 + L * .17) % 1, x0 = Math.sin(i * 2.4) * 80 * (1 - L * .1), up = p * (130 - L * 24) * (1 - Math.abs(x0) / 170), z = (58 - L * 11) * (1 - p * .8) * k; c.globalAlpha = Math.sin(Math.min(1, p * 5) * Math.PI / 2) * (1 - p) ** .8; c.drawImage(spr, L * 128, 0, 128, 128, 500 + x0 * (1 - p * .4) + Math.sin(t * 3 + i + p * 5) * 8 * p - z * .5, 738 - up - z * .85, z, z * 1.55); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  log(c, 503, 712, 142, -.02, 13, t, 7);
+  if (g1) { lick(g1, t * 1.12, .92, 1); c.drawImage(glc, 0, FH - LH, LW, LH, 430, 584, 146, 126); lick(g1, t * 1.2, .8, 2); c.drawImage(glc, 0, FH - LH, LW, LH, 404, 696, 192, 52); }   // de petites flammes au-dessus et devant les bûches
+  // devant : la barre et les montants en fer, liserés de lumière
+  c.fillStyle = iron; rr(c, 388, 747, 224, 8, 3); c.fill(); for (const m of [0, 1, 2, 3]) { const x = 414 + m * 57; rr(c, x - 4, 719, 9, 34, 2.5); c.fill(); } c.strokeStyle = iron; c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round'; for (const m of [-1, 1]) { c.beginPath(); c.moveTo(500 + m * 108, 751); c.quadraticCurveTo(500 + m * 120, 753, 500 + m * 119, 768); c.lineTo(500 + m * 119, 782); c.quadraticCurveTo(500 + m * 119, 793, 500 + m * 130, 793); c.stroke(); }
+  c.fillStyle = `rgba(255,170,80,${.55 * k})`; rr(c, 392, 747, 216, 1.6, .8); c.fill(); for (const m of [0, 1, 2, 3]) { rr(c, 410.5 + m * 57, 719.5, 8, 1.6, .8); c.fill(); }
+  c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(500, 725, 4, 500, 725, 120); g.addColorStop(0, `rgba(255,150,50,${.12 * k})`); g.addColorStop(1, 'rgba(255,100,20,0)'); c.fillStyle = g; c.fillRect(370, 600, 260, 200);
+  for (let i = 0; i < 24; i++) { const v = .2 + i % 5 * .06, p = (t * v + i * .37) % 1, x = 500 + Math.sin(i * 5) * 66 + Math.sin(t * 2.2 + i * 1.7) * 24 * p, y = 712 - p * 215; c.globalAlpha = (1 - p) * (.6 + .4 * Math.sin(t * 17 + i * 3)); c.fillStyle = i % 3 ? '#ffc25e' : '#fff0b8'; c.beginPath(); c.arc(x, y, .8 + i % 3 * .4, 0, TAU); c.fill(); }
+  c.restore();
 }
 const SEAT = [[238, 936], [762, 936], [100, 908], [900, 908], [372, 976], [628, 976]];
 function draw(now) {

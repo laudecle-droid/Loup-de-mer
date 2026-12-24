@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.16 — Un vrai feu de cheminée
+- **Coin du feu** refait d'après l'image de Clément : un lit de petites flammes fines et lumineuses, des bûches qui rougeoient sur une grille en fer, des braises dessous, un foyer en briques dorées par le feu.
+- **La pièce** : des murs en bois, comme dans un chalet.
+
 ## 28.15 — Plafonds relevés
 - **Points par jour** : 2000 au lieu de 800 dans les parties sans autre joueur en ligne, 4000 au lieu de 2000 en tout.
 - **Coin du feu** : le volume du feu est gardé d'une visite à l'autre.
