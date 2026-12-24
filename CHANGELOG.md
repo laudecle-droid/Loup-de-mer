@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.12 — Le grand feu
+- **Coin du feu** : une cheminée plus grande, de vraies flammes qui montent et se déchirent, des bûches, des braises et des étincelles ; le feu éclaire les pierres et le plancher.
+- **Caméra** : on s'approche du feu en entrant, on recule en sortant.
+- **Son** : le crépitement est trois fois plus fort, la musique s'efface derrière lui, et il se relance tout seul s'il n'a pas pu démarrer.
+
 ## 28.11 — Points de l'Épervier
 - **Nids rejoints** : 1,5 point pour le premier, puis 0,5 de plus à chaque nid (10 nids donnaient 340 points, ils en donnent 37,5).
 - **Joueur immobile** : un deuxième joueur ajouté sur le même écran mais que personne ne dirige est joué par un bot au bout de 6 s ; il reprend la main dès qu'il appuie. Les autres bots ne comptent plus sur lui pour attraper les oiseaux.

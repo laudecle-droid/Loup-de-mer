@@ -54,7 +54,7 @@ sfx.fade = (name, len = .5) => {
 // une boucle sans coupure (le feu) : la boucle va de .2 s à la fin moins .2 s, le mp3 déborde des deux côtés. Rend de quoi la régler et l'arrêter
 sfx.loop = async (name, v = .8) => {
   const a = ac(), b = a && await sample(name); if (!b) return null; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = b.duration - .25;
-  const set = (k = 1) => { g.gain.cancelScheduledValues(a.currentTime); g.gain.setTargetAtTime(v * k * vol(), a.currentTime, .5); }; g.gain.value = 0; s.connect(g).connect(a.destination); s.start(0, .2 + Math.random() * 20); set();
+  const set = (k = 1) => { g.gain.cancelScheduledValues(a.currentTime); g.gain.setTargetAtTime(Math.min(1.4, v * vol()) * k, a.currentTime, .5); }; g.gain.value = 0; s.connect(g).connect(a.destination); s.start(0, .2 + Math.random() * 20); set();
   return { set, stop() { g.gain.setTargetAtTime(0, a.currentTime, .25); setTimeout(() => { try { s.stop(); } catch (e) { /* déjà arrêté */ } }, 1500); } };
 };
 export const audioCtx = () => ac();
