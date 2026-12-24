@@ -38,12 +38,12 @@ export function showPodium() {
   const ord = tourOrder();
   const champ = ord[0], tie = ord.length > 1 && TOUR.pts[ord[0]] === TOUR.pts[ord[1]] && TOUR.wins[ord[0]] === TOUR.wins[ord[1]];
   $('podTitle').textContent = tie ? 'Égalité au sommet !' : `${tourName(champ)} remporte le tournoi !`;
-  $('podTitle').style.color = tie ? '#fff' : tourCol(champ).color;
+  $('podTitle').style.color = tie ? '#fff' : '#ffd34d';
   $('podSub').textContent = `${MODE_INFO[settings.mode].name} · ${MAP_BUILDERS[mapIdFor(settings)]().name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
-  $('podRanks').innerHTML = ord.map((i, k) => { const d = tourCol(i); return `<div class="rk" style="--c:${d.color}"><b>${k + 1}</b><span class="n">${esc(tourName(i))}</span><span class="t">${TOUR.pts[i]} point${TOUR.pts[i] > 1 ? 's' : ''} cumulés · ${TOUR.wins[i]} manche${TOUR.wins[i] > 1 ? 's' : ''} gagnée${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
+  $('podRanks').innerHTML = ord.map((i, k) => { const d = tourCol(i); return `<div class="rk" style="--c:${d.color}"><b>${k + 1}</b><span class="n">${esc(tourName(i))}</span><span class="t">${TOUR.pts[i]} point${TOUR.pts[i] > 1 ? 's' : ''} · ${TOUR.wins[i]} victoire${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
   TOUR.over = true;
-  show('scrPodium');
-  playPodium($('podCv'), podiumList(), true);
+  $('scrPodium').classList.remove('done'); show('scrPodium');
+  playPodium($('podCv'), podiumList(), true, () => $('scrPodium').classList.add('done'));   // le classement et les boutons arrivent après la cérémonie
 }
 
 const onlineEnd = () => !!(G && G.net);

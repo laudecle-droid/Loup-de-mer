@@ -89,6 +89,8 @@ const FULL = {
 const hat = (c, col, o, tip = SNOW, deco) => { const w = Math.sin(o.t * 3) * .7 + (o.wag || 0) * .3; form(c, `M10.9 -20 Q11.4 -30.6 2.6 -32.4 Q-8.6 -34.4 -14 ${-25.4 + w} Q-11.4 ${-26.6 + w * .4} -9.4 -25 Q-9.4 -22.4 -9 -20 Z`, col, { w: 3.4, in: deco }); line(c, 'M-9.2 -25.2 Q-6.4 -28.4 -2.4 -28.6 M-7.4 -29.4 Q-4.6 -31 -2 -30.6', mix(col, -.3), .8); pom(c, -14, -23.6 + w, 2.7, tip); };
 const dome = (c, col, o) => form(c, 'M-9 -19.6 Q-9.4 -29.6 1 -29.8 Q11.4 -29.6 11 -19.6 Z', col, { w: 3, ...o });
 const HEADS = {
+  // la couronne du vainqueur du tournoi (portée seulement sur le podium, à la place du chapeau)
+  'w-couronne': c => { const g = c.createLinearGradient(-9, -34, 11, -19); g.addColorStop(0, '#fff3b8'); g.addColorStop(.4, '#ffc92e'); g.addColorStop(1, '#c97e0c'); glow(c, 1, -26, 18, '#ffe08a', .5); form(c, 'M-9 -19.4 L-11.4 -29.6 L-5 -25.4 L1 -34.6 L7 -25.4 L13.4 -29.6 L11 -19.4 Z', '#ffc92e', { fill: g, line: '#7a4803', w: 2.4 }); form(c, boxP(-9.8, -22, 21.6, 4, 1.6), '#ffdf7a', { line: '#7a4803', w: 1.4 }); for (const [x, f] of [[-5.6, '#ff4d5e'], [1, '#3fa9ff'], [7.6, '#ff4d5e']]) ball(c, x, -20, 1.4, f, { lw: .5 }); for (const [x, y] of [[-11.4, -30.4], [1, -35.4], [13.4, -30.4]]) ball(c, x, y, 1.9, '#fff0b0', { line: '#7a4803', lw: .7 }); },
   'a-bonnet': (c, o) => { hat(c, RED, o); cuff(c); },
   'a-renne': (c) => { for (const s of [-1, 1]) { const x = v => (1 + s * v).toFixed(2); tube(c, `M${x(4.6)} -27 Q${x(5.4)} -32 ${x(10)} -34.6 M${x(6)} -31 Q${x(9)} -30.6 ${x(11.4)} -31.6 M${x(7.4)} -33 Q${x(6.4)} -35.6 ${x(7)} -37`, '#c98d52', 1.7); } dome(c, '#a86c3b', { in: q => { for (let x = -7; x < 11; x += 2.6) line(q, `M${x} -20 Q${x * .8} -26 ${x * .3 + .8} -31`, 'rgba(70,36,12,.3)', .7); } }); for (const s of [-1, 1]) form(c, `M${1 + s * 8} -25 q${s * 5} -2.6 ${s * 5.4} .6 q${s * -2} 2.6 ${s * -5} 1.6 Z`, '#a86c3b', { w: 1.2, lw: .7 }); cuff(c, '#f6e6cc'); },
   'a-casquette': (c) => { const k = '#22a862'; form(c, 'M7 -21.4 Q16.4 -22.4 19 -18.8 Q13.6 -16.8 6.6 -18.4 Z', '#ffd23f', { w: 1.6 }); form(c, 'M-9.2 -18.6 Q-9.4 -29.4 1.4 -29.4 Q11.4 -29 11 -18.8 Q1 -17 -9.2 -18.6 Z', k, { w: 3 }); line(c, 'M1.4 -29.4 Q-4 -25 -4 -18.2 M1.4 -29.4 Q8 -25.4 8 -18.6', mix(k, -.3), .6); line(c, 'M-9 -20 Q1 -18.2 10.8 -20.2', '#ffd23f', 1.2); form(c, 'M2 -26.8 L5.6 -23.6 L2 -20.4 L-1.6 -23.6 Z', '#ffd23f', { w: 1, lw: .5 }); ball(c, 2, -23.6, 1.7, '#3069d8', { lw: .4 }); line(c, 'M.6 -23.9 Q2 -24.4 3.4 -23.2', '#fff', .4); ball(c, 1.4, -29.6, 1.1, '#ffd23f'); },
@@ -159,6 +161,9 @@ export function drawFit(c, fit, col, dark, face, o = {}) {
   if (HEADS[f.head]) { const hs = o.game ? .84 : .92; c.save(); c.translate(1, -20); c.scale(hs, hs); c.translate(-1, 20); HEADS[f.head](c, q); c.restore(); }
   c.restore();
 }
+
+// la couronne seule, qui descend du ciel : sa base est en (0, 0)
+export function drawCrown(c) { c.save(); c.translate(-1, 19); HEADS['w-couronne'](c); c.restore(); }
 
 /* ---------- animaux : posés au sol en (0, 0), tournés vers la droite ; v : vitesse (0 = arrêt) ---------- */
 const peye = (c, x, y, r) => { disc(c, x, y, r + .25, 'rgba(12,18,40,.3)'); disc(c, x, y, r, '#fff'); disc(c, x + r * .3, y + r * .05, r * .6, INK); disc(c, x + r * .5, y - r * .28, r * .22, '#fff'); };

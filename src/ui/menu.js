@@ -22,6 +22,7 @@ import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
 import { setVol } from '../core/music.js';
 import { sfx } from '../core/sfx.js';
+import { skipPodium } from './podium.js';
 // le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
 export const menuHooks = { changed: () => {} };
 export const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
@@ -164,7 +165,7 @@ export function padUiTick() {
     if (G && (G.state === 'play' || G.state === 'countdown')) { if (st) pause(); continue; }   // en jeu, A sert à sauter
     if (current === 'scrPause') { if (a || st) resume(); continue; }
     if (current === 'scrEnd') { if ((a || st) && !NET.watch) $('btnEndReady').hidden ? nextOrAgain() : $('btnEndReady').click(); continue; }
-    if (current === 'scrPodium') { if (a || st) $('btnPodAgain').click(); continue; }
+    if (current === 'scrPodium') { if ((a || st) && !skipPodium()) $('btnPodAgain').click(); continue; }
     if (current === 'scrOnline') {
       if (a && menuHooks.padJoin) menuHooks.padJoin(i);   // A : la manette prend un joueur de cet écran (ou en ajoute un)
       if (st) $('btnReady').click();
@@ -218,6 +219,8 @@ export function initMenu() {
   $('btnAgain').onclick = nextOrAgain;
   $('btnMenu').onclick = () => { if (TOUR && tourDecided()) quitToMenu(); else stopOrMenu(); };
   // podium : en ligne, chacun retourne au salon (le prochain tournoi part quand tout le monde est prêt)
+  $('podSkip').onclick = () => skipPodium();
+  addEventListener('keydown', e => { if (current === 'scrPodium' && ['Escape', 'Enter', 'Space'].includes(e.code) && skipPodium()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   $('btnPodMenu').onclick = () => { if (NET.role && menuHooks.toLobby) menuHooks.toLobby(); else quitToMenu(); };
   $('btnPodAgain').onclick = () => { if (NET.role && menuHooks.toLobby) { menuHooks.toLobby(); return; } setTOUR(null); startGame(); };
   $('btnPause').onclick = () => pause();

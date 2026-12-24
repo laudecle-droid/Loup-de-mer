@@ -1,3 +1,4 @@
+import { canRescue, rescueClient, rescueHost } from './rescue.js';
 import { iceServers } from './ice.js';
 // Transport réseau : relie les navigateurs des joueurs.
 //  - « peer » (par défaut) : WebRTC pair à pair grâce à PeerJS. La mise en relation passe par le serveur
@@ -24,7 +25,7 @@ export const importRetry = url => import(url).catch(() => import(`${url}${url.in
 let PeerClass = null;
 async function loadPeer() {
   if (PeerClass) return PeerClass;
-  let mod; try { mod = await importRetry(PEERJS_URL); } catch (e) { throw new Error(peerError({ type: 'network' })); }
+  let mod; try { mod = await importRetry(PEERJS_URL); } catch (e) { throw Object.assign(new Error(peerError({ type: 'network' })), { down: true }); }
   PeerClass = mod.Peer || mod.default;
   return PeerClass;
 }
@@ -41,15 +42,15 @@ const peerError = e => ({
 const PASSING = ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'];
 async function openPeer(Peer, id) {
   const opt = { debug: 1, config: { iceServers: iceServers() } }; let err = null;
-  for (const wait of [0, 1200, 3500]) {
+  for (const wait of canRescue() ? [0, 1200] : [0, 1200, 3500]) {
     if (wait) await new Promise(ok => setTimeout(ok, wait));
     const p = id ? new Peer(id, opt) : new Peer(opt);
     try {
-      await new Promise((ok, ko) => { const t = setTimeout(() => ko({ type: 'network' }), 10000); p.on('open', () => { clearTimeout(t); ok(); }); p.on('error', e => { clearTimeout(t); ko(e); }); });
+      await new Promise((ok, ko) => { const t = setTimeout(() => ko({ type: 'network' }), 7000); p.on('open', () => { clearTimeout(t); ok(); }); p.on('error', e => { clearTimeout(t); ko(e); }); });
       return p;
     } catch (e) { err = e; try { p.destroy(); } catch (x) { /* déjà détruit */ } if (!PASSING.includes(e && e.type)) break; }
   }
-  throw new Error(peerError(err));
+  throw Object.assign(new Error(peerError(err)), { down: PASSING.includes(err && err.type), none: err && err.type === 'peer-unavailable' });
 }
 async function peerHost(code, h) {
   const Peer = await loadPeer();
@@ -87,7 +88,7 @@ async function peerClient(code, h) {
         const t = setTimeout(() => ko(Object.assign(new Error('Le salon ne répond pas.'), { link: true })), 20000);
         c.on('open', () => { clearTimeout(t); ok(); });
         c.on('error', () => { clearTimeout(t); ko(Object.assign(new Error(peerError({ type: 'webrtc' })), { link: true })); });
-        peer.on('error', e => { clearTimeout(t); ko(Object.assign(new Error(peerError(e)), { link: e && e.type === 'webrtc' })); });
+        peer.on('error', e => { clearTimeout(t); ko(Object.assign(new Error(peerError(e)), { link: e && e.type === 'webrtc', none: e && e.type === 'peer-unavailable', down: e && PASSING.includes(e.type) })); });
       });
       conn = c;
     } catch (e) {
@@ -95,7 +96,7 @@ async function peerClient(code, h) {
       if (!e.link) break;   // code inconnu, serveur injoignable… : inutile de réessayer
     }
   }
-  if (!conn) { peer.destroy(); throw new Error(lastErr.message + (lastErr.link ? LINK_HELP : '')); }
+  if (!conn) { peer.destroy(); throw Object.assign(new Error(lastErr.message + (lastErr.link ? LINK_HELP : '')), { none: lastErr.none, down: lastErr.down }); }
   conn.on('data', d => { try { h.onData('host', typeof d === 'string' ? JSON.parse(d) : d); } catch (e) { console.error(e); } });
   conn.on('close', () => h.onLeave('host'));
   peer.on('error', e => h.onError(peerError(e)));
@@ -138,7 +139,9 @@ async function localClient(code, h) {
   return { send(msg) { ch.post({ to: 'host', from: me, kind: 'data', msg }); }, close() { ch.post({ to: 'host', from: me, kind: 'bye' }); ch.close(); } };
 }
 
-export const openHost = (code, h) => NET_KIND === 'local' ? localHost(code, h) : peerHost(code, h);
-export const openClient = (code, h) => NET_KIND === 'local' ? localClient(code, h) : peerClient(code, h);
+// serveur public en panne : on passe par le secours (Supabase). L'invité l'essaie aussi quand le code est inconnu du serveur public :
+// l'hôte est peut-être justement sur le secours.
+export const openHost = (code, h) => NET_KIND === 'local' ? localHost(code, h) : peerHost(code, h).catch(e => { if (!e.down || !canRescue()) throw e; return rescueHost(code, h).catch(() => { throw e; }); });
+export const openClient = (code, h) => NET_KIND === 'local' ? localClient(code, h) : peerClient(code, h).catch(e => { if (!(e.down || e.none) || !canRescue()) throw e; return rescueClient(code, h).catch(x => { throw e.down ? x : e; }); });
 // code de salon : 5 lettres sans ambiguïté (pas de O/0, I/1…)
 export function newRoomCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }

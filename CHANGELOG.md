@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 27.9 — La cérémonie du tournoi
+- **Fin de tournoi** : les places se dévoilent une par une, de la dernière à la première, sous les projecteurs ; la couronne se pose sur la tête du vainqueur et suit sa danse ; bouton « Passer l'animation ».
+- **Podium** : marches en or, argent et bronze, noms au pied des marches (plus rien ne traverse un chapeau).
+- **Loup et épervier** : plus de déguisement, une flèche rouge bien nette suffit.
+- **Favelas et Épervier** : décors refaits (palmiers, pylônes posés au sol, montagnes, grand arbre), au salon et en jeu.
+- **Perles** : centrées sur leur plateforme et recolorées pour se voir (Favelas, Zone, Épervier).
+- **Jeu en ligne** : quand le serveur public qui relie les joueurs est en panne, le jeu passe par un secours.
+- **Réglages** : luminosité du jeu. Les rires du mode Loup sont retirés.
+
 ## 27.8 — Les noms reviennent en haut
 - **Barre du haut** : le nom de chaque section est de retour. Quand la place manque, il passe sous l'icône, puis il ne reste que de grandes icônes.
 - **Poisson, oiseau, chevalier** : redessinés tout simples, et réunis en un seul « Perso des cartes » (automatique, ou un modèle au choix).
