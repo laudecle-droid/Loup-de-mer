@@ -1,4 +1,4 @@
-import { $, clamp } from '../core/util.js';
+import { $, clamp, onResize } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { MAP_BUILDERS } from '../maps/index.js';
@@ -181,7 +181,7 @@ export function initMenu() {
   $('scrOnline').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas><b>${m.name}</b></button>`).join('');
-  new ResizeObserver(() => paintModes(shown)).observe($('chMode'));
+  onResize($('chMode'), () => paintModes(shown));
   setupChoices('chMode', v => { settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);

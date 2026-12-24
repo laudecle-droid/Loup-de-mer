@@ -32,12 +32,13 @@ import { initSeasonUI } from './ui/season.js';
 import { initSeats } from './account/seats.js';
 import { initTouch } from './input/touch.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
+import { onResize } from './core/util.js';
 import { render } from './render/renderer.js';
 import { resize } from './render/canvas.js';
 import { sim } from './engine/sim.js';
 export function boot() {
   addEventListener('resize', resize);
-  resize(); addEventListener('resize', fitBar); new ResizeObserver(fitBar).observe(document.getElementById('btnAcc'));
+  resize(); addEventListener('resize', fitBar); onResize(document.getElementById('btnAcc'), fitBar);
   show('scrOnline');   // l'accueil : le salon
   requestAnimationFrame(frame);
   window.__tour = () => TOUR;   // tests : le tournoi en cours

@@ -26,3 +26,5 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const safeHue = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#8899aa';
 export const safeNum = (v, max = 1e6) => Number.isFinite(+v) ? Math.max(0, Math.min(max, +v)) : 0;
 export const safeMsg = (v, d = 0) => typeof v === 'string' ? v.replace(/[<>"]/g, '').slice(0, 400) : !v || typeof v !== 'object' || d > 6 ? (typeof v === 'object' && v ? null : v) : Array.isArray(v) ? v.slice(0, 200).map(x => safeMsg(x, d + 1)) : Object.fromEntries(Object.entries(v).slice(0, 100).filter(([k]) => k !== '__proto__').map(([k, x]) => [k, safeMsg(x, d + 1)]));
+// prévient quand un élément change de taille, à l'image suivante : modifier la page pendant la mesure fait râler le navigateur (« ResizeObserver loop »)
+export const onResize = (el, fn) => { let id = 0; new ResizeObserver(() => { cancelAnimationFrame(id); id = requestAnimationFrame(fn); }).observe(el); };

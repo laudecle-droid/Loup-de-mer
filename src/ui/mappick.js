@@ -1,4 +1,4 @@
-import { $ } from '../core/util.js';
+import { $, onResize } from '../core/util.js';
 import { FONT } from '../core/config.js';
 import { MAPS } from '../maps/index.js';
 import { MODES } from '../modes/index.js';
@@ -78,5 +78,5 @@ export function initPicker() {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // au clavier : les flèches passent d'une carte à l'autre
   cv.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d || !free()) return; e.preventDefault(); e.stopPropagation(); const i = cells.findIndex(q => q.id === mapIdFor(settings)); choose(cells[(i + d + cells.length) % cells.length].id); });
-  new ResizeObserver(() => { if (cv.offsetParent) setPicker(s); }).observe(cv);
+  onResize(cv, () => { if (cv.offsetParent) setPicker(s); });
 }

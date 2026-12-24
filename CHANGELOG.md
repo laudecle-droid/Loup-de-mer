@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.2
+- Le panneau rouge « ResizeObserver loop » ne s'affiche plus au salon : simple remarque du navigateur, et sa cause est corrigée.
+
 ## 28.1 — Audit complet
 - **Sécurité du jeu en ligne** : un hôte malveillant pouvait glisser du code dans les points ou les couleurs du tournoi envoyés à ses invités. Tout message reçu est maintenant nettoyé, et un message absurde n'arrête plus le jeu (`tools/attaque_test.py`).
 - **Base** : droits resserrés sur toutes les tables ; dix demandes au même instant ne passent qu'une fois (`tools/secu_test.py`).

@@ -12,6 +12,7 @@ export function initDebug() {
   addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); on = !on; panel.style.display = on ? 'block' : 'none'; } });
   const box = document.createElement('div'); box.id = 'errBox'; document.body.appendChild(box);
   const report = (msg, src) => {
+    if (/ResizeObserver loop/.test(msg)) return;   // simple remarque du navigateur, pas une panne
     box.style.display = 'block';
     box.innerHTML = `<b>Oups, une erreur</b> (v${VERSION})<br><code></code><br><button>Fermer</button>`;
     box.querySelector('code').textContent = `${msg}${src ? `\n${src}` : ''}`;
