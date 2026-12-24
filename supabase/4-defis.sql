@@ -36,7 +36,7 @@ as $$ with k as (select (w - date '2026-12-21') / 7 as i, array['loup', 'epervie
 -- où en est un joueur, d'après ses points de la semaine (table remplie par le serveur à chaque partie valable)
 create or replace function public.ldm_quest_have(uid uuid, w date, k text, md text) returns int language sql stable security definer set search_path = public
 as $$ select coalesce(case k when 'wins' then sum(p.wins) filter (where p.mode = md) when 'games' then sum(p.games) filter (where p.mode = md) when 'winmodes' then count(distinct p.mode) filter (where p.wins > 0)
-        when 'days' then count(distinct p.day) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts) filter (where p.mode <> 'defi')) end, 0)::int from public.points p where p.user_id = uid and p.day between w and w + 6 $$;
+        when 'days' then count(distinct p.day) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts) filter (where p.mode not in ('defi', 'feu'))) end, 0)::int from public.points p where p.user_id = uid and p.day between w and w + 6 $$;
 
 -- est-ce le 25 décembre, à l'heure de Paris ?
 create or replace function public.ldm_noel() returns boolean language sql stable as $$ select to_char(public.ldm_today(), 'MM-DD') = '12-25' $$;
@@ -123,3 +123,58 @@ do $$ declare f text; begin
   foreach f in array array['ldm_quest_have(uuid,date,text,text)', 'ldm_quests(date)', 'ldm_week()', 'ldm_noel()', 'ldm_rude(text)'] loop execute format('revoke execute on function public.%s from public, anon, authenticated', f); end loop;
 end $$;
 select 'Défis et cadeaux : prêts' as resultat;
+
+-- ---------------------------------------------------------------------
+-- Le coin du feu : rester au chaud rapporte de temps en temps 1, 2 ou 3 points, très rarement 1 corail. 120 points par jour au plus.
+-- Le serveur tire l'instant et le lot : le jeu dit seulement « je suis là » chaque minute. Absent plus de 100 s, l'attente recommence.
+-- Un point toutes les 5 minutes environ : le plafond demande la journée. Plusieurs onglets ne rapportent pas plus (une ligne par compte).
+-- ---------------------------------------------------------------------
+create table if not exists public.fires (user_id uuid primary key references public.profiles(id) on delete cascade, day date not null, pts int not null default 0, coral int not null default 0, beat timestamptz not null default now(), next_at timestamptz not null);
+alter table public.fires enable row level security; revoke all on public.fires from anon, authenticated;
+create or replace function public.ldm_fire_wait() returns interval language sql volatile as $$ select make_interval(secs => 180 + random() * 240) $$;
+create or replace function public.fire_sit() returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); f public.fires; d date := public.ldm_today(); x float := random(); p int := 0; k int := 0; cap constant int := 120;
+begin
+  if g is not null then return jsonb_build_object('error', g); end if;
+  -- première fois de la journée : le premier point vient vite, dans la minute et demie
+  insert into public.fires (user_id, day, next_at) values (uid, d, now() + make_interval(secs => 60 + random() * 30)) on conflict do nothing;
+  select * into f from public.fires where user_id = uid for update;
+  if f.day <> d then f.day := d; f.pts := 0; f.coral := 0; f.next_at := now() + make_interval(secs => 60 + random() * 30); f.beat := now(); end if;
+  if now() - f.beat > interval '100 seconds' then f.next_at := now() + public.ldm_fire_wait(); end if;
+  f.beat := now();
+  if now() >= f.next_at and f.pts < cap then
+    if x < .01 and f.coral = 0 and exists (select 1 from public.ldm_season() s where not s.over) then
+      k := 1; f.coral := 1; perform public.ldm_wallet(uid); perform public.ldm_coral(uid, 1, 'feu', null);
+    else
+      p := least(cap - f.pts, case when x < .72 then 1 when x < .93 then 2 else 3 end); f.pts := f.pts + p;
+      insert into public.points as q (user_id, day, mode, pts) values (uid, d, 'feu', p) on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts;
+    end if;
+    f.next_at := now() + public.ldm_fire_wait();
+  end if;
+  update public.fires set day = f.day, pts = f.pts, coral = f.coral, beat = f.beat, next_at = f.next_at where user_id = uid;
+  return jsonb_build_object('p', p, 'c', k, 'today', f.pts, 'cap', cap, 'full', f.pts >= cap, 'wait', greatest(2, least(60, ceil(extract(epoch from f.next_at - now())))));
+end $$;
+revoke execute on function public.fire_sit() from public, anon; grant execute on function public.fire_sit() to authenticated; revoke execute on function public.ldm_fire_wait() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Fin de saison : le podium de la ligue sur toute la saison, et le récap du joueur. Sans argument : la dernière saison terminée.
+-- p_now : la saison en cours, telle qu'elle est aujourd'hui (aperçu).
+-- ---------------------------------------------------------------------
+create or replace function public.season_recap(p_now boolean default false) returns jsonb language sql stable security definer set search_path = public
+as $$
+  with s as (select * from public.seasons where case when p_now then starts_on <= public.ldm_today() else ends_on < public.ldm_today() end order by starts_on desc limit 1),
+  a as (select x.user_id, sum(x.pts) pts, sum(x.games) games, sum(x.wins) wins from public.points x, s where x.day between s.starts_on and s.ends_on group by x.user_id having sum(x.pts) > 0),
+  r as (select a.*, pr.pseudo, pr.private, row_number() over (order by a.pts desc, a.wins desc, md5(a.user_id::text)) rk from a join public.profiles pr on pr.id = a.user_id where pr.in_league and not pr.league_ban and not pr.banned),
+  me as (select * from a where user_id = auth.uid())
+  select case when not exists (select 1 from s) then null else (select jsonb_build_object('id', s.id, 'name', s.name, 'from', s.starts_on, 'to', s.ends_on, 'players', (select count(*) from r),
+    'top', (select coalesce(jsonb_agg(jsonb_build_object('pseudo', case when r.private and r.user_id is distinct from auth.uid() then null else r.pseudo end, 'pts', round(r.pts, 1), 'me', r.user_id = auth.uid(),
+        'worn', case when r.private and r.user_id is distinct from auth.uid() then null else (select w.worn from public.wallets w where w.user_id = r.user_id) end) order by r.rk), '[]') from r where r.rk <= 6),
+    'me', (select jsonb_build_object('pts', round(me.pts, 1), 'games', me.games, 'wins', me.wins, 'rank', (select rk from r where r.user_id = me.user_id),
+        'days', (select count(distinct day) from public.points x where x.user_id = me.user_id and x.games > 0 and x.day between s.starts_on and s.ends_on),
+        'modes', (select coalesce(jsonb_agg(jsonb_build_object('mode', q.mode, 'pts', round(q.pts, 1), 'games', q.games, 'wins', q.wins) order by q.pts desc), '[]') from (select mode, sum(pts) pts, sum(games) games, sum(wins) wins from public.points x where x.user_id = me.user_id and x.day between s.starts_on and s.ends_on group by mode) q),
+        'best', (select jsonb_build_object('day', q.day, 'pts', round(q.pts, 1)) from (select day, sum(pts) pts from public.points x where x.user_id = me.user_id and x.day between s.starts_on and s.ends_on group by day order by 2 desc limit 1) q),
+        'items', (select count(*) from public.inventory i where i.user_id = me.user_id and i.at::date between s.starts_on and s.ends_on),
+        'chests', (select count(*) from public.chests c where c.user_id = me.user_id and c.season = s.id and c.opened_at is not null),
+        'quests', (select count(*) from public.quest_claims c where c.user_id = me.user_id and c.n < 4 and c.week between s.starts_on - 6 and s.ends_on)) from me)) from s) end $$;
+revoke execute on function public.season_recap(boolean) from public; grant execute on function public.season_recap(boolean) to anon, authenticated;

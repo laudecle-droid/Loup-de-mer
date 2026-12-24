@@ -49,6 +49,9 @@ export const NET = {
 const SNAP_HZ = 30, KEYFRAME_EVERY = 2, INTERP = 0.06, SLOW = 0.1;   // SLOW : retard d'affichage en plus quand on passe par le serveur (paquets toutes les 0,1 s)
 let lastSent = null, lastSendAt = 0, lastKeyAt = 0;
 let mirror = null, snaps = [], clockOff = null, seqs = [], hists = [], acc = 0, pingAt = 0;   // seqs/hists : un par joueur local de l'invité
+// enregistrement de la partie pour la revoir (src/ui/replay.js) : le départ et les instantanés, tels qu'un spectateur les recevrait
+export const TAPE = { start: null, snap: null };
+const recStart = m => { if (TAPE.start && !NET.watch) TAPE.start(m); };
 let hooks = { startLocal: null, endLocal: null, toLobby: null, toMenu: null };   // fournis par le jeu et l'interface (évite les dépendances circulaires au chargement)
 export function setNetHooks(h) { Object.assign(hooks, h); }
 
@@ -204,7 +207,7 @@ const toSpecs = msg => { for (const q of NET.specs) NET.link.send(q.peer, msg); 
 const running = () => !!G && G.state !== 'over';
 const watchStart = () => Object.assign({ watch: true, you: -1, mine: [] }, startMsg());
 // une partie locale commence chez l'hôte
-export function castStart() { if (NET.role === 'host' && NET.specs.length && G && !G.net) { lastSent = null; lastSendAt = 0; toSpecs(watchStart()); } }
+export function castStart() { lastSent = null; lastSendAt = 0; recStart(watchStart()); if (NET.role === 'host' && NET.specs.length && G && !G.net) { lastSent = null; lastSendAt = 0; toSpecs(watchStart()); } }
 // l'hôte a quitté sa partie locale avant la fin
 export function castStop() { if (NET.role === 'host' && NET.link) toSpecs({ t: 'idle' }); }
 function addSpec(peer, m) {
@@ -307,12 +310,13 @@ export function hostStart() {
     const mine = slots.map((sl, i) => sl.l === l && i < humans ? i : -1).filter(i => i >= 0);
     if (mine.length) NET.link.send(l.peer, Object.assign({ you: mine[0], mine }, base));
   });
-  toSpecs(watchStart());
+  toSpecs(watchStart()); recStart(watchStart());
   hostBroadcastLobby();
 }
 // appelé à chaque image chez l'hôte : instantané ~30 fois par seconde
 export function hostTick(now) {
-  if (NET.role !== 'host' || !G || !(G.net || NET.specs.length) || now - lastSendAt < 1000 / SNAP_HZ) return;
+  if (!G) return; const cast = NET.role === 'host' && !!(G.net || NET.specs.length), rec = !!TAPE.snap && !NET.watch && !(G.net && NET.role !== 'host');
+  if (!(cast || rec) || now - lastSendAt < 1000 / (cast ? SNAP_HZ : 15)) return;
   lastSendAt = now;
   if (now - lastKeyAt > KEYFRAME_EVERY * 1000) { lastSent = null; lastKeyAt = now; }   // image complète de temps en temps
   const A = {}; G.players.forEach((p, i) => { if (p.ctrl && p.ctrl.kind === 'net') A[i] = p.ctrl.ack; });
@@ -320,6 +324,8 @@ export function hostTick(now) {
   const cur = captureState({ ck: +(G.simT || 0).toFixed(4), A });
   const d = diffState(lastSent, cur); lastSent = cur;
   if (NET.fxOut.length) { d.F = NET.fxOut; NET.fxOut = []; }
+  if (rec) TAPE.snap(d);
+  if (!cast) return;
   // invité dont les commandes sont en retard : sa vraie position (avant les pas devinés par l'hôte), pour sa prédiction
   const B = {}; let anyB = false;
   G.players.forEach((p, i) => { const c = p.ctrl; if (c && c.kind === 'net' && c.debt > 0 && c.saved) { const o = {}; for (const k of PHYS) o[k] = enc(c.saved[k]); B[i] = o; anyB = true; } });
@@ -346,7 +352,7 @@ export function hostEnd(text) {
 }
 // effets visuels créés chez l'hôte : recopiés chez les invités
 export function recordFx(o) {
-  if (NET.role !== 'host' || !G || !(G.net || NET.specs.length) || NET.fxOut.length > 60) return;
+  if (!G || NET.fxOut.length > 60 || !(NET.role === 'host' && (G.net || NET.specs.length)) && !(TAPE.snap && !G.net)) return;
   const c = {}; for (const k in o) c[k] = typeof o[k] === 'number' ? Math.round(o[k] * 100) / 100 : o[k];
   NET.fxOut.push(c);
 }
@@ -407,8 +413,8 @@ function clientData(_, m) {
   if (m.t === 'lobby') { NET.lobby = Array.isArray(m.players) ? m.players : []; NET.remoteSettings = m.settings; NET.go = safeNum(m.go, 9); NET.watchers = m.eyes || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'dance') { NET.onDance(m.i); return; }
-  if (m.t === 'start') { clientStart(m); return; }
-  if (m.t === 'snap') { clientSnap(m.d, m.B); return; }
+  if (m.t === 'start') { clientStart(m); if (!NET.watch) recStart(Object.assign({}, m, { watch: true, you: -1, mine: [] })); return; }
+  if (m.t === 'snap') { if (TAPE.snap && !NET.watch) TAPE.snap(m.d); clientSnap(m.d, m.B); return; }
   if (m.t === 'end') {
     NET.lastRank = Array.isArray(m.rank) ? m.rank : null;
     if (G && G.net) { if (m.tour) { setTOUR(m.tour); G.counted = true; } hooks.endLocal(m.text); }   // le tournoi tel que compté chez l'hôte
@@ -417,6 +423,12 @@ function clientData(_, m) {
   if (m.t === 'tk') { NET.ticket = m.id; if (NET.onTicket && G && G.net) NET.onTicket(m.id); return; }
   if (m.t === 'pong') { NET.ping = Math.round(performance.now() - m.c); return; }
 }
+// revoir une partie enregistrée : on se met dans la peau d'un spectateur, et l'enregistrement joue le rôle de l'hôte
+export async function replayOpen(name) {
+  await leave(true); NET.watch = true; NET.watchName = name; NET.own = JSON.parse(JSON.stringify(settings)); NET.role = 'client'; NET.code = ''; NET.link = { replay: true, send() {}, close() {} };
+  return m => { if (NET.link && NET.link.replay) clientData('host', m); };
+}
+export function replayJump() { mirror = null; snaps = []; clockOff = null; }
 // danse au salon : vue par tout le monde
 function hostDance(i) { NET.lobby.forEach(l => { if (l.peer) NET.link.send(l.peer, { t: 'dance', i }); }); toSpecs({ t: 'dance', i }); NET.onDance(i); }
 export function sendDance() { if (NET.role === 'host') hostDance(0); else if (NET.role === 'client' && NET.link) NET.link.send({ t: 'dance' }); }

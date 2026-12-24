@@ -20,6 +20,20 @@ export const noelTry = () => {
 export function initNoel() { setInterval(noelTry, 1200); }
 
 /* ---------- le décor, dessiné une fois ---------- */
+// le sapin décoré, pied en (500, 896), 750 de haut (aussi dans le salon de la cheminée, feu.js)
+export function sapin(c, r) {
+  // le sapin : tronc, puis des étages de branches, chacun plus clair au bout
+  c.fillStyle = '#5a3420'; c.fillRect(474, 800, 52, 75); c.fillStyle = '#b5482f'; c.beginPath(); c.moveTo(436, 838); c.lineTo(564, 838); c.lineTo(550, 896); c.lineTo(450, 896); c.fill(); c.fillStyle = '#d9694a'; rr(c, 428, 828, 144, 18, 6); c.fill();
+  for (let k = 0; k < 8; k++) {
+    const y = 820 - k * 84, w = 262 - k * 29, h = 150 - k * 5; c.save(); c.translate(500, y);
+    for (let L = 0; L < 3; L++) { const u = 1 - L * .09; c.fillStyle = ['#123f33', '#1c5a44', '#287556'][L]; c.beginPath(); c.moveTo(0, -h * u); const n = 9; for (let i = 0; i <= n; i++) { const a = i / n, x = w * u * (1 - 2 * a), yy = Math.sin(a * Math.PI) * 26 - L * 13; if (!i) c.quadraticCurveTo(w * .28 * u, -h * .36, x, yy); else { const px = w * u * (1 - 2 * (i - .5) / n); c.quadraticCurveTo(px, yy + 26, x, yy); } } c.quadraticCurveTo(-w * .28 * u, -h * .36, 0, -h * u); c.fill(); }
+    c.strokeStyle = 'rgba(120,205,150,.35)'; c.lineWidth = 2; for (let i = 0; i < 46 - k * 3; i++) { const a = r() * 2 - 1, d = r(), x = a * w * .86 * d, yy = -h * (1 - d) + 6 + r() * 12; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + a * 11, yy + 11); c.stroke(); }
+    c.restore();
+  }
+  // guirlande dorée et boules
+  c.lineCap = 'round'; for (let k = 0; k < 7; k++) { const y = 760 - k * 84, w = 205 - k * 27; c.strokeStyle = '#a6791c'; c.lineWidth = 8; const p = () => { c.beginPath(); c.moveTo(500 - w, y - 12); c.quadraticCurveTo(500, y + 62, 500 + w, y - 26); }; p(); c.stroke(); c.strokeStyle = '#ffdf7e'; c.lineWidth = 4; c.setLineDash([2, 9]); p(); c.stroke(); c.setLineDash([]); }
+  const col = ['#e8384f', '#ffc93c', '#4aa8ff', '#ff7ac0', '#f4f8ff']; for (let k = 0; k < 8; k++) for (let i = 0; i < 6 - Math.floor(k * .62); i++) { const n = 6 - Math.floor(k * .62), w = 215 - k * 25, x = 500 + (n > 1 ? (i / (n - 1) * 2 - 1) : 0) * w + (r() - .5) * 20, y = 800 - k * 84 + (r() - .5) * 34, s = 14 + r() * 7, q = col[(k * 2 + i) % 5]; c.fillStyle = '#e9c25e'; c.fillRect(x - 3, y - s - 5, 6, 7); const b = c.createRadialGradient(x - s * .35, y - s * .4, 0, x, y, s); b.addColorStop(0, '#fff'); b.addColorStop(.25, q); b.addColorStop(1, q); c.fillStyle = b; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); c.strokeStyle = 'rgba(30,5,20,.35)'; c.lineWidth = 2; c.stroke(); }
+}
 function room() {
   const cv = document.createElement('canvas'), K = 1.6; cv.width = 2200 * K; cv.height = H1 * K; const c = cv.getContext('2d'), r = mulberry32(25); c.scale(K, K); c.translate(600, 0);   // de -600 à 1600
   let g = c.createLinearGradient(0, 0, 0, 800); g.addColorStop(0, '#3b2036'); g.addColorStop(1, '#8a4646'); c.fillStyle = g; c.fillRect(-600, 0, 2200, 800);
@@ -39,17 +53,7 @@ function room() {
   }
   // tapis
   c.fillStyle = '#7d1f2e'; c.beginPath(); c.ellipse(500, 905, 430, 66, 0, 0, 7); c.fill(); c.strokeStyle = '#f0d9a8'; c.lineWidth = 6; c.beginPath(); c.ellipse(500, 905, 400, 56, 0, 0, 7); c.stroke();
-  // le sapin : tronc, puis des étages de branches, chacun plus clair au bout
-  c.fillStyle = '#5a3420'; c.fillRect(474, 800, 52, 75); c.fillStyle = '#b5482f'; c.beginPath(); c.moveTo(436, 838); c.lineTo(564, 838); c.lineTo(550, 896); c.lineTo(450, 896); c.fill(); c.fillStyle = '#d9694a'; rr(c, 428, 828, 144, 18, 6); c.fill();
-  for (let k = 0; k < 8; k++) {
-    const y = 820 - k * 84, w = 262 - k * 29, h = 150 - k * 5; c.save(); c.translate(500, y);
-    for (let L = 0; L < 3; L++) { const u = 1 - L * .09; c.fillStyle = ['#123f33', '#1c5a44', '#287556'][L]; c.beginPath(); c.moveTo(0, -h * u); const n = 9; for (let i = 0; i <= n; i++) { const a = i / n, x = w * u * (1 - 2 * a), yy = Math.sin(a * Math.PI) * 26 - L * 13; if (!i) c.quadraticCurveTo(w * .28 * u, -h * .36, x, yy); else { const px = w * u * (1 - 2 * (i - .5) / n); c.quadraticCurveTo(px, yy + 26, x, yy); } } c.quadraticCurveTo(-w * .28 * u, -h * .36, 0, -h * u); c.fill(); }
-    c.strokeStyle = 'rgba(120,205,150,.35)'; c.lineWidth = 2; for (let i = 0; i < 46 - k * 3; i++) { const a = r() * 2 - 1, d = r(), x = a * w * .86 * d, yy = -h * (1 - d) + 6 + r() * 12; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + a * 11, yy + 11); c.stroke(); }
-    c.restore();
-  }
-  // guirlande dorée et boules
-  c.lineCap = 'round'; for (let k = 0; k < 7; k++) { const y = 760 - k * 84, w = 205 - k * 27; c.strokeStyle = '#a6791c'; c.lineWidth = 8; const p = () => { c.beginPath(); c.moveTo(500 - w, y - 12); c.quadraticCurveTo(500, y + 62, 500 + w, y - 26); }; p(); c.stroke(); c.strokeStyle = '#ffdf7e'; c.lineWidth = 4; c.setLineDash([2, 9]); p(); c.stroke(); c.setLineDash([]); }
-  const col = ['#e8384f', '#ffc93c', '#4aa8ff', '#ff7ac0', '#f4f8ff']; for (let k = 0; k < 8; k++) for (let i = 0; i < 6 - Math.floor(k * .62); i++) { const n = 6 - Math.floor(k * .62), w = 215 - k * 25, x = 500 + (n > 1 ? (i / (n - 1) * 2 - 1) : 0) * w + (r() - .5) * 20, y = 800 - k * 84 + (r() - .5) * 34, s = 14 + r() * 7, q = col[(k * 2 + i) % 5]; c.fillStyle = '#e9c25e'; c.fillRect(x - 3, y - s - 5, 6, 7); const b = c.createRadialGradient(x - s * .35, y - s * .4, 0, x, y, s); b.addColorStop(0, '#fff'); b.addColorStop(.25, q); b.addColorStop(1, q); c.fillStyle = b; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); c.strokeStyle = 'rgba(30,5,20,.35)'; c.lineWidth = 2; c.stroke(); }
+  sapin(c, r);
   // les autres paquets
   for (const [x, y, w, h, a, b] of [[330, 880, 120, 92, '#2f6fd0', '#fff'], [402, 902, 84, 62, '#ffcb45', '#d8344c'], [716, 884, 130, 74, '#2e9c62', '#ffe08a'], [664, 850, 74, 110, '#8a4fd6', '#ffd3ef'], [262, 908, 72, 52, '#f07fb4', '#fff']]) pack(c, x, y, w, h, a, b, 0);
   return cv;

@@ -24,7 +24,7 @@ ok(not fn("prosecdef and proconfig is null"), 'pleins pouvoirs : search_path tou
 lect = {'ldm_bar', 'ldm_forbidden', 'ldm_level', 'ldm_season'}   # simples lectures, sans donnée personnelle
 o = [x for x in fn("prosecdef and proname like 'ldm\\_%' and has_function_privilege('authenticated', oid, 'execute')") if x.split('(')[0] not in lect]
 ok(not o, f'fonctions internes fermées aux joueurs {o}')
-anon = {'finish_game', 'is_admin', 'league_board', 'league_looks', 'league_rules', 'log_visit', 'map_records', 'my_status', 'my_summary', 'pseudo_check', 'seat_game', 'seat_join', 'seat_leave', 'session_state', 'start_game', 'submit_suggestion', 'worn_by'} | lect
+anon = {'finish_game', 'is_admin', 'league_board', 'league_looks', 'league_rules', 'log_visit', 'map_records', 'my_status', 'my_summary', 'pseudo_check', 'season_recap', 'seat_game', 'seat_join', 'seat_leave', 'session_state', 'start_game', 'submit_suggestion', 'worn_by'} | lect
 o = [x for x in fn("prosecdef and has_function_privilege('anon', oid, 'execute')") if x.split('(')[0] not in anon]
 ok(not o, f'sans compte : seulement les fonctions prévues {o}')
 # 2. fonctions de l'admin : refusées à un joueur, quels que soient les arguments

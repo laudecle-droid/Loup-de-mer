@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="28.7">
+<meta name="ldm-version" content="28.8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -52,6 +52,7 @@
     <canvas id="onStage" aria-hidden="true"></canvas>
     <ul id="onPlayers" class="sr"></ul>
     <button class="roomChip" id="roomChip" hidden></button>
+    <button class="fireChip" id="btnFire" title="Au coin du feu"><i>🔥</i><span>Coin du feu</span></button>
     <section class="tourCard" id="tourCard" hidden></section>
     <div class="dock">
       <div class="dkPa"><button class="qChip" id="qChip" hidden></button><button class="party" id="btnParty" aria-haspopup="dialog"><canvas id="ptCv" width="264" height="176"></canvas><span class="ptTxt"><small id="ptEdit">Modifier la partie</small><b id="ptMode"></b><span id="ptMap"></span><span id="ptBots"></span></span></button><p class="recLine" id="recLine" hidden></p></div>
@@ -99,6 +100,7 @@
   <div class="screen page sea" id="scrLocker"><div class="pgIn" id="lkBox"></div></div>
   <div class="screen page sea" id="scrPass"><div class="pgIn wideP" id="psBox"></div></div>
   <div class="screen page sea" id="scrShop"><div class="pgIn" id="shpBox"></div></div>
+  <div class="screen" id="scrFire"><canvas id="feuCv" aria-hidden="true"></canvas><button class="ghost" id="feuBack">‹ Salon</button><div class="feuB" aria-live="polite"><div id="feuBar"></div><p id="feuTxt"></p></div></div>
   <div class="screen page sea" id="scrCoral"><div class="pgIn" id="coBox"></div></div>
   <div class="reveal" id="reveal" hidden role="dialog" aria-label="Objet obtenu"><canvas id="rvCv" aria-hidden="true"></canvas><div class="rvTxt" id="rvTxt" aria-live="polite"></div></div>
 
@@ -116,6 +118,7 @@
     <p class="sub2" id="watchSt"></p>
     <div class="row wrap"><button class="ghost" id="watchStop">Retour</button><button class="big" id="watchRetry" hidden>Réessayer</button><button class="big" id="watchPlay">Rejoindre pour jouer</button></div>
   </div>
+  <div class="rpBar" id="rpBar" hidden><button id="rpPlay" aria-label="Lecture ou pause">⏸</button><input type="range" id="rpAt" min="0" max="1000" value="0" aria-label="Moment de la partie"><span id="rpT"></span><button id="rpQuit">Quitter</button></div>
   <div class="watchBar" id="watchBar" hidden><span id="watchTxt"></span><button id="watchQuit">Quitter</button></div>
   <div class="eyes" id="eyes" hidden></div>
 
@@ -131,7 +134,7 @@
 
   <div class="screen podLay" id="scrPodium">
     <canvas class="podCv" id="podCv" aria-hidden="true"></canvas>
-    <button class="ghost" id="podSkip">Passer l’animation ⏭</button>
+    <button class="ghost podSkip" id="podSkip">Passer l’animation ⏭</button>
     <div class="endCol">
     <h2 class="head" id="podTitle">Podium</h2>
     <p class="sub2" id="podSub"></p>
@@ -139,6 +142,9 @@
     <div class="row"><button class="ghost" id="btnPodMenu">Menu</button><button class="big" id="btnPodAgain">Nouveau tournoi</button></div>
     </div>
   </div>
+
+  <!-- fin de saison : le podium de la ligue, puis la saison du joueur -->
+  <div class="screen podLay" id="scrRecap"><canvas class="podCv" id="rcCv" aria-hidden="true"></canvas><button class="ghost podSkip" id="rcSkip">Passer l’animation ⏭</button><div class="endCol" id="rcBox" aria-live="polite"></div></div>
 
   <div class="screen" id="scrEnd">
     <canvas class="podCv" id="endCv" aria-hidden="true"></canvas>
@@ -148,9 +154,11 @@
     <p class="sub2" id="endSub"></p>
     <div class="endPts" id="endPts"></div>
     <div class="ranks" id="ranks"></div>
+    <div class="endFoot">
     <p class="endReady" id="endReady" hidden></p>
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="ghost" id="btnEndReady" hidden>Prêt !</button><button class="big" id="btnAgain">Rejouer</button></div>
     <p class="hint" id="endHint">Entrée pour rejouer</p>
+    </div>
     </div>
   </div>
 </div>

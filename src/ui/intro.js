@@ -1,9 +1,9 @@
 import { $ } from '../core/util.js';
-import { MUS, hold } from '../core/music.js';
 import { SEASON } from '../cosmetics/catalog.js';
 import { audioCtx, sample } from '../core/sfx.js';
 import { current } from './screens.js';
 import { drawLogo } from './logo.js';
+import { hold } from '../core/music.js';
 import { settings } from '../core/state.js';
 // L'arrivée dans le jeu : l'écran de chargement de la saison, le trailer 3D (une fois par appareil et par saison), et l'ambiance de Noël du salon.
 const KEY = 'ldm-trailer-' + SEASON.id, day = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Paris' }), inSeason = () => day() >= SEASON.from && day() <= SEASON.to;
@@ -31,11 +31,12 @@ export async function playTrailer() {
   box.innerHTML = `<canvas></canvas><div class="fmPo"><b class="l0"></b><b class="l1"></b><b class="l2"></b></div><div class="fmWhite"></div><button class="ghost fmSkip">Passer ⏭</button>
     <div class="fmEnd"><div class="fmT"><h1 class="fmLogo" aria-label="Banquise Party"></h1><p class="ldm">Loup <small>de</small> Mer</p></div><div class="row"><button class="ghost" data-fm="again">↻ Revoir</button><button class="big" data-fm="go">Jouer</button></div></div>`;
   const cv = box.querySelector('canvas'), white = box.querySelector('.fmWhite'), a = audioCtx(); let film = null, F = null, raf = 0, src = null, t0 = 0, slow = 0, dpr = Math.min(1.75, devicePixelRatio || 1), prev = 0;
-  const gain = a && a.createGain(); if (gain) { gain.gain.value = MUS.off ? 0 : ((settings.music ?? 4) / 10) ** 1.6 * 1.1; gain.connect(a.destination); }
+  const gain = a && a.createGain(); if (gain) { gain.gain.value = ((settings.music ?? 4) / 10) ** 1.6 * 1.1; gain.connect(a.destination); }
   const now = () => a && src ? a.currentTime - t0 : performance.now() / 1000 - t0, size = () => film.size(box.clientWidth, box.clientHeight, dpr);
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (src) try { src.stop(); } catch (e) { /* déjà fini */ } src = null; };
+  const session = v => { try { if (navigator.audioSession) navigator.audioSession.type = v; } catch (e) { /* ancien navigateur */ } }; session('playback');   // iPhone en silencieux : sans cela, la musique du film est muette alors que celle du salon s'entend (une pause de la musique du salon ne coupe pas non plus le film)
   let buf = null, done; const finished = new Promise(f => { done = f; });
-  const close = () => { stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; hold(false); done(); };
+  const close = () => { stop(); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; session('auto'); hold(false); done(); };
   // le titre tombe comme un bloc de banquise : au choc, l'image tremble et les fissures courent (images préparées avant)
   const logo = box.querySelector('.fmLogo'); let marks = [];
   const crackAt = k => [...logo.children].forEach((c, i) => { c.style.visibility = i === k ? 'visible' : 'hidden'; }), logos = () => { const tall = innerHeight > innerWidth; logo.classList.toggle('tall', tall); logo.replaceChildren(...[0, .4, .75, 1].map(k => { const c = document.createElement('canvas'); drawLogo(c, tall, k); return c; })); crackAt(box.classList.contains('end') ? 3 : 0); };
@@ -55,8 +56,8 @@ export async function playTrailer() {
   try {
     const [T, M, B] = await Promise.all([import('../../vendor/three.module.min.js'), import('../trailer/film.js'), sample('trailer')]); buf = B; F = M; film = F.buildFilm(T, cv);
     document.body.appendChild(box); size(); logos(); for (const t of [2, 4.6, 8.5, 10.6, 13, 16.8, 18.6, 21, 23.6, 26.5, 29.5, 33, 35.5, 38, 40]) { film.draw(t); await new Promise(requestAnimationFrame); }   // tout est préparé avant de commencer : pas d'à-coup
-  } catch (e) { console.warn('trailer', e); if (film) film.dispose(); busy = false; hold(false); return; }   // pas de 3D sur cet appareil : on entre dans le jeu
-  addEventListener('resize', onSize); document.addEventListener('visibilitychange', onHide); addEventListener('keydown', onKey, true); start(); return finished;
+  } catch (e) { console.warn('trailer', e); if (film) film.dispose(); busy = false; session('auto'); hold(false); return; }   // pas de 3D sur cet appareil : on entre dans le jeu
+  addEventListener('resize', onSize); document.addEventListener('visibilitychange', onHide); addEventListener('keydown', onKey, true); if (a && a.state !== 'running') await Promise.race([a.resume(), new Promise(f => setTimeout(f, 600))]).catch(() => {}); if (a && a.state !== 'running') buf = null; start(); return finished;   // son bloqué par le navigateur : le film avance quand même
 }
 
 /* ---------- ambiance de Noël du salon : une guirlande sous la barre et quelques flocons ---------- */

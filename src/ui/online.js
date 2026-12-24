@@ -159,7 +159,7 @@ export function renderOnline() {
   setStage($('onStage'), [...people.filter(e => e.me), ...people.filter(e => !e.me), ...botsShown], mapId);
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''}${e.bot ? ' : bot' : STATE_TXT[e.state] ? ' : ' + STATE_TXT[e.state] : ''}</li>`).join('');   // pour les lecteurs d'écran
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;
-  localCols = cols; localWorn = worn; localMap = mapId; drawLocal(humans, cap, skinOf, off);
+  PEOPLE.list = people.filter(p => p.state !== 'bot' && !p.bot); localCols = cols; localWorn = worn; localMap = mapId; drawLocal(humans, cap, skinOf, off);
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
   $('dkBots').hidden = client; $('dkBots').classList.toggle('none', !bots);
   $('botN').textContent = bots ? `🤖 ${bots} bot${bots > 1 ? 's' : ''}` : '🤖 Bot';
@@ -309,6 +309,7 @@ export async function enterHome() {
 }
 const joinFriend = () => joinCode($('onCode').value.trim().toUpperCase());
 // rejoindre un salon (code tapé, lien, ou bouton « Rejoindre » d'un ami) : une fois dedans, on arrive au salon
+export const PEOPLE = { list: [] };   // ceux du salon (avec leur tenue), pour le coin du feu
 export async function joinCode(code) {
   if (code.length < 4) { NET.status = 'Entre le code du salon de ton ami.'; renderOnline(); return false; }
   if (code === NET.code) { show('scrOnline'); return true; }

@@ -1,5 +1,17 @@
 # Historique des versions
 
+## 28.8 — Au coin du feu
+- **La cheminée** : un salon cosy avec son feu, à ouvrir depuis le salon. Elle lance des points (1, 2 ou 3) et, très rarement, un corail. 120 points par jour au plus, en y restant toute la journée.
+- **Bots débloqués** : ils ne restent plus coincés sous une plateforme ou contre un mur (Château, Épervier en bas à droite, Favelas, Épave, Neige).
+- **Épervier** : les petits bouts qui gênaient sont retirés, la plateforme du milieu est décalée. **Parcours** : un mur en plus et un passage ouvert ; la souris n'est plus projetée dans les pics en traversant une plateforme hachurée.
+- **Points** : Parcours selon le temps (la souris en gagne de plus en plus, le chat de moins en moins), Dropper dégressif (le premier arrivé gagne nettement plus), Drapeau × 0,4, tournoi refait avec les points de ligue qui s'ajoutent à chaque manche.
+- **Tournoi** : podium de glace entre les manches, réservé aux joueurs (les bots n'y montent que s'il y a un seul joueur) ; nouveau bandeau au salon.
+- **Historique des parties** avec les points gagnés, et **films** des 15 dernières parties jouées sur l'appareil.
+- **Fin de saison** : podium animé de la ligue et bilan du joueur.
+- **Boutique** : le pack en avant ; les traînées tombent et se posent au sol.
+- **Fin de partie** : les boutons restent toujours visibles, le détail des points défile au-dessus.
+- **Trailer** : la musique s'entend aussi sur iPhone en silencieux.
+
 ## 28.7 — Rejoindre un ami, même en 4G/5G
 - **Liaison de dernier recours** : quand deux appareils n'arrivent pas à se joindre directement, la partie passe par le serveur du jeu au bout de quelques secondes (un peu moins fluide). Les deux doivent avoir la 28.7.
 

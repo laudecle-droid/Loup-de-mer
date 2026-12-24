@@ -15,6 +15,7 @@ import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
 import { renderEndReady, showLobby } from './online.js';
 import { renderWatch, watchToPlay } from './watch.js';
+import { replayEnd } from './replay.js';
 import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
 export let current = 'scrOnline';
@@ -67,6 +68,7 @@ export function stopOrMenu() {
 export function buildResults() {
   const r = G.mode.results();
   tourRecord(r);
+  replayEnd(r);
   // statistiques locales (base de la progression)
   if (!NET.watch) recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
   if (NET.watch) $('endPts').innerHTML = '👁 Tu regardais cette partie.'; else reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue

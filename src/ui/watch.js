@@ -36,7 +36,7 @@ export async function watchToPlay() {
 // bandeau « Tu regardes… » pendant la partie, œil et nombre de spectateurs pour ceux qui jouent
 export function renderWatch() {
   const live = document.body.classList.contains('ingame'), n = NET.role === 'host' ? NET.specs.length : NET.watchers || 0;
-  $('watchBar').hidden = !(NET.watch && live);
+  $('watchBar').hidden = !(NET.watch && live) || !!(NET.link && NET.link.replay);
   if (NET.watch) { $('watchTxt').innerHTML = `👁 Tu regardes <b>${who()}</b>`; $('watchWho').textContent = NET.watchName || 'ton ami'; $('watchSt').textContent = NET.role ? 'La prochaine partie s’affichera ici toute seule.' : 'Connexion…'; }
   $('eyes').hidden = NET.watch || !live || !n || !NET.role; $('eyes').textContent = `👁 ${n}`; $('eyes').title = `${n} spectateur${n > 1 ? 's' : ''}`;
 }

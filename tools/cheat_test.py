@@ -86,9 +86,9 @@ D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
 ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 75, 'touches impossibles : ramenées à la durée')
-DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [18, 10, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 10 + 3 au premier + 5 au fond, 5 + 5 ; seul, pas de bonus du premier')
-P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, 0], [1, 2 if cat else 1, int(not cat), 0, 1, 0]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
-ok([P(True, s) for s in (10, 52, 90, 300)] == [[10, .9], [6.1, 4.6], [2, 8], [2, 8]], f'Parcours : le chat de moins en moins, la souris de plus en plus {[P(True, s) for s in (10, 52, 90, 300)]}')
+DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [23, 9.5, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 18 au premier + 5 au fond, puis 4,5 + 5 ; seul, pas de bonus de place')
+P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, sec], [1, 2 if cat else 1, int(not cat), 0, 1, sec]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
+ok([P(True, s) for s in (4, 12, 33, 300)] == [[10, 0], [8, 2], [4, 6], [1, 9]], f'Parcours : le chat perd 1 point toutes les 5 s, la souris en gagne 1 {[P(True, s) for s in (4, 12, 33, 300)]}')
 ok(P(False, 40) == [0, 10], 'Parcours : perle rapportée, 10 pour la souris, rien pour le chat')
 # records du Dropper : temps possible et cohérent avec l'horloge du serveur
 def drop(c, real, cent):

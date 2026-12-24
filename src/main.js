@@ -18,6 +18,7 @@ import { held, initKeyboard } from './input/keyboard.js';
 import { initAccountUI } from './account/ui.js';
 import { initAdmin, openAdmin } from './account/admin.js';
 import { initDebug } from './ui/debug.js';
+import { initFeu } from './ui/feu.js';
 import { initFriends } from './account/friends.js';
 import { initInstall } from './ui/install.js';
 import { initIntro } from './ui/intro.js';
@@ -27,6 +28,8 @@ import { initMusic } from './core/music.js';
 import { initMusicUI } from './ui/musicpanel.js';
 import { initNoel } from './ui/noel.js';
 import { initOnline, renderOnline } from './ui/online.js';
+import { initRecap } from './ui/recap.js';
+import { initReplay } from './ui/replay.js';
 import { initReport } from './account/report.js';
 import { initSeason } from './account/season.js';
 import { initSeasonUI } from './ui/season.js';
@@ -67,7 +70,7 @@ initBackgroundBeat();
 initSeats(renderOnline);
 initFriends();
 initLeague();
-initMusic(); initMusicUI(); initAdmin(); initReport(); initSeason(); initSeasonUI(); initNoel();
+initMusic(); initMusicUI(); initAdmin(); initReport(); initSeason(); initSeasonUI(); initNoel(); initFeu(); initReplay(); initRecap();
 boot();
 initIntro();   // écran de chargement, trailer à la première visite, ambiance de Noël
 initAccount();   // comptes : en dernier, le jeu est déjà jouable pendant le chargement

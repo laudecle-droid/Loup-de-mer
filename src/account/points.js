@@ -2,7 +2,7 @@
 // Sert à additionner les points pendant un tournoi et à les montrer pendant la partie. Les vrais points de ligue, eux, sont toujours
 // calculés par le serveur.
 export const BAR = { loup_touch: 3, loup_free: 5, loup_place: 10, ep_catch: 3, ep_all: 10, ep_nest: 3, ep_mult: 1.5, dr_div: 2, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5,
-  dp_top: 18, dp_end: 3, pa_win: 10, pa_step: 5, nb: .1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
+  dp_top: 18, dp_end: 5, pa_win: 10, pa_step: 5, nb: .1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
 let bar = BAR;
 export const setBar = b => { bar = Object.assign({}, BAR, b || {}); };   // celui du serveur, si l'administrateur l'a changé
 const r1 = v => Math.round(v * 10 + 1e-7) / 10;

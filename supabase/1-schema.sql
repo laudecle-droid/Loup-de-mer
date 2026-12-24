@@ -133,7 +133,7 @@ update public.league_settings set bar = bar - 'pa_win' - 'pa_lever' - 'pa_pearl'
 update public.league_settings set bar = bar - 'pa_win' - 'pa_min' - 'pa_time' - 'dp_place' - 'dp_first' - 'dp_end', mode_mult = mode_mult || '{"drapeau":0.4}', v = 7 where v < 7;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
 as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":3,"ep_mult":1.5,"dr_div":2,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":3,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -739,6 +739,13 @@ as $$ select jsonb_build_object('bar', public.ldm_bar(), 'human_w', s.human_w, '
   from public.league_settings s where id = 1 $$;
 create or replace function public.set_private(p_on boolean) returns boolean language sql security definer set search_path = public
 as $$ update public.profiles set private = coalesce(p_on, false) where id = auth.uid() returning private $$;
+-- mes dernières parties : quand, quel mode, ma place, mes points et leur détail
+create or replace function public.my_games(p_n int default 40) returns jsonb language sql stable security definer set search_path = public
+as $$ select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'at', q.done_at, 'mode', q.mode, 'map', q.map, 'sec', q.sec, 'n', q.humans + q.bots, 'bots', q.bots, 'online', q.online, 'tour', case when q.tour is null then null else q.tour_n || '/' || q.tour_of end,
+      'place', (select (e->>1)::int from jsonb_array_elements(coalesce(q.rows, '[]')) e where (e->>0)::int = q.slot limit 1), 'pts', coalesce(q.pts, 0), 'why', q.why, 'detail', q.detail,
+      'with', (select coalesce(jsonb_agg(p.pseudo), '[]') from public.ticket_players o join public.profiles p on p.id = o.user_id where o.ticket = q.id and o.user_id <> auth.uid())) order by q.done_at desc), '[]')
+  from (select t.*, tp.slot, tp.pts, tp.why, tp.detail from public.ticket_players tp join public.tickets t on t.id = tp.ticket where tp.user_id = auth.uid() and t.done_at is not null and t.rows is not null order by t.done_at desc limit least(100, greatest(1, p_n))) q $$;
+revoke execute on function public.my_games(int) from public, anon; grant execute on function public.my_games(int) to authenticated;
 create or replace function public.my_summary() returns jsonb language sql stable security definer set search_path = public
 as $$
   select jsonb_build_object(

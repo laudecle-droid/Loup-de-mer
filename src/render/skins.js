@@ -102,8 +102,8 @@ function drawExtras(c) {
     while (H.length > 2 && T - H[0].t > .5) H.shift();
     if (L.trail) {
       const life = TRAIL_LIFE[L.trail] || .9, step = L.trail === 't-pas' ? 17 : 11;
-      if (!hide && p.onGround && Math.abs(x - (L.lx ?? x + 99)) > step) { L.lx = x; if (dirt.length < 14) dirt.push({ x: x - p.face * 7, y, t: T, q: Math.random(), d: p.face }); }
-      for (let i = dirt.length - 1; i >= 0; i--) { const d = dirt[i], k = (T - d.t) / life; if (k >= 1 || k < 0) { dirt.splice(i, 1); continue; } c.save(); c.translate(d.x, d.y); drawPuff(c, L.trail, k, d.q, d.d); c.restore(); }
+      if (L.trail === 't-pas' ? !hide && p.onGround && Math.abs(x - (L.lx ?? x + 99)) > step : !hide && Math.hypot(x - (L.lx ?? x + 99), y - (L.ly ?? y)) > step) { L.lx = x; L.ly = y; if (dirt.length < 26) { const x0 = x - p.face * 7; dirt.push({ x: x0, y, t: T, q: Math.random(), d: p.face, f: floorUnder(x0 - p.face * 8, y) - y }); } }
+      for (let i = dirt.length - 1; i >= 0; i--) { const d = dirt[i], a = T - d.t; if (a >= life || a < 0) { dirt.splice(i, 1); continue; } c.save(); c.translate(d.x, d.y); drawPuff(c, L.trail, a, d.q, d.d, d.f); c.restore(); }
     }
     if (L.pet && !hide && H.length) {   // l'animal refait le chemin de son joueur, un tiers de seconde plus tard, et s'arrête juste derrière lui
       const q = H.find(h => T - h.t <= .3) || H[0], stop = Math.abs(q.x - x) < 24 && q.g && Math.abs(q.y - y) < 4, tx = stop ? x - p.face * 22 : q.x, on = stop && G.players.length ? solidUnder(tx, y) : true;
@@ -112,6 +112,8 @@ function drawExtras(c) {
     }
   }
 }
+// le sol sous un point : c'est là que retombent les traînées
+function floorUnder(x, y) { let f = G.map.H; for (const s of G.solids) if (!s.off && s.kind !== 'wall' && s.kind !== 'gate' && x > s.x && x < s.x + s.w && s.y >= y - 3 && s.y < f) f = s.y; for (const l of G.map.slopes) if (x > l.x1 && x < l.x2) { const v = l.y1 + (x - l.x1) * (l.y2 - l.y1) / (l.x2 - l.x1); if (v >= y - 6 && v < f) f = v; } return f; }
 const solidUnder = (x, y) => G.solids.some(s => !s.off && s.kind !== 'wall' && x > s.x + 4 && x < s.x + s.w - 4 && Math.abs(s.y - y) < 5) || y >= G.map.H - 4;
 
 export function drawPlayers(c) {

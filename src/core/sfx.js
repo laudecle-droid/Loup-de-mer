@@ -31,9 +31,12 @@ export const sfx = {
     [277, 349, 415, 554, 698, 831, 1109].forEach((f, i) => bell(f, 1.55 + i * .07, 2.8, .15)); [69, 139, 208, 277].forEach(f => note(f, 1.55, 3, .13, 'sawtooth')); for (let i = 0; i < 10; i++) bell(1661 + (i * 397) % 1400, 2 + i * .13, .7, .06);
   },
 };
+// le feu lance un point : une étincelle ; un corail : des clochettes de cristal, lentes et précieuses
+sfx.spark = (n = 1) => { noise(0, .18, .12, 2600, 900); [880, 1175, 1568].slice(0, n).forEach((f, i) => { note(f, .06 + i * .09, .5, .11, 'triangle'); note(f * 2, .06 + i * .09, .3, .035); }); };
+sfx.jewel = () => { noise(0, 1.6, .05, 5200, 9000); [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(f, i * .13, 2.4, .11)); [523, 659, 784].forEach(f => note(f, .65, 2.6, .05)); for (let i = 0; i < 14; i++) bell(2093 + (i * 523) % 2100, .9 + i * .11, .9, .028); };
 // sons enregistrés (dossier audio/) : chargés à la première demande, gardés décodés
 const files = {};
-export function sample(name) { return files[name] = files[name] || (async () => { const a = ac(); if (!a) return null; try { const r = await fetch(`./audio/${name}.mp3`); return r.ok ? await a.decodeAudioData(await r.arrayBuffer()) : null; } catch (e) { return null; } })(); }
+export function sample(name) { return files[name] = files[name] || (async () => { const a = ac(); if (!a) return null; try { const r = await fetch(`./audio/${name}.mp3`); if (r.ok) return await a.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* réseau coupé */ } files[name] = null; return null; })(); }   // un échec n'est pas gardé : on réessaiera
 let lastPlay = {};
 const live = {};   // sons en cours, pour pouvoir les fondre
 const stopAt = {};
@@ -47,5 +50,11 @@ sfx.fade = (name, len = .5) => {
   const a = ctx; stopAt[name] = performance.now() / 1000; if (!a || !live[name]) return;
   for (const { s, g } of live[name]) { const t = a.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + len); try { s.stop(t + len + .02); } catch (e) { /* déjà fini */ } }
   live[name].clear();
+};
+// une boucle sans coupure (le feu) : la boucle va de .2 s à la fin moins .2 s, le mp3 déborde des deux côtés. Rend de quoi la régler et l'arrêter
+sfx.loop = async (name, v = .8) => {
+  const a = ac(), b = a && await sample(name); if (!b) return null; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = b.duration - .25;
+  const set = (k = 1) => { g.gain.cancelScheduledValues(a.currentTime); g.gain.setTargetAtTime(v * k * vol(), a.currentTime, .5); }; g.gain.value = 0; s.connect(g).connect(a.destination); s.start(0, .2 + Math.random() * 20); set();
+  return { set, stop() { g.gain.setTargetAtTime(0, a.currentTime, .25); setTimeout(() => { try { s.stop(); } catch (e) { /* déjà arrêté */ } }, 1500); } };
 };
 export const audioCtx = () => ac();

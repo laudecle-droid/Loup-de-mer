@@ -1,7 +1,7 @@
 import { $, esc, mulberry32, rr } from '../core/util.js';
 import { ACC, rpc } from '../account/account.js';
 import { BASE_DANCE, CARTES, CHESTS, ITEMS, MAP_SKIN, OFFERS, PASS, RAR, SEASON, SLOTS, levelAt, levelGift, levelPts } from '../cosmetics/catalog.js';
-import { DANCE_T, coralIcon, drawBadge, drawChest, drawCoins, drawFrame, drawItem, drawLook, drawPuff } from '../cosmetics/extras.js';
+import { DANCE_T, coralIcon, drawBadge, drawChest, drawCoins, drawFrame, drawItem, drawLook, drawTrail } from '../cosmetics/extras.js';
 import { FR } from '../account/friends.js';
 import { MODES } from '../modes/index.js';
 import { SEA, act, has, loadSeason, onSeason, saveOutfit } from '../account/season.js';
@@ -98,7 +98,7 @@ function drawStand(t) {
   const r = mulberry32(5); for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc((r() * W + Math.sin(t * .6 + i) * 10 + W) % W, (r() * H + t * (10 + r() * 16)) % H, .8 + r() * 1.8, 0, 7); c.fill(); }
   const fy = H * .8, k = Math.min(W / 74, H / 66), col = ITEMS[D.color], m = mine(); c.fillStyle = '#eef5ff'; c.beginPath(); c.ellipse(W / 2, H, W * .75, H * .2, 0, 0, 7); c.fill();
   g = c.createLinearGradient(0, fy, 0, fy + k * 9); g.addColorStop(0, '#ff6b74'); g.addColorStop(1, '#8f1c2b'); c.fillStyle = g; c.beginPath(); c.ellipse(W / 2, fy + k * 5, k * 20, k * 5, 0, 0, 7); c.rect(W / 2 - k * 20, fy, k * 40, k * 5); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(W / 2, fy, k * 20, k * 4.6, 0, 0, 7); c.fill(); c.strokeStyle = '#ffcf4a'; c.lineWidth = 2; c.stroke();
-  if (D.trail) for (let i = 0; i < 6; i++) { const a = (t * .8 + i / 6) % 1; c.save(); c.translate(W / 2 - k * (9 + a * 20), fy); c.scale(k, k); drawPuff(c, D.trail, a, (i * .37) % 1, 1); c.restore(); }
+  if (D.trail) { c.save(); c.translate(W / 2 - k * 4, fy); c.scale(k, k); drawTrail(c, D.trail, t, 22); c.restore(); }
   c.save(); c.translate(W / 2 - k, fy + 1); const dn = D.dance || BASE_DANCE.id, dt = Math.max(0, t - danceT); const fit = fitOn(D); if (!D.body && has(CARTES[0])) fit.body = CARTES[Math.floor(t / 1.5) % 3];   // auto : on montre les modèles tour à tour
   drawLook(c, { fit, pet: D.pet, color: col ? col.hex : m.color, dark: col ? col.dk : m.dark }, 1, k, t, { pet: true, sy: 1 + Math.sin(t * 2) * .012, dance: dt < DANCE_T[dn] * 2 ? dn : null, dt }); c.restore();
   const name = ACC.prof ? ACC.prof.pseudo : '', fs = Math.max(13, H * .055); c.font = `800 ${fs}px system-ui,sans-serif`; const w = c.measureText(name).width + 26, y = H * .07; if (D.badge) drawBadge(c, D.badge, W / 2 - w / 2, y, w, fs * 1.7, t); else { c.fillStyle = 'rgba(6,22,32,.75)'; rr(c, W / 2 - w / 2, y, w, fs * 1.7, fs * .85); c.fill(); }
@@ -139,13 +139,16 @@ function snowBg(cv) {
 }
 
 /* ---------- boutique ---------- */
+// le pack, en grand tout en haut : ce qu'il contient, pièce par pièce, et son prix
+const hero = (o, got) => `<button class="pkH${got || SEA.coral >= o.price ? '' : ' poor'}" data-see="${o.id}"><span class="pkA">${o.pack.map((e, i) => `<i class="r${giftRar(e)}${i ? '' : ' big'}">${cell(giftId(e), true)}</i>`).join('')}</span>
+  <span class="pkT"><small>Pack</small><b>${esc(o.name.replace(/^Pack /, ''))}</b><ul>${o.pack.map(e => `<li class="r${giftRar(e)}">${esc(giftName(e))}</li>`).join('')}</ul>${got ? '<em>✓ Obtenu</em>' : `<u>${coral(o.price)}</u>`}</span></button>`;
 function shop() {
   const box = $('shpBox'), s = SEA.season; if (gate(box, 'La boutique')) return; if (!s || s.over) { box.innerHTML = '<section class="pn lone"><h2>La boutique ferme entre deux saisons</h2><p>Tes objets restent dans ton casier.</p></section>'; return; }
   const L = [...Object.values(ITEMS).filter(i => i.src === 'shop' && i.season === s.id), ...OFFERS].sort((a, b) => b.price - a.price || (a.slot || '').localeCompare(b.slot || '')), rar = o => o.rar || o.chest;
   const owned = o => o.pack ? o.pack.some(e => e.i && has(e.i)) : has(o.id);
   const card = o => `<button class="si r${rar(o)}${!owned(o) && SEA.coral < o.price ? ' poor' : ''}" data-see="${o.id}">${cell(o.id, true)}<span><b>${esc(o.name)}</b>${owned(o) ? '<em>✓ Obtenu</em>' : coral(o.price)}</span></button>`;
-  const une = L.filter(o => o.price >= 70), rest = L.filter(o => !une.includes(o)), sec = (t, l, k = '') => l.length ? `<section class="shSec">${t ? `<h3>${t}</h3>` : ''}<div class="vit${k}">${l.map(card).join('')}</div></section>` : '', of = (...k) => rest.filter(o => k.includes(o.slot));
-  box.innerHTML = `${chestBar()}<section class="shHd"><h2>Boutique</h2><small>${until()}</small></section>${sec('', une, ' une')}${sec('Tenues', of('body'))}${sec('Accessoires', of('head', 'face', 'neck', 'feet'))}${sec('Compagnons', of('pet'))}${sec('Cadres et traînées', of('frame', 'trail', 'badge', 'color', 'dance'))}${sec('Coffres', rest.filter(o => o.chest))}`;
+  const pk = L.find(o => o.pack), une = L.filter(o => o.price >= 70 && o !== pk), rest = L.filter(o => !une.includes(o) && o !== pk), sec = (t, l, k = '') => l.length ? `<section class="shSec">${t ? `<h3>${t}</h3>` : ''}<div class="vit${k}">${l.map(card).join('')}</div></section>` : '', of = (...k) => rest.filter(o => k.includes(o.slot));
+  box.innerHTML = `${chestBar()}<section class="shHd"><h2>Boutique</h2><small>${until()}</small></section>${pk ? hero(pk, owned(pk)) : ''}${sec('', une, ' une')}${sec('Tenues', of('body'))}${sec('Accessoires', of('head', 'face', 'neck', 'feet'))}${sec('Compagnons', of('pet'))}${sec('Cadres et traînées', of('frame', 'trail', 'badge', 'color', 'dance'))}${sec('Coffres', rest.filter(o => o.chest))}`;
   icons(box); goAim(box); wakeSeason();
 }
 // venu du raccourci du salon : on va droit à l'objet, qui s'illumine un instant

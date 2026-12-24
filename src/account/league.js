@@ -4,6 +4,7 @@ import { ITEMS } from '../cosmetics/catalog.js';
 import { MODE_LIST } from '../modes/index.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { SEA, myLook } from './season.js';
+import { drawHistory } from '../ui/replay.js';
 import { drawLook } from '../cosmetics/extras.js';
 import { fitOn } from '../cosmetics/looks.js';
 import { fpts, openAccount } from './ui.js';
@@ -91,6 +92,6 @@ function draw() {
       ${rows.length ? `<div class="lgPod">${[1, 0, 2].filter(i => top[i]).map(i => `<div class="pl p${i + 1}${top[i].me ? ' me' : ''}">${av(top[i])}<b>${nm(top[i])}</b><small>${fpts(top[i].pts)} pts</small><div class="bk">${['🥇', '🥈', '🥉'][i]}</div></div>`).join('')}</div>` : '<p class="frEmpty">Personne n’a encore de points sur cette période. Sois le premier !</p>'}
       <div class="lgList">${rows.slice(3).map(x => `<div class="lr${x.me ? ' me' : ''}"><span class="n">${x.rank}</span>${av(x)}<span class="pn2">${nm(x)}${x.me ? ' (toi)' : ''}</span><span class="g">${x.games} partie${x.games > 1 ? 's' : ''}</span><b>${fpts(x.pts)} pts</b></div>`).join('')}</div>
       <p class="lgCrown">👑 ${period === 'week' ? 'Gagnant de la semaine dernière' : 'Grand gagnant du mois dernier'} : ${w ? `<b>${nm(w)}</b>, ${fpts(w.pts)} points` : 'personne pour l’instant'}</p></section>
-    <div class="lgSide">${meHTML(c, data.sum, data.rules)}${rulesHTML(data.rules)}</div></div>`;
-  dress();
+    <div class="lgSide">${meHTML(c, data.sum, data.rules)}<section class="pn hist" id="histBox"></section>${rulesHTML(data.rules)}</div></div>`;
+  dress(); drawHistory($('histBox'));
 }

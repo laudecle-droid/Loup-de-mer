@@ -96,4 +96,15 @@ F.run("update public.seasons set ends_on = public.ldm_today() - 1;")
 ok(rpc(A, 'buy_item', p_id='t-miettes')['error'] == 'closed' and rpc(A, 'my_season')['season']['over'], 'saison finie : plus d’achats'); pts(B, 4300, 'public.ldm_today() - 2'); ok('gift' in rpc(B, 'claim_level', p_n=35), 'pendant 7 jours, on réclame encore ses paliers')
 F.run("update public.seasons set ends_on = public.ldm_today() - 9;"); m = rpc(A, 'my_season'); ok(m['season'] is None and 's-epices' in m['items'], 'saison passée : les objets restent')
 F.run(f"update public.profiles set banned = true where id = {F.q(A['sub'])};"); ok(rpc(A, 'my_season')['error'] == 'banned', 'compte suspendu : refusé')
+# le coin du feu : un premier point dans la minute et demie, rien en martelant, rien après une absence, 120 par jour au plus
+F.run("update public.seasons set starts_on = public.ldm_today() - 40, ends_on = public.ldm_today() + 5;"); W = user('Feu'); r = rpc(W, 'fire_sit'); ok(r['p'] == 0 and r['cap'] == 120 and r['wait'] <= 60, f'coin du feu : on s’assoit {r}')
+ok(all(rpc(W, 'fire_sit')['p'] == 0 for _ in range(20)), 'appels à répétition : rien de plus')
+late = lambda b='5 seconds': F.run(f"update public.fires set next_at = now() - interval '1 second', beat = now() - interval '{b}' where user_id = {F.q(W['sub'])};")
+late(); r = rpc(W, 'fire_sit'); ok(r['p'] in (1, 2, 3) or r['c'] == 1, f'le feu lance un lot {r}'); late('3 minutes'); ok(rpc(W, 'fire_sit')['p'] == 0, 'absent trois minutes : l’attente recommence')
+got = [0, 0]
+for _ in range(140): late(); r = rpc(W, 'fire_sit'); got[0] += r['p']; got[1] += r['c']
+ok(r['today'] == 120 and r['full'] and r['p'] == 0 and got[1] <= 1, f"plafond : {r['today']} points dans la journée, {got[1]} corail"); ok(float(sql(f"select sum(pts) from public.points where user_id = {F.q(W['sub'])} and mode = 'feu'")) == 120, 'les points comptent pour la ligue et le pass')
+# fin de saison : podium et récap
+U = user('Una'); pts(U, 300); pts(user('Deux'), 90); r = rpc(U, 'season_recap', p_now=True); ok(r['me']['pts'] >= 300 and r['top'][0]['pts'] >= r['top'][-1]['pts'] and r['me']['rank'] >= 1, f"récap de saison : {r['me']['pts']} points, {r['me']['rank']}e sur {r['players']}"); ok(rpc(U, 'season_recap') is None, 'saison pas finie : rien à montrer')
+F.run("update public.seasons set ends_on = public.ldm_today() - 1, starts_on = public.ldm_today() - 60;"); ok(rpc(U, 'season_recap')['name'] == 'Banquise Party', 'saison finie : le récap est prêt')
 print('Saison : tout est bon.' if not bad else f'{bad} échec(s)'); sys.exit(1 if bad else 0)
