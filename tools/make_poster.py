@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refait les images de l'écran de chargement (img/) à partir de la scène 3D du trailer : décor, persos du fond, persos de devant. Usage : python3 tools/make_poster.py"""
+"""Refait les images de l'écran de chargement (img/) à partir de la scène 3D du trailer : décor, persos du fond, persos de devant, et le titre. Usage : python3 tools/make_poster.py"""
 import asyncio, base64, io, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from _lib import CHROME, serve
@@ -16,5 +16,8 @@ async def main():
                 d = await g.evaluate("([t, k]) => { f.poster(t, k); return document.getElementById('c').toDataURL('image/png'); }", [tall, k]); im = Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).resize((w, h), 3)
                 (im.convert('RGB') if k == 0 else im).save(f"{HERE}/../img/saison-1{'-tel' if tall else ''}-{k}.webp", quality=80, method=6)
             await g.close()
+        # le titre taillé dans la banquise (écran de chargement) : même dessin que dans le trailer (src/ui/logo.js)
+        g = await b.new_page(); await g.goto(base + '/manifest.webmanifest')
+        d = await g.evaluate("async () => { const L = await import('/src/ui/logo.js'), c = document.createElement('canvas'); L.drawLogo(c, false, 1); return c.toDataURL(); }"); Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).resize((1100, 362), 3).save(f'{HERE}/../img/titre.webp', quality=86, method=6); await g.close()
     srv.shutdown()
 asyncio.run(main())

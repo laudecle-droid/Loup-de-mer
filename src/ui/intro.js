@@ -3,6 +3,7 @@ import { MUS, hold } from '../core/music.js';
 import { SEASON } from '../cosmetics/catalog.js';
 import { audioCtx, sample, sfx } from '../core/sfx.js';
 import { current } from './screens.js';
+import { drawLogo } from './logo.js';
 import { settings } from '../core/state.js';
 // L'arrivée dans le jeu : l'écran de chargement de la saison, le trailer 3D (une fois par appareil et par saison), et l'ambiance de Noël du salon.
 const KEY = 'ldm-trailer-' + SEASON.id, day = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Paris' }), inSeason = () => day() >= SEASON.from && day() <= SEASON.to;
@@ -10,7 +11,8 @@ const seen = () => { try { return !!localStorage.getItem(KEY); } catch (e) { ret
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function initIntro() {
   const el = $('load'), q = new URLSearchParams(location.search), bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 520); }; ambiance();
-  if (!el) return; if (navigator.webdriver && !q.has('intro')) { el.remove(); return; }   // les tests n'attendent pas
+  if (!el) return;
+  if (navigator.webdriver && !q.has('intro')) { el.remove(); return; }   // les tests n'attendent pas
   el.classList.add('ready');
   if (seen() || !inSeason() || q.has('salon') || q.has('code')) { setTimeout(bye, Math.max(0, 900 - performance.now())); return; }
   $('loadGo').hidden = false; $('loadBar').hidden = true;
@@ -23,30 +25,34 @@ let busy = false;
 export async function playTrailer() {
   if (busy) return; busy = true; hold(true); const box = document.createElement('div'); box.id = 'film';
   box.innerHTML = `<canvas></canvas><div class="fmWhite"></div><button class="ghost fmSkip">Passer ⏭</button>
-    <div class="fmEnd"><h1>Loup <small>de</small> Mer</h1><p>Saison ${SEASON.id}</p><h2>${SEASON.name}</h2><div class="row"><button class="ghost" data-fm="again">↻ Revoir</button><button class="big" data-fm="go">Jouer</button></div></div>`;
+    <div class="fmEnd"><h1 class="fmLogo" aria-label="Loup de Mer"></h1><p>Saison ${SEASON.id} · ${SEASON.name}</p><div class="row"><button class="ghost" data-fm="again">↻ Revoir</button><button class="big" data-fm="go">Jouer</button></div></div>`;
   const cv = box.querySelector('canvas'), white = box.querySelector('.fmWhite'), a = audioCtx(); let film = null, F = null, raf = 0, src = null, t0 = 0, slow = 0, dpr = Math.min(1.75, devicePixelRatio || 1), prev = 0, played = {};
   const gain = a && a.createGain(); if (gain) { gain.gain.value = MUS.off ? 0 : ((settings.music ?? 4) / 10) ** 1.6 * 1.1; gain.connect(a.destination); }
   const now = () => a && src ? a.currentTime - t0 : performance.now() / 1000 - t0, size = () => film.size(box.clientWidth, box.clientHeight, dpr);
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (src) try { src.stop(); } catch (e) { /* déjà fini */ } src = null; };
   let buf = null, done; const finished = new Promise(f => { done = f; });
   const close = () => { stop(); sfx.fade('foule'); removeEventListener('resize', onSize); document.removeEventListener('visibilitychange', onHide); removeEventListener('keydown', onKey, true); box.classList.add('out'); setTimeout(() => { if (film) film.dispose(); box.remove(); }, 450); busy = false; hold(false); done(); };
-  const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; box.classList.add('end'); };
-  const onSize = () => { if (film) { size(); if (!raf) film.draw(F.FILM.T); } }, onHide = () => { if (document.hidden && raf) end(); }, onKey = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { if (box.classList.contains('end')) close(); else end(); } else if ((e.code === 'Enter' || e.code === 'Space') && box.classList.contains('end')) { e.preventDefault(); close(); } };
+  // le titre tombe comme un bloc de banquise : au choc, l'image tremble et les fissures courent (images préparées avant)
+  const logo = box.querySelector('.fmLogo'); let marks = [];
+  const crackAt = k => [...logo.children].forEach((c, i) => { c.style.visibility = i === k ? 'visible' : 'hidden'; }), logos = () => { const tall = innerHeight > innerWidth; logo.classList.toggle('tall', tall); logo.replaceChildren(...[0, .4, .75, 1].map(k => { const c = document.createElement('canvas'); drawLogo(c, tall, k); return c; })); crackAt(box.classList.contains('end') ? 3 : 0); };
+  const title = anim => { box.classList.toggle('slam', !!anim); box.classList.add('end'); marks.forEach(clearTimeout); marks = []; if (!anim) { crackAt(3); return; } crackAt(0); marks = [[290, 1], [390, 2], [520, 3]].map(([ms, k]) => setTimeout(() => { crackAt(k); if (k === 1) sfx.poum(1); }, ms)); };
+  const end = () => { stop(); if (film) film.draw(F.FILM.T); white.style.opacity = 0; if (!box.classList.contains('end')) title(false); };
+  const onSize = () => { if (film) { size(); if ((innerHeight > innerWidth) !== logo.classList.contains('tall')) logos(); if (!raf) film.draw(F.FILM.T); } }, onHide = () => { if (document.hidden && raf) end(); }, onKey = e => { e.stopImmediatePropagation(); if (e.code === 'Escape') { if (box.classList.contains('end')) close(); else end(); } else if ((e.code === 'Enter' || e.code === 'Space') && box.classList.contains('end')) { e.preventDefault(); close(); } };
   // sons posés sur l'image : [instant, son, volume]
-  const FX = [[2.85, 'rires-1', .5], [4.2, 'rires-2', .35], [10, 'boule-de-neige', .6], [10.35, 'boule-de-neige', .5], [10.9, 'boule-de-neige', .4], [12.36, 'boule-de-neige', .5], [12.55, 'rires-1', .7], [16.8, 'rires-2', .5], [20.5, 'luge-neige', .5], [23.2, 'rires-1', .45], [25, 'luge-neige', .8], ...[30.9, 31.4, 31.8, 32.3, 32.9, 33.4].map((t, i) => [t, 'boule-de-neige', .4 + i * .08]), [34.15, 'boule-de-neige', 1.4], [37.4, 'rires-1', .6], [40.4, 'foule', .25]];
+  const B = 'boule-de-neige', FX = [[2.85, 'rires-1', .5], [4.2, 'rires-2', .35], [10.2, B, .5], [10.8, B, .5], [11.4, B, .5], [12.05, B, .7], [12.8, 'rires-1', .6], [14.5, 'luge-neige', .7], [16.7, B, .9], [16.9, 'rires-2', .5], [19.7, 'rires-1', .4], [21.8, 'luge-neige', .4], [24.5, B, 1.1], [24.75, B, .8], [26.2, B, .7], [26.8, B, .7], [27.4, B, .7], [28.7, 'luge-neige', .9], [31.4, 'rires-2', .4], ...[33, 33.2, 33.4, 33.6, 33.8, 34].map((t, i) => [t, B, .35 + i * .08]), [34.15, B, 1.4], [36.3, 'rires-1', .5], [40.5, B, 1.6], [41, 'foule', .25]];
   const start = () => {
-    box.classList.remove('end'); played = {}; slow = 0; prev = 0; if (a && buf) { src = a.createBufferSource(); src.buffer = buf; src.connect(gain); t0 = a.currentTime + .05; src.start(t0, F.FILM.music); } else t0 = performance.now() / 1000;
+    box.classList.remove('end', 'slam'); marks.forEach(clearTimeout); played = {}; slow = 0; prev = 0; if (a && buf) { src = a.createBufferSource(); src.buffer = buf; src.connect(gain); t0 = a.currentTime + .05; src.start(t0, F.FILM.music); } else t0 = performance.now() / 1000;
     const step = n => {
       const t = now(); if (t >= F.FILM.T) { raf = 0; end(); return; } raf = requestAnimationFrame(step); film.draw(Math.max(0, t));
       if (prev) { slow = slow * .94 + (n - prev) * .06; if (slow > 34 && t > 1.5 && dpr > .7) { dpr *= .78; slow = 18; size(); } } prev = n;   // appareil trop lent : on allège l'image
       white.style.opacity = t < .7 ? 1 - t / .7 : t > 33.95 && t < 36.4 ? Math.min(1, (t - 33.95) / .22) * (t > 34.7 ? 1 - (t - 34.7) / 1.7 : 1) : 0;
-      if (t > F.FILM.title) box.classList.add('end'); FX.forEach(([s, id, v], i) => { if (t >= s && !played[i]) { played[i] = 1; if (t - s < .4) sfx.play(id, v); } });
+      if (t > F.FILM.title && !box.classList.contains('end')) title(true); FX.forEach(([s, id, v], i) => { if (t >= s && !played[i]) { played[i] = 1; if (t - s < .4) sfx.play(id, v); } });
     }; raf = requestAnimationFrame(step);
   };
   box.querySelector('.fmSkip').onclick = end; box.addEventListener('click', e => { const b = e.target.closest('[data-fm]'); if (!b) return; if (b.dataset.fm === 'go') close(); else if (film) { stop(); start(); } });
   try {
     const [T, M, B] = await Promise.all([import('../../vendor/three.module.min.js'), import('../trailer/film.js'), sample('trailer')]); buf = B; F = M; film = F.buildFilm(T, cv); ['rires-1', 'rires-2', 'boule-de-neige', 'luge-neige'].forEach(sample);
-    document.body.appendChild(box); size(); for (const t of [2, 11, 15, 20, 30, 38]) { film.draw(t); await new Promise(requestAnimationFrame); }   // tout est préparé avant de commencer : pas d'à-coup
+    document.body.appendChild(box); size(); logos(); for (const t of [2, 11, 15, 16.5, 19, 22, 24.5, 27, 29, 30.8, 33.6, 38]) { film.draw(t); await new Promise(requestAnimationFrame); }   // tout est préparé avant de commencer : pas d'à-coup
   } catch (e) { console.warn('trailer', e); if (film) film.dispose(); busy = false; hold(false); return; }   // pas de 3D sur cet appareil : on entre dans le jeu
   addEventListener('resize', onSize); document.addEventListener('visibilitychange', onHide); addEventListener('keydown', onKey, true); start(); return finished;
 }

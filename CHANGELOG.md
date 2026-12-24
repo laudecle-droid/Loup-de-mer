@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.0 — La quête du bonhomme de neige
+- **Trailer** entièrement refait : les amis hissent une dalle à la corde pour faire de l'ombre au bonhomme de neige, puis gagnent un cristal de glace dans chacun des six modes ; les six cristaux forment le dôme qui le protège, et son étoile monte briller au-dessus de lui. Plus personne ne court dans le vide.
+- **Titre** géant, penché, taillé dans une banquise fissurée (trailer et écran de chargement).
+
 ## 27.9 — La cérémonie du tournoi
 - **Fin de tournoi** : les places se dévoilent une par une, de la dernière à la première, sous les projecteurs ; la couronne se pose sur la tête du vainqueur et suit sa danse ; bouton « Passer l'animation ».
 - **Podium** : marches en or, argent et bronze, noms au pied des marches (plus rien ne traverse un chapeau).
