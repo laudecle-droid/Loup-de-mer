@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.17 — Le fauteuil
+- **Coin du feu** : le fauteuil est redessiné (velours capitonné, oreilles, accoudoirs roulés, coussin, plaid écossais) ; le compteur montre les points du jour, sans le maximum.
+
 ## 28.16 — Un vrai feu de cheminée
 - **Coin du feu** refait d'après l'image de Clément : un lit de petites flammes fines et lumineuses, des bûches qui rougeoient sur une grille en fer, des braises dessous, un foyer en briques dorées par le feu.
 - **La pièce** : des murs en bois, comme dans un chalet.
