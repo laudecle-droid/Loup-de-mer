@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.5 — Les Nuages
+- **Épervier : deuxième carte, « Les Nuages »** : la toute première carte du mode (deux sorties à gauche, un trou à droite), en plein ciel, avec des nuages qui vident la niche de départ. Les courants d'air sont un décor pour l'instant.
+- **Perles refaites carte par carte** : faïence (Favelas), flocon d'aurore (Neige), perle dorée (Épave), ambre (Grand Arbre), plasma (Zone), soleil (Nuages). Celle des Favelas retrouve sa place sous le toit.
+- **Boutique épurée** : une vitrine par rayon ; le prix, l'achat et le cadeau sont dans la fiche de l'objet.
+- **Cadeaux** : un mot à soi (60 caractères), et une arrivée en parachute devant son personnage.
+- La rareté hadale devient rouge. Cerfs-volants des Favelas attachés à la colline.
+
 ## 28.4
 - **iPhone** : le jeu ne reste plus tout petit au milieu quand on tourne le téléphone (Safari donnait un moment la taille d'avant).
 - **Regarder un ami** : l'écran dit où en est la connexion, puis montre la partie, ou explique pourquoi c'est impossible, avec « Réessayer ». Elle n'est plus annulée en silence. Un téléphone sorti de veille se réinscrit tout de suite.

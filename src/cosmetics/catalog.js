@@ -7,7 +7,7 @@ export const RAR = [null,
   { id: 2, name: 'Mésopélagique', color: '#3fc9c0', dark: '#0f5a5c' },
   { id: 3, name: 'Bathypélagique', color: '#2f8fe0', dark: '#0f3d73' },
   { id: 4, name: 'Abyssale', color: '#ffd84a', dark: '#6e5200' },
-  { id: 5, name: 'Hadale', color: '#8a5cff', dark: '#2a1266' },
+  { id: 5, name: 'Hadale', color: '#ff3f56', dark: '#5c0618' },
 ];
 // emplacements de la tenue, dans l'ordre du casier. « body » : un habit ou un personnage entier.
 export const SLOTS = [

@@ -409,11 +409,11 @@ body.ingame #installBar{display:none}
    SAISON : casier, pass, boutique, coraux, coffres
    ========================================================= */
 .tabs button[hidden],.dk[hidden],.carou[hidden],.reveal[hidden]{display:none}
-.r0{--r:#8fb0bd;--rd:#27424d}.r1{--r:#d8b98a;--rd:#6b5230}.r2{--r:#3fc9c0;--rd:#0f5a5c}.r3{--r:#2f8fe0;--rd:#0f3d73}.r4{--r:#ffd84a;--rd:#6e5200}.r5{--r:#a883ff;--rd:#2a1266}
+.r0{--r:#8fb0bd;--rd:#27424d}.r1{--r:#d8b98a;--rd:#6b5230}.r2{--r:#3fc9c0;--rd:#0f5a5c}.r3{--r:#2f8fe0;--rd:#0f3d73}.r4{--r:#ffd84a;--rd:#6e5200}.r5{--r:#ff4a5f;--rd:#5c0618}
 .cor{display:inline-flex;align-items:center;gap:.1rem;font-weight:900;vertical-align:middle;margin-left:.15rem}.cor .ci{width:1.35em;height:1.35em}.coTab .ci{width:1.4rem;height:1.4rem}.coTab span{color:#ffb9ae}.tabs button.coTab.on span{color:var(--ink)}
 body.season .tabs button{padding:.42rem .72rem;gap:.3rem;font-size:.94rem}
 body.season #topBar{grid-template-columns:auto minmax(0,1fr) auto}body.season .tabs{justify-self:center}
-.rar{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.04rem;color:#081a22;background:var(--r);border-radius:99px;padding:.12rem .6rem}.rar.r5{color:#fff;background:linear-gradient(90deg,#6a3cff,#c79bff,#6a3cff)}
+.rar{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.04rem;color:#081a22;background:var(--r);border-radius:99px;padding:.12rem .6rem}.rar.r5{color:#fff;background:linear-gradient(90deg,#c30f2e,#ff7a5c,#c30f2e)}
 .it{display:block;width:100%;height:100%}
 .lone{max-width:34rem;margin:8vh auto;text-align:center;display:grid;justify-items:center;gap:.8rem}.lone .it{width:9rem;height:9rem}
 .chestBar{display:flex;align-items:center;gap:.8rem;width:100%;margin-bottom:.8rem;padding:.35rem .9rem;color:var(--foam);background:linear-gradient(90deg,rgba(255,216,74,.25),rgba(255,216,74,.06));border:2px solid #ffd84a;border-radius:1rem;font-size:1.02rem}.chestBar .it{width:2.9rem;height:2.3rem;flex:none}.chestBar b{flex:1;text-align:left}
@@ -569,3 +569,15 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 /* l'écran de chargement n'apparaît que complet (titre compris) : jamais un bout de l'un puis de l'autre */
 #load .ldT{opacity:0;transition:opacity .35s;animation:ldIn 0s 4s forwards}#load.vu .ldT{opacity:1}@keyframes ldIn{to{opacity:1}}
 .spin{width:2.6rem;height:2.6rem;margin:.2rem auto .6rem;border-radius:50%;border:.32rem solid rgba(255,255,255,.2);border-top-color:var(--aqua);animation:spn .8s linear infinite}.spin[hidden]{display:none}@keyframes spn{to{rotate:360deg}}#watchSt{max-width:34rem}
+/* boutique : une vitrine calme, un objet par case ; tout le reste (acheter, offrir) est dans la fiche */
+.shHd{align-items:baseline}.shSec{margin:1.3rem 0 0}.shSec>h3{margin:0 0 .55rem;font-size:1.05rem;font-weight:800;color:#dff6fa}
+.vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.4rem,1fr));gap:.7rem}.vit.une{grid-template-columns:repeat(4,minmax(0,1fr))}
+.si{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.35rem;height:12.6rem;padding:.7rem .8rem .65rem;border-radius:1.1rem;text-align:left;color:var(--foam);background:radial-gradient(ellipse 75% 60% at 50% 40%,color-mix(in srgb,var(--r) 34%,transparent),transparent),rgba(9,36,48,.92);box-shadow:inset 0 -.22rem 0 var(--r);transition:transform .15s,background-color .15s}
+.une .si{height:15.5rem}.si:hover{transform:translateY(-.2rem);background-color:rgba(16,54,70,.95)}.si .it{width:100%;height:100%;min-height:0}
+.si span{display:flex;align-items:end;justify-content:space-between;gap:.5rem;min-width:0}.si b{font-size:.92rem;line-height:1.15;font-weight:800;text-wrap:balance}.une .si b{font-size:1.1rem}.si .cor{flex:none;font-size:1rem;font-weight:900}.si em{flex:none;font-style:normal;font-weight:800;font-size:.8rem;color:#8ff0a4}.si.poor .cor{opacity:.55}
+.si.aim{animation:aim 1s ease-in-out 3}
+@media (orientation:portrait) and (max-width:700px){.vit{grid-template-columns:repeat(2,minmax(0,1fr))}.vit.une{grid-template-columns:repeat(2,minmax(0,1fr))}.si{height:11.4rem}}
+@media (max-height:480px) and (orientation:landscape){.si{height:10rem;padding:.5rem .65rem}.une .si{height:11.6rem}.vit{grid-template-columns:repeat(5,minmax(0,1fr))}.shSec{margin-top:.9rem}}
+.gvMsg{width:min(24rem,100%);font:inherit;font-weight:700;color:var(--foam);background:rgba(0,0,0,.3);border:2px solid var(--line);border-radius:.8rem;padding:.55rem .8rem;text-align:center;user-select:text;-webkit-user-select:text}.gvMsg:focus{border-color:var(--aqua);outline:0}.gvN button{font-size:.85rem}
+.gvCard{display:inline-block;margin:.2rem 0;padding:.5rem .9rem;border-radius:.9rem;background:#fffaf0;color:#3a2233;font-weight:800;line-height:1.3;rotate:-1.5deg;box-shadow:0 .25rem .9rem rgba(0,0,0,.35);overflow-wrap:anywhere}.gvCard small{display:block;color:#c03a4e;font-weight:800;opacity:1}
+#reveal .rvTxt canvas.ci{position:static;display:inline-block;width:1.35em;height:1.35em;vertical-align:-.3em}

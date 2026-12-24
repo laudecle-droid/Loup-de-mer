@@ -12,6 +12,7 @@ import { drawMini } from './minis.js';
 import { fitBar, show, showHooks } from './screens.js';
 import { loadRecords, recordsAfter } from '../account/records.js';
 import { openAccount } from '../account/ui.js';
+import { pack } from './noel.js';
 import { playTrailer } from './intro.js';
 import { reportHooks } from '../account/report.js';
 import { sfx } from '../core/sfx.js';
@@ -142,15 +143,15 @@ function shop() {
   const box = $('shpBox'), s = SEA.season; if (gate(box, 'La boutique')) return; if (!s || s.over) { box.innerHTML = '<section class="pn lone"><h2>La boutique ferme entre deux saisons</h2><p>Tes objets restent dans ton casier.</p></section>'; return; }
   const L = [...Object.values(ITEMS).filter(i => i.src === 'shop' && i.season === s.id), ...OFFERS].sort((a, b) => b.price - a.price || (a.slot || '').localeCompare(b.slot || '')), rar = o => o.rar || o.chest;
   const owned = o => o.pack ? o.pack.some(e => e.i && has(e.i)) : has(o.id);
-  box.innerHTML = `${chestBar()}<section class="shHd"><div><small>Boutique de la saison ${s.id} · ${until()}</small><h2>${esc(s.name)}</h2></div><p>Des objets qu’on ne trouve ni dans le pass, ni dans les coffres.</p></section>
-    <div class="shop">${L.map(o => `<article class="sc r${rar(o)}${o.price >= 70 ? ' wide' : ''}"><button class="see" data-see="${o.id}" aria-label="Voir ${esc(o.name)}">${cell(o.id, true)}</button>${chip(rar(o))}<b>${esc(o.name)}</b>${o.chest ? `<small>${CHESTS[o.chest].n} élément${CHESTS[o.chest].n > 1 ? 's' : ''} au hasard, jamais un objet que tu as déjà · <button class="link inl" data-odds="${o.chest}">chances</button></small>` : o.pack ? `<small>${o.pack.map(giftName).join(' + ')}</small>` : ''}
-      ${owned(o) ? '<button class="ghost got" disabled>✓ Obtenu</button>' : `<button class="big sm${SEA.coral < o.price ? ' poor' : ''}" data-buy="${o.id}">Obtenir ${coral(o.price)}</button>`}${SEA.week && ITEMS[o.id] ? `<button class="gv" data-give="${o.id}">🎁 Offrir à un ami</button>` : ''}</article>`).join('')}</div>`;
+  const card = o => `<button class="si r${rar(o)}${!owned(o) && SEA.coral < o.price ? ' poor' : ''}" data-see="${o.id}">${cell(o.id, true)}<span><b>${esc(o.name)}</b>${owned(o) ? '<em>✓ Obtenu</em>' : coral(o.price)}</span></button>`;
+  const une = L.filter(o => o.price >= 70), rest = L.filter(o => !une.includes(o)), sec = (t, l, k = '') => l.length ? `<section class="shSec">${t ? `<h3>${t}</h3>` : ''}<div class="vit${k}">${l.map(card).join('')}</div></section>` : '', of = (...k) => rest.filter(o => k.includes(o.slot));
+  box.innerHTML = `${chestBar()}<section class="shHd"><h2>Boutique</h2><small>${until()}</small></section>${sec('', une, ' une')}${sec('Tenues', of('body'))}${sec('Accessoires', of('head', 'face', 'neck', 'feet'))}${sec('Compagnons', of('pet'))}${sec('Cadres et traînées', of('frame', 'trail', 'badge', 'color', 'dance'))}${sec('Coffres', rest.filter(o => o.chest))}`;
   icons(box); goAim(box); wakeSeason();
 }
 // venu du raccourci du salon : on va droit à l'objet, qui s'illumine un instant
 let aim = null;
 function goAim(box) {
-  if (!aim || Date.now() - aim.t > 3000) return; const el = [...box.querySelectorAll('[data-see]')].find(e => e.dataset.see === aim.id), art = el && el.closest('.sc'); if (!art) return;
+  if (!aim || Date.now() - aim.t > 3000) return; const el = [...box.querySelectorAll('[data-see]')].find(e => e.dataset.see === aim.id), art = el && el.closest('.si'); if (!art) return;
   art.classList.add('aim'); if (aim.go) { aim.go = false; requestAnimationFrame(() => art.scrollIntoView({ block: 'center' })); }
 }
 /* ---------- coraux ---------- */
@@ -180,6 +181,7 @@ function nextReveal() {
   const n = queue.shift(); R = n || null; $('reveal').hidden = !n; if (!n) { const f = PAGES[(document.querySelector('.screen.sea.on') || {}).id]; if (f) redraw(); return; }
   R.t0 = performance.now() / 1000;
   if (n.kind === 'level') { const me = R; sfx.play('boule-de-neige', .9, .62); setTimeout(() => sfx.rare(Math.min(3, n.rar)), 760); setTimeout(() => { if (R === me) nextReveal(); }, 1750); }
+  if (n.kind === 'gift') setTimeout(() => sfx.poum(.35), 900);
   if (n.kind === 'gold') { sfx.shake(0); setTimeout(() => sfx.rare(5), 500); }
   if (n.kind === 'item') { if (n.e.b && !n.look) { R = { kind: 'chest', id: n.e.id, rank: n.e.b, t0: R.t0 }; } else if (!n.look) sfx.rare(giftRar(n.e)); }
   buttons(); wakeSeason();
@@ -189,9 +191,12 @@ function buttons() {
   if (R.kind === 'gold') { b.innerHTML = '<span class="rar r4">Secret</span><h2>Section dorée débloquée !</h2><p>Tu as fini les 30 paliers. Voilà ce qui se cachait derrière.</p><div class="row"><button class="big" data-rv="next">Entrer</button></div>'; return; }
   if (R.kind === 'level') { b.innerHTML = `<h2>Palier ${R.n}</h2><p>${R.n === 1 ? 'Tes premiers cadeaux de la saison !' : 'Il s’ouvre…'}</p><div class="row"><button class="ghost" data-rv="next">Passer</button></div>`; return; }
   if (R.kind === 'chest') { b.innerHTML = `${chip(R.rank)}<h2>${chestName(R.rank)}</h2><p>${CHESTS[R.rank].n} élément${CHESTS[R.rank].n > 1 ? 's' : ''} à découvrir</p><div class="row">${R.busy ? '' : '<button class="ghost" data-rv="skip">Plus tard</button><button class="big" data-rv="open">Ouvrir</button>'}</div>`; return; }
+  if (R.kind === 'gift') { b.innerHTML = `<h2>${esc(R.g.from)} t’offre un cadeau !</h2><p>Il vient d’arriver pour toi.</p><div class="row">${R.busy ? '' : '<button class="big" data-rv="unwrap">Ouvrir</button>'}</div>`; return; }
+  const sh = R.shop && (ITEMS[R.shop] || OFFERS.find(o => o.id === R.shop)), shHas = sh && (sh.pack ? sh.pack.some(x => x.i && has(x.i)) : has(sh.id));
   const it = e.i && itemOf(e.i), S = it && SLOTS.find(s => s[0] === it.slot), can = it && has(it === MAP_SKIN ? CARTES[0] : it.id) && !e.dup;
-  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.from ? `<b class="gvBy">🎁 De la part de ${esc(e.from)}</b><br>${esc(e.note)}<br>` : ''}${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it === MAP_SKIN ? 'Poisson, oiseau ou chevalier : il change tout seul selon la carte. Tu peux aussi garder un seul modèle, dans ton casier.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
-    <div class="row">${R.look && !can ? '<button class="big" data-rv="next">Fermer</button>' : e.dup ? '<button class="ghost" data-rv="next">Plus tard</button><button class="big" data-rv="swap">Échanger</button>' : `<button class="ghost" data-rv="next">${queue.length ? 'Suivant' : 'Fermer'}</button>${can ? `<button class="big" data-rv="wear">Équiper</button>` : ''}`}</div>${queue.length ? `<small>Encore ${queue.length}</small>` : ''}`;
+  b.innerHTML = `${e.c ? '' : chip(giftRar(e))}<h2>${esc(R.title || giftName(e))}</h2><p>${e.from ? `<span class="gvCard">${esc(e.note)}<small>${esc(e.from)}</small></span><br>` : ''}${sh && sh.pack ? `${esc(sh.name)} : ${sh.pack.map(giftName).join(' + ')}<br>` : sh && sh.chest ? `${CHESTS[sh.chest].n} élément${CHESTS[sh.chest].n > 1 ? 's' : ''} au hasard, jamais un objet que tu as déjà.<br>` : ''}${e.dup ? 'Tu l’as déjà : échange-le contre autre chose.' : it === MAP_SKIN ? 'Poisson, oiseau ou chevalier : il change tout seul selon la carte. Tu peux aussi garder un seul modèle, dans ton casier.' : it ? `${S[1]}${it.map ? ' · se porte tout seul sur sa carte' : ''}` : e.c ? 'Ajoutés à tes coraux' : ''}</p>
+    ${sh ? `<div class="row"><button class="ghost" data-rv="next">Fermer</button>${shHas ? '' : `<button class="big${SEA.coral < sh.price ? ' poor' : ''}" data-rv="buy">${R.sure ? 'Confirmer' : 'Obtenir'} ${coral(sh.price)}</button>`}</div>${sh.chest ? `<button class="link inl" data-odds="${sh.chest}">Voir les chances</button>` : ''}${SEA.week && ITEMS[sh.id] ? '<button class="gv" data-rv="give">🎁 Offrir à un ami</button>' : ''}` : `<div class="row">${R.look && !can ? '<button class="big" data-rv="next">Fermer</button>' : e.dup ? '<button class="ghost" data-rv="next">Plus tard</button><button class="big" data-rv="swap">Échanger</button>' : `<button class="ghost" data-rv="next">${queue.length ? 'Suivant' : 'Fermer'}</button>${can ? `<button class="big" data-rv="wear">Équiper</button>` : ''}`}</div>${queue.length ? `<small>Encore ${queue.length}</small>` : ''}`}`;
+  icons(b);
 }
 async function openChest() {
   R.busy = true; R.shake = performance.now() / 1000; buttons(); for (let i = 0; i < 3; i++) setTimeout(() => sfx.shake(i), i * 420);
@@ -202,16 +207,30 @@ async function openChest() {
 }
 function drawReveal(t) {
   const cv = $('rvCv'), W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!R || !W) return; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const c = cv.getContext('2d'), a = Math.max(0, t - R.t0), rk = R.kind === 'gold' ? 4 : R.kind === 'level' ? R.rar : R.kind === 'chest' ? R.rank : giftRar(R.e), q = RAR[rk], tall = H > W, cx = tall ? W / 2 : W * .36, cy = tall ? H * .4 : H * .54, k = Math.min(tall ? W : W * .62, H) ; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const c = cv.getContext('2d'), a = Math.max(0, t - R.t0), rk = R.kind === 'gold' ? 4 : R.kind === 'level' ? R.rar : R.kind === 'chest' ? R.rank : R.kind === 'gift' ? giftRar(R.g) : giftRar(R.e), q = RAR[rk], tall = H > W, cx = tall ? W / 2 : W * .36, cy = tall ? H * .4 : H * .54, k = Math.min(tall ? W : W * .62, H) ; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   // l'eau, de plus en plus profonde avec la rareté
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, q.dark); g.addColorStop(1, ['', '#23483f', '#08333c', '#061b38', '#1c1504', '#0c0424'][rk]); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const lit = R.kind === 'item' || R.open; if (lit) { c.save(); c.translate(cx, cy); c.rotate(t * .12); for (let i = 0; i < 14; i++) { c.rotate(Math.PI / 7); c.globalAlpha = .1 + .06 * (rk - 1); g = c.createLinearGradient(0, 0, 0, -k * .95); g.addColorStop(0, q.color); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-k * .02, 0); c.lineTo(-k * .11, -k); c.lineTo(k * .11, -k); c.lineTo(k * .02, 0); c.fill(); } c.restore(); }
   g = c.createRadialGradient(cx, cy, 0, cx, cy, k * .62); g.addColorStop(0, q.color); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = lit ? .6 : .25; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
   const r = mulberry32(8); for (let i = 0; i < 46 + rk * 14; i++) { const s = 1 + r() * 3.4, y = H - ((r() * H + t * (18 + r() * 50)) % (H + 20)), x = r() * W + Math.sin(t + i) * 9; c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, s, 0, 7); c.stroke(); }
   if (R.kind === 'gold') drawGold(c, a, t, cx, cy, Math.min(k, (tall ? W * .8 : W * .32) / .64));
+  else if (R.kind === 'gift') drawGift(c, a, t, cx, cy, k, W, H);
   else if (R.kind === 'level') drawLevel(c, R.n, q, a, t, cx, cy, k, W, H);
   else if (R.kind === 'chest') { const sh = R.shake && !R.open ? t - R.shake : 0, o = R.open ? Math.min(1, (t - R.open) / .5) : 0, up = Math.min(1, a / .8), y = cy + k * .2 + (1 - up) ** 3 * H * .7 + Math.sin(t * 2) * 5; c.save(); c.translate(cx + Math.sin(sh * 46) * sh * 7, y); c.rotate(Math.sin(sh * 39) * sh * .07); const z = k / 120 * (1 + (R.open ? Math.sin(o * Math.PI) * .12 : 0)); c.scale(z, z); drawChest(c, R.rank, o, t); c.restore(); if (R.open) { c.globalAlpha = Math.max(0, (t - R.open - .55) / .5); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
   else { const z = Math.min(1, a / .45), e = 1 + 2.2 * (z - 1) ** 3 + 1.2 * (z - 1) ** 2, S = Math.min(k * .86, tall ? W * .8 : W * .33) * e, id = giftId(R.e); c.save(); c.translate(cx - S / 2, cy - S * .52 + Math.sin(t * 1.6) * 5); if (/^c\d/.test(id)) { drawCoins(c, R.e.c, S / 2, S * .42, S / 33, t); c.fillStyle = '#fff'; c.font = `900 ${S * .17}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('+' + R.e.c, S / 2, S * .98); } else if (R.e.b) { c.translate(S / 2, S * .8); c.scale(S / 92, S / 92); drawChest(c, R.e.b, 0, t); } else if (OFFERS.some(o => o.id === R.offer)) { /* pack : montré par ses objets */ } else drawItem(c, id, S, S, t, mine()); c.restore(); if (!R.look && a < .35) { c.globalAlpha = 1 - a / .35; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
+}
+
+// un cadeau d'ami : le paquet descend en parachute, mon perso saute de joie, puis il l'ouvre
+function drawGift(c, a, t, cx, cy, k, W, H) {
+  const y0 = cy + k * .26, z = k * .24, f = Math.min(1, a / 1.15), land = 1 - (1 - f) ** 2, o = R.open ? t - R.open : 0, m = mine(), px = cx + k * .13, bx = cx - k * .2;
+  c.fillStyle = 'rgba(255,255,255,.1)'; c.beginPath(); c.ellipse(cx, y0 + k * .02, k * .5, k * .06, 0, 0, 7); c.fill();
+  const py = y0 - (1 - land) * (y0 + z * 2), sw = Math.sin(a * 4) * (1 - land) * .22, fold = Math.max(0, (a - 1.15) / .5); c.save(); c.translate(px, py); c.rotate(sw);
+  if (fold < 1) { c.save(); c.globalAlpha = 1 - fold; c.translate(fold * z, 0); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = Math.max(1, k * .004); for (const s of [-.62, -.2, .2, .62]) { c.beginPath(); c.moveTo(0, -z * .8); c.lineTo(s * z, -z * 1.75); c.stroke(); } for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#fff' : '#ff5a6b'; const x0 = (-.7 + i * .35) * z, x1 = x0 + .35 * z; c.beginPath(); c.moveTo(x0, -z * 1.72); c.bezierCurveTo(x0 * .95, -z * 2.35, x1 * .95, -z * 2.35, x1, -z * 1.72); c.quadraticCurveTo((x0 + x1) / 2, -z * 1.82, x0, -z * 1.72); c.fill(); } c.restore(); }
+  const hop = !R.open && a > 1.5 ? Math.max(0, Math.sin(t * 5)) * .05 : 0; c.scale(1 + hop, 1 - hop); pack(c, 0, 0, z, z * .88, RAR[giftRar(R.g)].color, '#fff', R.open ? Math.min(1, o / .7) : 0); c.restore();
+  // mon perso : il lève la tête, puis saute (de plus en plus haut quand le paquet s'ouvre)
+  const J = a < 1.15 ? 0 : Math.abs(Math.sin((a - 1.15) * (R.open ? 9 : 6))) * k * (R.open ? .12 : .06), s = k / 78, fit = fitOn(SEA.worn); if (!SEA.worn.body && has(CARTES[0])) fit.body = CARTES[0];
+  c.fillStyle = 'rgba(0,8,18,.35)'; c.beginPath(); c.ellipse(bx, y0 + 2, 13 * s * (1 - J / k), 3 * s, 0, 0, 7); c.fill(); c.save(); c.translate(bx, y0 - J); drawLook(c, { fit, pet: null, color: m.color, dark: m.dark }, 1, s, t, { sy: 1 + (J < 3 ? -.05 : .04) }); c.restore();
+  if (R.open) { const r = mulberry32(9); for (let i = 0; i < 70; i++) { const an = -Math.PI / 2 + (r() - .5) * 2.6, v = k * (.4 + r() * 1.1), q = 3 + r() * k * .012; c.save(); c.globalAlpha = Math.max(0, 1 - o / 1.5); c.translate(px + Math.cos(an) * v * o, y0 - z * .7 + Math.sin(an) * v * o + k * .7 * o * o); c.rotate(t * 6 + i); c.fillStyle = ['#ffe27a', '#fff', '#ff7a8c', '#8fd8ff', '#9df5b4'][i % 5]; c.fillRect(-q, -q * .5, q * 2, q); c.restore(); } if (o > 1.1) { c.globalAlpha = Math.min(1, (o - 1.1) / .4); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }
 }
 
 // 0 à 0,62 s : le bloc de glace tremble, la boule arrive ; ensuite il éclate et le numéro bondit
@@ -249,18 +268,21 @@ function carousel(t) {
 /* ---------- cadeaux entre amis ---------- */
 const NOTES = ['', 'Joyeux Noël ! 🎄', 'Bien joué ! 🏆', 'Pour toi ! 💙', 'On joue ? 🐺'];
 function giveTo(id) {
-  const it = ITEMS[id], L = (FR.data && FR.data.friends) || []; let who = null, note = 1;
-  openModal(`<div class="give"><div class="gvIt r${it.rar}">${cell(id)}</div><h2>Offrir : ${esc(it.name)}</h2>${L.length ? `<p>À qui ?</p><div class="gvF">${L.map(f => `<button data-f="${f.id}">${esc(f.pseudo)}</button>`).join('')}</div><p>Avec un mot</p><div class="gvF gvN">${NOTES.slice(1).map((n, i) => `<button data-n="${i + 1}"${i ? '' : ' class="on"'}>${n}</button>`).join('')}</div>
+  const it = ITEMS[id], L = (FR.data && FR.data.friends) || []; let who = null;
+  openModal(`<div class="give"><div class="gvIt r${it.rar}">${cell(id)}</div><h2>Offrir : ${esc(it.name)}</h2>${L.length ? `<p>À qui ?</p><div class="gvF" id="gvTo">${L.map(f => `<button data-f="${f.id}">${esc(f.pseudo)}</button>`).join('')}</div><p>Ton mot</p><input class="gvMsg" id="gvMsg" maxlength="60" value="${NOTES[1]}" aria-label="Ton mot, 60 caractères au plus"><div class="gvF gvN" id="gvNo">${NOTES.slice(1).map(n => `<button>${n}</button>`).join('')}</div>
     <p class="hint" id="gvM"></p><div class="row"><button class="ghost" data-close>Annuler</button><button class="big" id="gvGo" disabled>Offrir ${coral(it.price)}</button></div><p class="hint">3 cadeaux par jour au plus. Un cadeau offert ne se reprend pas.</p>` : '<p>Ajoute d’abord un ami dans l’onglet Amis.</p><div class="row"><button class="big" id="gvFr">Mes amis</button></div>'}</div>`, box => {
     icons(box); const go = box.querySelector('#gvGo'); if (!go) { box.querySelector('#gvFr').onclick = () => { closeModal(); show('scrFriends'); }; return; }
-    box.querySelectorAll('.gvF').forEach(r => { r.onclick = e => { const b = e.target.closest('button'); if (!b) return; r.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); if (b.dataset.f) { who = b.dataset.f; go.disabled = false; } else note = +b.dataset.n; box.querySelector('#gvM').textContent = ''; sfx.tap(); }; });
-    go.onclick = async () => { go.disabled = true; try { await act('gift_item', { p_to: who, p_id: id, p_note: note }); const n = L.find(f => f.id === who).pseudo; closeModal(); sfx.rare(3); toast(`🎁 <b>${esc(it.name)}</b> est parti chez ${esc(n)} !`, [], 6000); } catch (e) { sfx.no(); box.querySelector('#gvM').textContent = e.message; go.disabled = false; } };
+    const inp = box.querySelector('#gvMsg'), say = t => { box.querySelector('#gvM').textContent = t; }; inp.onkeydown = e => e.stopPropagation(); inp.onfocus = () => { if (NOTES.includes(inp.value)) inp.select(); };
+    box.querySelector('#gvTo').onclick = e => { const b = e.target.closest('button'); if (!b) return; box.querySelectorAll('#gvTo button').forEach(x => x.classList.toggle('on', x === b)); who = b.dataset.f; go.disabled = false; say(''); sfx.tap(); };
+    box.querySelector('#gvNo').onclick = e => { const b = e.target.closest('button'); if (!b) return; inp.value = b.textContent; say(''); sfx.tap(); };
+    go.onclick = async () => { go.disabled = true; const w = inp.value.trim(), k = NOTES.indexOf(w); try { await act('gift_item', { p_to: who, p_id: id, p_note: Math.max(1, k), ...(k > 0 || !w ? {} : { p_msg: w }) }); const n = L.find(f => f.id === who).pseudo; closeModal(); sfx.rare(3); toast(`🎁 <b>${esc(it.name)}</b> est parti chez ${esc(n)} !`, [], 6000); } catch (e) { sfx.no(); say(e.message); go.disabled = false; } };
   });
 }
 // un cadeau reçu : montré au salon, une seule fois
 async function showGifts() {
   const w = SEA.week; if (!w || !w.gifts || !w.gifts.length || R || !document.querySelector('#scrOnline.on') || modalOpen()) return; const g = w.gifts; w.gifts = [];
-  try { await rpc('ack_gifts'); } catch (e) { return; } reveal(g.map(x => ({ i: x.i, from: x.from || 'Un ami', note: NOTES[x.note] || '' })));
+  try { await rpc('ack_gifts'); } catch (e) { return; }
+  for (const x of g) { const e = { i: x.i, from: x.from || 'Un ami', note: x.msg || NOTES[x.note] || '' }; queue.push({ kind: 'gift', g: e }, { kind: 'item', e }); } if (!R) nextReveal();
 }
 
 /* ---------- mise à jour ---------- */
@@ -292,6 +314,7 @@ function offerPass() {
     });
   }, 900);
 }
+const odds = k => { const o = CHESTS[k]; toast(`<b>Chances pour chaque élément</b> : ${o.odds.map((v, i) => v ? `${RAR[i + 1].name} ${String(v / 10).replace('.', ',')} %` : '').filter(Boolean).join(' · ')}. Une fois sur cinq, ${o.coral} coraux à la place.`, [], 12000); };
 let lastLv = null;
 // après une partie : un nouveau palier du pass est-il atteint ?
 export function passCheck() {
@@ -325,7 +348,7 @@ export function initSeasonUI() {
     else if (d.slot) { slot = d.slot; sfx.tap(); locker(); }
     else if ('wear' in d) { const id = d.wear; if (id && !has(id) && !(ACC.admin && peek)) return; if (id) D[slot] = id; else delete D[slot]; dirty = !same(D, SEA.worn); sfx.tap(); if (slot === 'dance') danceT = performance.now() / 1000; const y = p.scrollTop; locker(); p.scrollTop = y; }
     else if (d.quest) run(b, async () => { const w = SEA.week.list.find(q => q.n === +d.quest), g = (await act('claim_quest', { p_n: +d.quest })).gift; if (g[0] && g[0].b) reveal(g); else { sfx.coin(); toast(`<b>Défi réussi !</b> +${w.coral ? `${w.coral} coraux` : `${w.pts} points de ligue`}`, [], 4000); } });
-    else if (d.give) giveTo(d.give); else if ('film' in d) run(b, async () => { await playTrailer(); b.disabled = false; });
+    else if ('film' in d) run(b, async () => { await playTrailer(); b.disabled = false; });
     else if ('peek' in d) { peek = !peek; if (!peek) { D = { ...SEA.worn }; dirty = false; } sfx.tap(); locker(); } else if (d.goto) { sfx.tap(); show(d.goto); }
     else if ('try' in d) danceT = performance.now() / 1000; else if ('save' in d) run(b, () => keep());
     else if (d.set) { D = { ...SEA.sets[+d.set] }; dirty = !same(D, SEA.worn); sfx.tap(); locker(); }
@@ -334,13 +357,15 @@ export function initSeasonUI() {
     else if ('buypass' in d) run(b, async () => { await act('buy_pass'); await claim(dueNow()); });
     else if (d.claim) run(b, () => claim(dueNow()));
     else if (d.lv) { const n = +d.lv, s = SEA.season; if (s.pass && n <= levelAt(s.pts) && !s.claims.includes(n)) run(b, () => claim([n])); else reveal(fold(levelGift(n)), { look: true }); }
-    else if (d.see) { const o = ITEMS[d.see] ? { i: d.see } : null, f = OFFERS.find(q => q.id === d.see); reveal(o ? [o] : f.pack || [{ b: f.chest }], { look: true }); }
-    else if (d.odds) { const o = CHESTS[d.odds]; toast(`<b>Chances pour chaque élément</b> : ${o.odds.map((v, i) => v ? `${RAR[i + 1].name} ${String(v / 10).replace('.', ',')} %` : '').filter(Boolean).join(' · ')}. Une fois sur cinq, ${o.coral} coraux à la place.`, [], 12000); }
-    else if (d.buy) { if (!b.classList.contains('sure')) { if (b.classList.contains('poor')) { sfx.no(); toast('Il te manque des coraux.', [], 4000); return; } b.classList.add('sure'); b.firstChild.textContent = 'Confirmer '; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.firstChild.textContent = 'Obtenir '; } }, 3500); return; } run(b, async () => { const r = await act('buy_item', { p_id: d.buy }); reveal(r.gift.filter(x => x.new !== false)); }); }
+    else if (d.see) { const o = ITEMS[d.see] ? { i: d.see } : null, f = OFFERS.find(q => q.id === d.see); reveal(o ? [o] : f.pack || [{ b: f.chest }], { look: true, ...(b.classList.contains('si') ? { shop: d.see } : {}) }); }
   }));
   $('reveal').addEventListener('click', e => {
+    const od = e.target.closest('[data-odds]'); if (od) { odds(+od.dataset.odds); return; }
     const b = e.target.closest('[data-rv]'); if (!b || !R) return; const a = b.dataset.rv;
-    if (a === 'open') openChest(); else if (a === 'skip') { queue = queue.filter(q => q.kind !== 'chest'); nextReveal(); } else if (a === 'next') nextReveal();
+    if (a === 'open') openChest(); else if (a === 'unwrap') { const me = R; me.busy = true; me.open = performance.now() / 1000; buttons(); sfx.poum(.7); sfx.rare(giftRar(me.g)); setTimeout(() => { if (R === me) nextReveal(); }, 1500); }
+    else if (a === 'give') { const id = R.shop; queue = []; nextReveal(); giveTo(id); }
+    else if (a === 'buy') { const o = ITEMS[R.shop] || OFFERS.find(q => q.id === R.shop), me = R; if (SEA.coral < o.price) { sfx.no(); toast('Il te manque des coraux.', [], 4000); return; } if (!me.sure) { me.sure = true; sfx.tap(); buttons(); setTimeout(() => { if (R === me && !me.paid) { me.sure = false; buttons(); } }, 3500); return; } me.paid = true; run(b, async () => { let r; try { r = await act('buy_item', { p_id: o.id }); } catch (x) { me.paid = me.sure = false; throw x; } queue = r.gift.filter(x => x.new !== false).map(x => ({ kind: 'item', e: x })); nextReveal(); }); }
+    else if (a === 'skip') { queue = queue.filter(q => q.kind !== 'chest'); nextReveal(); } else if (a === 'next') nextReveal();
     else if (a === 'wear') { const it = itemOf(R.e.i); run(b, async () => { const w = { ...SEA.worn, [it.slot]: it.id }; if (it === MAP_SKIN) delete w.body; await saveOutfit(w, null); dirty = false; D = { ...SEA.worn }; sfx.tap(); nextReveal(); }); }
     else if (a === 'swap') run(b, async () => { const r = await act('swap_loot', { p_id: R.chest, p_k: R.k }); queue.unshift({ kind: 'item', e: r.loot, chest: R.chest, k: R.k }); nextReveal(); });
   });

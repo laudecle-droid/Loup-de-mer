@@ -55,7 +55,7 @@ function room() {
   return cv;
 }
 // un paquet : base au point (x, y) ; lid : couvercle soulevé (0 à 1)
-function pack(c, x, y, w, h, a, b, lid, gap = 0) {   // gap : fente de lumière sous le couvercle
+export function pack(c, x, y, w, h, a, b, lid, gap = 0) {   // gap : fente de lumière sous le couvercle
   c.save(); c.translate(x, y); c.fillStyle = 'rgba(20,4,12,.35)'; c.beginPath(); c.ellipse(0, 2, w * .62, h * .09, 0, 0, 7); c.fill();
   c.lineJoin = 'round'; c.fillStyle = a; rr(c, -w / 2, -h * .8, w, h * .8, 6); c.fill(); let g = c.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(20,0,30,.28)'); c.fillStyle = g; c.fill();
   c.fillStyle = b; c.fillRect(-w * .09, -h * .8, w * .18, h * .8); c.fillStyle = 'rgba(20,0,20,.18)'; c.fillRect(-w / 2, -h * .8, w, h * .05);
