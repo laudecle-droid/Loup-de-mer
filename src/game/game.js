@@ -1,3 +1,4 @@
+import { $, hexRgb, shuffle } from '../core/util.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
 import { IDLE, attachControllers, countIdle, giveBack, hideTouch, idleFor, resetInputs, sampleInputs, standIn } from '../input/index.js';
 import { MAP_BUILDERS } from '../maps/index.js';
@@ -7,7 +8,6 @@ import { SEATS, seatName } from '../account/seats.js';
 import { buildResults, show } from '../ui/screens.js';
 import { dressGame, wornList } from '../cosmetics/looks.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
-import { hexRgb, shuffle } from '../core/util.js';
 import { layersFor } from '../render/layers.js';
 import { localNames } from '../ui/online.js';
 import { makeBot, setupBots, updateBots } from '../bots/bots.js';
@@ -26,7 +26,7 @@ import { updatePlayer } from '../engine/player.js';
 let catchUp = 0;
 export function stepGame(dt) {
   G.simT = (G.simT || 0) + dt;   // horloge de la simulation (en ligne : datation des instantanés)
-  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); if (!G.reported) { G.reported = true; reportStart(); } } }   // points : un seul ticket par partie, au premier départ (l'Épervier a un compte à rebours par manche)
+  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); if (!G.reported) { G.reported = true; if (!G.mode.calm) reportStart(); } } }   // points : un seul ticket par partie, au premier départ (l'Épervier a un compte à rebours par manche)
   updateMovers(dt);
   updateCrumbles(dt);
   stepRot(dt);
@@ -39,7 +39,7 @@ export function stepGame(dt) {
   // (jamais pendant qu'on devine ses commandes manquantes : elles doivent d'abord toutes arriver)
   // un pas de plus sur trois seulement : deux fois plus vite se voyait comme un « boost » chez les autres
   if (G.net && ++catchUp % 3 === 0) for (const p of G.players) if (p.ctrl && p.ctrl.kind === 'net' && !p.ctrl.debt && p.ctrl.q.length > 10) { const c = p.ctrl.sample(p); if (c) { p.cmd = c; updatePlayer(p, dt); } }
-  if (G.state === 'play') { countIdle(G.players, dt); if (!G.net && !settings.demo) G.players.forEach((p, i) => { if (i && !p.bot && !SEATS[i] && idleFor(p) > IDLE && /^(kb|pad|touch)$/.test(p.ctrl.kind)) { standIn(p, makeBot); G.banner = { text: `${p.name} ne bouge pas : un bot joue pour lui`, t: 2 }; } }); }
+  if (G.state === 'play') { countIdle(G.players, dt); if (!G.net && !settings.demo && !G.mode.calm) G.players.forEach((p, i) => { if (i && !p.bot && !SEATS[i] && idleFor(p) > IDLE && /^(kb|pad|touch)$/.test(p.ctrl.kind)) { standIn(p, makeBot); G.banner = { text: `${p.name} ne bouge pas : un bot joue pour lui`, t: 2 }; } }); }
   if (G.state === 'play') { G.elapsed += dt; G.mode.update(dt); }
 }
 
@@ -112,9 +112,12 @@ export function tourRecord(r) {
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
 
+// mode de détente (sans fin) : « Terminer » mène au bilan ; ailleurs, le bouton ramène au salon
+const calmStop = () => !!G && !isClient() && G.mode.calm && G.state === 'pause' && G.prev === 'play';
+export function pauseQuit() { if (calmStop()) { show(null); endGame('Belle pelletée !'); } else quitToMenu(); }
 export function pause() {
-  if (isClient()) { resetInputs(); show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
-  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); show('scrPause'); }
+  if (isClient()) { resetInputs(); $('btnQuit').textContent = 'Menu'; show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
+  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); $('btnQuit').textContent = calmStop() ? 'Terminer' : 'Menu'; show('scrPause'); }
 
 export function resume() {
   if (isClient()) { show(null); return; }

@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.23 — La Déneigeuse, mode exclusif de Noël (première partie)
+- **Nouveau mode** : une cour sous la neige (rue, voiture, cabane dans l'arbre, sapin, maison, abri à bois). La pelle ramasse toute seule en marchant, la neige retombe sans arrêt, chaque kilo compte, avec des paliers du bonhomme de neige à la baleine. De 1 à 6 joueurs, sur le même écran ou en ligne.
+- **Pour se détendre** : sans temps, sans bots, sans tournoi, et pas encore de points de ligue. Pause puis « Terminer » mène au bilan.
+- À venir : objets cachés, missions, lumières à rallumer, événements, boules de neige.
+
 ## 28.22 — Des bots qui réfléchissent en plein saut
 - **Bots** : plusieurs fois par seconde, au sol comme en l'air, un bot essaie en pensée ses trajectoires avec la vraie physique et garde la meilleure. Avant, un saut lancé n'était plus jamais corrigé. Au Loup, Impossible attrape sa proie en 14 s au lieu de 26 ; au Drapeau, il porte le drapeau deux fois plus longtemps que ses adversaires.
 - **Niveaux** : Intermédiaire regarde peu, Avancé souvent, Impossible presque tout le temps. Débutant ne change pas. Même vitesse et même saut pour tous.

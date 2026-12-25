@@ -17,7 +17,7 @@ import { loadSettings, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
 import { openModal } from './modal.js';
 import { openSuggest } from '../account/suggest.js';
-import { pause, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
+import { pause, pauseQuit, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
 import { prepHide } from '../maps/kit.js';
 import { rotVerts } from '../engine/geometry.js';
 import { setVol } from '../core/music.js';
@@ -57,6 +57,7 @@ export function paintCfg(s, lock, humans) {
   }
   selectBtn('chTime', kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
+  $('chFormat').querySelector('[data-v=tournament]').disabled = !!md.calm;
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
   paintModes(shown = s); setPicker(s);
 }
@@ -64,11 +65,12 @@ let shown = settings;   // réglages montrés dans la fenêtre
 // une miniature par mode, sur la carte où il se jouerait
 function paintModes(s) { for (const b of $('chMode').children) drawMini(b.firstChild, b.dataset.v, mapIdFor({ mode: b.dataset.v, map: s.map })); }
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
-export const botRoom = (md, humans) => Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
+export const botRoom = (md, humans) => md.calm ? 0 : Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
 // mes réglages remis d'aplomb pour ces joueurs : mode existant, bots dans les places libres, total de joueurs
 export function fitSettings(humans) {
   const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id;
   settings.bots = Math.max(0, Math.min(settings.bots || 0, botRoom(md, humans)));
+  if (md.calm) settings.format = 'single';
   settings.players = humans + settings.bots;
 }
 
@@ -181,7 +183,8 @@ export function initMenu() {
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas>${m.exclu ? `<i>${m.exclu}</i>` : ''}<b>${m.name}</b></button>`).join('');
   onResize($('chMode'), () => paintModes(shown));
-  setupChoices('chMode', v => { settings.mode = v; });
+  let kept = 0;   // bots mis de côté pendant un mode sans bots, puis remis
+  setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) kept = settings.bots || 0; else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);
   setupChoices('chTime', v => { if (MODES[settings.mode].time === 'round') settings.epRound = +v; else settings.duration = +v; });
@@ -215,7 +218,7 @@ export function initMenu() {
   };
   $('btnPzCfg').onclick = () => $('btnCfg').onclick();
   $('btnResume').onclick = resume;
-  $('btnQuit').onclick = quitToMenu;
+  $('btnQuit').onclick = pauseQuit;
   $('btnAgain').onclick = nextOrAgain;
   $('btnMenu').onclick = () => { if (TOUR && tourDecided()) quitToMenu(); else stopOrMenu(); };
   // podium : en ligne, chacun retourne au salon (le prochain tournoi part quand tout le monde est prêt)

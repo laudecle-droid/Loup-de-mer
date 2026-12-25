@@ -10,7 +10,5 @@ export const MODE_LIST = [];
 export const MODES = {};
 export const MODE_INFO = MODES;   // ancien nom, gardé pour les modules qui l'utilisent
 export function registerModes() {
-  // la Déneigeuse se prépare : visible dans l'aperçu et les essais, pas encore chez les joueurs
-  const list = /github\.io$/.test(location.hostname) ? [] : [ModeDeneige];
-  for (const m of [...list, ModeLoup, ModeEpervier, ModeDrapeau, ModeParcours, ModeZone, ModeDropper]) { MODE_LIST.push(m); MODES[m.id] = m; }
+  for (const m of [ModeDeneige, ModeLoup, ModeEpervier, ModeDrapeau, ModeParcours, ModeZone, ModeDropper]) { MODE_LIST.push(m); MODES[m.id] = m; }
 }

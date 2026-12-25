@@ -56,7 +56,7 @@ const pause = v => { const p = play; if (!p) return; if (v && p.t >= p.t1) seek(
 async function quit() { play = null; $('rpBar').hidden = true; hideTouch(); setG(null); await leave(); show('scrLeague'); }
 
 /* ---------- la liste ---------- */
-const ICON = { loup: '🐺', epervier: '🦅', drapeau: '🚩', zone: '❤️', dropper: '🪂', parcours: '🧀' }, WHEN = d => { const t = new Date(d), k = t.toDateString() === new Date().toDateString(); return k ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+const ICON = { loup: '🐺', epervier: '🦅', drapeau: '🚩', zone: '❤️', dropper: '🪂', parcours: '🧀', deneige: '⛄' }, WHEN = d => { const t = new Date(d), k = t.toDateString() === new Date().toDateString(); return k ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 const mapName = id => { try { return MAP_BUILDERS[id]().name; } catch (e) { return ''; } };
 let more = false;
 export async function drawHistory(box) {

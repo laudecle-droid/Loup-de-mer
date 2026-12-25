@@ -66,6 +66,7 @@ export const reportHooks = { done: null };   // appelé quand le serveur a compt
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
+  if (G.mode.calm) { if (box) box.textContent = 'Un mode pour se détendre : il ne compte pas dans les ligues.'; return; }
   const g = G, net = !!g.net, client = net && NET.role === 'client';
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
   const rows = net && NET.lastRank ? NET.lastRank : rankOf(r);

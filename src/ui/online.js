@@ -162,7 +162,7 @@ export function renderOnline() {
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;
   PEOPLE.list = people.filter(p => p.state !== 'bot' && !p.bot); localCols = cols; localWorn = worn; localMap = mapId; drawLocal(humans, cap, skinOf, off);
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
-  $('dkBots').hidden = client; $('dkBots').classList.toggle('none', !bots);
+  $('dkBots').hidden = client || !!md.calm; $('dkBots').classList.toggle('none', !bots);
   $('botN').innerHTML = bots ? `🤖 ${+bots}<u> bot${bots > 1 ? 's' : ''}</u>` : '🤖<u> Bot</u>';
   $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
   drawParty(s, md, mapId, bots, lvl, client);

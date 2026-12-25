@@ -642,3 +642,6 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 @media (max-height:480px) and (orientation:landscape){.dock{align-items:end}.inTour .fireChip{display:none}}
 /* mode mis en avant : toute la largeur, en tête, avec son bandeau */
 #chMode button:has(i){grid-column:1/-1}#chMode i{position:absolute;left:.5rem;top:.4rem;font-style:normal;font-weight:900;font-size:.72rem;color:#4a1022;background:#ffd97a;border-radius:.6rem;padding:.12rem .55rem;box-shadow:0 .1rem .4rem rgba(0,0,0,.3)}
+/* écran peu haut : le mode de Noël prend deux cases sur quatre, la fenêtre ne défile pas */
+@media (max-height:720px) and (orientation:landscape){.sCfg #chMode{grid-template-columns:repeat(4,minmax(0,1fr))}#chMode button:has(i){grid-column:span 2}}
+#chMode i{white-space:nowrap}@media (max-height:480px) and (orientation:landscape){#chMode i{left:.3rem;top:.2rem;font-size:.58rem;padding:.05rem .4rem}}

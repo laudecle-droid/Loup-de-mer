@@ -84,7 +84,7 @@ function draw() {
   const box = $('lgBox');
   if (!ACC.on) { box.innerHTML = `<section class="pn"><h2>Ligues</h2><p>${esc(ACC.state === 'loading' ? 'Connexion au serveur…' : ACC.msg || 'Les ligues arrivent dès que les comptes sont activés.')}</p></section>`; return; }
   const seg = `<div class="lgTop"><div class="seg"><button data-p="week" class="${period === 'week' ? 'on' : ''}">Semaine</button><button data-p="month" class="${period === 'month' ? 'on' : ''}">Mois</button></div>
-    <div class="seg modes"><button data-m="" class="${!mode ? 'on' : ''}">Tous les modes</button>${MODE_LIST.map(m => `<button data-m="${m.id}" class="${mode === m.id ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div></div>`;
+    <div class="seg modes"><button data-m="" class="${!mode ? 'on' : ''}">Tous les modes</button>${MODE_LIST.filter(m => !m.calm).map(m => `<button data-m="${m.id}" class="${mode === m.id ? 'on' : ''}">${esc(m.name)}</button>`).join('')}</div></div>`;
   if (!data || data.err) { box.innerHTML = seg + `<section class="pn"><p>${data ? 'Classement indisponible : ' + esc(data.err) : 'Chargement…'}</p></section>`; return; }
   const c = data.cur, rows = c.rows || [], ms = Math.max(0, new Date(c.ends_at) - Date.now()), dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5);
   const title = period === 'week' ? `Du ${dLab(c.from)} au ${dLab(c.to)}` : new Date(c.from + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });

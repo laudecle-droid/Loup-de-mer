@@ -51,9 +51,16 @@ export function captureState(extra) {
 }
 // différence entre deux états encodés : seuls les champs modifiés (null = supprimé)
 const same = (a, b) => a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
+// grandes listes (la neige de la Déneigeuse) : seulement les cases qui changent, { $a: [[case, valeur], …] }
+const big = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.length > 8;
+function diffVal(a, b) {
+  if (!big(a, b)) return b; const l = []; for (let i = 0; i < b.length; i++) if (!same(a[i], b[i])) l.push([i, diffVal(a[i], b[i])]);
+  return l.length * 2 < b.length ? { $a: l } : b;
+}
+function patchVal(a, d) { if (!d || !d.$a || !Array.isArray(a)) return d; const o = a.slice(); for (const [i, x] of d.$a) if (i >= 0 && i < o.length) o[i] = patchVal(o[i], x); return o; }
 function diffObj(a, b) {
   const d = {}; let n = 0;
-  for (const k in b) if (!a || !same(a[k], b[k])) { d[k] = b[k]; n++; }
+  for (const k in b) if (!a || !same(a[k], b[k])) { d[k] = a ? diffVal(a[k], b[k]) : b[k]; n++; }
   if (a) for (const k in a) if (!(k in b)) { d[k] = { $u: 1 }; n++; }
   return n ? d : null;
 }
@@ -68,7 +75,7 @@ export function diffState(prev, cur) {
   return d;
 }
 // côté client : reconstitue l'état encodé complet à partir des différences reçues
-function patchObj(a, d) { const o = Object.assign({}, a); for (const k in d) { if (d[k] && d[k].$u) delete o[k]; else o[k] = d[k]; } return o; }
+function patchObj(a, d) { const o = Object.assign({}, a); for (const k in d) { if (d[k] && d[k].$u) delete o[k]; else o[k] = patchVal(o[k], d[k]); } return o; }
 export function patchState(prev, d) {
   if (d.full || !prev) { const s = Object.assign({}, d); delete s.full; return s; }
   const s = Object.assign({}, prev, d);
