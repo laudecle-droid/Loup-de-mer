@@ -179,7 +179,7 @@ export function initMenu() {
   // (et seul sur son écran : sur un téléphone, on joue rarement à deux sur le même écran ; un bot pour commencer)
   if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; settings.localExtra = []; settings.bots = Math.max(1, settings.bots || 0); saveSettings(); }
   // boutons des modes, construits depuis le registre
-  $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas><b>${m.name}</b></button>`).join('');
+  $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas>${m.exclu ? `<i>${m.exclu}</i>` : ''}<b>${m.name}</b></button>`).join('');
   onResize($('chMode'), () => paintModes(shown));
   setupChoices('chMode', v => { settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });

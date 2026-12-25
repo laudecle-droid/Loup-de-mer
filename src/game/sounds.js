@@ -20,7 +20,8 @@ function cannon() {
 export function gameSounds() {
   const on = G && (G.state === 'play');
   if (on && G.snow && G.snow.balls) cannon(); else balls = [];
-  const snow = on && G.map.id === 'neige'; let step = 0, slide = 0;
+  const snow = on && (G.map.id === 'neige' || G.sn); let step = 0, slide = 0;
   if (snow) { loop('pas-neige'); loop('luge-neige'); for (const [i, p] of G.players.entries()) { if (p.bot || p.out || p.travel || !p.onGround || !mine(i)) continue; const v = Math.min(1, Math.abs(p.mvx ?? p.vx ?? 0) / 260), ice = p.ground && ((p.ground.s && p.ground.s.ice) || (p.ground.sl && p.ground.sl.ice)); if (ice) slide = Math.max(slide, v); else step = Math.max(step, v > .25 ? v : 0); } }
+  if (on && G.sn) for (const [i, p] of G.players.entries()) if (mine(i)) slide = Math.max(slide, p.dig * .9);   // la pelle racle
   level('pas-neige', step * .75); level('luge-neige', slide * .7);
 }

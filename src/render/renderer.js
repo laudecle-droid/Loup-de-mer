@@ -78,6 +78,7 @@ export function renderWorld(v) {
   if (G.zone) drawZone(ctx);
   if (G.mode.drawWorld) G.mode.drawWorld(ctx);
   drawPlayers(ctx);
+  if (G.mode.drawFront) G.mode.drawFront(ctx);
   m.dynFront(ctx);
   drawTravel(ctx); drawMarkers(ctx); drawParts(ctx);
   ctx.restore();

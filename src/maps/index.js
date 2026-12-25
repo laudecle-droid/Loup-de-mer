@@ -1,3 +1,4 @@
+import { MAP_COUR } from './cour.js';
 import { MAP_DRAPEAU } from './drapeau.js';
 import { MAP_EPAVE } from './epave.js';
 import { MAP_EPERVIER } from './epervier.js';
@@ -12,5 +13,5 @@ import { MAP_ZONE } from './zone.js';
 export const MAPS = {};
 export const MAP_BUILDERS = {};   // id -> () => carte construite (une nouvelle à chaque appel)
 export function registerMaps() {
-  for (const d of [MAP_EPAVE, MAP_FAVELAS, MAP_NEIGE, MAP_EPERVIER, MAP_NUAGES, MAP_DRAPEAU, MAP_PARCOURS, MAP_ZONE, MAP_FOSSE]) { MAPS[d.id] = d; MAP_BUILDERS[d.id] = d.build; }
+  for (const d of [MAP_EPAVE, MAP_FAVELAS, MAP_NEIGE, MAP_EPERVIER, MAP_NUAGES, MAP_DRAPEAU, MAP_PARCOURS, MAP_ZONE, MAP_FOSSE, MAP_COUR]) { MAPS[d.id] = d; MAP_BUILDERS[d.id] = d.build; }
 }

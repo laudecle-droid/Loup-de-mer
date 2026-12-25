@@ -640,3 +640,5 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 .ptd .mal,.ptd .mal b{color:#ffab9d}
 #title .ver{animation:none;transform:none}
 @media (max-height:480px) and (orientation:landscape){.dock{align-items:end}.inTour .fireChip{display:none}}
+/* mode mis en avant : toute la largeur, en tête, avec son bandeau */
+#chMode button:has(i){grid-column:1/-1}#chMode i{position:absolute;left:.5rem;top:.4rem;font-style:normal;font-weight:900;font-size:.72rem;color:#4a1022;background:#ffd97a;border-radius:.6rem;padding:.12rem .55rem;box-shadow:0 .1rem .4rem rgba(0,0,0,.3)}

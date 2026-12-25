@@ -1,3 +1,4 @@
+import { BULBS, car, fir, house, lamp } from '../maps/cour.js';
 import { TREE } from '../maps/epervier.js';
 import { gear } from '../render/textures.js';
 import { mulberry32, rr } from '../core/util.js';
@@ -32,6 +33,18 @@ function lanes(g, w, D, step, cols, joint, lw, r) {
 const shade = (g, w, h, c) => { g.fillStyle = lin(g, 0, 0, 0, h, [[0, c], [1, c.replace(/[\d.]+\)$/, '0)')]]); g.fillRect(-w, 0, 2 * w, h); };
 
 const S = {
+  /* ---------------- LA COUR : la maison allumée, le sapin, la rue ---------------- */
+  cour: {
+    gloss: .16, air: 'snow',
+    back(g, w, r) {
+      box(g, w, lin(g, 0, -TOP, 0, 0, [[0, '#231650'], [.45, '#5a3a86'], [.8, '#b0668f'], [1, '#f0a58c']])); for (let i = 0; i < 120; i++) disc(g, (r() - .5) * 2 * w, -TOP + r() * 300, .7 + r() * 1.4, `rgba(255,255,255,${.3 + r() * .6})`);
+      glow(g, -120, -430, 190, '255,232,214', .5); disc(g, -120, -430, 38, '#fff0df'); hill(g, w, wave(-150, 40, .006, 2), '#8a5790'); hill(g, w, wave(-70, 24, .009, 1), '#c9a3c2');
+      const put = (x, k, f) => { g.save(); g.translate(x, 6); g.scale(k, k); f(g); g.restore(); };
+      put(310, 1.02, house); g.save(); g.translate(310, -300); for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(s * 262, 14); g.lineTo(0, -156); g.lineTo(0, -182); g.quadraticCurveTo(s * 130, -94, s * 270, -6); g.closePath(); g.fill(); } g.restore();
+      put(-40, 1.15, q => fir(q, 262)); BULBS.forEach(([x, y], i) => { const c = ['255,90,95', '255,208,77', '87,209,140', '95,184,255', '255,154,224'][i % 5], X = -40 + x * 1.15, Y = y * 1.15 + 6; glow(g, X, Y, 26, c, .7); disc(g, X, Y, 5, `rgb(${c})`); }); glow(g, -40, -330, 80, '255,226,122', .7); disc(g, -40, -330, 9, '#ffe27a');
+      put(-330, 1.1, car); put(-w * .5 - 190, 1.35, lamp); glow(g, -w * .5 - 138, -298, 190, '255,196,120', .6);
+    },
+    floor(g, w, D, r) { ground(g, w, D, [[0, '#fff'], [.4, '#ece2f6'], [1, '#b79fd0']]); for (let i = 0; i < 26; i++) { const y = depth(D, 1 + r() * 9, 10), x = (r() - .5) * 2 * w; g.fillStyle = 'rgba(150,120,190,.16)'; g.beginPath(); g.ellipse(x, y, 60 + y * .5, 5 + y * .05, 0, 0, TAU); g.fill(); } } },
   /* ---------------- L'ÉPAVE : le navire couché sur le sable, mâts et voiles déchirées dans les rayons ---------------- */
   epave: {
     gloss: .12, air: 'bubbles',

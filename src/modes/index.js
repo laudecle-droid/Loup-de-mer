@@ -1,3 +1,4 @@
+import { ModeDeneige } from './deneige.js';
 import { ModeDrapeau } from './drapeau.js';
 import { ModeDropper } from './dropper.js';
 import { ModeEpervier } from './epervier.js';
@@ -9,5 +10,7 @@ export const MODE_LIST = [];
 export const MODES = {};
 export const MODE_INFO = MODES;   // ancien nom, gardé pour les modules qui l'utilisent
 export function registerModes() {
-  for (const m of [ModeLoup, ModeEpervier, ModeDrapeau, ModeParcours, ModeZone, ModeDropper]) { MODE_LIST.push(m); MODES[m.id] = m; }
+  // la Déneigeuse se prépare : visible dans l'aperçu et les essais, pas encore chez les joueurs
+  const list = /github\.io$/.test(location.hostname) ? [] : [ModeDeneige];
+  for (const m of [...list, ModeLoup, ModeEpervier, ModeDrapeau, ModeParcours, ModeZone, ModeDropper]) { MODE_LIST.push(m); MODES[m.id] = m; }
 }
