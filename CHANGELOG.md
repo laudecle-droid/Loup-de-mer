@@ -6,7 +6,7 @@
 - **Bots, Parcours** : le chat Impossible se coinçait et perdait presque toujours, alors que le Débutant gagnait. Les niveaux sont dans l'ordre : 16, 18, 47 puis 100 % de victoires face à une souris Impossible.
 - **Rejoindre** : un lien d'invitation ouvre l'écran Amis, où l'on voit la connexion avancer ; chez l'hôte, le salon s'affiche dès qu'un ami entre.
 - **Points du Loup** : une touche vaut 2 points au lieu de 3, et rester loup plus longtemps que sa part (durée ÷ joueurs) coûte des points, de plus en plus vite. Le dernier au classement ne peut plus marquer le plus.
-- **Salon** : les personnages sont un peu plus bas, les noms montent pendant les danses et ne sont plus cachés ; les défis sont alignés avec « Modifier la partie ».
+- **Salon** : les personnages sont un peu plus bas, les noms montent pendant les danses et ne sont plus cachés ; les défis sont posés juste au-dessus de « Modifier la partie », et la version tient sous le logo. Pendant un tournoi, son bandeau reste seul en haut.
 - **Points du Loup, triche** : une touche comptée toutes les 8 s au plus, pour que deux amis ne se passent pas le loup sans jouer (à appliquer aussi dans la base).
 
 ## 28.20 — Création de compte : la vraie raison quand ça rate

@@ -178,7 +178,6 @@ export function initMenu() {
   // téléphone ou tablette sans souris : le joueur 1 joue au doigt (on peut changer sur sa carte)
   // (et seul sur son écran : sur un téléphone, on joue rarement à deux sur le même écran ; un bot pour commencer)
   if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; settings.localExtra = []; settings.bots = Math.max(1, settings.bots || 0); saveSettings(); }
-  $('scrOnline').insertAdjacentHTML('beforeend', `<div class="ver">v${VERSION}</div>`);
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas><b>${m.name}</b></button>`).join('');
   onResize($('chMode'), () => paintModes(shown));
@@ -204,6 +203,7 @@ export function initMenu() {
   setupChoices('chFormat', v => { settings.format = v; });
   setupChoices('chBest', v => settings.bestOf = +v);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');
+  $('title').insertAdjacentHTML('beforeend', `<span class="ver">v${VERSION}</span>`);   // sous le logo : jamais sous un bouton
   initPicker();
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {

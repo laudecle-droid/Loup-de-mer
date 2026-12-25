@@ -250,7 +250,6 @@ export function initOnline() {
   });
   initSheets();
   initNews();
-  const pt = $('btnParty'), edge = () => { const r = pt.getBoundingClientRect(), st = document.documentElement.style; if (r.width) { st.setProperty('--ptL', `${r.left}px`); st.setProperty('--ptW', `${r.width}px`); } }; new ResizeObserver(edge).observe(pt); addEventListener('resize', edge);
   $('btnParty').onclick = () => openSheet('shCfg');
   $('roomChip').onclick = () => show('scrFriends');
   // danse au salon : la mienne, vue par tous

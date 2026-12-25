@@ -46,7 +46,7 @@ const SIDE = [0, -1, 1, -2, 2, -3];
 let free = null, freeT = 0;
 function freeSpace(H, now) {
   if (free && now - freeT < .5 && free.H === H) return free; freeT = now; const box = cv.getBoundingClientRect(), k = H / (box.height || H); let top = H * .1, bot = H;
-  for (const e of cv.parentElement.querySelectorAll('.dock .party, .dock .qChip, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .newsChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
+  for (const e of cv.parentElement.querySelectorAll((box.height > 480 ? '.dock .qChip, ' : '') + '.dock .party, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .newsChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
   return free = { H, top, bot };
 }
 function draw(t) {
