@@ -145,7 +145,7 @@ function authModal(note) {
         if (su) {
           if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) throw new Error('Mot de passe : 8 caractères au moins, avec des lettres et des chiffres.');
           const r = await signUp({ email, password, pseudo: box.querySelector('#aPs').value.trim(), inLeague: box.querySelector('#aLeague').checked });
-          if (r === 'confirm') { openModal(`<h2>Vérifie ta boîte mail 📬</h2><p class="sub">Un lien de confirmation vient d’être envoyé à <b>${esc(email)}</b>. Ouvre-le, puis reviens ici : la connexion se fera toute seule.</p><p class="hint">Rien reçu ? Regarde dans les courriers indésirables.</p>`); return; }
+          if (r === 'confirm') { openModal(`<h2>Vérifie ta boîte mail 📬</h2><p class="sub">Un lien de confirmation vient d’être envoyé à <b>${esc(email)}</b>. <b>Ton compte ne marche qu’après avoir ouvert ce lien.</b> Reviens ensuite ici : la connexion se fera toute seule.</p><p class="hint">Rien reçu au bout de deux minutes ? Regarde dans les courriers indésirables, ou recommence avec « Continuer avec Google ».</p>`); return; }
           pendingAccount = true;
         } else { await signIn(email, password); pendingAccount = true; }
       } catch (err) { msg(err.message); go.disabled = false; }

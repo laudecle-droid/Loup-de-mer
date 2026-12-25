@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.20 — Création de compte : la vraie raison quand ça rate
+- Quand l'e-mail de confirmation ne peut pas partir (limite de Supabase sans serveur d'envoi), le jeu le dit et propose Google, au lieu de « patiente une minute ». E-mail déjà utilisé : c'est dit aussi. Après l'inscription, il est écrit que le compte ne marche qu'une fois le lien ouvert.
+
 ## 28.19 — Rejoindre un ami, enfin fiable
 - **En ligne** : le salon écoute maintenant à deux portes (PeerJS et Supabase) et l'invité frappe aux deux. Avant, un raté de PeerJS ou un hôte parti envoyer le code (son téléphone met la page en pause) donnait « connexion impossible ». L'invité continue de frapper et entre dès que l'hôte revient ; le passage par le serveur est prêt tout de suite.
 - **Amis** : un seul écran clair : ton code tout prêt, « Envoyer le lien » (menu de partage du téléphone, sans quitter le jeu), « Rejoindre un ami », et les étapes de la connexion avec un bouton Annuler. Chez un ami, il ne reste que son code et « Quitter ce salon ».
