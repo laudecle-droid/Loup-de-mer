@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.18 — Le salon dégagé
+- **Salon** : plus aucun bouton devant les personnages. Sur un téléphone à l'horizontale, tout le bas tient sur une seule ligne et les défis montent en haut à gauche ; à la verticale, à plus de trois, on se met sur deux rangs. La place libre est mesurée sur chaque écran.
+- Le niveau des bots se lit mieux au-dessus d'eux.
+
 ## 28.17 — Le fauteuil
 - **Coin du feu** : le fauteuil est redessiné (velours capitonné, oreilles, accoudoirs roulés, coussin, plaid écossais) ; le compteur montre les points du jour, sans le maximum.
 
