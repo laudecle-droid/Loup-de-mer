@@ -111,10 +111,13 @@ function aurora(c, m) {
   if (ev > 0) curtains(c, m, ev); c.restore();
 }
 // la grande aurore : trois rideaux de lumière, faits de bandes verticales qui s'effacent vers le haut
-let bands = null;
+let bands = null, veil = null;
 function curtains(c, m, ev) {
   if (!bands) bands = [['120,255,190', '90,200,255'], ['110,220,255', '170,130,255'], ['225,140,255', '255,120,190']].map(([a, b]) => { const v = document.createElement('canvas'); v.width = 1; v.height = 96; const g = v.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 96); q.addColorStop(0, `rgba(${b},0)`); q.addColorStop(.6, `rgba(${b},.34)`); q.addColorStop(.9, `rgba(${a},.8)`); q.addColorStop(1, `rgba(${a},0)`); g.fillStyle = q; g.fillRect(0, 0, 1, 96); return v; });
-  bands.forEach((b, j) => { for (let x = -20; x < m.W + 20; x += 10) { const k = Math.sin(x * .0042 + T * .22 + j * 2.1), y = 330 + j * 46 + k * 58 + Math.sin(x * .013 - T * .4 + j) * 16, h = 210 + 60 * Math.sin(x * .021 + T * .9 + j * 1.3); c.globalAlpha = ev * (.135 + .08 * Math.sin(x * .034 + T * 1.3 + j * 2)); c.drawImage(b, x, y - h, 30, h); } }); c.globalAlpha = 1;
+  // calculée en petit (un sixième) puis agrandie : douce, et légère même sur un téléphone
+  const Z = 6, w = Math.ceil(m.W / Z), hh = 100; if (!veil) { veil = document.createElement('canvas'); veil.width = w; veil.height = hh; } const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter';
+  bands.forEach((b, j) => { for (let x = -30; x < m.W + 20; x += 12) { const k = Math.sin(x * .0042 + T * .22 + j * 2.1), y = 330 + j * 46 + k * 58 + Math.sin(x * .013 - T * .4 + j) * 16, h = 210 + 60 * Math.sin(x * .021 + T * .9 + j * 1.3); g.globalAlpha = .085 + .05 * Math.sin(x * .034 + T * 1.3 + j * 2); g.drawImage(b, x / Z, (y - h) / Z, 12, h / Z); } });
+  c.globalAlpha = ev; c.imageSmoothingEnabled = true; c.drawImage(veil, 0, 0, w, hh, 0, 0, w * Z, hh * Z); c.globalAlpha = 1;
 }
 // lumières vivantes : lampadaire, guirlandes, fenêtres, fumée
 function lights(c, m) {
