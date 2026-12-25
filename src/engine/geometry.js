@@ -201,7 +201,7 @@ export function rotVerts(R) {
   R.parts = null;
 }
 
-export function resolveRot(p, R) { if (R.parts) for (const v of R.parts) resolveConvex(p, R, v); else resolveConvex(p, R, R.verts, R.cx, R.cy); }
+export function resolveRot(p, R) { const far = (R.rOut || R.half * 1.42) + PW + PH; if (Math.abs(p.x + PW / 2 - R.cx) > far || Math.abs(p.y + PH / 2 - R.cy) > far) return; if (R.parts) for (const v of R.parts) resolveConvex(p, R, v); else resolveConvex(p, R, R.verts, R.cx, R.cy); }
 
 function resolveConvex(p, R, v, cx, cy) {
   const box = [[p.x, p.y], [p.x + PW, p.y], [p.x + PW, p.y + PH], [p.x, p.y + PH]];

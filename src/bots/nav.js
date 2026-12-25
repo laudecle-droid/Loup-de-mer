@@ -36,33 +36,42 @@ export function surfAt(g, x, y, below) {   // surface sous un point (ou la plus 
   return on >= 0 ? on : best;
 }
 
+// Tas binaire commun aux deux recherches (appelées des dizaines de fois par seconde : aucun tableau jetable, sauf le résultat)
+let hk = new Float64Array(4096), hv = new Int32Array(4096), hn = 0;
+function push(k, v) { if (hn >= 4095) return; let i = hn++; while (i > 0) { const u = (i - 1) >> 1; if (hk[u] < k || (hk[u] === k && hv[u] <= v)) break; hk[i] = hk[u]; hv[i] = hv[u]; i = u; } hk[i] = k; hv[i] = v; }
+function pop() { const v = hv[0], k = hk[--hn], w = hv[hn]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= hn) break; if (c + 1 < hn && (hk[c + 1] < hk[c] || (hk[c + 1] === hk[c] && hv[c + 1] < hv[c]))) c++; if (k < hk[c] || (k === hk[c] && w <= hv[c])) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = w; return v; }
+// passages rangés en colonnes : départ, x d'appel, arrivée, x d'arrivée, coût, élan
+function cols(g) {
+  if (g.col) return g.col; const E = [], at = new Int32Array(g.S.length + 1); g.out.forEach((l, i) => { at[i] = E.length; E.push(...l); }); at[g.S.length] = E.length;
+  return g.col = { E, at, x0: Float64Array.from(E, e => e[1]), to: Int32Array.from(E, e => e[3]), x1: Float64Array.from(E, e => e[4]), run: Uint8Array.from(E, e => e[6] ? 1 : 0), c: Float64Array.from(E, e => e[5] + (e[2] < 0 ? 0 : e[6] ? 0.08 : 0.3) + (g.wet[e[3]] ? 0.8 : 0)) };
+}
 // Dijkstra sur les surfaces. o : noRun (pas de sauts en course), ban (sauts ratés), extra (perles), pen (danger par surface)
 export function navPlan(g, from, x, goal, gx, o = {}) {
-  const n = g.S.length, dist = new Array(n).fill(1e9), px = new Array(n).fill(0), first = new Array(n).fill(null), done = new Array(n).fill(false);
-  dist[from] = 0; px[from] = x;
-  for (;;) {
-    let u = -1, bd = 1e9; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; }
-    if (u < 0) break; done[u] = true;
-    const relax = e => {
-      if ((o.noRun && e[6]) || (o.ban && o.ban.has(e) && o.ban.get(e) > G.elapsed)) return;
-      if (g.ice && iceBlocks(g, e)) return;
-      const c = dist[u] + Math.abs(px[u] - e[1]) / (g.wet[u] ? 120 : 220) + e[5] + (e[2] < 0 ? 0 : e[6] ? 0.08 : 0.3) + (o.pen ? o.pen[e[3]] : 0) + (g.wet[e[3]] ? 0.8 : 0);
-      if (c < dist[e[3]]) { dist[e[3]] = c; px[e[3]] = e[4]; first[e[3]] = u === from ? e : first[u]; }
-    };
-    for (const e of g.out[u]) relax(e);
-    if (o.extra) for (const e of o.extra) if (e[0] === u) relax(e);
+  const n = g.S.length, dist = new Array(n).fill(1e9), px = new Array(n).fill(0), first = new Array(n).fill(null), done = new Uint8Array(n), K = cols(g);
+  dist[from] = 0; px[from] = x; hn = 0; if (from >= 0) push(0, from);
+  const ban = o.ban && o.ban.size ? o.ban : null, pen = o.pen, noRun = !!o.noRun;
+  while (hn) {
+    const u = pop(); if (done[u]) continue; done[u] = 1; const du = dist[u], pu = px[u], sp = g.wet[u] ? 120 : 220;
+    for (let i = K.at[u]; i < K.at[u + 1]; i++) {
+      const v = K.to[i]; if (done[v] || noRun && K.run[i]) continue; const c = du + Math.abs(pu - K.x0[i]) / sp + K.c[i] + (pen ? pen[v] : 0);
+      if (c >= dist[v] || ban && ban.has(K.E[i]) && ban.get(K.E[i]) > G.elapsed || g.ice && iceBlocks(g, K.E[i])) continue;
+      dist[v] = c; px[v] = K.x1[i]; first[v] = u === from ? K.E[i] : first[u]; push(c, v);
+    }
+    if (o.extra) for (const e of o.extra) if (e[0] === u && !done[e[3]]) { const c = du + Math.abs(pu - e[1]) / sp + e[5] + (pen ? pen[e[3]] : 0) + (g.wet[e[3]] ? .8 : 0); if (c < dist[e[3]]) { dist[e[3]] = c; px[e[3]] = e[4]; first[e[3]] = u === from ? e : first[u]; push(c, e[3]); } }
   }
   return goal === undefined ? { dist, px } : { edge: first[goal], cost: dist[goal] + (goal >= 0 ? Math.abs(px[goal] - gx) / 220 : 0) };
 }
 
-export function navDistTo(g, to) {   // temps pour rejoindre « to » depuis chaque surface (graphe inversé)
+// temps pour rejoindre « to » depuis chaque surface (graphe inversé) : le graphe ne change pas, on le garde
+export function navDistTo(g, to) {
+  const C = g.toC || (g.toC = []); if (C[to]) return C[to];
   const n = g.S.length, dist = new Array(n).fill(1e9), done = new Array(n).fill(false); dist[to] = 0;
   for (;;) {
     let u = -1, bd = 1e9; for (let i = 0; i < n; i++) if (!done[i] && dist[i] < bd) { bd = dist[i]; u = i; }
     if (u < 0) break; done[u] = true;
     for (const e of g.inn[u]) { const c = dist[u] + e[5] + 0.25; if (c < dist[e[0]]) dist[e[0]] = c; }
   }
-  return dist;
+  return C[to] = dist;
 }
 
 // glace du lac (carte Neige) : sous une plaque encore intacte, pas de sortie de l'eau ; une plaque cassée n'est plus un sol
