@@ -42,12 +42,22 @@ function backdrop(W, H, dpr) {
 // Place des joueurs : moi au centre, devant ; les autres de chaque côté, un peu plus loin à chaque pas. Des places
 // régulières : les étiquettes ne se recouvrent jamais, quel que soit l'écran.
 const SIDE = [0, -1, 1, -2, 2, -3];
+// la place libre entre les boutons du haut et ceux du bas, relue deux fois par seconde : aucun bouton ne passe devant un personnage
+let free = null, freeT = 0;
+function freeSpace(H, now) {
+  if (free && now - freeT < .5 && free.H === H) return free; freeT = now; const box = cv.getBoundingClientRect(), k = H / (box.height || H); let top = H * .1, bot = H;
+  for (const e of cv.parentElement.querySelectorAll('.dock .party, .dock .qChip, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
+  return free = { H, top, bot };
+}
 function draw(t) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H); paintAir(c, bgId, W, H, horizon(W, H), t);
   const list = (data || []).slice(0, 6), n = list.length, tall = H > W, room = W * (tall ? .96 : .84);
-  const k = Math.min(H / (tall ? 150 : 96), room / Math.max(n, tall ? 3 : 3.6) / 31), gap = Math.min(room / n, k * 48), mid = n % 2 ? 0 : .5, floor = H * floorK(W, H);
+  const F = freeSpace(H, t), avail = Math.max(90, F.bot - F.top - 10), rows = tall && n > 3 && avail > 240 ? 2 : 1, per = Math.ceil(n / rows);   // debout et à plus de trois : deux rangs, les personnages restent grands
+  const k = Math.min(H / (tall ? 125 : 96), room / Math.max(per, tall ? 3 : 3.6) / 31, (avail - 34 * rows) / (rows > 1 ? 82 : 42)), gap = Math.min(room / per, k * 48), floor = Math.min(H * floorK(W, H) + (rows > 1 ? 26 * k : 0), F.bot - 5 * k);
+  if (rows > 1) { list.map((e, i) => ({ e, i, b: i >= per })).sort((a, b) => b.b - a.b).forEach(({ e, i, b }) => { const m = b ? n - per : per, o = SIDE[b ? i - per : i] + (m % 2 ? 0 : .5), d = Math.abs(o); drawOne(c, e, W / 2 + o * gap, floor - d * H * .012 - (b ? 40 * k + 34 : 0), k * (b ? .88 : 1) * (1 - d * .05), t + i * .7, o > 0 ? -1 : 1, gap - 6); }); return; }
+  const mid = n % 2 ? 0 : .5;
   list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
     .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * H * .035, k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
 }
@@ -92,7 +102,7 @@ function drawOne(c, e, x, y, k, t, face, room) {
   c.fillStyle = '#fff'; c.textAlign = 'left'; if (e.look && e.look.badge) { c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,14,24,.8)'; c.strokeText(name, ix, ty + 0.5); } c.fillText(name, ix, ty + 0.5);
   const st = { ok: ['Prêt', '#6be38a'], wait: ['Pas prêt', '#ff8a7a'], end: ['Aux résultats', '#c5d3dc'], away: ['Reconnexion…', '#c5d3dc'], bot: [e.label || 'Bot', '#9fd8ff'] }[e.bot ? 'bot' : e.state] || ['', '#fff'];
   c.font = `700 ${Math.max(10, fs - 3)}px system-ui, sans-serif`; c.textAlign = 'center'; c.fillStyle = st[1];
-  c.fillText(st[0], x, ty - h / 2 - fs * 0.5);
+  c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,18,28,.75)'; c.strokeText(st[0], x, ty - h / 2 - fs * 0.5); c.fillText(st[0], x, ty - h / 2 - fs * 0.5);
   c.restore();
 }
 

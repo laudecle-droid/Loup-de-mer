@@ -108,7 +108,7 @@ function drawLocal(humans, cap, skinOf, off) {
       <div class="lcDev">${deviceHTML(k, d)}</div>
       ${k ? `<button class="ghost x" data-del="${k}" aria-label="Retirer ce joueur">✕</button>` : '<span class="x"></span>'}</div>`;
   }).join('') + (canAdd ? '<button class="ghost" data-add>+ Ajouter un joueur</button>' : '');
-  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${(localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)]).color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</button>`; }).join('') + (canAdd || names.length > 1 ? `<div class="dkBots${names.length > 1 ? '' : ' none'}" role="group" aria-label="Joueurs sur cet écran"><button id="btnLessLocal" aria-label="Retirer le dernier joueur"${names.length > 1 ? '' : ' hidden'}>−</button><span>${names.length > 1 ? `🙂 ${names.length} joueurs` : '🙂 Joueur'}</span><button id="btnAddLocal" aria-label="Ajouter un joueur sur cet écran"${canAdd ? '' : ' disabled'}>+</button></div>` : '');
+  $('dkLoc').innerHTML = names.map((nm, k) => { const v = deviceOf(k), ic = v.startsWith('pad') ? '🎮' : v === 'touch' ? '✋' : '⌨️'; return `<button class="dk" style="--c:${(localCols[off + k] || PLAYER_DEFS[Math.min(5, off + k)]).color}" title="Nom, commandes et compte de ${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}"><i>${ic}</i><span>${esc(SEATS[k] && k ? SEATS[k].pseudo : nm)}</span></button>`; }).join('') + (canAdd || names.length > 1 ? `<div class="dkBots${names.length > 1 ? '' : ' none'}" role="group" aria-label="Joueurs sur cet écran"><button id="btnLessLocal" aria-label="Retirer le dernier joueur"${names.length > 1 ? '' : ' hidden'}>−</button><span>${names.length > 1 ? `🙂 ${names.length}<u> joueurs</u>` : '🙂<u> Joueur</u>'}</span><button id="btnAddLocal" aria-label="Ajouter un joueur sur cet écran"${canAdd ? '' : ' disabled'}>+</button></div>` : '');
   box.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = off + +cv.dataset.sk, d = localCols[k] || PLAYER_DEFS[Math.min(5, k)], c = cv.getContext('2d'); c.scale(2, 2); c.translate(16, 26.5); drawWho(c, { skin: skinOf(k), look: lookFor(localWorn[k], d, localMap), color: d.color, dark: d.dark }, .78, 1, 1); });
 }
 function onLocalEvent(e) {
@@ -162,7 +162,7 @@ export function renderOnline() {
   PEOPLE.list = people.filter(p => p.state !== 'bot' && !p.bot); localCols = cols; localWorn = worn; localMap = mapId; drawLocal(humans, cap, skinOf, off);
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
   $('dkBots').hidden = client; $('dkBots').classList.toggle('none', !bots);
-  $('botN').textContent = bots ? `🤖 ${bots} bot${bots > 1 ? 's' : ''}` : '🤖 Bot';
+  $('botN').innerHTML = bots ? `🤖 ${+bots}<u> bot${bots > 1 ? 's' : ''}</u>` : '🤖<u> Bot</u>';
   $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
   drawParty(s, md, mapId, bots, lvl, client);
   // tournoi en cours : manche et points bien en vue ; on peut l'arrêter (podium)
