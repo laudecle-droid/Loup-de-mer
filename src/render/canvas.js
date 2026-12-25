@@ -30,3 +30,6 @@ export function resize() {
     cv.width = Math.round(VW * RES); cv.height = Math.round(VH * RES);
   }
 }
+
+// Garde-fou : un rayon à peine négatif (animation qui dépasse sa fin après un gel de la page) lève une erreur et fait perdre l'image entière. On le ramène à zéro.
+if (typeof CanvasRenderingContext2D === 'function') { const P = CanvasRenderingContext2D.prototype; for (const [f, ix] of [['arc', [2]], ['ellipse', [2, 3]], ['arcTo', [4]], ['createRadialGradient', [2, 5]]]) { const own = P[f]; if (own) P[f] = function (...z) { for (const i of ix) if (!(z[i] >= 0)) z[i] = 0; return own.apply(this, z); }; } }

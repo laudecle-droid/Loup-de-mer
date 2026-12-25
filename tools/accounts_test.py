@@ -99,8 +99,8 @@ async def main():
             await A.evaluate("""() => { const L = __ldm; L.G.elapsed = 125; L.G.wolf = L.G.players[1]; L.G.players[0].tags = 2; L.G.players[0].wolfTime = 0; for (const p of L.G.players.slice(1)) p.wolfTime = 30; L.endGame('Fin !'); }""")
             await A.wait_for_timeout(3000)
             pts = await A.inner_text('#endPts')
-            # (2 touches × 3 + 5 pas loup + 10 le moins longtemps) × 1 (bots Impossible) × 1,2 (4 joueurs) = 25,2
-            check('+25,2' in pts and '2 touches' in pts and 'pas loup' in pts and '4 joueurs' in pts, 'points de fin de partie détaillés : ' + pts)
+            # (2 touches × 2 + 5 pas loup + 10 le moins longtemps) × 1 (bots Impossible) × 1,2 (4 joueurs) = 22,8
+            check('+22,8' in pts and '2 touches' in pts and 'pas loup' in pts and '4 joueurs' in pts, 'points de fin de partie détaillés : ' + pts)
             await A.screenshot(path=OUT + '4-fin.png')
             # deuxième partie tout de suite : refusée (anti-triche)
             await A.evaluate("""() => { const L = __ldm; L.startGame(); L.G.cd = 0; L.step(1/120); L.G.elapsed = 125; L.endGame('Fin !'); }""")

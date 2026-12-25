@@ -21,8 +21,8 @@ export function stopStage() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 function frame(ts) {
   raf = 0;
   if (!cv || !cv.isConnected || !cv.offsetParent) return;   // écran caché : on s'arrête
-  draw(ts / 1000);
   raf = requestAnimationFrame(frame);
+  draw(ts / 1000);
 }
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -46,7 +46,7 @@ const SIDE = [0, -1, 1, -2, 2, -3];
 let free = null, freeT = 0;
 function freeSpace(H, now) {
   if (free && now - freeT < .5 && free.H === H) return free; freeT = now; const box = cv.getBoundingClientRect(), k = H / (box.height || H); let top = H * .1, bot = H;
-  for (const e of cv.parentElement.querySelectorAll('.dock .party, .dock .qChip, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
+  for (const e of cv.parentElement.querySelectorAll('.dock .party, .dock .qChip, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .newsChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
   return free = { H, top, bot };
 }
 function draw(t) {
@@ -55,12 +55,17 @@ function draw(t) {
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.drawImage(backdrop(W, H, dpr), 0, 0, W, H); paintAir(c, bgId, W, H, horizon(W, H), t);
   const list = (data || []).slice(0, 6), n = list.length, tall = H > W, room = W * (tall ? .96 : .84);
   const F = freeSpace(H, t), avail = Math.max(90, F.bot - F.top - 10), rows = tall && n > 3 && avail > 240 ? 2 : 1, per = Math.ceil(n / rows);   // debout et à plus de trois : deux rangs, les personnages restent grands
-  const k = Math.min(H / (tall ? 125 : 96), room / Math.max(per, tall ? 3 : 3.6) / 31, (avail - 34 * rows) / (rows > 1 ? 82 : 42)), gap = Math.min(room / per, k * 48), floor = Math.min(H * floorK(W, H) + (rows > 1 ? 26 * k : 0), F.bot - 5 * k);
-  if (rows > 1) { list.map((e, i) => ({ e, i, b: i >= per })).sort((a, b) => b.b - a.b).forEach(({ e, i, b }) => { const m = b ? n - per : per, o = SIDE[b ? i - per : i] + (m % 2 ? 0 : .5), d = Math.abs(o); drawOne(c, e, W / 2 + o * gap, floor - d * H * .012 - (b ? 40 * k + 34 : 0), k * (b ? .88 : 1) * (1 - d * .05), t + i * .7, o > 0 ? -1 : 1, gap - 6); }); return; }
+  const k = Math.min(H / (tall ? 125 : 96), room / Math.max(per, tall ? 3 : 3.6) / 31, (avail - 34 * rows) / (rows > 1 ? 82 : 42)), gap = Math.min(room / per, k * 48), floor = Math.min(H * (floorK(W, H) + (tall ? 0 : .07)) + (rows > 1 ? 26 * k : 0), F.bot - 5 * k);
+  tags.length = 0; ceil = F.top;
+  if (rows > 1) { list.map((e, i) => ({ e, i, b: i >= per })).sort((a, b) => b.b - a.b).forEach(({ e, i, b }) => { const m = b ? n - per : per, o = SIDE[b ? i - per : i] + (m % 2 ? 0 : .5), d = Math.abs(o); drawOne(c, e, W / 2 + o * gap, floor - d * H * .012 - (b ? 40 * k + 34 : 0), k * (b ? .88 : 1) * (1 - d * .05), t + i * .7, o > 0 ? -1 : 1, gap - 6); }); for (const f of tags) f(); return; }
   const mid = n % 2 ? 0 : .5;
   list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
-    .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * H * .035, k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
+    .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * Math.min(H * .035, avail * .07), k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
+  for (const f of tags) f();   // les étiquettes après tous les personnages : personne ne passe devant un nom
 }
+const tags = []; let ceil = 0;
+// de combien l'étiquette s'écarte pendant une danse (en taille de personnage), pour ne pas être traversée
+const LIFT = { 'd-saut': 15, 'd-salto': 34, 'd-coucou': 5, 'd-toupie': 9, 'd-chapeau': 40, 'd-feu': 12 };
 
 let rf = null;
 function reflect(c, e, x, y, k, face, pose, hop) {   // le perso retourné, estompé vers le bas (dessiné à part pour le fondu)
@@ -87,8 +92,11 @@ function drawOne(c, e, x, y, k, t, face, room) {
   const sh = 1 - hop / (14 * k); c.save(); c.translate(x, y); c.scale(1, .24); const g = c.createRadialGradient(0, 0, 0, 0, 0, 14 * k * sh);
   g.addColorStop(0, `rgba(0,8,14,${.85 * sh})`); g.addColorStop(.55, `rgba(0,8,14,${.55 * sh})`); g.addColorStop(1, 'rgba(0,8,14,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 14 * k * sh, 0, Math.PI * 2); c.fill(); c.restore();
   c.save(); c.translate(x, y - hop); drawWho(c, e, k, face, t, { ...pose, sx: pose.sx / k, sy: pose.sy / k, dance: dt >= 0 ? dn : null, dt, pet: true }); c.restore();
+  c.restore(); tags.push(() => {
+  c.save(); c.globalAlpha = away ? 0.45 : 1;
   // étiquette : icône (couronne, robot), nom, état
-  let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const tall = SEA.live && e.look && e.look.fit && (e.look.fit.head || ['s-casse', 's-givre', 's-lutin'].includes(e.look.fit.body)) ? 9 : 0, ty = Math.max(H * .17, y - (31 + tall) * k - hop - fs);
+  const D2 = DANCE_T[dn] * 2, up = dt >= 0 && dt < D2 ? (LIFT[dn] || 0) * k * Math.min(1, dt / .18, (D2 - dt) / .25) : 0;
+  let fs = Math.max(11, Math.min(19, 4.6 * k)), name = e.name; const tall = SEA.live && e.look && e.look.fit && (e.look.fit.head || ['s-casse', 's-givre', 's-lutin'].includes(e.look.fit.body)) ? 9 : 0, ty = Math.max(H * .17, ceil + fs * 1.9, y - (31 + tall) * k - hop - fs - up);
   let icon = e.chef || e.bot ? fs * 1.15 : 0; const wide = () => { c.font = `800 ${fs}px system-ui, sans-serif`; return c.measureText(name).width + icon + (icon ? 6 : 0) + 16; };
   c.textBaseline = 'middle'; while (wide() > room && fs > 10) fs -= .5;
   if (e.bot && wide() > room) icon = 0;   // à l'étroit : « Bot 2 » en entier plutôt que la tête de robot
@@ -104,6 +112,7 @@ function drawOne(c, e, x, y, k, t, face, room) {
   c.font = `700 ${Math.max(10, fs - 3)}px system-ui, sans-serif`; c.textAlign = 'center'; c.fillStyle = st[1];
   c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(4,18,28,.75)'; c.strokeText(st[0], x, ty - h / 2 - fs * 0.5); c.fillText(st[0], x, ty - h / 2 - fs * 0.5);
   c.restore();
+  });
 }
 
 function crown(c, x, y, s) {   // couronne du chef du salon

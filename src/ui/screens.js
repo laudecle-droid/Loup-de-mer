@@ -10,7 +10,7 @@ import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
 import { passCheck } from './season.js';
 import { playPodium } from './podium.js';
-import { quitToMenu, startGame, tourDecided, tourOrder, tourRanked, tourRecord } from '../game/game.js';
+import { quitToMenu, rankOf, startGame, tourDecided, tourOrder, tourRanked, tourRecord } from '../game/game.js';
 import { recordGame } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
 import { renderEndReady, showLobby } from './online.js';
@@ -94,7 +94,8 @@ export function buildResults() {
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').classList.toggle('many', r.rows.length > 4);
-  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${i + 1}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span>${TOUR && TOUR.last ? `<span class="plus">+${f1(TOUR.last[G.players.indexOf(o.p)])}</span>` : ''}</div>`).join('');
+  const place = rankOf(r).map(e => e[1]);   // à égalité, même place
+  $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${place[i]}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span>${TOUR && TOUR.last ? `<span class="plus">+${f1(TOUR.last[G.players.indexOf(o.p)])}</span>` : ''}</div>`).join('');
 }
 
 /* =========================================================

@@ -1,5 +1,24 @@
 # Historique des versions
 
+## 28.21 — Des bots redoutables, et « À la une »
+- **À la une** : en haut à droite du salon, une vignette illustrée montre la dernière nouveauté ; on la touche pour voir les précédentes. Un point rouge signale ce qu'on n'a pas encore lu.
+- **Bots, Loup** : Avancé et Impossible ont appris à fuir (Épave, Favelas). Face au meilleur poursuivant, Impossible tient 25 s au lieu de 19.
+- **Bots, Parcours** : le chat Impossible se coinçait et perdait presque toujours, alors que le Débutant gagnait. Les niveaux sont dans l'ordre : 16, 18, 47 puis 100 % de victoires face à une souris Impossible.
+- **Rejoindre** : un lien d'invitation ouvre l'écran Amis, où l'on voit la connexion avancer ; chez l'hôte, le salon s'affiche dès qu'un ami entre.
+- **Points du Loup** : une touche vaut 2 points au lieu de 3, et rester loup plus longtemps que sa part (durée ÷ joueurs) coûte des points, de plus en plus vite. Le dernier au classement ne peut plus marquer le plus.
+- **Salon** : les personnages sont un peu plus bas, les noms montent pendant les danses et ne sont plus cachés ; les défis sont alignés avec « Modifier la partie ».
+- **Points du Loup, triche** : une touche comptée toutes les 8 s au plus, pour que deux amis ne se passent pas le loup sans jouer (à appliquer aussi dans la base).
+
+## 28.20 — Création de compte : la vraie raison quand ça rate
+- Quand l'e-mail de confirmation ne peut pas partir (limite de Supabase sans serveur d'envoi), le jeu le dit et propose Google, au lieu de « patiente une minute ». E-mail déjà utilisé : c'est dit aussi. Après l'inscription, il est écrit que le compte ne marche qu'une fois le lien ouvert.
+
+## 28.19 — Rejoindre un ami, enfin fiable
+- **En ligne** : le salon écoute maintenant à deux portes (PeerJS et Supabase) et l'invité frappe aux deux. Avant, un raté de PeerJS ou un hôte parti envoyer le code (son téléphone met la page en pause) donnait « connexion impossible ». L'invité continue de frapper et entre dès que l'hôte revient ; le passage par le serveur est prêt tout de suite.
+- **Amis** : un seul écran clair : ton code tout prêt, « Envoyer le lien » (menu de partage du téléphone, sans quitter le jeu), « Rejoindre un ami », et les étapes de la connexion avec un bouton Annuler. Chez un ami, il ne reste que son code et « Quitter ce salon ».
+- **Salon sur téléphone** : « Joueur 1 », « joueurs », « bots », « Danser » reviennent, écrits en petit sous chaque bouton.
+- **Égalités** : Loup, Zone, Dropper et Drapeau donnent la même place (et les mêmes points) à deux joueurs à égalité ; avant, le numéro du joueur décidait.
+- **Solidité** : une erreur pendant une image ne peut plus figer la partie.
+
 ## 28.18 — Le salon dégagé
 - **Salon** : plus aucun bouton devant les personnages. Sur un téléphone à l'horizontale, tout le bas tient sur une seule ligne et les défis montent en haut à gauche ; à la verticale, à plus de trois, on se met sur deux rangs. La place libre est mesurée sur chaque écran.
 - Le niveau des bots se lit mieux au-dessus d'eux.

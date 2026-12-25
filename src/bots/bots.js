@@ -8,6 +8,7 @@ import { ModeLoup } from '../modes/loup.js';
 import { ModeParcours } from '../modes/parcours.js';
 import { ModeZone, ZONE_MAX, zoneRadius } from '../modes/zone.js';
 import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
+import { TAB, cellOf, choices, wantTable } from './pursuit.js';
 import { botDropper } from './dropper.js';
 import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
 import { clamp } from '../core/util.js';
@@ -16,9 +17,9 @@ import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.j
    // graphes de navigation précalculés (surfaces S, sauts E)
 // À l'Épervier : hunt, temps entre deux décisions du chasseur ; pounce, part de bonds calculés quand un oiseau est à portée ; esq, part d'esquives réussies par l'oiseau.
 export const BOT_LVL = {
-  debutant:      { hunt: 1.4, pounce: 0, esq: 0.4, replan: 0.4, aim: 30, hesit: 0.06, look: 1.0, stomp: 0.5, ant: 0, lead: 0, run: false, ls: 0.9, dodge: 0, wait: false, label: 'Débutant' },
-  intermediaire: { hunt: 0.7, pounce: 0.3, esq: 0.75, replan: 0.18, aim: 10, hesit: 0.015, look: 1.6, stomp: 0.8, ant: 0.55, lead: 0.1, run: true, ls: 0.4, dodge: 0.5, wait: true, label: 'Intermédiaire' },
-  avance:        { hunt: 0.4, pounce: 0.6, esq: 1, replan: 0.07, aim: 0, hesit: 0, look: 2.4, stomp: 1, ant: 1, lead: 0.16, run: true, ls: 0.16, dodge: 1, wait: true, smart: true, label: 'Avancé' },
+  debutant:      { hunt: 1.4, pounce: 0, esq: 0.4, replan: 0.4, aim: 30, hesit: 0.06, look: 1.0, stomp: 0.5, ant: 0, lead: 0, run: false, ls: 0.9, dodge: 0, wait: false, catRun: true, catHes: .12, label: 'Débutant' },
+  intermediaire: { hunt: 0.7, pounce: 0.3, esq: 0.75, replan: 0.18, aim: 10, hesit: 0.015, look: 1.6, stomp: 0.8, ant: 0.55, lead: 0.1, run: true, ls: 0.4, dodge: 0.5, wait: true, catRun: true, label: 'Intermédiaire' },
+  avance:        { hunt: 0.4, pounce: 0.6, esq: 1, replan: 0.07, aim: 0, hesit: 0, look: 2.4, stomp: 1, ant: 1, lead: 0.16, run: true, ls: 0.16, dodge: 1, wait: true, smart: true, catHes: .1, label: 'Avancé' },
   impossible:    { hunt: 0.2, pounce: 0.85, esq: 1, replan: 0.035, aim: 0, hesit: 0, look: 3.0, stomp: 1, ant: 1.2, lead: 0.22, run: true, ls: 0.09, dodge: 1, wait: true, smart: true, pad: 4, label: 'Impossible' },
 };
 
@@ -339,7 +340,7 @@ export function botWalker(p, dt) {
     if (b.state === 'exec') return;
   }
   const gn = navNameFor(p), g = navGraph(gn), x = p.x + PW / 2, y = p.y + PH;
-  if (b.gn !== gn) { b.gn = gn; Object.assign(b, { goal: null, edge: null, gs: undefined, pen: undefined, wx: undefined, ban: null, runup: false, t: 0 }); }   // autre graphe (attrapé, manche suivante) : les numéros de surfaces ne veulent plus rien dire
+  if (b.gn !== gn) { if (L.w.vi) wantTable(gn); b.gn = gn; Object.assign(b, { goal: null, edge: null, gs: undefined, pen: undefined, wx: undefined, vo: null, ban: null, runup: false, t: 0 }); }   // autre graphe (attrapé, manche suivante) : les numéros de surfaces ne veulent plus rien dire
   if (!g) { b.dir = 0; b.why = 'nog'; return; }
   // bloqué ? un petit saut pour se décoincer
   if (Math.abs(x - b.lastX) < 0.5 && b.dir !== 0) b.stuckT += dt; else b.stuckT = Math.max(0, b.stuckT - dt * 0.5);
@@ -366,8 +367,8 @@ export function botWalker(p, dt) {
   }
   if (b.t <= 0 || !b.goal) {
     b.t = (G.mode === ModeEpervier && p.hawk ? L.hunt : L.replan) * (0.8 + Math.random() * 0.4); b.aimDx = (Math.random() * 2 - 1) * L.aim;
-    if (Math.random() < L.hesit) { b.hesT = 0.2 + Math.random() * 0.25; b.dir = 0; return; }
-    b.goal = botGoal(p); b.gs = undefined; b.pen = undefined;
+    if (Math.random() < (G.mode === ModeParcours && p === G.cat && L.catHes || L.hesit)) { b.hesT = 0.2 + Math.random() * 0.25; b.dir = 0; return; }
+    b.goal = botGoal(p); b.t0 = G.elapsed; b.gs = undefined; b.pen = undefined;
     b.extra = orbEdges(p, g);
     if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra, L.w); if (b.goal.bold && b.pen) b.pen = b.pen.map(v => v * .4); }
   }
@@ -379,7 +380,8 @@ export function botWalker(p, dt) {
     b.dir = Math.abs(b.wx - x) > 8 ? Math.sign(b.wx - x) : 0; b.why = 'idle'; return;
   }
   if (goal.wait) { b.dir = 0; b.why = 'wait'; return; }
-  const opt = { noRun: !L.run && G.mode !== ModeEpervier, ban: b.ban, extra: b.extra, pen: b.pen };
+  // au Parcours, les sauts en course coincent le chat dans les couloirs : un chat fort s'en passe
+  const opt = { noRun: p === G.cat && G.mode === ModeParcours ? !L.catRun : !L.run && G.mode !== ModeEpervier, ban: b.ban, extra: b.extra, pen: b.pen };
   const mySup = supportOf(p), tq = goal.q, tSup = tq ? supportOf(tq) : null;
   let cur = surfAt(g, x, y, false);
   if (isDyn(mySup)) cur = -1;
@@ -419,6 +421,7 @@ export function botWalker(p, dt) {
     const tx = goal.x !== undefined ? goal.x : G.map.W / 2; b.dir = Math.abs(tx - x) > 10 ? Math.sign(tx - x) : (b.dir || 1); b.why = 'nocur'; return;
   }
 
+  if (L.w.vi && !b.det && goal.flee && fleeMove(p, g, gn, cur, x, dt)) return;
   let gs, gx;
   if (goal.flee || goal.keepAway) {
     if (b.gs === undefined) b.gs = pickGoalSurface(p, g, cur, goal, b.extra);
@@ -491,6 +494,25 @@ export function botWalker(p, dt) {
     return;
   }
   followEdge(p, g, cur, gs, r.edge, x, dt);
+}
+// fuite apprise (pursuit.js) : le bot poursuivi, au Loup et avec le Drapeau. Rend vrai s'il a décidé
+const landOf = q => { const d = Math.abs(q.mvx) > 30 ? Math.sign(q.mvx) : 0; return dynSim(q, { xs: 0, dA: 0, pl: [d, 0, -1, 0] }, 1.2, null); };
+// assez d'élan possible d'ici pour ce saut en course ?
+function canRun(p, x, e) {
+  if (!e[6]) return true; const d = BOT_PLANS[e[2]][0], H = handlingFor(settings.sens), need = RUN * H.run * .92, vd = p.mvx * d, ahead = (e[1] - x) * d;
+  return ahead > -8 && (vd >= 0 ? vd * vd : -2 * vd * vd) + 2 * H.aa * ahead >= need * need;
+}
+function fleeMove(p, g, gn, cur, x, dt) {
+  const b = p.bot, w = b.lvl.w, T = TAB[gn]; if (!T) return false; if (G.mode !== ModeLoup || p === G.wolf) return false; let foes = [G.wolf];
+  foes = foes.filter(q => !q.travel && !q.out && Math.hypot(q.x - p.x, q.y - p.y) < 9 * U); if (!foes.length) return false;   // personne en vue : il se promène comme d'habitude
+  // un saut choisi se tient jusqu'au bout (élan compris) : hésiter au bord ferait perdre plus que l'imprévu
+  if (!(b.vo && b.vo.e && b.vo.e[0] === cur && G.elapsed < b.vHold) && (b.vT !== b.t0 || !b.vo)) {
+    b.vT = b.t0; const fc = foes.map(q => cellOf(T, g, q, landOf)).filter(c => c >= 0); if (!fc.length) return false;
+    const l = choices(T, gn, cellOf(T, g, p, landOf), fc, b.ban, w.vz).filter(q => !q.e || w.vr || canRun(p, x, q.e)); if (!l.length) return false;
+    let o = l[0]; const k = b.vo && l.find(q => q.k === b.vo.k && q.e === b.vo.e); if (k && k.v > o.v - w.vh) o = k; if (o !== k) b.vHold = G.elapsed + w.vo; b.vo = o;
+  }
+  const o = b.vo; if (o.e) { const n = b.ban && b.ban.size; followEdge(p, g, cur, o.e[3], o.e, x, dt); if (b.ban && b.ban.size !== n) b.vo = null; } else { b.dir = o.k; b.why = 'flee'; }
+  return true;
 }
 function rideFor(g, dist, goal, gs, gx, y) {
   const list = (G.rot ? [G.rot] : []).concat((G.movers || []).filter(isRide)); if (!list.length || G.mode === ModeEpervier) return null;

@@ -11,8 +11,8 @@ Jeu de plateforme 2D multijoueur local (2 à 6 joueurs, bots possibles, jeu en l
 
 1. `node tools/fix-imports.mjs` — recalcule les imports (ne pas les écrire à la main).
 2. `sh tools/check.sh` — lint, test de fumée de tous les modes, banc des bots, jeu en ligne. Doit être vert.
-3. Carte ou physique modifiée (saut, vitesse, gravité, plateformes) : `python3 tools/gennav.py` pour régénérer les graphes des bots.
-4. Monter `VERSION` dans `src/core/config.js` et ajouter une ligne dans `CHANGELOG.md`.
+3. Carte ou physique modifiée (saut, vitesse, gravité, plateformes) : `python3 tools/gennav.py` puis `node tools/bots/tables.mjs` pour régénérer les graphes et les tables des bots (`docs/BOTS.md`).
+4. Monter `VERSION` dans `src/core/config.js` et ajouter une ligne dans `CHANGELOG.md`. Si les joueurs voient la différence : une nouveauté de plus en haut de `NEWS` (`src/ui/news.js`, « À la une » du salon), avec son illustration.
 5. Commit en français, sur une branche ; `main` = ce que les joueurs voient.
 
 ## Règles fermes du jeu (demandées et répétées par Clément)

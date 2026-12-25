@@ -17,6 +17,7 @@ import { danceNow, setStage } from './stage.js';
 import { deviceOf, hideTouch } from '../input/index.js';
 import { drawMini } from './minis.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
+import { initNews } from './news.js';
 import { initSheets, openSheet } from './sheet.js';
 import { initWatch, renderWatch, showWait } from './watch.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
@@ -172,9 +173,12 @@ export function renderOnline() {
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
   const chip = $('roomChip'), others = act.length - 1;
-  chip.hidden = false; chip.innerHTML = NET.role ? `Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter des amis'}${host && NET.specs.length ? ` · 👁 ${NET.specs.length}` : ''}` : '👥 Inviter ou rejoindre un ami';
+  chip.hidden = false; chip.innerHTML = NET.role ? `👥 Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter ou rejoindre'}${host && NET.specs.length ? ` · 👁 ${NET.specs.length}` : ''}` : '👥 Inviter ou rejoindre un ami';
   $('onCodeShow').textContent = NET.code || '';
-  $('btnCopy').hidden = $('btnRoomQr').hidden = !host;
+  $('btnCopy').hidden = $('btnRoomQr').hidden = !host; $('btnOut').hidden = !client; $('rmJoin').hidden = client; $('rmTi').hidden = !NET.role && NET.joining;
+  $('rmTi').textContent = client ? `Tu es chez ${(NET.lobby[0] || {}).name || 'ton ami'}` : 'Inviter des amis'; $('rmSub').textContent = client ? 'Code du salon' : 'Ton code';
+  $('rmNote').textContent = host ? 'Après l’envoi, reviens ici : quand tu quittes le jeu, ton téléphone le met en pause et tes amis attendent à la porte.' : '';
+  $('btnHost').hidden = !!NET.role || !!NET.joining; $('btnJoin').hidden = !!NET.joining; $('btnJoinStop').hidden = !NET.joining; { const busy = !!NET.joining || /…$/.test(NET.status || ''); $('onStatus').classList.toggle('go', busy); $('onStatus').classList.toggle('ko', !busy && !NET.role); }
   $('btnLeave').hidden = !client;
   // le bouton principal : « Lancer la partie » sur cet écran, « Prêt ! » avec des amis
   const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, settings.format === 'tournament' ? 2 : 1);
@@ -233,7 +237,8 @@ export function initOnline() {
   menuHooks.changed = () => { if (NET.role === 'host') { hostResetReady(); hostCheckGo(); hostBroadcastLobby(); } renderOnline(); };
   menuHooks.padJoin = padJoin;
   menuHooks.toLobby = () => { if (NET.watch) { showWait(); return; } backToLobby(); showLobby(); };
-  NET.onChange = () => { renderWatch(); if (NET.watch) return; if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
+  let crowd = 1;   // un ami entre pendant que l'hôte regarde son code : on passe au salon, où l'on se dit prêt
+  NET.onChange = () => { renderWatch(); if (NET.watch) return; const n = NET.role === 'host' ? NET.lobby.length : 1; if (n > crowd && document.querySelector('#scrFriends.on') && !G) { toast(`<b>${esc(NET.lobby[n - 1].name || 'Ton ami')}</b> est entré dans ton salon`, [], 4000); show('scrOnline'); } crowd = n; if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
   $('btnEndReady').onclick = toggleEndReady;
   initWatch();
   setNetHooks({
@@ -244,6 +249,8 @@ export function initOnline() {
     toMenu: msg => { NET.status = msg; showLobby(); toast(esc(msg)); },
   });
   initSheets();
+  initNews();
+  const pt = $('btnParty'), edge = () => { const r = pt.getBoundingClientRect(), st = document.documentElement.style; if (r.width) { st.setProperty('--ptL', `${r.left}px`); st.setProperty('--ptW', `${r.width}px`); } }; new ResizeObserver(edge).observe(pt); addEventListener('resize', edge);
   $('btnParty').onclick = () => openSheet('shCfg');
   $('roomChip').onclick = () => show('scrFriends');
   // danse au salon : la mienne, vue par tous
@@ -267,7 +274,8 @@ export function initOnline() {
   $('btnHost').onclick = async () => { $('btnHost').disabled = true; await openRoom(); $('btnHost').disabled = false; };
   $('btnJoin').onclick = joinFriend;
   $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinFriend(); e.stopPropagation(); });
-  showHooks.scrFriends = () => { renderOnline(); renderFriends(); syncFriends(); };
+  // l'écran des amis : le salon s'ouvre tout seul, le code est là tout de suite (avec ou sans compte)
+  showHooks.scrFriends = () => { renderOnline(); renderFriends(); syncFriends(); if (!NET.role && !NET.joining && !resuming && !autoBusy && navigator.onLine && !$('onCode').value) { autoBusy = true; openRoom(true).finally(() => { autoBusy = false; }); } };
   $('btnLeave').onclick = async () => { await leave(); NET.status = ''; showLobby(); enterHome(); };   // retour dans son propre salon
   $('btnNetTest').onclick = async () => {
     $('btnNetTest').disabled = true; $('onNetTest').textContent = 'Test en cours…';
@@ -276,17 +284,21 @@ export function initOnline() {
   };
   const inviteUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?salon=${NET.code}${NET_KIND === 'local' ? '&net=local' : ''}`;
   $('btnRoomQr').onclick = () => qrModal(inviteUrl(), `Rejoindre le salon ${NET.code}`, 'Scanne-le avec un téléphone pour rejoindre la partie directement.', `qr-salon-${NET.code}.png`);
+  $('btnOut').onclick = () => $('btnLeave').click();
+  $('btnJoinStop').onclick = async () => { await leave(true); NET.joining = false; NET.status = ''; $('btnJoin').disabled = false; enterHome(); };
   $('btnCopy').onclick = async () => {
     const url = inviteUrl();
+    // sur téléphone, le menu de partage s'ouvre par-dessus le jeu : on peut envoyer le lien sans le mettre en pause
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ title: 'Loup de mer', text: `Viens jouer à Loup de mer avec moi ! Code : ${NET.code}`, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); $('btnCopy').textContent = 'Lien copié !'; } catch (e) { $('btnCopy').textContent = url; }
-    setTimeout(() => { $('btnCopy').textContent = 'Copier le lien'; }, 2500);
+    setTimeout(() => { $('btnCopy').textContent = 'Envoyer le lien'; }, 2500);
   };
   showHooks.scrOnline = enterHome;
   // lien d'invitation : ?salon=CODE rejoint directement le salon de l'ami
   const code = new URLSearchParams(location.search).get('salon');
   const back = loadRoom(10 * 60000);   // la page a été quittée ou rechargée : on retourne dans son salon
   if (back && (!code || code.toUpperCase() === back.code)) resumeRoom(back);
-  else if (code) { $('onCode').value = code.toUpperCase(); setTimeout(joinFriend, 0); }
+  else if (code) { $('onCode').value = code.toUpperCase(); setTimeout(() => { if (document.querySelector('#scrOnline.on')) show('scrFriends'); joinFriend(); }, 0); }   // sur l'écran Amis, on voit où en est la connexion
 }
 let resuming = false;
 async function resumeRoom(r) {

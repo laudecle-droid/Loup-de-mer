@@ -57,7 +57,7 @@ w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B); ok(w['why'] == 'wait', 'invi
 age(tk, 240)
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': rk}}, A)
 w, _ = rpc('confirm_game', {'tk': tk, 'r': rk}, B)
-ok(r['pts'] == 6.0 and w['pts'] == 18.0 and w['detail']['verified'], f"Loup en ligne : Alice = 2 × 3 = 6, Bob = 3 + 5 + 10 = 18 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
+ok(r['pts'] == 0.0 and w['pts'] == 17.0 and w['detail']['verified'], f"Loup en ligne : Alice = 2 × 2 = 4, moins 4 de malus (loup trop longtemps) = 0, Bob = 2 + 5 + 10 = 17 (reçu {r['pts']} / {w['pts']}), partie vérifiée")
 # contestation : l'hôte se donne la victoire alors que Bob a reçu l'inverse
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(A, online=True, humans=2, bots=0, mode='loup'); rpc('join_game', {'tk': tk, 'slot': 1}, B); age(tk, 240)
@@ -78,14 +78,16 @@ def sc(mode, rows, slot, n=None, sec=120):
     q = f"with r as (select public.ldm_rows({F.q(json.dumps(rows))}::jsonb) j) select coalesce(sum((e->>2)::numeric), 0) from r, jsonb_array_elements(public.ldm_score({F.q(mode)}, j, (select x from jsonb_array_elements(j) x where (x->>0)::int = {slot}), {n or len(rows)}, {sec}, public.ldm_bar())) e"
     return float(sql(q))
 L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
-ok([sc('loup', L, k) for k in range(3)] == [24.0, 13.0, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×3+5+10, 3+5+5, 0")
+ok([sc('loup', L, k) for k in range(3)] == [21.0, 10.5, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×2+5+10, 2+5+5−1,5 (10 s de trop), 0")
 E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
 ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
 ok(sc('epervier', E3, 2) == 3.5 and sc('epervier', EF, 1) == 6 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 1,5 + 2, 3 nids = 6 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
 D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
-ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 75, 'touches impossibles : ramenées à la durée')
+ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 21, 'touches impossibles : une toutes les 8 s au plus (3 au moins)')
+R6 = [[3, 1, 1, 4, 0, 130], [0, 2, 0, 3, 0, 200], [2, 3, 0, 4, 0, 220], [4, 4, 0, 3, 1, 250], [5, 5, 0, 5, 0, 350], [1, 6, 0, 8, 0, 630]]
+ok([sc('loup', R6, k, sec=180) for k in (3, 0, 2, 4, 5, 1)] == [23, 19, 19, 10, 16.5, 10.5], 'Loup, la partie de Clément : 1:03 en loup coûte 10,5 points, le dernier ne marque plus le plus')
 DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [23, 9.5, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 18 au premier + 5 au fond, puis 4,5 + 5 ; seul, pas de bonus de place')
 P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, sec], [1, 2 if cat else 1, int(not cat), 0, 1, sec]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
 ok([P(True, s) for s in (4, 12, 33, 300)] == [[10, 0], [8, 2], [4, 6], [1, 9]], f'Parcours : le chat perd 1 point toutes les 5 s, la souris en gagne 1 {[P(True, s) for s in (4, 12, 33, 300)]}')
@@ -111,7 +113,7 @@ ok(tournoi(3, 3) == [5, 10], 'tournoi de 3 manches gagné : +5 et +10'); ok(tour
 ok(tournoi(5, 5) == [5, 12] and tournoi(7, 7) == [5, 15], 'multiplicateur : × 1,2 en 5 manches, × 1,5 en 7')
 ok(tournoi(3, 3, skip=2) == [], 'manche manquante : pas de bonus')
 F.run("update public.league_settings set hour_games = 20;")
-rl, _ = rpc('league_rules', {}, A); ok('daily_cap' not in rl and rl['bar']['loup_touch'] == 3, 'les plafonds ne sont pas envoyés aux joueurs')
+rl, _ = rpc('league_rules', {}, A); ok('daily_cap' not in rl and rl['bar']['loup_touch'] == 2, 'les plafonds ne sont pas envoyés aux joueurs')
 # compte privé : classé, mais pseudo jamais envoyé aux autres (ni à un visiteur) ; lui et l'admin le voient
 r, _ = rpc('set_private', {'p_on': True}, B); bd = lambda c: rpc('league_board', {'p_period': 'week', 'p_offset': 0, 'p_mode': None}, c)[0]['rows']
 ok(r in (True, 't') and 'Bob' not in json.dumps(bd(A)) and any(x['private'] and x['pseudo'] is None for x in bd(A)), 'compte privé : son pseudo n’est pas envoyé aux autres joueurs')

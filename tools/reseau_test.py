@@ -27,11 +27,11 @@ async def main():
         ok(2 <= n <= 4, f'serveur perdu : réinscription espacée, pas en boucle ({n} essais en 4 s)')
         g = await page(99, 'network'); r = await g.evaluate(f"async()=>{{const s=await {S};const p=s.hostRoom('Clem');await new Promise(o=>setTimeout(o,300));await s.leave(true);return [await p,s.NET.role]}}")
         ok(r == [False, None], f'parti pendant l’ouverture : aucun salon fantôme {r}')
-        g = await page(99, 'server-error'); await g.click('#btnFriends'); await g.click('#btnHost'); await g.wait_for_timeout(6500); t = await g.evaluate("document.body.innerText")
+        g = await page(99, 'server-error'); await g.click('#btnFriends'); await g.wait_for_timeout(300); await g.click('#btnHost'); await g.wait_for_timeout(9000); t = await g.evaluate("document.body.innerText")
         ok('Ta connexion va bien' in t, 'demande explicite et serveur en panne : message clair')
         # serveur public en panne pour les deux : le secours (faux Supabase : un BroadcastChannel) relie vraiment les deux navigateurs
         SB = """async () => { const { ACC } = await import('./src/account/account.js'); ACC.sb = Object.assign(ACC.sb || {}, { rpc: async () => ({ data: null, error: null }), removeChannel(c) { c.bc.close(); },
-          channel(n) { const bc = new BroadcastChannel(n); return { bc, on(a, b, f) { bc.onmessage = e => f({ payload: e.data }); return this; }, subscribe(f) { setTimeout(() => f('SUBSCRIBED'), 20); return this; }, send(m) { try { bc.postMessage(m.payload); } catch (e) { /* fermé */ } } }; } }); }"""
+          channel(n) { const bc = new BroadcastChannel(n); return { bc, on(a, b, f) { bc.onmessage = e => { if (window.__pause) return; f({ payload: e.data }); }; return this; }, subscribe(f) { setTimeout(() => f('SUBSCRIBED'), 20); return this; }, send(m) { try { bc.postMessage(m.payload); } catch (e) { /* fermé */ } } }; } }); }"""
         ctx = await b.new_context(); P = []
         for _ in range(2):
             pg = await ctx.new_page(); pg.errs = []; pg.on('pageerror', lambda e, q=pg: q.errs.append(str(e)))
@@ -48,10 +48,21 @@ export class Peer { constructor(id) { this.h = {}; this.id = id && typeof id ===
   on(k, f) { (this.h[k] = this.h[k] || []).push(f); } emit(k, v) { (this.h[k] || []).forEach(f => f(v)); } reconnect() {} destroy() { this.destroyed = true; }
   connect(to) { reg.postMessage({ to, from: this.id }); return { on() {}, close() {} }; } }'''
         SB2 = SB.replace('try { bc.postMessage(m.payload); }', 'window.__n = (window.__n || 0) + 1; if (Math.random() < .1) return; try { bc.postMessage(JSON.parse(JSON.stringify(m.payload))); }')
+        # l'hôte quitte la page pour envoyer le code : l'invité frappe dans le vide, puis entre dès que l'hôte revient. PeerJS marche chez l'hôte, pas chez l'invité
+        ctx = await b.new_context(); P = []
+        for n in (0, 99):
+            pg = await ctx.new_page(); pg.errs = []; pg.on('pageerror', lambda e, q=pg: q.errs.append(str(e)))
+            await pg.route('**/cdn.jsdelivr.net/**', lambda r, n=n: r.fulfill(status=200, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=FAKE.replace('__N__', str(n)).replace('__T__', 'network')))
+            await pg.goto(url.replace('net=local', 'x=1')); await pg.wait_for_timeout(500); await pg.evaluate(SB); P.append(pg)
+        H, C = P; HIDE = "h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"
+        code = await H.evaluate(f"async()=>{{const s=await {S};return await s.hostRoom('Hôte')&&s.NET.code}}"); await H.wait_for_timeout(2500)
+        await H.evaluate(HIDE, True); await H.evaluate('() => { window.__pause = true; }')
+        t0 = asyncio.get_event_loop().time(); go = asyncio.ensure_future(C.evaluate(f"async c=>{{const s=await {S};const o=await s.joinRoom(c,'Invité');await new Promise(k=>setTimeout(k,900));return [o,s.NET.role,s.NET.lobby.map(l=>l.name)]}}", code)); await H.wait_for_timeout(9000); await H.evaluate('() => { window.__pause = false; }'); await H.evaluate(HIDE, False)
+        r = await go; ok(r == [True, 'client', ['Hôte', 'Invité']], f'PeerJS ne marche que chez l’hôte, et l’hôte revient de WhatsApp : l’invité entre ({asyncio.get_event_loop().time() - t0:.0f} s) {r}'); ok(not H.errs and not C.errs, f'aucune erreur {(H.errs + C.errs)[:2]}'); await ctx.close()
         ctx = await b.new_context(); P = []
         for _ in range(2):
             pg = await ctx.new_page(); pg.errs = []; pg.on('pageerror', lambda e, q=pg: q.errs.append(str(e)))
-            await pg.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=DEAF))
+            await pg.route('**/cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, content_type='text/javascript', headers={'Access-Control-Allow-Origin': '*'}, body=DEAF)); await pg.add_init_script('RTCPeerConnection.prototype.setRemoteDescription = async () => { throw new Error("liaison directe impossible"); };')
             await pg.goto(url.replace('net=local', 'x=1')); await pg.wait_for_timeout(500); await pg.evaluate(SB2); P.append(pg)
         H, C = P; code = await H.evaluate(f"async()=>{{const s=await {S};return await s.hostRoom('Clément')&&s.NET.code}}")
         r = await C.evaluate(f"async c=>{{const s=await {S};const t=performance.now(),o=await s.joinRoom(c,'Frère');const d=performance.now()-t;await new Promise(k=>setTimeout(k,2500));return [o,s.NET.role,s.NET.lobby.map(l=>l.name),s.NET.status,Math.round(d/100)/10]}}", code)

@@ -32,6 +32,8 @@ export function frErr(e) {
   if (/Email not confirmed/i.test(m)) return 'Ton e-mail n’est pas encore confirmé : ouvre le lien reçu, puis reviens ici.';
   if (/User already registered|already been registered/i.test(m)) return 'Un compte existe déjà avec cet e-mail : connecte-toi.';
   if (/Password should be at least|weak/i.test(m)) return 'Mot de passe trop faible : 8 caractères au moins, avec lettres et chiffres.';
+  // l'envoi d'e-mails de Supabase est très limité tant qu'aucun serveur d'envoi n'est réglé (docs/COMPTES.md, 3) : dans ce cas le compte n'est pas créé
+  if (/email rate limit|over_email_send|address not authorized|sending (confirmation|recovery|magic)|email_address_not/i.test(m)) return 'Ton compte n’a pas pu être créé : le jeu n’arrive pas à envoyer l’e-mail de confirmation. Utilise « Continuer avec Google », et préviens le créateur du jeu.';
   if (/rate limit|too many|security purposes/i.test(m)) return 'Trop d’essais d’affilée : patiente une minute puis réessaie.';
   if (/invalid email|Unable to validate email/i.test(m)) return 'Adresse e-mail invalide.';
   if (/pseudo interdit/i.test(m)) return 'Ce pseudo n’est pas autorisé : choisis-en un autre.';
@@ -144,6 +146,7 @@ export async function signUp({ email, password, pseudo, inLeague }) {
   const r = await ACC.sb.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl(), data: { pseudo, in_league: !!inLeague, terms_v: TERMS_V } } });
   if (r.error) { setClaim(false); throw new Error(frErr(r.error)); }
   if (r.data && r.data.session) return 'in';
+  if (r.data && r.data.user && r.data.user.identities && !r.data.user.identities.length) { setClaim(false); throw new Error('Un compte existe déjà avec cet e-mail : connecte-toi, ou choisis « Mot de passe oublié ? ».'); }   // Supabase ne le dit pas : aucun e-mail ne partirait
   pend = { email, password, t: Date.now() };
   return 'confirm';
 }

@@ -110,8 +110,8 @@ export const ModeZone = {
   stats: p => [p.hits, 0, 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => ((a.out ? 1 : 0) - (b.out ? 1 : 0)) || (b.hp - a.hp) || ((b.outAt || 0) - (a.outAt || 0)) || (b.hits - a.hits));
-    const top = arr[0], winners = arr.filter(p => p.out === top.out && p.hp === top.hp && (p.outAt || 0) === (top.outAt || 0) && p.hits === top.hits);
+    const k = p => [p.out ? 1 : 0, p.hp, (p.outAt || 0).toFixed(2), p.hits].join('/'), top = arr[0], winners = arr.filter(p => k(p) === k(top));
     return { winners, title: winners.length > 1 ? 'Égalité !' : `${top.name} gagne !`, color: winners.length > 1 ? '#fff' : top.color, sub: 'Le dernier debout, sinon celui qui a le plus de vies',
-      rows: arr.map(p => ({ p, tag: p.out ? '' : 'DEBOUT', txt: (p.out ? `éliminé à ${fmtFloor(p.outAt)}` : `${p.hp} vie${p.hp > 1 ? 's' : ''}`) + ` · ${p.hits} touche${p.hits > 1 ? 's' : ''}` })) };
+      rows: arr.map(p => ({ p, k: k(p), tag: p.out ? '' : 'DEBOUT', txt: (p.out ? `éliminé à ${fmtFloor(p.outAt)}` : `${p.hp} vie${p.hp > 1 ? 's' : ''}`) + ` · ${p.hits} touche${p.hits > 1 ? 's' : ''}` })) };
   },
 };

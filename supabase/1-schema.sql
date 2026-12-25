@@ -135,8 +135,10 @@ update public.league_settings set bar = bar - 'pa_win' - 'pa_min' - 'pa_time' - 
 update public.league_settings set bar = bar - 'ep_nest' - 'ep_mult', v = 8 where v < 8;
 -- plafonds du jour relevés (28.15) : on jouait trop vite au bout des points sans autre joueur en ligne
 update public.league_settings set solo_cap = greatest(solo_cap, 2000), daily_cap = greatest(daily_cap, 4000), v = 9 where v < 9;
+-- barème v10 (28.21) : Loup, 2 points par touche, et un malus progressif quand on reste loup trop longtemps
+update public.league_settings set bar = bar - 'loup_touch' - 'loup_long', v = 10 where v < 10;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
-as $$ select '{"loup_touch":3,"loup_free":5,"loup_place":10,"ep_catch":3,"ep_all":10,"ep_nest":1.5,"ep_inc":0.5,"dr_div":2,"dr_flag":5,"dr_best":5,
+as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":3,"ep_all":10,"ep_nest":1.5,"ep_inc":0.5,"dr_div":2,"dr_flag":5,"dr_best":5,
   "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
@@ -408,10 +410,17 @@ declare o jsonb := '[]'; v1 int := (r->>3)::int; v2 int := (r->>4)::int; v3 int 
   k int; tot numeric; best int; pl numeric := case when n > 1 then (n - place)::numeric / (n - 1) else 0 end;
 begin
   if md = 'loup' then
-    k := least(v1, sec); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_touch', k, k * (b->>'loup_touch')::numeric)); end if;
+    -- au plus une touche toutes les 8 s (les bots les plus vifs en font 3 par minute) : deux amis qui se passent le loup sans jouer ne gagnent rien de plus
+    k := least(v1, greatest(3, sec / 8)); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_touch', k, k * (b->>'loup_touch')::numeric)); end if;
     if v2 = 0 and exists (select 1 from jsonb_array_elements(v_rows) e where (e->>4) = '1') then o := o || jsonb_build_array(jsonb_build_array('loup_free', 1, (b->>'loup_free')::numeric)); end if;
     -- la place au classement (comme à la Zone) : le temps passé en loup ne rapporte rien en lui-même
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_place', place, round(pl * (b->>'loup_place')::numeric, 1))); end if;
+    -- trop longtemps loup : au-delà de sa part (durée / joueurs), chaque tranche de 5 s coûte un peu plus que la précédente (jamais sous zéro)
+    k := least(20, (v3 - sec * 10 / n) / 50);
+    if k > 0 then
+      select coalesce(sum((e->>2)::numeric), 0) into tot from jsonb_array_elements(o) e; tot := round(least(tot, k * (k + 1) / 2 * (b->>'loup_long')::numeric), 1);
+      if tot > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_long', (v3 - sec * 10 / n) / 10, -tot)); end if;
+    end if;
   elsif md = 'epervier' then
     if v2 = 1 then
       k := least(v1, n - 1); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_catch', k, k * (b->>'ep_catch')::numeric)); end if;

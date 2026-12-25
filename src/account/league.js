@@ -50,7 +50,7 @@ function dress() {
 // « Comment sont comptés les points ? » : le barème réel (réglé par l'administrateur), avec un exemple
 const n1 = v => String(Math.round(v * 100) / 100).replace('.', ',');
 const RULES = b => [
-  ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_place === undefined ? b.loup_time : b.loup_place)}</b> selon la place`]],
+  ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_place === undefined ? b.loup_time : b.loup_place)}</b> selon la place`, ...(b.loup_long ? ['Malus si tu restes loup plus longtemps que ta part (durée ÷ joueurs) : il grossit toutes les 5 s'] : [])]],
   ['epervier', '🦅', 'Épervier', [`Épervier du début : <b>+${n1(b.ep_catch)}</b> par prise`, `<b>+${n1(b.ep_all)}</b> s’il prend tout le monde en une manche, puis 1 de moins par manche`, `Oiseaux : <b>+${n1(b.ep_nest)}</b> au premier nid rejoint, puis ${n1(b.ep_inc ?? .5)} de plus à chaque nid`]],
   ['drapeau', '🚩', 'Drapeau', [`Ton score <b>÷ ${n1(b.dr_div)}</b>`, `<b>+${n1(b.dr_flag)}</b> si tu as le drapeau à la fin`, `<b>+${n1(b.dr_best)}</b> pour le meilleur score`]],
   ['zone', '❤️', 'Zone', [`<b>+${n1(b.zo_hit)}</b> par saut sur la tête`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],

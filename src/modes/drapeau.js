@@ -108,8 +108,8 @@ export const ModeDrapeau = {
   stats: p => [p.score, G.flag.carrier === p ? 1 : 0, 0],   // points de ligue
   results() {
     const arr = [...G.players].sort((a, b) => b.hold - a.hold);
-    const tie = arr.length > 1 && arr[0].score === arr[1].score;
-    return { winners: tie ? [] : [arr[0]], title: tie ? 'Égalité !' : `${arr[0].name} gagne !`, color: tie ? '#fff' : arr[0].color, sub: '1 point par seconde de drapeau gardé chez soi',
-      rows: arr.map(p => ({ p, pts: p.score, tag: G.flag.carrier === p ? 'DRAPEAU' : '', txt: `${p.score} point${p.score > 1 ? 's' : ''}` })) };
+    const tie = arr.length > 1 && arr[0].score === arr[1].score;   // à égalité, tous gagnent ; personne à zéro partout
+    return { winners: tie ? arr.filter(p => p.score && p.score === arr[0].score) : [arr[0]], title: tie ? 'Égalité !' : `${arr[0].name} gagne !`, color: tie ? '#fff' : arr[0].color, sub: '1 point par seconde de drapeau gardé chez soi',
+      rows: arr.map(p => ({ p, k: p.score, pts: p.score, tag: G.flag.carrier === p ? 'DRAPEAU' : '', txt: `${p.score} point${p.score > 1 ? 's' : ''}` })) };
   },
 };

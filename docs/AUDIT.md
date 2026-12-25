@@ -1,3 +1,17 @@
+# Audit du 25 décembre 2026 (versions 28.19 à 28.21)
+
+| Sujet | Trouvé | Fait |
+|---|---|---|
+| Rejoindre un salon | un seul chemin (PeerJS) ; hôte parti envoyer le code = page en pause, invité sans réponse | deux portes (PeerJS et Supabase), l'invité continue de frapper ; essayé sur le vrai site, sur un réseau sans liaison directe |
+| Comptes | e-mail de confirmation obligatoire, envoi Supabase très limité : l'inscription échoue | la vraie raison est affichée ; réglage à faire par Clément (voir COMPTES.md, 3) |
+| Égalités | Loup, Zone, Dropper, Drapeau : le numéro du joueur départageait | même place, mêmes points |
+| Points du Loup | le dernier au classement pouvait marquer le plus ; deux amis pouvaient se passer le loup | 2 par touche, malus progressif, une touche comptée toutes les 8 s |
+| Image figée | une seule erreur de dessin arrêtait la boucle du jeu | la boucle repart toujours ; rayons négatifs ramenés à zéro |
+| Bots | chat Impossible battu par le Débutant ; fuite presque égale du niveau 2 au niveau 4 | voir BOTS.md |
+| Tests | deux tests échouaient le 25 décembre | date fixée dans les tests |
+
+Pas vérifié : un vrai iPhone et un vrai Android ensemble ; l'envoi des e-mails sur la vraie base.
+
 # Audit de la saison 1 (24 décembre 2026, versions 28.0 et 28.1)
 
 Tout se relance avec `sh tools/check.sh` (environ 20 minutes, PostgreSQL local nécessaire pour la base).

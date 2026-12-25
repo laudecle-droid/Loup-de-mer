@@ -134,7 +134,7 @@ export async function hostRoom(name, code) {
       NET.link = l;
       NET.role = 'host'; NET.code = c; NET.token = newToken(); NET.go = 0;
       NET.lobby = [{ peer: null, name, token: NET.token, ready: false, where: 'lobby' }];
-      NET.status = 'Salon ouvert : envoie le code à tes amis. Garde cette page ouverte : la partie tourne chez toi.';
+      NET.status = '';
       saveRoom({ role: 'host', code: c, name });
       NET.onChange(); return true;
     } catch (e) {

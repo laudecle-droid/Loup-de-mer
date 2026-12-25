@@ -107,7 +107,7 @@ async function clientResult(g, rows) {
 // le détail du calcul, action par action (les clés viennent du serveur : ldm_score et ldm_tour)
 const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`, th = n => n === 1 ? '1re place' : `${n}e place`;
 const LINE = {
-  loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_place: th,
+  loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_place: th, loup_long: n => `${n} s de trop en loup`,
   ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
   dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
   zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_top: n => n === 1 ? 'premier au fond' : `${n}e au fond`, dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
@@ -115,7 +115,7 @@ const LINE = {
 };
 export function detailHTML(d) {
   if (!d || !Array.isArray(d.lines)) return '';
-  const row = ([k, n, p], c = '') => `<li class="${c}"><span>${esc(LINE[k] ? LINE[k](+n) : k)}</span><b>+${f1(+p)}</b></li>`, k = [];
+  const row = ([k, n, p], c = '') => `<li class="${+p < 0 ? 'mal' : c}"><span>${esc(LINE[k] ? LINE[k](+n) : k)}</span><b>${+p < 0 ? '−' : '+'}${f1(Math.abs(+p))}</b></li>`, k = [];
   if (d.lines.length) {
     if (+d.force !== 1) k.push(`<li class="k"><span>force des adversaires</span><b>× ${f2(+d.force)}</b></li>`);
     if (+d.nb !== 1) k.push(`<li class="k"><span>${d.n} joueurs</span><b>× ${f2(+d.nb)}</b></li>`);
