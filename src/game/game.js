@@ -116,8 +116,8 @@ export function tourRecord(r) {
 const calmStop = () => !!G && !isClient() && G.mode.calm && G.state === 'pause' && G.prev === 'play';
 export function pauseQuit() { if (calmStop()) { show(null); endGame('Belle pelletée !'); } else quitToMenu(); }
 export function pause() {
-  if (isClient()) { resetInputs(); $('btnQuit').textContent = 'Menu'; show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
-  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); $('btnQuit').textContent = calmStop() ? 'Terminer' : 'Menu'; show('scrPause'); }
+  if (isClient()) { resetInputs(); $('btnQuit').textContent = 'Menu'; $('btnPzCar').hidden = !(G && G.mode.calm); show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
+  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); $('btnQuit').textContent = calmStop() ? 'Terminer' : 'Menu'; $('btnPzCar').hidden = !G.mode.calm; show('scrPause'); }
 
 export function resume() {
   if (isClient()) { show(null); return; }

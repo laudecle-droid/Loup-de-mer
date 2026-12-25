@@ -6,6 +6,7 @@ import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeSheets } from './sheet.js';
 import { closeToast } from './toast.js';
+import { endBook } from './carnet.js';
 import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
 import { passCheck } from './season.js';
@@ -71,7 +72,7 @@ export function buildResults() {
   replayEnd(r);
   // statistiques locales (base de la progression)
   if (!NET.watch) recordGame({ mode: settings.mode, map: G.map.id, seconds: G.elapsed, bots: settings.bots || 0, players: r.rows.map((o, i) => ({ id: o.p.id, human: !o.p.bot, rank: i + 1 })) });
-  if (NET.watch) $('endPts').innerHTML = '👁 Tu regardais cette partie.'; else reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
+  if (NET.watch) $('endPts').innerHTML = '👁 Tu regardais cette partie.'; else if (G.mode.calm) endBook($('endPts')); else reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
   $('scrEnd').classList.toggle('podLay', !!TOUR || !r.flop); $('tourBox').hidden = !TOUR;
   if (TOUR) {
     const done = tourDecided();

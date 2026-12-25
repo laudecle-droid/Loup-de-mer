@@ -34,6 +34,14 @@ export const sfx = {
 // le feu lance un point : une étincelle ; un corail : des clochettes de cristal, lentes et précieuses
 sfx.spark = (n = 1) => { noise(0, .18, .12, 2600, 900); [880, 1175, 1568].slice(0, n).forEach((f, i) => { note(f, .06 + i * .09, .5, .11, 'triangle'); note(f * 2, .06 + i * .09, .3, .035); }); };
 sfx.jewel = () => { noise(0, 1.6, .05, 5200, 9000); [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(f, i * .13, 2.4, .11)); [523, 659, 784].forEach(f => note(f, .65, 2.6, .05)); for (let i = 0; i < 14; i++) bell(2093 + (i * 523) % 2100, .9 + i * .11, .9, .028); };
+// Déneigeuse : chaque trouvaille joue la note suivante de « Vive le vent » ; une mission finie, le début de « Mon beau sapin » (airs traditionnels)
+const VENT = [659, 659, 659, 659, 659, 659, 659, 784, 523, 587, 659, 698, 698, 698, 698, 698, 659, 659, 659, 784, 784, 698, 587, 523]; let ventI = 0, ventT = 0;
+sfx.found = r => { const now = performance.now(); if (now - ventT > 60000) ventI = 0; ventT = now; const f = VENT[ventI++ % VENT.length]; bell(f, 0, .9, .17); if (r > 1) bell(f * 1.5, .1, .9, .1); if (r > 2) [2, 2.5, 3].forEach((k, i) => bell(f * k, .2 + i * .09, 1.3, .08)); };
+sfx.carol = () => { [[523, 0], [698, .3], [698, .72], [698, .92], [784, 1.24], [880, 1.56], [880, 1.98], [880, 2.18]].forEach(([f, t], i) => { bell(f, t, i === 7 ? 1.8 : .8, .15); note(f / 2, t, .7, .05, 'triangle'); }); };
+sfx.jingle = () => { for (let i = 0; i < 6; i++) { noise(i * .13, .07, .07, 6500, 8200); note(2300 + (i % 2) * 300, i * .13, .08, .03); } };   // grelots : une mission commence
+sfx.meow = () => { note(620, 0, .5, .1, 'triangle', 880); note(880, .22, .4, .07, 'triangle', 520); };
+sfx.chirp = () => { [2600, 3100, 2800].forEach((f, i) => note(f, i * .09, .07, .05, 'sine', f * 1.25)); };
+sfx.engine = () => { note(58, 0, 1.6, .2, 'sawtooth', 82); noise(0, 1.4, .06, 180, 320); [440, 554].forEach(f => { note(f, 1.1, .16, .07, 'square'); note(f, 1.34, .3, .07, 'square'); }); };
 // sons enregistrés (dossier audio/) : chargés à la première demande, gardés décodés
 const files = {};
 export function sample(name) { return files[name] = files[name] || (async () => { const a = ac(); if (!a) return null; try { const r = await fetch(`./audio/${name}.mp3`); if (r.ok) return await a.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* réseau coupé */ } files[name] = null; return null; })(); }   // un échec n'est pas gardé : on réessaiera

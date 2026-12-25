@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 28.24 — Déneigeuse : ce qui se cache sous la neige
+- **Objets cachés** : vingt objets dessinés à la main, du gros bouton à l'étoile tombée du ciel. Un éclat blanc trahit leur place ; chacun entre dans le **carnet**, gardé sur l'appareil (Pause, ou l'écran de fin).
+- **Sept missions**, une à la fois : rallumer le sapin, habiller le bonhomme de neige, retrouver les graines des oiseaux, poster la lettre au Père Noël, dégager la voiture, dégager l'entrée du voisin, aller chercher le chat sur le toit. Lueurs et flèches dorées montrent où aller ; un cadeau récompense chaque mission. Quand tout est fait, une nouvelle nuit commence.
+- **Sons** : chaque trouvaille joue la note suivante de « Vive le vent », une mission finie joue « Mon beau sapin ».
+- **Cour** : abri à bois refait et entier, trottoir et muret d'un seul tenant, avant-toit habillé jusqu'à la façade. La neige monte un peu plus vite (+20 %).
+
 ## 28.23 — La Déneigeuse, mode exclusif de Noël (première partie)
 - **Nouveau mode** : une cour sous la neige (rue, voiture, cabane dans l'arbre, sapin, maison, abri à bois). La pelle ramasse toute seule en marchant, la neige retombe sans arrêt, chaque kilo compte, avec des paliers du bonhomme de neige à la baleine. De 1 à 6 joueurs, sur le même écran ou en ligne.
 - **Pour se détendre** : sans temps, sans bots, sans tournoi, et pas encore de points de ligue. Pause puis « Terminer » mène au bilan.

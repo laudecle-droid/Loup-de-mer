@@ -8,7 +8,8 @@ import { sfx } from '../core/sfx.js';
 // À chaque mise à jour qui change quelque chose pour les joueurs : une ligne de plus EN HAUT de cette liste (six au plus sont montrées).
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 export const NEWS = [
-  { v: '28.23', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : prends ta pelle, seul ou avec tes amis, et ramasse la neige qui n’arrête jamais de tomber. Missions et surprises arrivent bientôt.', pic: ['deneige', 'cour'] },
+  { v: '28.24', t: 'Sous la neige', d: 'La Déneigeuse cache vingt objets à retrouver dans ton carnet, et sept missions : rallumer le sapin, habiller le bonhomme de neige, sauver le chat… Suis les lueurs dorées.', pic: ['deneige', 'cour'] },
+  { v: '28.23', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : prends ta pelle, seul ou avec tes amis, et ramasse la neige qui n’arrête jamais de tomber.', pic: ['deneige', 'cour'] },
   { v: '28.22', t: 'Des bots redoutables', d: 'Ils corrigent maintenant leurs sauts en plein vol. En Impossible, un loup t’attrape presque deux fois plus vite : accroche-toi.', pic: ['loup', 'favelas'] },
   { v: '28.19', t: 'Rejoindre un ami', d: 'Touche « Envoyer le lien » : ton ami arrive droit dans ton salon, même en 4G. S’il frappe trop tôt, il attend à la porte et entre dès que tu reviens.', pic: 'amis' },
   { v: '28.16', t: 'Au coin du feu', d: 'Une grande cheminée où se réchauffer entre deux parties. De temps en temps, des points en sortent, et plus rarement un corail.', pic: 'feu' },
