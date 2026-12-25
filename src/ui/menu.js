@@ -53,10 +53,10 @@ export function paintCfg(s, lock, humans) {
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
     $('chTime').dataset.kind = kind;
-    $('lblTime').textContent = kind === 'round' ? 'Temps / manche' : 'Durée';
-    $('chTime').innerHTML = (kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+    $('lblTime').textContent = kind === 'round' ? 'Temps / manche' : kind === 'neige' ? 'Façon' : 'Durée';
+    $('chTime').innerHTML = (kind === 'neige' ? [[0, 'Balade'], [180, 'Trois minutes']] : kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
   }
-  selectBtn('chTime', kind === 'round' ? s.epRound : s.duration);
+  selectBtn('chTime', kind === 'neige' ? s.snowT || 0 : kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
   $('chFormat').querySelector('[data-v=tournament]').disabled = !!md.calm;
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
@@ -188,7 +188,7 @@ export function initMenu() {
   setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) kept = settings.bots || 0; else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);
-  setupChoices('chTime', v => { if (MODES[settings.mode].time === 'round') settings.epRound = +v; else settings.duration = +v; });
+  setupChoices('chTime', v => { const k = MODES[settings.mode].time; if (k === 'neige') settings.snowT = +v; else if (k === 'round') settings.epRound = +v; else settings.duration = +v; });
   $('sens').addEventListener('input', e => setSens(e.target.value));
   setSens(settings.sens);
   const showVol = () => { $('sfxV').value = settings.sfx ?? 5; $('sfxVal').textContent = settings.sfx ?? 5; }; showVol();

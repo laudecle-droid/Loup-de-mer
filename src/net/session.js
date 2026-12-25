@@ -189,7 +189,7 @@ export function setReady(on) {
   if (NET.role === 'host') hostSetReady(0, on);
   else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.ready = on; NET.link.send({ t: 'ready', on: !!on }); NET.onChange(); }
 }
-export function pickSettings(from = settings) { const { mode, map, duration, epRound, bots, botLevel, format, bestOf } = from; return { mode, map, duration, epRound, bots, botLevel, format, bestOf }; }
+export function pickSettings(from = settings) { const { mode, map, duration, epRound, snowT, bots, botLevel, format, bestOf } = from; return { mode, map, duration, epRound, snowT, bots, botLevel, format, bestOf }; }
 // chacun reçoit la liste et sa propre place (me) ; les jetons ne circulent pas
 export function hostBroadcastLobby() {
   if (NET.role !== 'host') return;

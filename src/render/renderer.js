@@ -68,6 +68,7 @@ export function renderWorld(v) {
   blit(L.far, m, m.W / 2 + (cam.x - m.W / 2) * px, m.H / 2 + (cam.y - m.H / 2) * px, z);
   blit(L.back, m, cam.x, cam.y, z);
   m.dynBack(ctx);
+  if (G.mode.drawBehind) G.mode.drawBehind(ctx);
   drawModeWorld(ctx);
   blit(L.fore, m, cam.x, cam.y, z);
   for (const s of G.solids) if (s.dyn) drawDyn(ctx, s);

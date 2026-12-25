@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.25 — Déneigeuse : la nuit s'anime
+- **Petites surprises**, une par minute environ : le toit se décharge, un oiseau laisse des traces jusqu'à une trouvaille, le chasse-neige repousse la neige dans la cour, un renard emprunte une pelle deux secondes (on peut sauter par-dessus).
+- **Grands moments**, toutes les six à sept minutes : la tempête, la **coupure de courant** (à la lanterne, trois fusibles à retrouver), l'aurore (trouvailles plus rares), le Père Noël qui sème des cadeaux. Jamais deux fois le même de suite.
+- **Balade** : seul, la cour, les missions faites et les kilos sont gardés d'une visite à l'autre, sur l'appareil. Un bilan dit ce qui a été ramassé cette fois et en tout.
+- **Trois minutes** : contre la montre, seul avec son record, ou à plusieurs. Se choisit dans « La partie », à « Façon ».
+- Une mission que personne ne fait s'en va au bout de quatre minutes et revient plus tard.
+
 ## 28.24 — Déneigeuse : ce qui se cache sous la neige
 - **Objets cachés** : vingt objets dessinés à la main, du gros bouton à l'étoile tombée du ciel. Un éclat blanc trahit leur place ; chacun entre dans le **carnet**, gardé sur l'appareil (Pause, ou l'écran de fin).
 - **Sept missions**, une à la fois : rallumer le sapin, habiller le bonhomme de neige, retrouver les graines des oiseaux, poster la lettre au Père Noël, dégager la voiture, dégager l'entrée du voisin, aller chercher le chat sur le toit. Lueurs et flèches dorées montrent où aller ; un cadeau récompense chaque mission. Quand tout est fait, une nouvelle nuit commence.

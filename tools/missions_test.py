@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Déneigeuse, seul : les sept missions se terminent toutes, les trouvailles entrent dans le carnet, et tout ce qui est enfoui se laisse déterrer.
+"""Déneigeuse, seul, sans événements : les sept missions se terminent toutes, les trouvailles entrent dans le carnet, et tout ce qui est enfoui se laisse déterrer.
 Usage : python3 tools/missions_test.py"""
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ async def main():
     bad = []
     async with game_page((900, 420)) as pg:
         await pg.evaluate("()=>{Object.assign(__ldm.settings,{bots:0,localExtra:[],mode:'deneige'});__ldm.salonChanged()}"); await pg.wait_for_timeout(300)
-        await pg.click('#btnReady'); await pg.wait_for_timeout(300); await pg.evaluate(KIT); await pg.evaluate("()=>{__ldm.G.cd=.01;for(let i=0;i<60;i++)__ldm.step(1/120)}")
+        await pg.click('#btnReady'); await pg.wait_for_timeout(300); await pg.evaluate(KIT); await pg.evaluate("()=>{__ldm.G.cd=.01;__ldm.G.evT=__ldm.G.bigT=1e9;for(let i=0;i<60;i++)__ldm.step(1/120)}")
         seen = []
         for _ in range(9):
             k = await pg.evaluate("()=>{const G=__ldm.G;let n=0;while(!G.mis&&n++<12000)__ldm.step(1/120);return G.mis&&G.mis.k}"); await pg.wait_for_timeout(60)

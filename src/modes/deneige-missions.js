@@ -2,6 +2,7 @@ import { G } from '../core/state.js';
 import { OBJ } from '../maps/cour-objets.js';
 import { PH, PW, U } from '../core/config.js';
 import { burst, snowPuff } from '../engine/fx.js';
+import { fuse, isEv } from './deneige-events.js';
 import { gint, grand } from '../core/rng.js';
 import { slopeY } from '../engine/geometry.js';
 import { snowH } from '../maps/cour.js';
@@ -25,12 +26,12 @@ export const MIS = {
 };
 const RARE = [[0, 70, 23, 6, 1], [0, 0, 62, 32, 6]];   // chances (sur 100) de tomber sur chaque rareté : trouvaille, cadeau de mission
 export function drawFind(gift) { let k = grand(0, 100), r = 1; while (r < 4 && k >= RARE[gift ? 1 : 0][r]) k -= RARE[gift ? 1 : 0][r++]; const l = Object.keys(OBJ).filter(o => OBJ[o].r === r); return l[gint(l.length)]; }
-const colX = (s, i) => s.x1 + (i + .5) * (s.x2 - s.x1) / s.n, baseY = (s, x) => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1);
+export const colX = (s, i) => s.x1 + (i + .5) * (s.x2 - s.x1) / s.n, baseY = (s, x) => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1);
 export const spot = h => { const s = G.map.snow[h.s], x = colX(s, h.i); return { x, y: baseY(s, x), h: snowH(s, G.sn[h.s][h.i]) }; };
 export function say(t, d = 3.4) { G.note = t; G.noteT = d; }
 // remonte la neige d'une colonne au moins jusqu'à h (une congère)
 export function heap(k, i, h) { const s = G.map.snow[k]; if (i < 0 || i >= s.n) return; const v = Math.min(s.cap, h); if (snowH(s, G.sn[k][i]) < v) G.sn[k][i] = Math.round((v - G.fall) * 100) / 100; }
-function bury(o, m, only) {
+export function bury(o, m, only) {
   const S = G.map.snow; let best = null, bd = -1;
   for (let q = 0; q < 14; q++) {   // on garde l'endroit le plus loin des autres objets
     const s = only ? only[gint(only.length)] : grand() < .56 ? ground[gint(2)] : 2 + gint(S.length - 2), n = S[s].n; if (n < 7) continue;
@@ -38,6 +39,7 @@ function bury(o, m, only) {
     if (d > bd) { bd = d; best = { o, s, i, m }; }
   }
   if (best) { for (let j = -3; j <= 3; j++) heap(best.s, best.i + j, 19 - Math.abs(j) * 2.5); G.hid.push(best); }
+  return best;
 }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
 export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: 22, todo: [], nuit: 0, findT: 0, w: { tree: 5, snow: [0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 } }); for (const p of G.players) p.got = []; for (let i = 0; i < 6 + G.players.length * 2; i++) bury(drawFind(false), 0); }
@@ -56,8 +58,9 @@ export function dig(p, k, a, b) {
   for (const h of G.hid.slice()) {
     if (h.s !== k || h.i < a || h.i > b) continue; const q = spot(h); if (q.h > 7) continue;
     G.hid.splice(G.hid.indexOf(h), 1); snowPuff(q.x, q.y - 8, 6); const y = q.y - 14;
+    if (h.m === 3) { G.fly.push({ o: h.o, x: q.x, y, tx: 9.95 * U, ty: G.map.L(1.35), t: 0, fu: 1 }); continue; }
     if (h.m === 1) { const [tx, ty] = PLACE[G.mis ? G.mis.k : 'sapin']; G.fly.push(h.o === 'lettre' ? { o: h.o, x: q.x, y, tx: q.x, ty: y - 60, t: 0, up: 1 } : { o: h.o, x: q.x, y, tx: tx * U, ty: G.map.L(ty), t: 0, i: G.mis ? G.mis.n : 0 }); if (G.mis) { if (h.o === 'lettre') { G.mis.st = 1; G.mis.by = p.id; say(MIS.lettre.un, 2); } else say(MIS[G.mis.k].un, 1.6); } continue; }
-    const o = h.m === 2 ? drawFind(true) : h.o; p.got.push(o); G.fly.push({ o, x: q.x, y, tx: q.x, ty: y - 74, t: 0, up: 1, r: OBJ[o].r }); if (OBJ[o].r > 2) burst(q.x, y - 20, ['#ffe27a', '#fff', '#8fe0ff']); say(`Trouvé : ${OBJ[o].un} !`, 2.6);
+    const o = h.m === 2 || (isEv('aurore') && OBJ[h.o].r === 1) ? drawFind(true) : h.o; p.got.push(o); G.fly.push({ o, x: q.x, y, tx: q.x, ty: y - 74, t: 0, up: 1, r: OBJ[o].r }); if (OBJ[o].r > 2) burst(q.x, y - 20, ['#ffe27a', '#fff', '#8fe0ff']); say(`Trouvé : ${OBJ[o].un} !`, 2.6);
   }
 }
 const land = f => {   // un objet de mission arrive à sa place
@@ -65,19 +68,22 @@ const land = f => {   // un objet de mission arrive à sa place
   if (M.k === 'sapin') W.tree = Math.min(5, W.tree + 1); if (M.k === 'bonhomme') W.snow[MIS.bonhomme.items.indexOf(f.o)] = 1; if (M.k === 'oiseaux' && M.n >= M.of) W.birds = 1;
   if (M.n >= M.of) finish();
 };
-export function stepMissions(dt) {
-  const W = G.w, M = G.mis;
+export function stepFinds(dt) {
   for (const f of G.fly) f.t += dt / (f.up ? 1.5 : .95);
-  if (G.fly.some(f => f.t >= 1)) { const L = G.fly.filter(f => f.t >= 1); G.fly = G.fly.filter(f => f.t < 1); for (const f of L) if (!f.up) land(f); }
+  if (G.fly.some(f => f.t >= 1)) { const L = G.fly.filter(f => f.t >= 1); G.fly = G.fly.filter(f => f.t < 1); for (const f of L) if (f.fu) fuse(); else if (!f.up && !f.drop) land(f); }
   // des trouvailles se reforment sous la neige, sans fin
   G.findT += dt; if (G.findT > 7) { G.findT = 0; if (G.hid.filter(h => !h.m).length < 6 + G.players.length * 2) bury(drawFind(false), 0); }
+}
+export function stepMissions(dt) {
+  const W = G.w, M = G.mis; stepFinds(dt);
   W.car = Math.max(0, W.car - dt); W.door = Math.max(0, W.door - dt);
   if (W.cat === 2) { const x = PLACE.chat[0] * U; W.catX = Math.max(x, W.catX - 1e3); W.cat = 3; }
-  if (!M) {
-    if ((G.misT -= dt) > 0) return;
+  if (!G.mis) {
+    if (isEv('coupure') || (G.misT -= dt) > 0) return;
     if (!G.todo.length) { G.todo = Object.keys(MIS); if (G.nuit++) { say('Une nouvelle nuit commence…', 4); Object.assign(W, { snow: [0, 0, 0], birds: 0, post: 0, cat: 0 }); G.misT = 8; return; } }
     begin(G.todo.splice(gint(G.todo.length), 1)[0]); return;
   }
+  if ((M.t = (M.t || 0) + dt) > 240 && !G.fly.length && !isEv('coupure')) { G.hid = G.hid.filter(h => h.m !== 1); G.todo.push(M.k); if (M.k === 'sapin') W.tree = 5; if (M.k === 'chat') W.cat = 0; G.mis = null; G.misT = 20; return; }   // personne ne s'en occupe : elle reviendra
   if (region[M.k]) { M.n = Math.floor(Math.min(1, inRegion((s, k, i) => snowH(s, G.sn[k][i]) < 14) / .9) * 100) / 100; if (M.n >= 1) { if (M.k === 'voiture') W.car = 7; else W.door = 9; finish(); } }
   else if (M.k === 'lettre' && M.st) { if (G.players.some(p => near(p, 3.38 * U, G.map.L(.5), 62))) { W.post = 1; finish(); } }
   else if (M.k === 'chat') { const s = G.map.slopes[1], y = slopeY(s, W.catX); if (G.players.some(p => near(p, W.catX, y - 14, 46))) { W.cat = 2; G.fly.push({ o: 'chat', x: W.catX, y, tx: PLACE.chat[0] * U, ty: G.map.L(1), t: 0, up: 1 }); finish(); } }
@@ -85,7 +91,7 @@ export function stepMissions(dt) {
 // ce que l'on cherche, pour la ligne du haut et les flèches au bord de l'écran
 export function missionText() { const M = G.mis; if (!M) return ''; const d = MIS[M.k]; return region[M.k] ? `${d.t} (${Math.round(M.n * 100)} %)` : M.k === 'lettre' ? (M.st ? d.t2 : d.t) : M.k === 'chat' ? d.t : `${d.t} (${M.n}/${M.of})`; }
 export function targets() {
-  const M = G.mis, l = G.hid.filter(h => h.m === (M ? 1 : 2)).map(h => { const q = spot(h); return [q.x, q.y - q.h, h.m]; }); if (!M) return l;
+  const M = G.mis, l = G.hid.filter(h => isEv('coupure') ? h.m === 3 : h.m === (M ? 1 : 2)).map(h => { const q = spot(h); return [q.x, q.y - q.h, h.m]; }); if (!M) return l;
   if (M.k === 'lettre' && M.st) l.push([3.38 * U, G.map.L(.8), 1]); if (M.k === 'chat' && G.w.cat === 1) l.push([G.w.catX, slopeY(G.map.slopes[1], G.w.catX) - 20, 1]); if (M.k === 'voiture') l.push([2.15 * U, G.map.L(.8), 1]); if (M.k === 'porte') l.push([9.3 * U, G.map.L(.8), 1]);
   return l;
 }

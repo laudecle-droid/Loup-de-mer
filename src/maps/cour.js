@@ -106,13 +106,21 @@ function yard(g, m) {
     box(g, a, y1, b - a, TH, lin(g, y1, y1 + TH, [[0, '#c98a5e'], [1, '#7a4a34']]), 3); for (const x of [a, b - 12]) box(g, x, L(2) + TH, 12, 2 * U - TH, lin(g, L(2), F, [[0, '#9a5f44'], [1, '#74452f']]), 2); for (const [x, s] of [[a + 12, 1], [b - 12, -1]]) pl(g, '#8a543c', [[x, L(2) + TH], [x + s * 26, L(2) + TH], [x, L(2) + TH + 26]]); plank(13.95, 15.45, L(2)); }
 }
 function aurora(c, m) {
-  c.save(); c.globalCompositeOperation = 'lighter'; const a = .5 + .5 * Math.sin(T * .11);
-  for (let j = 0; j < 3; j++) { c.strokeStyle = [`rgba(110,255,200,${.10 * a})`, `rgba(130,205,255,${.09 * a})`, `rgba(230,150,255,${.08 * a})`][j]; c.lineWidth = 52; c.beginPath(); for (let x = -40; x <= m.W + 40; x += 40) c.lineTo(x, 95 + j * 44 + Math.sin(x * .006 + T * .3 + j * 1.7) * 30); c.stroke(); } c.restore();
+  c.save(); c.globalCompositeOperation = 'lighter'; const ev = G && G.ev && G.ev.k === 'aurore' ? Math.min(1, G.ev.t / 3, (G.ev.d - G.ev.t) / 3) : 0, a = .5 + .5 * Math.sin(T * .11);
+  for (let j = 0; j < 3; j++) { c.strokeStyle = [`rgba(110,255,200,${.10 * a})`, `rgba(130,205,255,${.09 * a})`, `rgba(230,150,255,${.08 * a})`][j]; c.lineWidth = 52; c.beginPath(); for (let x = -40; x <= m.W + 40; x += 40) c.lineTo(x, 95 + j * 44 + Math.sin(x * .006 + T * .3 + j * 1.7) * 30); c.stroke(); }
+  if (ev > 0) curtains(c, m, ev); c.restore();
+}
+// la grande aurore : trois rideaux de lumière, faits de bandes verticales qui s'effacent vers le haut
+let bands = null;
+function curtains(c, m, ev) {
+  if (!bands) bands = [['120,255,190', '90,200,255'], ['110,220,255', '170,130,255'], ['225,140,255', '255,120,190']].map(([a, b]) => { const v = document.createElement('canvas'); v.width = 1; v.height = 96; const g = v.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 96); q.addColorStop(0, `rgba(${b},0)`); q.addColorStop(.6, `rgba(${b},.34)`); q.addColorStop(.9, `rgba(${a},.8)`); q.addColorStop(1, `rgba(${a},0)`); g.fillStyle = q; g.fillRect(0, 0, 1, 96); return v; });
+  bands.forEach((b, j) => { for (let x = -20; x < m.W + 20; x += 10) { const k = Math.sin(x * .0042 + T * .22 + j * 2.1), y = 330 + j * 46 + k * 58 + Math.sin(x * .013 - T * .4 + j) * 16, h = 210 + 60 * Math.sin(x * .021 + T * .9 + j * 1.3); c.globalAlpha = ev * (.135 + .08 * Math.sin(x * .034 + T * 1.3 + j * 2)); c.drawImage(b, x, y - h, 30, h); } }); c.globalAlpha = 1;
 }
 // lumières vivantes : lampadaire, guirlandes, fenêtres, fumée
 function lights(c, m) {
-  const F = m.FLOOR, L = m.L; c.save();
+  const F = m.FLOOR, L = m.L, E = G && G.ev, off = E && E.k === 'coupure' && !E.back && (E.t > .9 || (E.t > .1 && E.t < .25) || (E.t > .45 && E.t < .7)); c.save();   // la coupure : deux clignotements, puis plus rien
   for (let i = 0; i < 5; i++) { const k = (T * .16 + i / 5) % 1; c.globalAlpha = .34 * (1 - k); disc(c, 11.98 * U + Math.sin(T * .7 + i * 2) * 10 * k + 40 * k, L(4.85) - k * 150, 11 + k * 24, '#efe2f2'); } c.globalAlpha = 1;
+  if (off) { for (const [x, y] of BULBS) disc(c, 7.35 * U + x, F + y, 4.2, '#4c4460'); disc(c, 7.35 * U, F - 292, 9, '#6d6380'); for (const sl of m.slopes) for (let x = sl.x1 + 16; x < sl.x2; x += 31) disc(c, x, slopeY(sl, x) + 41 + Math.abs(Math.sin(x * .1)) * 5, 3.6, '#4c4460'); c.restore(); return; }
   c.globalCompositeOperation = 'lighter';
   glow(c, 1.0 * U, F - 221, 190, '255,196,120', .42 + .03 * Math.sin(T * 7)); for (const [x, y, r, a] of [[10.98, 1.57, 120, .2], [9.4, 2.45, 95, .2], [11.95, 2.45, 95, .2], [4.7, 2.55, 90, .24]]) glow(c, x * U, L(y), r, '255,186,110', a + .02 * Math.sin(T * 2 + x));
   const ph = Math.floor(T / 9) % 4, lum = i => ph === 0 ? .55 + .45 * Math.sin(T * 2.2 + i * 1.7) : ph === 1 ? ((Math.floor(T * 2.5) + i) % 3 ? .25 : 1) : ph === 2 ? .5 + .5 * Math.sin(T * 1.6 - i * .6) : .9;   // la guirlande change de jeu toutes les 9 s

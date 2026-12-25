@@ -22,10 +22,11 @@ function cannon() {
 // Déneigeuse : trouvailles, missions, chat, oiseaux (d'après l'état, donc aussi chez les invités)
 let yard = null, meow = 0;
 function snowYard(on) {
-  if (!on || !G.w) { yard = null; return; } const W = G.w, n = G.players.map(p => p.got.length), now = { g: G, n, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0 };
+  if (!on || !G.w) { yard = null; return; } const W = G.w, n = G.players.map(p => p.got.length), now = { g: G, n, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0, ev: G.ev ? G.ev.k : '', bk: !!(G.ev && G.ev.back), fx: G.players.some(p => p.fox > 0), fu: G.ev ? G.ev.n || 0 : 0 };
   if (yard && yard.g === G) {
     n.forEach((v, i) => { if (v > yard.n[i] && mine(i)) sfx.found((OBJ[G.players[i].got[v - 1]] || {}).r || 1); });
     if (now.d > yard.d) { dip(3.4); sfx.carol(); if (yard.k === 'voiture') sfx.engine(); if (yard.k === 'oiseaux') sfx.chirp(); } else if (now.k && now.k !== yard.k) sfx.jingle(); else if (now.q > yard.q || now.st > yard.st) sfx.found(2);
+    if (now.ev !== yard.ev) ({ toit: sfx.slide, chasse: sfx.engine, renard: sfx.yip, tempete: sfx.wind, coupure: sfx.powerOff, aurore: sfx.jewel, noel: sfx.sleigh, oiseau: sfx.chirp }[now.ev] || (() => {}))(); if (now.bk && !yard.bk) sfx.powerOn(); if (now.fx && !yard.fx) sfx.yip(); if (now.fu > yard.fu) sfx.found(2);
   }
   yard = now; const t = performance.now();
   if (t > meow) { meow = t + 4200 + Math.random() * 3000; if (W.cat === 1) sfx.meow(); else if (W.birds && Math.random() < .4) sfx.chirp(); }
