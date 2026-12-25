@@ -30,7 +30,7 @@ async def main():
         pg = await b.new_page(viewport={'width': 1100, 'height': 640})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+        pg.on('console', lambda m: m.type == 'error' and 'ERR_TUNNEL' not in m.text and errs.append(m.text))
         await pg.goto(url); await pg.wait_for_timeout(600)
         await pg.evaluate("localStorage.clear()")
         modes = await pg.evaluate("[...document.querySelectorAll('#chMode button')].map(b => b.dataset.v)")

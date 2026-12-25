@@ -11,6 +11,7 @@ import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { TAB, cellOf, choices, wantTable } from './pursuit.js';
 import { botDropper } from './dropper.js';
 import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
+import { chaseMove, escapeMove } from './chase.js';
 import { clamp } from '../core/util.js';
 import { idleFor, makeController } from '../input/index.js';
 import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.js';
@@ -306,11 +307,44 @@ function landValue(p, foe, w) {
   return (x, y) => { const i = surfAt(g, x, y, false); if (i < 0) return -w.eO; let v = Math.min(d[i], 3) * w.eG + Math.min(g.open[i], 6) * w.eD - (g.wet[i] ? 60 : 0); if (home && !scoresAt(p.zone, x, y - 14)) v -= w.eO; if (goal) v -= Math.min(goal[i], 12) * w.eK; return v; };
 }
 
+// fuite à vue (chase.js) : la proie du Loup, le porteur du Drapeau, la souris, l'oiseau de l'Épervier
+function lookEscape(p, b) {
+  if (b.hN > G.elapsed || G.lookT === G.elapsed) return false;   // un seul bot réfléchit par image : pas d'à-coup sur téléphone
+  if (p.frozenT > 0 || p.travel || p.immuneT > .5) return false; const md = G.mode, w = b.lvl.w, gn = navNameFor(p), T = TAB[gn]; let foes, ok = null, worth = null, to = null;
+  if (md === ModeLoup) { if (p === G.wolf) return false; foes = [G.wolf]; }
+  else if (md === ModeDrapeau) { if (G.flag.carrier !== p) return false; foes = G.players.filter(q => q !== p && !q.travel); ok = (x, y) => scoresAt(p.zone, x, y - 14); }
+  else if (md === ModeEpervier) { if (p.hawk || p.safe || !p.leftPocket) return false; foes = G.players.filter(q => q.hawk && !q.travel); to = (G.ep.dir > 0 ? G.map.pocketSpotsR : G.map.pocketSpots)[p.id % 3]; }
+  else return false;
+  const g = navGraph(gn);
+  if (to) { const gs = surfAt(g, to.x, to.y, true); if (gs >= 0) worth = (s, x) => -Math.min(s === gs ? Math.abs(to.x - x) / 240 : navPlan(g, s, x, gs, to.x, {}).cost, 30) * w.vG; }   // il a un but : fuir, oui, mais dans le bon sens
+  else if (T && md === ModeLoup) { const c = cellOf(T, g, foes[0], landOf); if (c >= 0) worth = (s, x) => { const S = g.S[s], [a, n] = T.at[s]; return T.W[c * T.T + a + clamp(Math.floor((x - S[1]) / (S[3] - S[1]) * n), 0, n - 1)] / 63 * w.vT; }; }
+  if (!escapeMove(p, foes, ok, worth)) return false;
+  const r = scriptStep(b.sc, p, 0); b.dir = r.dir || 0; if (r.jump) b.jump = true; return true;
+}
+// poursuite à vue (chase.js) : qui poursuit-il ? Combien coûterait la suite de ce qu'il fait déjà ?
+function lookChase(p, b, dt) {
+  if (b.hN > G.elapsed || G.lookT === G.elapsed) return false;
+  if (p.frozenT > 0 || p.travel) return false;
+  const w0 = b.lvl.w, q = G.mode === ModeLoup ? p === G.wolf && (b.goal && b.goal.q && b.goal.q.immuneT <= .3 ? b.goal.q : nearestOther(p, r => r.immuneT <= .3)) : G.mode === ModeDrapeau ? G.flag.carrier !== p && G.flag.carrier : G.mode === ModeParcours ? w0.hC && p === G.cat && G.mouse : G.mode === ModeEpervier ? p.hawk && b.goal && b.goal.q && !b.goal.q.safe && b.goal.q : G.mode === ModeZone ? b.goal && b.goal.stomp && b.goal.q.immuneT <= .5 && b.goal.q : null;
+  if (!q || q.travel || q.out) return false;
+  if (!chaseMove(p, q, dt, G.mode === ModeZone ? (p.onGround ? 1 : undefined) : planCost(p, b, q), G.mode === ModeZone)) return false;
+  const r = scriptStep(b.sc, p, 0); b.dir = r.dir || 0; if (r.jump) b.jump = true; return true;
+}
+// temps estimé si l'on garde le plan en cours (saut du graphe déjà lancé, ou chemin au sol)
+function planCost(p, b, q) {
+  const g = navGraph(navNameFor(p)), s = feetSurf(g, q); if (s < 0) return undefined;
+  if (p.onGround) { const c = surfAt(g, p.x + PW / 2, p.y + PH, false); if (c < 0) return undefined; return c === s ? Math.abs(q.x - p.x) / 240 : navPlan(g, c, p.x + PW / 2, s, q.x + PW / 2, { ban: b.ban }).cost; }
+  if (b.state === 'exec' && b.edge) { const e = b.edge; return Math.max(0, e[5] - b.tau) + (e[3] === s ? Math.abs(q.x + PW / 2 - e[4]) / 240 : navPlan(g, e[3], e[4], s, q.x + PW / 2, { ban: b.ban }).cost); }
+  return undefined;
+}
+
 export function botWalker(p, dt) {
   const b = p.bot, L = b.lvl;
   b.t -= dt;
   if (b.hesT > 0) { b.hesT -= dt; b.dir = 0; b.why = 'hes'; return; }
   if (reflex(p, b, L)) return;
+  if (L.w.hu && lookChase(p, b, dt)) return;
+  if (L.w.ev && lookEscape(p, b)) return;
   // saut calculé par simulation (plateformes mobiles, saut sur la tête)
   if (b.state === 'lexec') {
     const r = scriptStep(b.sc, p, dt); b.why = 'local';

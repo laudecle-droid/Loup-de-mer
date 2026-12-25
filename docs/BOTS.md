@@ -6,6 +6,11 @@ Même vitesse et même saut que les joueurs, à tous les niveaux : un bot fort d
 - **Choisir un but** : `botGoal()` dans `src/bots/bots.js`, mode par mode. Les réglages de chaque niveau sont dans `BOT_LVL` et `src/bots/brain.js`.
 - **Fuir au Loup** (Avancé, Impossible ; Épave et Favelas) : une table apprise, `src/bots/tables/*.json`, lue par `src/bots/pursuit.js`.
 
+## À vue : poursuite et fuite (`src/bots/chase.js`)
+Toutes les `hT` secondes (Intermédiaire .7, Avancé .28, Impossible .08), le bot simule 7 ou 8 gestes avec `dynSim` (la vraie physique) face à la trajectoire prévue de l'autre, au sol comme en l'air. Un seul bot réfléchit par image (`G.lookT`) : pas d'à-coup sur téléphone.
+`hu` : poursuite (Loup, Drapeau, Épervier, Zone). `ev` : fuite (Loup, porteur du Drapeau, oiseaux de l'Épervier).
+Mesures du 25 décembre au soir, Impossible 28.22 contre Impossible 28.21 : Loup, prise en 13,8 s au lieu de 25,7 (90 poursuites, trois cartes) ; Drapeau, 14,4 et 14,9 s de port contre 9,0 et 6,6 ; coût moyen par image 0,6 à 1,1 ms.
+
 ## La table de fuite
 `tools/bots/tables.mjs` découpe la carte en cases, puis `fuite.c` calcule par récompense (itération de valeur) toutes les poursuites : le poursuivant gagne à attraper vite, la proie à durer, et chacun fait 40 % ou 2 % d'erreurs. Une minute de calcul. À relancer après une carte ou une physique modifiée. `vz` ajoute des erreurs d'appréciation (Avancé : 6 ; Impossible : 0).
 

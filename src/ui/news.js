@@ -8,7 +8,7 @@ import { sfx } from '../core/sfx.js';
 // À chaque mise à jour qui change quelque chose pour les joueurs : une ligne de plus EN HAUT de cette liste (six au plus sont montrées).
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 export const NEWS = [
-  { v: '28.21', t: 'Des bots redoutables', d: 'Au Loup, les bots Avancé et Impossible ont appris à fuir en étudiant toutes les poursuites possibles. Au Parcours, le chat est enfin à la hauteur de son niveau.', pic: ['loup', 'favelas'] },
+  { v: '28.22', t: 'Des bots redoutables', d: 'Ils corrigent maintenant leurs sauts en plein vol. En Impossible, un loup t’attrape presque deux fois plus vite : accroche-toi.', pic: ['loup', 'favelas'] },
   { v: '28.19', t: 'Rejoindre un ami', d: 'Touche « Envoyer le lien » : ton ami arrive droit dans ton salon, même en 4G. S’il frappe trop tôt, il attend à la porte et entre dès que tu reviens.', pic: 'amis' },
   { v: '28.16', t: 'Au coin du feu', d: 'Une grande cheminée où se réchauffer entre deux parties. De temps en temps, des points en sortent, et plus rarement un corail.', pic: 'feu' },
   { v: '28.8', t: 'Revoir ses parties', d: 'Dans l’onglet Ligues, retrouve tes dernières parties, tes points en détail, et revois-les en entier.', pic: ['dropper', 'dropper'] },

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.22 — Des bots qui réfléchissent en plein saut
+- **Bots** : plusieurs fois par seconde, au sol comme en l'air, un bot essaie en pensée ses trajectoires avec la vraie physique et garde la meilleure. Avant, un saut lancé n'était plus jamais corrigé. Au Loup, Impossible attrape sa proie en 14 s au lieu de 26 ; au Drapeau, il porte le drapeau deux fois plus longtemps que ses adversaires.
+- **Niveaux** : Intermédiaire regarde peu, Avancé souvent, Impossible presque tout le temps. Débutant ne change pas. Même vitesse et même saut pour tous.
+
 ## 28.21 — Des bots redoutables, et « À la une »
 - **À la une** : en haut à droite du salon, une vignette illustrée montre la dernière nouveauté ; on la touche pour voir les précédentes. Un point rouge signale ce qu'on n'a pas encore lu.
 - **Bots, Loup** : Avancé et Impossible ont appris à fuir (Épave, Favelas). Face au meilleur poursuivant, Impossible tient 25 s au lieu de 19.
