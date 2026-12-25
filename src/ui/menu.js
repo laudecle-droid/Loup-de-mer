@@ -48,7 +48,7 @@ export function paintCfg(s, lock, humans) {
   $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > maxBots);
   $('chLevel').style.display = $('lblLevel').style.display = s.bots > 0 ? '' : 'none';
   // qui joue, en clair
-  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : ' · aucun bot');
+  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : md.calm ? ' · les bots apprennent encore à pelleter, ils arrivent bientôt' : ' · aucun bot');
   // durée de la partie, ou temps par manche, ou rien
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
