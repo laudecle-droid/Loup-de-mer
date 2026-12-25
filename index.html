@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="28.18">
+<meta name="ldm-version" content="28.19">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -85,13 +85,14 @@
   <div class="screen page" id="scrFriends">
     <div class="pgIn frCols">
       <section class="pn frRoom">
-        <h2>Ton salon</h2>
-        <div class="onCode" id="onRoom" hidden><small>Code à donner à tes amis</small><b id="onCodeShow"></b><div class="row"><button class="ghost sm" id="btnCopy">Copier le lien</button><button class="ghost sm" id="btnRoomQr">QR code</button></div></div>
-        <button class="big" id="btnHost">Ouvrir mon salon en ligne</button>
-        <h2>Rejoindre avec un code</h2>
+        <h2 id="rmTi">Inviter des amis</h2>
+        <div class="onCode" id="onRoom" hidden><small id="rmSub">Ton code</small><b id="onCodeShow"></b><div class="row"><button class="big sm" id="btnCopy">Envoyer le lien</button><button class="ghost sm" id="btnRoomQr">QR code</button><button class="ghost sm" id="btnOut" hidden>Quitter ce salon</button></div><p class="hint" id="rmNote"></p></div>
+        <button class="big" id="btnHost">Ouvrir mon salon</button>
+        <div id="rmJoin"><h2>Rejoindre un ami</h2>
+        <p class="hint">Avec son lien, son code, ou « Rejoindre » dans la liste d’amis.</p>
         <div class="onJoin"><input id="onCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Code du salon"><button class="big sm" id="btnJoin">Rejoindre</button></div>
-        <p id="onStatus" class="onStatus"></p>
-        <p class="hint">Ça ne se connecte pas ? <button class="link inl" id="btnNetTest">Tester mon réseau</button> <span id="onNetTest"></span></p>
+        <p id="onStatus" class="onStatus" role="status"></p><button class="ghost sm" id="btnJoinStop" hidden>Annuler</button>
+        <p class="hint" id="rmHelp"><button class="link inl" id="btnNetTest">Tester mon réseau</button> <span id="onNetTest"></span></p></div>
       </section>
       <section class="pn"><h2>Mes amis</h2><div id="frBox"></div></section>
     </div>

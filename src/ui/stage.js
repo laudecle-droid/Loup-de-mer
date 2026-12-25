@@ -21,8 +21,8 @@ export function stopStage() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 function frame(ts) {
   raf = 0;
   if (!cv || !cv.isConnected || !cv.offsetParent) return;   // écran caché : on s'arrête
-  draw(ts / 1000);
   raf = requestAnimationFrame(frame);
+  draw(ts / 1000);
 }
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

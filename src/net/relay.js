@@ -44,13 +44,13 @@ export function relayWait(name, lines, { onMsg, onUp, onLost }) {
   if (lines.has(name) || lines.size > 7) return;
   const pace = () => { const k = [...lines.values()].filter(l => l.up).length; for (const l of lines.values()) l.iv = Math.max(100, 50 * k); };
   const L = relayLine(name, 'h', { onMsg, onUp: () => { pace(); onUp(L); }, onLost: () => { lines.delete(name); pace(); onLost(); } });
-  lines.set(name, L); setTimeout(() => { if (!L.up) { L.close(); lines.delete(name); } }, 45000);
+  lines.set(name, L); setTimeout(() => { if (!L.up) { L.close(); lines.delete(name); } }, 70000);
 }
 // côté invité : donne la ligne dès que l'hôte y répond, null sinon. dead() vrai : la liaison directe a abouti, on arrête
 export async function relayAsk(name, dead, cb, step) {
   await new Promise(ok => setTimeout(ok, FIRST_TRY)); if (dead()) return null; step();
   let yo = false; const L = relayLine(name, 'c', Object.assign({ onHi: () => { yo = true; } }, cb)); await L.ready;
-  for (let i = 0; i < 26 && !yo && !dead(); i++) { L.hi(); await new Promise(ok => setTimeout(ok, 800)); }
+  for (let i = 0; i < 75 && !yo && !dead(); i++) { L.hi(); await new Promise(ok => setTimeout(ok, 800)); }
   if (!yo || dead()) { L.close(); return null; }
   L.up = true; return L;
 }

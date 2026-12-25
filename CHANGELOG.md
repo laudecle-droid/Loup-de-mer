@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.19 — Rejoindre un ami, enfin fiable
+- **En ligne** : le salon écoute maintenant à deux portes (PeerJS et Supabase) et l'invité frappe aux deux. Avant, un raté de PeerJS ou un hôte parti envoyer le code (son téléphone met la page en pause) donnait « connexion impossible ». L'invité continue de frapper et entre dès que l'hôte revient ; le passage par le serveur est prêt tout de suite.
+- **Amis** : un seul écran clair : ton code tout prêt, « Envoyer le lien » (menu de partage du téléphone, sans quitter le jeu), « Rejoindre un ami », et les étapes de la connexion avec un bouton Annuler. Chez un ami, il ne reste que son code et « Quitter ce salon ».
+- **Salon sur téléphone** : « Joueur 1 », « joueurs », « bots », « Danser » reviennent, écrits en petit sous chaque bouton.
+- **Égalités** : Loup, Zone, Dropper et Drapeau donnent la même place (et les mêmes points) à deux joueurs à égalité ; avant, le numéro du joueur décidait.
+- **Solidité** : une erreur pendant une image ne peut plus figer la partie.
+
 ## 28.18 — Le salon dégagé
 - **Salon** : plus aucun bouton devant les personnages. Sur un téléphone à l'horizontale, tout le bas tient sur une seule ligne et les défis montent en haut à gauche ; à la verticale, à plus de trois, on se met sur deux rangs. La place libre est mesurée sur chaque écran.
 - Le niveau des bots se lit mieux au-dessus d'eux.

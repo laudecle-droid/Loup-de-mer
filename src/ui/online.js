@@ -172,9 +172,12 @@ export function renderOnline() {
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
   const chip = $('roomChip'), others = act.length - 1;
-  chip.hidden = false; chip.innerHTML = NET.role ? `Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter des amis'}${host && NET.specs.length ? ` · 👁 ${NET.specs.length}` : ''}` : '👥 Inviter ou rejoindre un ami';
+  chip.hidden = false; chip.innerHTML = NET.role ? `👥 Salon <b>${esc(NET.code)}</b>${others > 0 ? ` · ${others} ami${others > 1 ? 's' : ''}` : ' · Inviter ou rejoindre'}${host && NET.specs.length ? ` · 👁 ${NET.specs.length}` : ''}` : '👥 Inviter ou rejoindre un ami';
   $('onCodeShow').textContent = NET.code || '';
-  $('btnCopy').hidden = $('btnRoomQr').hidden = !host;
+  $('btnCopy').hidden = $('btnRoomQr').hidden = !host; $('btnOut').hidden = !client; $('rmJoin').hidden = client; $('rmTi').hidden = !NET.role && NET.joining;
+  $('rmTi').textContent = client ? `Tu es chez ${(NET.lobby[0] || {}).name || 'ton ami'}` : 'Inviter des amis'; $('rmSub').textContent = client ? 'Code du salon' : 'Ton code';
+  $('rmNote').textContent = host ? 'Après l’envoi, reviens ici : quand tu quittes le jeu, ton téléphone le met en pause et tes amis attendent à la porte.' : '';
+  $('btnHost').hidden = !!NET.role || !!NET.joining; $('btnJoin').hidden = !!NET.joining; $('btnJoinStop').hidden = !NET.joining; { const busy = !!NET.joining || /…$/.test(NET.status || ''); $('onStatus').classList.toggle('go', busy); $('onStatus').classList.toggle('ko', !busy && !NET.role); }
   $('btnLeave').hidden = !client;
   // le bouton principal : « Lancer la partie » sur cet écran, « Prêt ! » avec des amis
   const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, settings.format === 'tournament' ? 2 : 1);
@@ -267,7 +270,8 @@ export function initOnline() {
   $('btnHost').onclick = async () => { $('btnHost').disabled = true; await openRoom(); $('btnHost').disabled = false; };
   $('btnJoin').onclick = joinFriend;
   $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinFriend(); e.stopPropagation(); });
-  showHooks.scrFriends = () => { renderOnline(); renderFriends(); syncFriends(); };
+  // l'écran des amis : le salon s'ouvre tout seul, le code est là tout de suite (avec ou sans compte)
+  showHooks.scrFriends = () => { renderOnline(); renderFriends(); syncFriends(); if (!NET.role && !NET.joining && !resuming && !autoBusy && navigator.onLine) { autoBusy = true; openRoom(true).finally(() => { autoBusy = false; }); } };
   $('btnLeave').onclick = async () => { await leave(); NET.status = ''; showLobby(); enterHome(); };   // retour dans son propre salon
   $('btnNetTest').onclick = async () => {
     $('btnNetTest').disabled = true; $('onNetTest').textContent = 'Test en cours…';
@@ -276,10 +280,14 @@ export function initOnline() {
   };
   const inviteUrl = () => `${location.origin}${location.pathname.replace(/index\.html$/, '')}?salon=${NET.code}${NET_KIND === 'local' ? '&net=local' : ''}`;
   $('btnRoomQr').onclick = () => qrModal(inviteUrl(), `Rejoindre le salon ${NET.code}`, 'Scanne-le avec un téléphone pour rejoindre la partie directement.', `qr-salon-${NET.code}.png`);
+  $('btnOut').onclick = () => $('btnLeave').click();
+  $('btnJoinStop').onclick = async () => { await leave(true); NET.joining = false; NET.status = ''; $('btnJoin').disabled = false; enterHome(); };
   $('btnCopy').onclick = async () => {
     const url = inviteUrl();
+    // sur téléphone, le menu de partage s'ouvre par-dessus le jeu : on peut envoyer le lien sans le mettre en pause
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) try { await navigator.share({ title: 'Loup de mer', text: `Viens jouer à Loup de mer avec moi ! Code : ${NET.code}`, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); $('btnCopy').textContent = 'Lien copié !'; } catch (e) { $('btnCopy').textContent = url; }
-    setTimeout(() => { $('btnCopy').textContent = 'Copier le lien'; }, 2500);
+    setTimeout(() => { $('btnCopy').textContent = 'Envoyer le lien'; }, 2500);
   };
   showHooks.scrOnline = enterHome;
   // lien d'invitation : ?salon=CODE rejoint directement le salon de l'ami

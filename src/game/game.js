@@ -96,8 +96,8 @@ export const tourRanked = () => { const b = TOUR.bots || [], h = b.filter(v => !
 export function tourOrder() { return [...Array(TOUR.n).keys()].sort((a, b) => (TOUR.pts[b] - TOUR.pts[a]) || (TOUR.wins[b] - TOUR.wins[a])); }
 
 // le résultat de la partie, tel qu'envoyé au serveur (en ligne : celui de l'hôte, reçu par tous) :
-// [[indice du joueur, place, victoire 1/0, chiffres du mode…], …]. Les gagnants à égalité partagent la 1re place.
-export function rankOf(r) { const st = G.mode.stats || (() => [0, 0, 0]); return r.rows.map((o, i) => { const w = r.winners.includes(o.p); return [G.players.indexOf(o.p), w ? 1 : i + 1, w ? 1 : 0, ...st(o.p)]; }); }
+// [[indice du joueur, place, victoire 1/0, chiffres du mode…], …]. À égalité (même clé k), même place.
+export function rankOf(r) { const st = G.mode.stats || (() => [0, 0, 0]); let at = 1; return r.rows.map((o, i) => { const w = r.winners.includes(o.p); if (!i || o.k === undefined || o.k !== r.rows[i - 1].k) at = i + 1; return [G.players.indexOf(o.p), w ? 1 : at, w ? 1 : 0, ...st(o.p)]; }); }
 
 export function tourRecord(r) {
   if (!TOUR || G.counted) return; G.counted = true;

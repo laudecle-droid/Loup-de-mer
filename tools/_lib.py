@@ -51,6 +51,7 @@ async def salon_host(pg, name):
     """Ouvre son salon en ligne (« Inviter des amis ») ; rend le code."""
     await pg.evaluate("n => { __ldm.settings.netName = n; __ldm.settings.localExtra = []; __ldm.salonChanged(); }", name)   # seul sur son écran
     await pg.click('#btnFriends')
+    if not await pg.evaluate('!!__ldm.NET.role'): await pg.wait_for_timeout(300)
     if await pg.is_visible('#btnHost'): await pg.click('#btnHost')
     await pg.wait_for_timeout(400)
     code = await pg.inner_text('#onCodeShow'); await pg.click('#tabs [data-go=scrOnline]'); return code

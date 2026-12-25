@@ -59,7 +59,9 @@ function advance(now) {
 }
 
 let lastFrame = 0;
-export function frame(now) {
+// l'image suivante est demandée quoi qu'il arrive : une erreur pendant une image ne doit jamais figer la partie
+export function frame(now) { try { oneFrame(now); } finally { requestAnimationFrame(frame); } }
+function oneFrame(now) {
   lastFrame = performance.now();
   const dt = advance(now);
   const t1 = performance.now();
@@ -71,7 +73,6 @@ export function frame(now) {
   const t2 = performance.now();
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
   drawDebug(); gameSounds();
-  requestAnimationFrame(frame);
 }
 
 // Onglet caché ou fenêtre masquée : le navigateur n'appelle plus (ou presque plus) requestAnimationFrame. Pour l'hôte d'une partie en ligne, la partie

@@ -55,7 +55,9 @@ export const ModeLoup = {
   stats: p => [p.tags, p === G.wolf ? 1 : 0, Math.round(p.wolfTime * 10)],
   results() {
     const arr = [...G.players].sort((a, b) => (a.wolfTime - b.wolfTime) || ((a === G.wolf) - (b === G.wolf)));
-    return { winners: [arr[0]], title: `${arr[0].name} gagne !`, color: arr[0].color, sub: 'Le moins longtemps loup l’emporte',
-      rows: arr.map(p => ({ p, tag: p === G.wolf ? 'LOUP À LA FIN' : '', txt: `${fmtFloor(p.wolfTime)} en loup · ${p.tags} touche${p.tags > 1 ? 's' : ''}` })) };
+    // à égalité (deux joueurs jamais loups, par exemple), même place : sinon le numéro du joueur décidait
+    const k = p => `${Math.round(p.wolfTime * 10)}/${p === G.wolf}`, win = arr.filter(p => k(p) === k(arr[0])), tie = win.length > 1;
+    return { winners: win, title: tie ? 'Égalité !' : `${arr[0].name} gagne !`, color: tie ? '#fff' : arr[0].color, sub: 'Le moins longtemps loup l’emporte',
+      rows: arr.map(p => ({ p, k: k(p), tag: p === G.wolf ? 'LOUP À LA FIN' : '', txt: `${fmtFloor(p.wolfTime)} en loup · ${p.tags} touche${p.tags > 1 ? 's' : ''}` })) };
   },
 };

@@ -23,7 +23,7 @@ async def main():
             await shot('salon')
             await pg.click('#btnParty'); await pg.wait_for_timeout(200); await shot('partie'); await pg.click('#shCfg [data-shut]')
             await pg.click('#dkPl .dk'); await pg.wait_for_timeout(200); await shot('joueurs'); await pg.click('#shLoc [data-shut]')
-            await pg.click('#btnFriends'); await pg.wait_for_timeout(200); await pg.click('#btnHost'); await pg.wait_for_timeout(300); await shot('amis')
+            await pg.click('#btnFriends'); await pg.wait_for_timeout(200); await pg.wait_for_timeout(300); await shot('amis')
             await pg.click('#tabs [data-go=scrOnline]'); await pg.evaluate("()=>{__ldm.settings.mode='loup';__ldm.settings.bots=3;__ldm.settings.format='single';__ldm.salonChanged()}"); await pg.click('#btnReady'); await pg.wait_for_timeout(300)
             await pg.evaluate("()=>{for(let i=0;i<800;i++)__ldm.step(1/120)}"); await pg.wait_for_timeout(150); await pg.screenshot(path=f'/tmp/f_{n}_jeu.png')
             await pg.evaluate("__ldm.endGame('Fin')"); await pg.wait_for_timeout(1900); await shot('fin')

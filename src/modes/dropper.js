@@ -144,6 +144,6 @@ export const ModeDropper = {
     const arr = [...G.players].sort((a, b) => (a.finished === null) - (b.finished === null) || (a.finished || 0) - (b.finished || 0) || b.deepest - a.deepest);
     const top = arr[0], winners = top.finished !== null ? [top] : arr.filter(p => p.deepest === top.deepest);
     const solo = arr.length === 1; return { winners, flop: solo && top.finished === null, title: solo ? top.finished !== null ? 'Arrivé au fond !' : 'Raté, recommence !' : `${top.name} gagne !`, color: top.color, sub: solo ? top.finished !== null ? 'Refais-le plus vite' : 'Le fond de la fosse t’attend' : 'Le premier au fond de la fosse',
-      rows: arr.map((p, i) => ({ p, tag: p.finished !== null ? i ? `${i + 1}e` : '1er' : '', txt: (p.finished !== null ? `${p.finished.toFixed(1).replace('.', ',')} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
+      rows: arr.map((p, i) => ({ p, k: p.finished !== null ? 'a' + p.finished : 'd' + p.deepest, tag: p.finished !== null ? i ? `${i + 1}e` : '1er' : '', txt: (p.finished !== null ? `${p.finished.toFixed(1).replace('.', ',')} s` : `pas arrivé (palier ${p.cp})`) + ` · ${p.falls} chute${p.falls > 1 ? 's' : ''}` })) };
   },
 };
