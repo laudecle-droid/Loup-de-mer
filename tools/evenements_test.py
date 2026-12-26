@@ -23,7 +23,7 @@ async def main():
             if k == 'etoiles': c = c and r['kg'] >= 240
             if k == 'bonshommes': c = c and r['kg'] >= 136
             ok(c, f'{k} {r}')
-        r = await pg.evaluate("""async () => { const L = __ldm; L.startGame(); const G = L.G; G.cd = 0; G.players[0].ctrl = { kind: 't', sample: () => ({ dir: 0, jump: false }) }; const step = n => { for (let i = 0; i < n; i++) L.step(1 / 120); }; let n = 0; while (!G.mis && n++ < 9000) step(1); const k = G.mis.k; n = 0; while (G.mis && n++ < 40000) step(1); const quit = n / 120; n = 0; while (!G.ev && !G.mis && n++ < 9000) step(1); return [k, Math.round(quit), !!G.ev || !!(G.mis && G.mis.k === 'coupure'), Math.round(n / 120), G.todo.includes(k)]; }""")
+        r = await pg.evaluate("""async () => { const L = __ldm; L.startGame(); const G = L.G; G.cd = 0; G.turn = 0; G.players[0].ctrl = { kind: 't', sample: () => ({ dir: 0, jump: false }) }; const step = n => { for (let i = 0; i < n; i++) L.step(1 / 120); }; let n = 0; while (!G.mis && n++ < 9000) step(1); const k = G.mis.k; n = 0; while (G.mis && n++ < 40000) step(1); const quit = n / 120; n = 0; while (!G.ev && !G.mis && n++ < 9000) step(1); return [k, Math.round(quit), !!G.ev || !!(G.mis && G.mis.k === 'coupure'), Math.round(n / 120), G.todo.includes(k)]; }""")
         ok(115 <= r[1] <= 125 and r[2] and r[3] < 20 and r[4], f'mission laissée de côté : effacée à {r[1]} s, un événement {r[3]} s après, et elle reviendra')
         # fin de balade
         await pg.evaluate("()=>{__ldm.startGame();__ldm.G.cd=0}"); await pg.wait_for_timeout(500)
