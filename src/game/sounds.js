@@ -1,6 +1,5 @@
 import { G } from '../core/state.js';
 import { NET, devicePlayers } from '../net/session.js';
-import { OBJ } from '../maps/cour-objets.js';
 import { audioCtx, sample, sfx, sfxVol } from '../core/sfx.js';
 import { dip } from '../core/music.js';
 // Les bruits de la partie, déduits de ce qu'on voit (le même code sert à l'hôte, aux invités et aux spectateurs) :
@@ -11,7 +10,7 @@ async function loop(name) {   // un bruit continu, dont on ne règle que le volu
   const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(a.destination); s.start(); loops[name] = g;
 }
 const level = (name, v) => { const g = loops[name]; if (g) g.gain.setTargetAtTime(v * sfxVol(), audioCtx().currentTime, v ? .05 : .09); };
-export const mine = i => !NET.role || (NET.role === 'client' ? (NET.mine || []).includes(i) : i < (NET.lobby[0] ? devicePlayers(NET.lobby[0]).length : 1));
+const mine = i => !NET.role || (NET.role === 'client' ? (NET.mine || []).includes(i) : i < (NET.lobby[0] ? devicePlayers(NET.lobby[0]).length : 1));
 // canon à neige : « poum » au tir, et un impact quand une boule éclate, bien plus net si c'est sur quelqu'un (surtout sur soi)
 let balls = [], fire = 0;
 function cannon() {
@@ -19,12 +18,11 @@ function cannon() {
   if (B.length < balls.length) { const b = balls[0], i = G.players.findIndex(p => !p.out && Math.hypot(p.x + 13 - b.x, p.y + 14 - b.y) < 52); sfx.play('boule-de-neige', i < 0 ? .3 : mine(i) && !G.players[i].bot ? 1.5 : .7); }
   balls = B.map(b => ({ x: b.x, y: b.y }));
 }
-// Déneigeuse : trouvailles, missions, chat, oiseaux (d'après l'état, donc aussi chez les invités)
+// Déneigeuse : missions, chat, oiseaux (d'après l'état, donc aussi chez les invités)
 let yard = null, meow = 0;
 function snowYard(on) {
-  if (!on || !G.w) { yard = null; return; } const W = G.w, n = G.players.map(p => p.got.length), now = { g: G, n, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0 };
+  if (!on || !G.w) { yard = null; return; } const W = G.w, now = { g: G, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0 };
   if (yard && yard.g === G) {
-    n.forEach((v, i) => { if (v > yard.n[i] && mine(i)) sfx.found((OBJ[G.players[i].got[v - 1]] || {}).r || 1); });
     if (now.d > yard.d) { dip(3.4); sfx.carol(); if (yard.k === 'voiture') sfx.engine(); if (yard.k === 'oiseaux') sfx.chirp(); } else if (now.k && now.k !== yard.k) sfx.jingle(); else if (now.q > yard.q || now.st > yard.st) sfx.found(2);
   }
   yard = now; const t = performance.now();

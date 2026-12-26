@@ -15,7 +15,6 @@ import { drawMini } from './minis.js';
 import { initPicker, setPicker } from './mappick.js';
 import { loadSettings, saveSettings } from '../core/storage.js';
 import { mapIdFor } from '../modes/common.js';
-import { openBook } from './carnet.js';
 import { openModal } from './modal.js';
 import { openSuggest } from '../account/suggest.js';
 import { pause, pauseQuit, quitToMenu, resume, startGame, tourDecided } from '../game/game.js';
@@ -227,6 +226,5 @@ export function initMenu() {
   addEventListener('keydown', e => { if (current === 'scrPodium' && ['Escape', 'Enter', 'Space'].includes(e.code) && skipPodium()) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   $('btnPodMenu').onclick = () => { if (NET.role && menuHooks.toLobby) menuHooks.toLobby(); else quitToMenu(); };
   $('btnPodAgain').onclick = () => { if (NET.role && menuHooks.toLobby) { menuHooks.toLobby(); return; } setTOUR(null); startGame(); };
-  $('btnPzCar').onclick = openBook;
   $('btnPause').onclick = () => pause();
 }

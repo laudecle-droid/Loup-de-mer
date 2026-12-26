@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 28.25 — Déneigeuse : une mission à la fois, un objectif clair
+- **Plus de carnet ni d'objets au hasard** : sous la neige, il n'y a plus que ce que la mission demande, et un seul objet à la fois.
+- **Objectif toujours affiché** : une grande carte annonce la mission (« Habille le bonhomme de neige · Trouve sa carotte »), puis reste en petit en haut. Une bulle montre l'objet cherché à l'endroit exact ; hors de l'écran, la même image au bord indique le côté.
+- **Des pauses** : 50 à 70 s de pelle tranquille entre deux missions. Une mission réussie offre 40 kg.
+- **Nouvelle mission** : décrocher le cerf-volant coincé dans le grand arbre (huit missions en tout).
+- **Neige** : elle monte deux fois plus vite.
+- **Cour** : un grand tas de bûches irrégulières, calées les unes contre les autres ; un bonhomme de neige souriant, qui salue.
+
 ## 28.24 — Déneigeuse : ce qui se cache sous la neige
 - **Objets cachés** : vingt objets dessinés à la main, du gros bouton à l'étoile tombée du ciel. Un éclat blanc trahit leur place ; chacun entre dans le **carnet**, gardé sur l'appareil (Pause, ou l'écran de fin).
 - **Sept missions**, une à la fois : rallumer le sapin, habiller le bonhomme de neige, retrouver les graines des oiseaux, poster la lettre au Père Noël, dégager la voiture, dégager l'entrée du voisin, aller chercher le chat sur le toit. Lueurs et flèches dorées montrent où aller ; un cadeau récompense chaque mission. Quand tout est fait, une nouvelle nuit commence.

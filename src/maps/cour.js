@@ -7,7 +7,7 @@ import { slopeY } from '../engine/geometry.js';
 /* =========================================================
    LA COUR (Déneigeuse) : un bout de rue, un jardin, une cabane dans l'arbre, une maison et son toit
    ========================================================= */
-const TAU = Math.PI * 2, W = 15.6, INK = '#2c1a3c', LIT = '#ffd58a';
+const TAU = Math.PI * 2, W = 16.2, INK = '#2c1a3c', LIT = '#ffd58a';
 export const STEP_X = 12;   // largeur d'une colonne de neige
 export function mapCour() {
   const m = newMap({ id: 'cour', name: 'La Cour', skin: 'snow', W: W * U, H: 7.7 * U, FLOOR: 7.15 * U, edge: '#1b1030', parallax: .93 });
@@ -19,12 +19,12 @@ export function mapCour() {
   P(m, 3.95, 6.45, 3, 'wood', hid);                        // son toit, et la branche
   P(m, 10.35, 11.55, 1, 'shelf', hid);                     // banc sous la fenêtre
   P(m, 8.45, 9.95, 2, 'wood', hid);                        // auvent de la porte
-  P(m, 14.05, 15.35, 1, 'wood', hid);                      // bûches bien rangées, sous une planche
-  P(m, 13.95, 15.45, 2, 'wood', hid);                      // toit de l'abri
+  P(m, 14.05, 15.95, 1, 'wood', hid);                      // le tas de bûches : on monte dessus
+  P(m, 13.95, 16.05, 2, 'wood', hid);                      // toit de l'abri
   S(m, 8.2, 3, 10.7, 4.55, 'roof'); S(m, 10.7, 4.55, 13.2, 3, 'roof');
   m.spawns = [{ x: 3.3 * U, y: L(0) }, { x: 6.6 * U, y: L(0) }, { x: .6 * U, y: L(0) }, { x: 8 * U, y: L(0) }, { x: 13.5 * U, y: L(0) }, { x: 5.1 * U, y: L(2) }];
   // où la neige se dépose : [x1, y1, x2, y2, épaisseur au plus]
-  m.snow = [[0, L(0), 3.7 * U, L(0), 44], [4.55 * U, L(0), W * U, L(0), 44], [1.55 * U, L(1), 2.75 * U, L(1), 24], [3.7 * U, L(1), 4.55 * U, L(1), 26], [3.95 * U, L(3), 6.45 * U, L(3), 30], [8.45 * U, L(2), 9.95 * U, L(2), 24], [10.35 * U, L(1), 11.55 * U, L(1), 18], [13.95 * U, L(2), 15.45 * U, L(2), 28], [8.2 * U, L(3), 10.7 * U, L(4.55), 30], [10.7 * U, L(4.55), 13.2 * U, L(3), 30]]
+  m.snow = [[0, L(0), 3.7 * U, L(0), 44], [4.55 * U, L(0), W * U, L(0), 44], [1.55 * U, L(1), 2.75 * U, L(1), 24], [3.7 * U, L(1), 4.55 * U, L(1), 26], [3.95 * U, L(3), 6.45 * U, L(3), 30], [8.45 * U, L(2), 9.95 * U, L(2), 24], [10.35 * U, L(1), 11.55 * U, L(1), 18], [13.95 * U, L(2), 16.05 * U, L(2), 28], [8.2 * U, L(3), 10.7 * U, L(4.55), 30], [10.7 * U, L(4.55), 13.2 * U, L(3), 30]]
     .map(([x1, y1, x2, y2, cap]) => ({ x1, y1, x2, y2, cap, n: Math.max(2, Math.round((x2 - x1) / STEP_X)) }));
   m.paintFar = g => sky(g, m); m.paintBack = g => { hills(g, m); }; m.paintFore = g => yard(g, m);
   m.dynBack = c => { aurora(c, m); }; m.dynFront = c => { lights(c, m); flakes(c, m); };
@@ -99,11 +99,30 @@ function yard(g, m) {
   // le toit : l'avant-toit est habillé (lambris et corbeaux) jusqu'au mur, la planche de rive suit la pente
   for (const [s, e, w] of [[1, 8.2, 8.38], [-1, 13.2, 13.02]]) { const y = L(3) + TH + 6, x = e * U + s * 5, q = w * U + s * 12; pl(g, '#e9cfc8', [[x, y], [q, y - 12], [q, y + 20], [x, y + 12]]); pl(g, 'rgba(70,24,52,.3)', [[x, y + 12], [q, y + 20], [q, y + 26], [x, y + 16]]); pl(g, '#d9b9b4', [[q, y + 20], [q, y + 58], [x + s * 6, y + 13]]); }
   for (const sl of m.slopes) { const t = TH + 12; pl(g, 'rgba(50,14,44,.35)', [[sl.x1, sl.y1 + t], [sl.x2, sl.y2 + t], [sl.x2, sl.y2 + t + 9], [sl.x1, sl.y1 + t + 9]]); pl(g, '#5b3350', [[sl.x1, sl.y1], [sl.x2, sl.y2], [sl.x2, sl.y2 + t], [sl.x1, sl.y1 + t]]); pl(g, '#efd8d1', [[sl.x1, sl.y1 + t - 9], [sl.x2, sl.y2 + t - 9], [sl.x2, sl.y2 + t], [sl.x1, sl.y1 + t]]); g.strokeStyle = '#7d4a68'; g.lineWidth = 4; g.beginPath(); g.moveTo(sl.x1, sl.y1 + 2); g.lineTo(sl.x2, sl.y2 + 2); g.stroke(); }
-  // abri à bois : quatre poteaux d'angle, un fond, trois rangs de bûches calées entre les montants
-  { const a = 14.05 * U, b = 15.35 * U, y1 = L(1), rad = 13.6; box(g, a, L(2) + TH, b - a, 2 * U - TH, lin(g, L(2), F, [[0, '#4a2a40'], [1, '#3a2036']])); g.fillStyle = 'rgba(255,200,180,.06)'; for (let x = a + 22; x < b; x += 22) g.fillRect(x, L(2) + TH, 2, 2 * U - TH);
-    box(g, a, F - 6, b - a, 6, '#6b4236'); const r = mulberry32(3), n = 4, w = b - a - 24, hh = F - 6 - y1 - TH, R = Math.min(rad, hh / 6);
-    for (let j = 0; j < 3; j++) { const k = j % 2 ? n - 1 : n, st = w / n; for (let i = 0; i < k; i++) { const x = a + 12 + st * (i + .5 + (j % 2) / 2), y = F - 6 - R - j * (hh - 2 * R) / 2, q = Math.min(st / 2 - .4, 14); g.fillStyle = '#6b3f33'; g.beginPath(); g.ellipse(x, y, q, R, 0, 0, TAU); g.fill(); g.fillStyle = ['#d9a578', '#cc9368', '#e2b288'][r() * 3 | 0]; g.beginPath(); g.ellipse(x, y, q - 3, R - 3, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(120,70,50,.55)'; g.lineWidth = 1.4; for (const z of [.36, .66]) { g.beginPath(); g.ellipse(x, y, (q - 3) * z, (R - 3) * z, 0, 0, TAU); g.stroke(); } } }
-    box(g, a, y1, b - a, TH, lin(g, y1, y1 + TH, [[0, '#c98a5e'], [1, '#7a4a34']]), 3); for (const x of [a, b - 12]) box(g, x, L(2) + TH, 12, 2 * U - TH, lin(g, L(2), F, [[0, '#9a5f44'], [1, '#74452f']]), 2); for (const [x, s] of [[a + 12, 1], [b - 12, -1]]) pl(g, '#8a543c', [[x, L(2) + TH], [x + s * 26, L(2) + TH], [x, L(2) + TH + 26]]); plank(13.95, 15.45, L(2)); }
+  // abri à bois : un fond de planches, deux poteaux, et un vrai tas de bûches qui le remplit jusqu'au premier étage
+  { const a = 14.05 * U, b = 15.95 * U, y1 = L(1); box(g, a, L(2) + TH, b - a, 2 * U - TH, lin(g, L(2), F, [[0, '#4a2a40'], [1, '#2c1728']])); g.fillStyle = 'rgba(255,200,180,.06)'; for (let x = a + 24; x < b; x += 24) g.fillRect(x, L(2) + TH, 2, U - TH);
+    for (const l of pile(a + 4, b - 4, y1, F)) logEnd(g, l);
+    for (const x of [a - 2, b - 11]) box(g, x, L(2) + TH, 13, 2 * U - TH, lin(g, L(2), F, [[0, '#9a5f44'], [1, '#6a3d2b']]), 2); for (const [x, s] of [[a + 11, 1], [b - 11, -1]]) pl(g, '#8a543c', [[x, L(2) + TH], [x + s * 30, L(2) + TH], [x, L(2) + TH + 30]]); plank(13.95, 16.05, L(2)); }
+}
+// les bûches tombent l'une après l'autre et se calent (petit calcul, une fois, à la construction de la carte) : elles se touchent, sans être rangées au cordeau
+let stack = null;
+function pile(a, b, top, bot) {
+  if (stack) return stack; const r = mulberry32(21), l = [], w = b - a;
+  let area = 0; while (area < w * (bot - top) * .93) { const q = r(), R = q < .22 ? 7 + r() * 3 : q < .75 ? 11.5 + r() * 4 : 16 + r() * 4.5; l.push({ x: a + R + r() * (w - 2 * R), y: top + R + r() * (bot - top - 2 * R), R, k: r(), t: r() * TAU }); area += Math.PI * R * R; }
+  for (let n = 0; n < 420; n++) {
+    for (const p of l) p.y += n < 330 ? .5 : 0;
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const p = l[i], q = l[j], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || .01, o = p.R + q.R - d; if (o > 0) { const m = p.R * p.R + q.R * q.R, u = dx / d * o * .9, v = dy / d * o * .9; p.x -= u * q.R * q.R / m; p.y -= v * q.R * q.R / m; q.x += u * p.R * p.R / m; q.y += v * p.R * p.R / m; } }
+    for (const p of l) { p.x = Math.max(a + p.R, Math.min(b - p.R, p.x)); p.y = Math.max(top + p.R, Math.min(bot - p.R, p.y)); }
+  }
+  return stack = l;
+}
+// une bûche vue de bout : l'écorce irrégulière, l'aubier clair, les cernes décentrés, une ou deux fentes
+function logEnd(g, l) {
+  const { x, y, R, k, t } = l, blob = (rr0, ox = 0, oy = 0) => { g.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU, q = rr0 * (1 + .035 * Math.sin(a * 3 + t) + .025 * Math.sin(a * 5 + t * 2)); g.lineTo(x + ox + Math.cos(a) * q, y + oy + Math.sin(a) * q); } g.closePath(); };
+  g.fillStyle = 'rgba(20,8,24,.5)'; blob(R + 1.2, 0, 1.6); g.fill(); g.fillStyle = ['#5e3a2c', '#6d4634', '#4f3128'][k * 3 | 0]; blob(R + .6); g.fill(); g.strokeStyle = 'rgba(30,12,20,.45)'; g.lineWidth = 1; g.stroke();
+  const e = R * .84, q = g.createRadialGradient(x - R * .2, y - R * .3, 1, x, y, e), [h, m] = [['#f0cd9c', '#c99762'], ['#e6bb86', '#b98452'], ['#f4d8ae', '#d3a570'], ['#dcae7c', '#a9764a']][k * 97 % 4 | 0]; q.addColorStop(0, h); q.addColorStop(1, m); g.fillStyle = q; blob(e); g.fill();
+  const cx = Math.cos(t) * R * .14, cy = Math.sin(t) * R * .14; g.strokeStyle = 'rgba(128,78,46,.42)'; g.lineWidth = .9; for (let z = .24; z < .95; z += R > 14 ? .17 : .25) { blob(e * z, cx * (1 - z), cy * (1 - z)); g.stroke(); } disc(g, x + cx, y + cy, Math.max(1, R * .08), '#8f5a38');
+  g.strokeStyle = 'rgba(92,50,32,.75)'; g.lineWidth = 1.3; g.lineCap = 'round'; for (const [d, z] of R > 11 ? [[0, .8], [2.3, .55]] : [[0, .7]]) { g.beginPath(); g.moveTo(x + cx, y + cy); g.lineTo(x + Math.cos(t + d) * e * z, y + Math.sin(t + d) * e * z); g.stroke(); }
 }
 function aurora(c, m) {
   c.save(); c.globalCompositeOperation = 'lighter'; const a = .5 + .5 * Math.sin(T * .11);
@@ -117,8 +136,8 @@ function lights(c, m) {
   glow(c, 1.0 * U, F - 221, 190, '255,196,120', .42 + .03 * Math.sin(T * 7)); for (const [x, y, r, a] of [[10.98, 1.57, 120, .2], [9.4, 2.45, 95, .2], [11.95, 2.45, 95, .2], [4.7, 2.55, 90, .24]]) glow(c, x * U, L(y), r, '255,186,110', a + .02 * Math.sin(T * 2 + x));
   const ph = Math.floor(T / 9) % 4, lum = i => ph === 0 ? .55 + .45 * Math.sin(T * 2.2 + i * 1.7) : ph === 1 ? ((Math.floor(T * 2.5) + i) % 3 ? .25 : 1) : ph === 2 ? .5 + .5 * Math.sin(T * 1.6 - i * .6) : .9;   // la guirlande change de jeu toutes les 9 s
   const bulb = (x, y, i, r = 4.6) => { const v = Math.max(.12, lum(i)); glow(c, x, y, r * 5.5, RGB[i % 5], .5 * v); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .45 + .55 * v; disc(c, x, y, r, COL[i % 5]); c.globalAlpha = 1; disc(c, x - r * .3, y - r * .3, r * .32, 'rgba(255,255,255,.9)'); c.globalCompositeOperation = 'lighter'; };
-  const tree = G && G.w ? G.w.tree : 5;   // ampoules du sapin : elles s'éteignent et se rallument pendant une mission
-  BULBS.forEach(([x, y], i) => { if (i % 5 < tree) bulb(7.35 * U + x, F + y, i); else { c.globalCompositeOperation = 'source-over'; disc(c, 7.35 * U + x, F + y, 4.2, '#5d5470'); c.globalCompositeOperation = 'lighter'; } }); { const x = 7.35 * U, y = F - 292; if (tree > 4) glow(c, x, y, 74, '255,226,122', .5 + .12 * Math.sin(T * 3)); c.globalCompositeOperation = 'source-over'; c.fillStyle = tree > 4 ? '#ffe27a' : '#8d7f96'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 8 : 19, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); c.globalCompositeOperation = 'lighter'; }
+  const tree = G && G.w ? G.w.tree : 3;   // ampoules du sapin : elles s'éteignent et se rallument pendant une mission
+  BULBS.forEach(([x, y], i) => { if (i % 3 < tree) bulb(7.35 * U + x, F + y, i); else { c.globalCompositeOperation = 'source-over'; disc(c, 7.35 * U + x, F + y, 4.2, '#5d5470'); c.globalCompositeOperation = 'lighter'; } }); { const x = 7.35 * U, y = F - 292; if (tree > 2) glow(c, x, y, 74, '255,226,122', .5 + .12 * Math.sin(T * 3)); c.globalCompositeOperation = 'source-over'; c.fillStyle = tree > 2 ? '#ffe27a' : '#8d7f96'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 8 : 19, a = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); c.globalCompositeOperation = 'lighter'; }
   let n = 0; for (const sl of m.slopes) for (let x = sl.x1 + 16; x < sl.x2; x += 31) bulb(x, slopeY(sl, x) + 41 + Math.abs(Math.sin(x * .1)) * 5, n++, 3.8);
   c.restore();
 }
