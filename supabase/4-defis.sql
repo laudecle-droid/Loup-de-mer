@@ -158,6 +158,29 @@ end $$;
 revoke execute on function public.fire_sit() from public, anon; grant execute on function public.fire_sit() to authenticated; revoke execute on function public.ldm_fire_wait() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
+-- Déneigeuse : un pour cent de ce qu'on pellette (100 kg = 1 point ; un objet perdu en vaut 1 à 5). 120 points par jour au plus.
+-- Le jeu annonce des kilos ; le serveur ne garde que ce qu'on peut pelleter dans le temps écoulé depuis la dernière annonce (9 kg par
+-- seconde, 60 s au plus), mesuré par lui. Mentir sur les kilos ne rapporte donc rien de plus que pelleter sans arrêt.
+-- ---------------------------------------------------------------------
+create table if not exists public.shovels (user_id uuid primary key references public.profiles(id) on delete cascade, day date not null, pts numeric not null default 0, beat timestamptz not null default now());
+alter table public.shovels enable row level security; revoke all on public.shovels from anon, authenticated;
+create or replace function public.snow_dig(p_kg numeric) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); f public.shovels; d date := public.ldm_today(); p numeric := 0; cap constant int := 120;
+begin
+  if g is not null then return jsonb_build_object('error', g); end if;
+  insert into public.shovels (user_id, day) values (uid, d) on conflict do nothing;
+  select * into f from public.shovels where user_id = uid for update;
+  if f.day <> d then f.day := d; f.pts := 0; end if;
+  p := round(least(greatest(coalesce(p_kg, 0), 0), 9 * least(60, extract(epoch from now() - f.beat))) / 100, 2); if p = 'NaN' then p := 0; end if;
+  p := greatest(0, least(cap - f.pts, p));
+  if p > 0 then insert into public.points as q (user_id, day, mode, pts) values (uid, d, 'deneige', p) on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts; end if;
+  update public.shovels set day = f.day, pts = f.pts + p, beat = now() where user_id = uid;
+  return jsonb_build_object('p', p, 'today', f.pts + p, 'cap', cap);
+end $$;
+revoke execute on function public.snow_dig(numeric) from public, anon; grant execute on function public.snow_dig(numeric) to authenticated;
+
+-- ---------------------------------------------------------------------
 -- Fin de saison : le podium de la ligue sur toute la saison, et le récap du joueur. Sans argument : la dernière saison terminée.
 -- p_now : la saison en cours, telle qu'elle est aujourd'hui (aperçu).
 -- ---------------------------------------------------------------------

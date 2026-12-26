@@ -6,6 +6,7 @@ import { gameSounds } from './sounds.js';
 import { padUiTick } from '../ui/menu.js';
 import { render, renderIdle } from '../render/renderer.js';
 import { stepGame } from './game.js';
+import { trackSnow } from '../account/snow.js';
 import { updateCamera } from '../engine/camera.js';
 import { updateFx } from '../engine/fx.js';
 // Boucle principale : simulation à pas fixe (1/120 s) + affichage à la fréquence de l'écran.
@@ -72,7 +73,7 @@ function oneFrame(now) {
   } else renderIdle();
   const t2 = performance.now();
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
-  drawDebug(); gameSounds();
+  drawDebug(); gameSounds(); trackSnow();
 }
 
 // Onglet caché ou fenêtre masquée : le navigateur n'appelle plus (ou presque plus) requestAnimationFrame. Pour l'hôte d'une partie en ligne, la partie

@@ -16,7 +16,7 @@ async def main():
         await go(0); seen = []; last = None
         double = 0
         for _ in range(120):   # deux heures
-            r = await pg.evaluate("()=>{const G=__ldm.G,out=[];let was='',two=0;const now=()=>G.mis?G.mis.k:G.ev?G.ev.k:'';was=now();for(let i=0;i<7200;i++){__ldm.step(1/120);if(G.mis&&G.mis.t>45&&!G.mis.st)G.mis.t=241;if(G.mis&&G.ev||G.hid.length>1)two++;const k=now();if(k&&k!==was)out.push(k);was=k}return[out,two]}"); seen += r[0]; double += r[1]
+            r = await pg.evaluate("()=>{const G=__ldm.G,out=[];let was='',two=0;const now=()=>G.mis?G.mis.k:G.ev?G.ev.k:'';was=now();for(let i=0;i<7200;i++){__ldm.step(1/120);if(G.mis&&G.mis.t>45&&!G.mis.st)G.mis.t=241;if(G.mis&&G.ev||G.hid.filter(h=>!h.m).length>1)two++;const k=now();if(k&&k!==was)out.push(k);was=k}return[out,two]}"); seen += r[0]; double += r[1]
             await pg.wait_for_timeout(25)
         from collections import Counter; C = Counter(seen); print('2 h :', dict(C))
         ok('toutes les surprises et tous les grands moments passent', all(C[k] for k in ('toit', 'chasse', 'renard', 'tempete', 'coupure', 'aurore', 'noel'))); ok('jamais deux choses à la fois', not double); ok('jamais deux fois de suite la même', all(a != b or a == 'noel' for a, b in zip(seen, seen[1:])))

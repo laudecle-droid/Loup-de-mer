@@ -10,7 +10,7 @@ async function loop(name) {   // un bruit continu, dont on ne règle que le volu
   const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(a.destination); s.start(); loops[name] = g;
 }
 const level = (name, v) => { const g = loops[name]; if (g) g.gain.setTargetAtTime(v * sfxVol(), audioCtx().currentTime, v ? .05 : .09); };
-const mine = i => !NET.role || (NET.role === 'client' ? (NET.mine || []).includes(i) : i < (NET.lobby[0] ? devicePlayers(NET.lobby[0]).length : 1));
+export const mine = i => !NET.role || (NET.role === 'client' ? (NET.mine || []).includes(i) : i < (NET.lobby[0] ? devicePlayers(NET.lobby[0]).length : 1));
 // canon à neige : « poum » au tir, et un impact quand une boule éclate, bien plus net si c'est sur quelqu'un (surtout sur soi)
 let balls = [], fire = 0;
 function cannon() {
@@ -21,9 +21,10 @@ function cannon() {
 // Déneigeuse : missions, chat, oiseaux (d'après l'état, donc aussi chez les invités)
 let yard = null, meow = 0;
 function snowYard(on) {
-  if (!on || !G.w) { yard = null; return; } const W = G.w, now = { g: G, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0, ev: G.ev ? G.ev.k : '', fx: G.players.some(p => p.fox > 0) };
+  if (!on || !G.w) { yard = null; return; } const W = G.w, now = { g: G, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0, sw: G.players.reduce((a, p, i) => a + (mine(i) ? p.val || 0 : 0), 0), ev: G.ev ? G.ev.k : '', fx: G.players.some(p => p.fox > 0) };
   if (yard && yard.g === G) {
     if (now.d > yard.d) { dip(3.4); sfx.carol(); if (yard.k === 'voiture') sfx.engine(); if (yard.k === 'oiseaux') sfx.chirp(); } else if (now.k && now.k !== yard.k) sfx.jingle(); else if (now.q > yard.q || now.st > yard.st) sfx.found(2);
+    if (now.sw > yard.sw) sfx.found(Math.min(4, now.sw - yard.sw));
     if (now.ev !== yard.ev) ({ toit: sfx.slide, chasse: sfx.engine, renard: sfx.yip, tempete: sfx.wind, aurore: sfx.jewel, noel: sfx.sleigh }[now.ev] || (() => {}))(); if (now.k === 'coupure' && yard.k !== 'coupure') sfx.powerOff(); if (yard.k === 'coupure' && now.k !== 'coupure') sfx.powerOn(); if (now.fx && !yard.fx) sfx.yip();
   }
   yard = now; const t = performance.now();

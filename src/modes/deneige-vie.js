@@ -1,4 +1,4 @@
-import { BONUS, KITE, MIS, howTo, spot, target } from './deneige-missions.js';
+import { BONUS, KITE, MIS, howTo, spot } from './deneige-missions.js';
 import { EV, isEv, plowX, sleighX, sleighY } from './deneige-events.js';
 import { FONT, PW, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
@@ -7,6 +7,7 @@ import { bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman } from
 import { rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
 import { snowH } from '../maps/cour.js';
+import { valText } from '../account/snow.js';
 // Déneigeuse : le dessin de ce qui vit dans la cour (bonhomme, mangeoire, chat, voisin, voiture qui démarre), de ce que la mission cherche et de sa carte.
 const TAU = Math.PI * 2;
 const glow = (c, x, y, r, col, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -27,36 +28,30 @@ export function drawLife(c) {
 const twinkle = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .22 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };
 // l'objet qui rejoint sa place
 export function drawFly(c) {
-  const M = G.mis; if (M && M.k === 'lettre' && M.st) { const p = G.players.find(q => q.id === M.by) || G.players[0]; glow(c, p.x + PW / 2, p.y - 24, 30, '255,226,122', .6); drawObj(c, 'lettre', p.x + PW / 2, p.y - 24 + Math.sin(T * 4) * 2, .95); }
+  const M = G.mis; if (M && M.k === 'lettre' && M.n) { const p = G.players.find(q => q.id === M.by) || G.players[0]; glow(c, p.x + PW / 2, p.y - 24, 30, '255,226,122', .6); drawObj(c, 'lettre', p.x + PW / 2, p.y - 24 + Math.sin(T * 4) * 2, .95); }
   if (G.w && (!M || M.k !== 'cerf') && !G.todo.includes('cerf')) { /* décroché cette nuit */ } else if (G.w) at(c, KITE[0] * U, G.map.L(KITE[1]), g => { g.rotate(-.35 + Math.sin(T * 1.9) * .09); drawObj(g, 'cerf', 0, 0, 1.25); });
   for (const f of G.fly) {
     const k = Math.min(1, f.t), e = ease(k), x = f.x + (f.tx - f.x) * (f.free ? k : e), y = f.y + (f.ty - f.y) * (f.o === 'chat' ? k * k : e) - (f.free ? 0 : Math.sin(Math.PI * k) * 110);
-    if (f.o === 'chat') cat(c, x, y - Math.sin(Math.PI * k) * 30, -1, 0, T); else { if (!f.free) glow(c, x, y, 40, '255,226,122', .7); drawObj(c, f.o, x, y + (f.free ? Math.sin(T * 5) * 8 : 0), 1.2, f.i || 0); }
+    if (f.o === 'chat') cat(c, x, y - Math.sin(Math.PI * k) * 30, -1, 0, T); else if (f.val) { const u = 1 - Math.pow(1 - k, 3), Y = f.y + (f.ty - f.y) * u; c.save(); c.globalAlpha = Math.min(1, (1 - k) * 3); glow(c, f.x, Y, 30 + f.val * 8, f.val > 2 ? '255,226,122' : '255,255,255', .65); drawObj(c, f.o, f.x - 13, Y, 1.05); c.font = `900 17px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(40,18,60,.8)'; const t = valText(f.val); c.strokeText(t, f.x + 4, Y); c.fillStyle = '#ffe27a'; c.fillText(t, f.x + 4, Y); c.restore(); } else { if (!f.free) glow(c, x, y, 40, '255,226,122', .7); drawObj(c, f.o, x, y + (f.free ? Math.sin(T * 5) * 8 : 0), 1.2, f.i || 0); }
   }
 }
-// là où il faut aller : une bulle qui montre ce qu'on cherche. En vue : juste au-dessus, avec sa pointe ; hors de l'écran (ou caché par la
-// carte de mission) : au bord, du bon côté, avec une flèche vers le but
-const zoom = () => Math.max(1, Math.min(1.45, 560 / innerHeight));   // petit écran : cartes et bulles plus grandes, pour rester lisibles
-const place = () => { const q = target(); if (!q || G.state === 'over') return null; const X = (q.x - cam.x) * cam.z + VW / 2, Y = (q.y - cam.y) * cam.z + VH / 2; return { q, X, Y, top: 54 + 50 * zoom(), seen: X > 20 && X < VW - 20 && Y - 74 * cam.z > 50 + 50 * zoom() && Y < VH } ; };
-export function drawTarget(c) {
-  const l = place(); if (!l) return; const q = l.q; if (q.edge) return; glow(c, q.x, q.y - 4, 40, '255,220,120', .55); if (!l.seen) return;
-  c.save(); c.translate(q.x, q.y - 44 + Math.sin(T * 4) * 4); c.fillStyle = '#ffd97a'; c.beginPath(); c.arc(0, 0, 23, Math.PI * .72, Math.PI * .28); c.lineTo(0, 35); c.closePath(); c.fill(); c.fillStyle = '#12303d'; c.beginPath(); c.arc(0, 0, 19.5, 0, TAU); c.fill(); drawObj(c, q.ic, 0, 0, .92, q.i || 0); c.restore();
+// ce qui est enfoui : le bout dépasse de la neige, avec un petit éclat de temps en temps. Rien d'autre : on cherche par soi-même.
+// (si une mission traîne sans rien trouver, ses objets brillent un peu plus)
+export function drawHidden(c) {
+  if (!G.hid) return; const late = G.mis && G.mis.q > 50;
+  G.hid.forEach((h, n) => {
+    const q = spot(h), y = q.y - q.h; c.save(); c.beginPath(); c.rect(q.x - 24, y - 40, 48, 41); c.clip(); c.translate(q.x, y + 3); c.rotate((h.i % 5 - 2) * .16); drawObj(c, h.o, 0, 0, h.m ? .95 : .72, h.i); c.restore();
+    const k = Math.sin(T * (late && h.m ? 3 : 1.5) + n * 1.9 + h.i) - (late && h.m ? 0 : .72); if (k > 0) { c.save(); c.globalAlpha = Math.min(1, k * 3.5); c.fillStyle = h.m ? '#fff2c0' : '#fff'; twinkle(c, q.x + 8, y - 13, late && h.m ? 13 : 8); c.restore(); }
+  });
 }
-export function arrows(c) {
-  const l = place(); if (!l || l.seen) return; const z = zoom(), m = 42 * z, x = Math.max(m, Math.min(VW - m, l.X)), y = Math.max(l.top + m, Math.min(VH - 90 * z, l.Y)), a = Math.atan2(l.Y - y, l.X - x), k = 3 * Math.sin(T * 5);
-  c.save(); c.translate(x + Math.cos(a) * k, y + Math.sin(a) * k); c.scale(z, z); c.fillStyle = '#ffd97a'; c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.fill(); c.save(); c.rotate(a); c.beginPath(); c.moveTo(20, -13); c.lineTo(37, 0); c.lineTo(20, 13); c.fill(); c.restore(); c.fillStyle = '#12303d'; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill(); drawObj(c, l.q.ic, 0, 0, .95, l.q.i || 0); c.restore();
-}
-/* ---------- la carte de mission, en haut ---------- */
-// à l'annonce : grande, trois secondes, au milieu ; ensuite : petite, sous les kilos, jusqu'à la fin ; réussie : verte, un instant
+const zoom = () => Math.max(1, Math.min(1.3, 560 / innerHeight));   // petit écran : un peu plus grand, pour rester lisible
+/* ---------- la carte de mission : petite, en haut à gauche, hors du passage ---------- */
 export function drawMission(c) {
-  const M = G.mis, e = !M && G.ev && G.ev.t < (G.ev.k === 'noel' ? 2.4 : 5) ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, k = M || e ? 1 - ease(Math.max(0, Math.min(1, (t - (M ? 3.4 : 2)) / .5))) : 1, a = Math.min(1, t * 4, M ? 1 : ((e ? e.k === 'noel' ? 2.4 : Math.min(5, e.d) : 4.2) - t) * 3);
-  const title = M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Il file avec une pelle ! Il la rend tout de suite' : d.how) : `${d.end}  +${BONUS} kg`, slots = M && d.items && d.items.length > 1 ? d.items : null, z = zoom() * (1 + .3 * k);
-  c.save(); c.globalAlpha = Math.max(0, a); c.font = `900 16px ${FONT}`; const w1 = c.measureText(title).width; c.font = `700 13.5px ${FONT}`; const ww = Math.max(w1, c.measureText(line).width) + 74 + (slots ? slots.length * 27 + 8 : M && MIS[M.k].items === undefined && M.n > 0 && M.n < 1 ? 0 : 0), hh = 50, y = 44 + 58 * k;
-  c.translate(VW / 2, y); const f = Math.min(z, (VW - 30) / ww); c.scale(f, f); rr(c, -ww / 2, 0, ww, hh, 16); c.fillStyle = M || e ? 'rgba(9,26,38,.86)' : 'rgba(18,84,62,.92)'; c.fill(); c.strokeStyle = M ? '#ffd97a' : e ? '#9fd8ff' : '#7fe8b0'; c.lineWidth = 2; c.stroke();
-  drawObj(c, d.ic, -ww / 2 + 30, 25, 1.15); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 16px ${FONT}`; c.fillText(title, -ww / 2 + 58, 17); c.fillStyle = M ? '#ffe3a0' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 13.5px ${FONT}`; c.fillText(line, -ww / 2 + 58, 35);
-  if (slots) slots.forEach((o, i) => { const x = ww / 2 - 20 - (slots.length - 1 - i) * 27; c.fillStyle = i < M.n ? 'rgba(127,232,176,.35)' : 'rgba(255,255,255,.1)'; c.beginPath(); c.arc(x, 25, 12, 0, TAU); c.fill(); c.globalAlpha = Math.max(0, a) * (i < M.n ? 1 : .5); drawObj(c, o, x, 25, .6, i); c.globalAlpha = Math.max(0, a); });
-  if (M && !d.items && M.n > 0 && M.n < 1) { rr(c, -ww / 2 + 14, hh + 4, ww - 28, 7, 3.5); c.fillStyle = 'rgba(9,26,38,.8)'; c.fill(); rr(c, -ww / 2 + 14, hh + 4, Math.max(7, (ww - 28) * M.n), 7, 3.5); c.fillStyle = '#ffd97a'; c.fill(); }
-  c.restore();
+  const M = G.mis, e = !M && G.ev && G.ev.t < 5 ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, a = Math.max(0, Math.min(1, t * 4, M ? 1 : ((e ? Math.min(5, e.d) : 4.2) - t) * 3));
+  const title = M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Il file avec une pelle ! Il la rend vite' : d.how) : `${d.end}  +${BONUS} kg`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
+  c.save(); c.globalAlpha = a; c.font = `900 13px ${FONT}`; const w1 = c.measureText(title).width + (nb ? c.measureText(nb).width + 12 : 0); c.font = `700 11.5px ${FONT}`; const ww = Math.max(w1, c.measureText(line).width) + 50, z = zoom();
+  c.translate(10 - (1 - a) * 24, G.players.length > 1 ? 44 : 8); c.scale(z, z); rr(c, 0, 0, ww, 38, 12); c.fillStyle = M || e ? 'rgba(9,26,38,.78)' : 'rgba(18,84,62,.88)'; c.fill(); c.strokeStyle = M ? 'rgba(255,217,122,.8)' : e ? 'rgba(159,216,255,.8)' : '#7fe8b0'; c.lineWidth = 1.5; c.stroke();
+  drawObj(c, d.ic, 21, 19, .84); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 13px ${FONT}`; c.fillText(title, 40, 13); if (nb) { c.fillStyle = '#ffd97a'; c.textAlign = 'right'; c.fillText(nb, ww - 10, 13); c.textAlign = 'left'; } c.fillStyle = M ? '#ffe9bd' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 11.5px ${FONT}`; c.fillText(line, 40, 27.5); c.restore();
 }
 /* ---------- les événements ---------- */
 export function drawPlow(c) { if (!isEv('chasse')) return; const x = plowX(G.ev.t), y = G.map.FLOOR - 30; c.save(); c.translate(x, y + Math.sin(T * 30) * .8); c.scale(.86, .86); plow(c, T); c.restore(); c.fillStyle = 'rgba(255,255,255,.92)'; for (let i = 0; i < 16; i++) { const k = (T * 1.9 + i / 16) % 1; c.beginPath(); c.arc(x + 78 - k * 60 + Math.sin(i * 7) * 14, y - 14 - Math.sin(k * Math.PI) * (46 + i % 5 * 9), 4 + (i % 4) * 1.8, 0, TAU); c.fill(); } }
@@ -79,7 +74,7 @@ export function drawDark(c) {
   const M = G.mis && G.mis.k === 'coupure' ? G.mis : null, w0 = G.win && G.win.k === 'coupure' ? G.win : null; if (!M && !w0) return; const t = M ? M.t : 0, a = w0 ? Math.max(0, 1 - w0.t / 1.2) : t < .1 ? 0 : t < .25 ? .7 : t < .45 ? .1 : t < .7 ? .75 : t < .9 ? .2 : 1; if (a <= 0) return;
   const w = Math.ceil(VW / 4), h = Math.ceil(VH / 4); if (!dark || dark.width !== w || dark.height !== h) { dark = document.createElement('canvas'); dark.width = w; dark.height = h; } const g = dark.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(9,6,30,${.84 * a})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, k) => { const X = ((x - cam.x) * cam.z + VW / 2) / 4, Y = ((y - cam.y) * cam.z + VH / 2) / 4, R = r * cam.z / 4; if (X < -R || X > w + R) return; const q = g.createRadialGradient(X, Y, 0, X, Y, R); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(.5, `rgba(0,0,0,${k * .72})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(X - R, Y - R, 2 * R, 2 * R); };
-  for (const p of G.players) if (!p.out) hole(p.x + PW / 2, p.y, 210 + 6 * Math.sin(T * 9 + p.id), 1); for (const q of G.hid) { const s = spot(q); hole(s.x, s.y - s.h - 24, 84, .9); } for (const f of G.fly) hole(f.x + (f.tx - f.x) * Math.min(1, f.t), f.y + (f.ty - f.y) * Math.min(1, f.t), 90, .8);
+  for (const p of G.players) if (!p.out) hole(p.x + PW / 2, p.y, 210 + 6 * Math.sin(T * 9 + p.id), 1); if (M && M.q > 40) for (const q of G.hid) if (q.m) { const s = spot(q); hole(s.x, s.y - s.h, 60, .7); } for (const f of G.fly) hole(f.x + (f.tx - f.x) * Math.min(1, f.t), f.y + (f.ty - f.y) * Math.min(1, f.t), 90, .8);
   c.save(); c.imageSmoothingEnabled = true; c.drawImage(dark, 0, 0, w, h, 0, 0, w * 4, h * 4);
   c.globalCompositeOperation = 'lighter'; for (const p of G.players) if (!p.out) glow(c, (p.x + PW / 2 - cam.x) * cam.z + VW / 2, (p.y - cam.y) * cam.z + VH / 2, 150 * cam.z, '255,180,90', .2 * a); c.restore();
 }

@@ -43,4 +43,4 @@ export function stepEvents(dt) {
   }
   if (e.t >= e.d) G.ev = null;
 }
-export const plowX = t => -240 + t * 270, sleighX = e => G.map.W + 260 - (G.map.W + 700) * Math.max(0, (e.t - 1) / 7), sleighY = e => G.map.L(3.95) - Math.sin(Math.max(0, (e.t - 1) / 7) * Math.PI) * 34 + Math.sin(e.t * 2.4) * 8;
+export const plowX = t => -240 + t * 270, sleighX = e => G.map.W + 260 - (G.map.W + 700) * Math.max(0, (e.t - 1) / 7), sleighY = e => G.map.L(3.35) - Math.sin(Math.max(0, (e.t - 1) / 7) * Math.PI) * 16 + Math.sin(e.t * 2.4) * 8;

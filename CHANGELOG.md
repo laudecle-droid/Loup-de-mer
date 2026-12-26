@@ -3,8 +3,11 @@
 ## 28.26 — Déneigeuse : la nuit s'anime
 - **Un rythme calme** : une mission, une pause, une surprise, une pause… jamais deux choses en même temps. La même carte, en haut, dit ce qui arrive.
 - **Surprises** : le toit se décharge, le chasse-neige repousse la neige dans la cour, un renard emprunte une pelle deux secondes (on peut sauter par-dessus).
-- **Grands moments** : la tempête, la **coupure de courant** (à la lanterne, trois fusibles à retrouver), l'aurore (chaque kilo compte double), le Père Noël qui perd trois cadeaux. Les quatre passent avant qu'un seul revienne.
+- **Grands moments** : la tempête, la **coupure de courant** (à la lanterne, quatre fusibles à retrouver), l'aurore (chaque kilo compte double), le Père Noël qui perd cinq cadeaux. Les quatre passent avant qu'un seul revienne.
 - **Nouvelle mission** : suivre les traces d'un oiseau jusqu'à un cadeau.
+- **On cherche soi-même** : plus de flèche ni de bulle. L'annonce est petite, en haut à gauche, avec le compte (« 2/5 »). Les objets cherchés dépassent un peu de la neige ; il y en a plus par mission (jusqu'à cinq).
+- **Objets perdus** : de temps en temps, un des vingt objets dessinés se cache dans la neige et vaut de 1 à 5 points selon sa rareté.
+- **Points de ligue** : un pour cent de ce qu'on pellette (100 kg = 1 point), 120 par jour au plus, comptés par le serveur (à appliquer dans la base : `snow_dig`).
 - **Balade** : seul, la cour, les missions faites et les kilos sont gardés d'une visite à l'autre, sur l'appareil.
 - **Trois minutes** : contre la montre, seul avec son record, ou à plusieurs. Se choisit dans « La partie », à « Façon ».
 

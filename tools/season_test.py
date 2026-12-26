@@ -104,6 +104,12 @@ late(); r = rpc(W, 'fire_sit'); ok(r['p'] in (1, 2, 3) or r['c'] == 1, f'le feu 
 got = [0, 0]
 for _ in range(140): late(); r = rpc(W, 'fire_sit'); got[0] += r['p']; got[1] += r['c']
 ok(r['today'] == 120 and r['full'] and r['p'] == 0 and got[1] <= 1, f"plafond : {r['today']} points dans la journée, {got[1]} corail"); ok(float(sql(f"select sum(pts) from public.points where user_id = {F.q(W['sub'])} and mode = 'feu'")) == 120, 'les points comptent pour la ligue et le pass')
+# la Déneigeuse : un pour cent des kilos, jamais plus que ce qu'on peut pelleter dans le temps, 120 par jour
+N = user('Neige'); r = rpc(N, 'snow_dig', p_kg=0); back = lambda n: F.run(f"update public.shovels set beat = now() - interval '{n} seconds' where user_id = {F.q(N['sub'])};")
+ok(r['p'] == 0 and r['cap'] == 120, f'Déneigeuse : on commence {r}'); r = rpc(N, 'snow_dig', p_kg=1e9); ok(r['p'] < 1, f'un milliard de kilos en un instant : {r}')
+back(30); r = rpc(N, 'snow_dig', p_kg=150); ok(abs(r['p'] - 1.5) < .01, f'150 kg en 30 s : 1,5 point {r}'); back(30); r = rpc(N, 'snow_dig', p_kg=99999); ok(2.6 < r['p'] < 2.9, f'mensonge : plafonné au possible {r}'); back(9999); r = rpc(N, 'snow_dig', p_kg=99999); ok(r['p'] <= 5.4, f'longue absence : une minute au plus {r}'); back(30); ok(rpc(N, 'snow_dig', p_kg=-500)['p'] == 0, 'kilos négatifs : rien')
+for _ in range(40): back(60); r = rpc(N, 'snow_dig', p_kg=99999)
+ok(r['today'] == 120 and r['p'] == 0, f'plafond du jour {r}'); ok(float(sql(f"select sum(pts) from public.points where user_id = {F.q(N['sub'])} and mode = 'deneige'")) == 120, 'les points de neige comptent pour la ligue')
 # fin de saison : podium et récap
 U = user('Una'); pts(U, 300); pts(user('Deux'), 90); r = rpc(U, 'season_recap', p_now=True); ok(r['me']['pts'] >= 300 and r['top'][0]['pts'] >= r['top'][-1]['pts'] and r['me']['rank'] >= 1, f"récap de saison : {r['me']['pts']} points, {r['me']['rank']}e sur {r['players']}"); ok(rpc(U, 'season_recap') is None, 'saison pas finie : rien à montrer')
 F.run("update public.seasons set ends_on = public.ldm_today() - 1, starts_on = public.ldm_today() - 60;"); ok(rpc(U, 'season_recap')['name'] == 'Banquise Party', 'saison finie : le récap est prêt')

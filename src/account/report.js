@@ -2,6 +2,7 @@ import { ACC, checkSession } from './account.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { NET } from '../net/session.js';
 import { SEATS } from './seats.js';
+import { endSnow } from './snow.js';
 import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
 import { rankOf } from '../game/game.js';
@@ -66,7 +67,7 @@ export const reportHooks = { done: null };   // appelé quand le serveur a compt
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
-  if (G.mode.calm) { return; }
+  if (G.mode.calm) { endSnow(box); return; }
   const g = G, net = !!g.net, client = net && NET.role === 'client';
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
   const rows = net && NET.lastRank ? NET.lastRank : rankOf(r);
