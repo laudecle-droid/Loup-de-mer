@@ -27,8 +27,11 @@ async def main():
             await H.wait_for_timeout(400); await H.evaluate("__ldm.G.cd = .05"); await H.wait_for_timeout(700); await H.evaluate("() => { __ldm.G.players.forEach(p => p.frozenT = 0); OCT = 0; }")
             for g in P: await g.evaluate("() => { const k = t => dispatchEvent(new KeyboardEvent(t, { code: 'ArrowRight', key: 'ArrowRight', bubbles: true })); k('keydown'); setTimeout(() => k('keyup'), 900); }")
             await H.wait_for_timeout(1000); oct_ = await H.evaluate('OCT'); await H.wait_for_timeout(1300)
-            pos = [await g.evaluate("__ldm.G.players.map(p => [Math.round(p.x), Math.round(p.y), !!p.out])") for g in P]
-            gap = max(abs(q[i][0] - pos[0][i][0]) + abs(q[i][1] - pos[0][i][1]) for q in pos for i in range(6) if not pos[0][i][2] and not q[i][2]) if len(pos[0]) == 6 else 999
+            for _ in range(3):   # un personnage encore en chute donne un écart passager : un vrai décalage, lui, reste
+                pos = [await g.evaluate("__ldm.G.players.map(p => [Math.round(p.x), Math.round(p.y), !!p.out])") for g in P]
+                gap = max(abs(q[i][0] - pos[0][i][0]) + abs(q[i][1] - pos[0][i][1]) for q in pos for i in range(6) if not pos[0][i][2] and not q[i][2]) if len(pos[0]) == 6 else 999
+                if gap < 40: break
+                await H.wait_for_timeout(900)
             moving = mode in ('dropper',)
             st = await H.evaluate("__ldm.G.state"); await H.evaluate("__ldm.endGame('Fin du test')"); await H.wait_for_timeout(2000)
             scr = [await g.evaluate("document.querySelector('.screen.on') ? document.querySelector('.screen.on').id : null") for g in P]; ok = (gap < 40 or moving or st != 'play') and set(scr) == {'scrEnd'} and not errs; bad += not ok
