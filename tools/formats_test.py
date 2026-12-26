@@ -2,11 +2,11 @@
 Usage : python3 tools/formats_test.py [formats]   (captures dans /tmp/f_<format>_<écran>.png)"""
 import asyncio,sys
 from _lib import serve,CHROME
-F={'a35':(833,385,2.8,1),'petit':(667,375,2,1),'iphone16':(852,393,3,1),'debout':(411,823,2.6,1),'ipad':(1180,820,2,1),'ipadv':(820,1180,2,1),'pc':(1366,650,1,0),'hd':(1920,960,1,0)}
+F={'a35':(833,385,2.8,1),'petit':(667,375,2,1),'iphone16':(852,393,3,1),'a35app':(892,412,2.6,1),'redmi':(873,393,2.75,1),'petitdeb':(375,667,2,1),'debout':(411,823,2.6,1),'ipad':(1180,820,2,1),'ipadv':(820,1180,2,1),'pc':(1366,650,1,0),'hd':(1920,960,1,0)}
 CHK="""()=>{const W=innerWidth,H=innerHeight,bad=[];const s=document.querySelector('.sheet.on')||document.querySelector('.screen.on');if(!s)return ['aucun écran'];const root=[s,document.getElementById('topBar')];
 for(const r of root)for(const e of r.querySelectorAll('button,input,h1,h2,b,p,small,span')){if(!e.offsetParent||e.closest('.sr'))continue;const q=e.getBoundingClientRect();if(q.width<1)continue;const sc=e.closest('.page,.shBox');if(q.left<-1||q.right>W+1||(!sc&&(q.top<-1||q.bottom>H+1)))bad.push('hors écran '+e.tagName+' '+(e.id||e.textContent.slice(0,20))+' '+[q.left,q.top,q.right,q.bottom].map(Math.round));if(e.scrollWidth>e.clientWidth+2&&e.clientWidth&&getComputedStyle(e).overflow!=='hidden'&&e.tagName!=='SPAN')bad.push('déborde '+(e.id||e.textContent.slice(0,20)))}
 const box=document.querySelector('.sheet.on .shBox')||s;if(box.scrollHeight>box.clientHeight+2)bad.push('défile '+box.scrollHeight+'>'+box.clientHeight);
-if(s.id==='scrOnline'){const k=['btnParty','dkPl','btnReady','roomChip'].map(i=>[i,document.getElementById(i).getBoundingClientRect()]);for(let i=0;i<k.length;i++)for(let j=i+1;j<k.length;j++){const a=k[i][1],b=k[j][1];if(a.width&&b.width&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)bad.push('recouvre '+k[i][0]+'/'+k[j][0])}}
+if(s.id==='scrOnline'){const k=['btnParty','dkPl','btnReady','roomChip','une','btnFire'].map(i=>[i,document.getElementById(i).getBoundingClientRect()]);for(let i=0;i<k.length;i++)for(let j=i+1;j<k.length;j++){const a=k[i][1],b=k[j][1];if(a.width&&b.width&&a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1)bad.push('recouvre '+k[i][0]+'/'+k[j][0])}}
 return bad}"""
 async def main():
     from playwright.async_api import async_playwright

@@ -1,20 +1,28 @@
 import { $, esc } from '../core/util.js';
+import { MODES } from '../modes/index.js';
+import { NET } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { closeModal, openModal } from './modal.js';
 import { drawMini } from './minis.js';
 import { drawWho } from '../cosmetics/looks.js';
-import { openModal } from './modal.js';
+import { menuHooks } from './menu.js';
+import { saveSettings } from '../core/storage.js';
+import { settings } from '../core/state.js';
 import { sfx } from '../core/sfx.js';
-// « À la une », au salon : une petite vignette, en haut à droite, montre la dernière nouveauté ; on la touche pour voir les autres.
+import { show } from './screens.js';
+import { toast } from './toast.js';
+// « À la une », au salon : une fenêtre illustrée où les nouveautés défilent. On la touche pour en savoir plus ; « Jouer » choisit le mode (ou mène à l'écran concerné).
 // À chaque mise à jour qui change quelque chose pour les joueurs : une ligne de plus EN HAUT de cette liste (six au plus sont montrées).
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
+// go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.28', t: 'Un accueil tout neuf', d: 'Des boutons plus grands sur téléphone, et cette fenêtre où les nouveautés défilent : glisse pour changer, touche pour en savoir plus, ou joue directement.', pic: 'amis', go: false },
   { v: '28.27', t: 'Des oiseaux plus malins', d: 'À l’Épervier, les bots regardent l’heure, s’élancent ensemble et n’ont plus peur de passer. Attrapé en route ? Tes prises rapportent aussi. Et la Déneigeuse se joue en 1, 2 ou 3 minutes.', pic: ['epervier', 'epervier'] },
-  { v: '28.26', t: 'La nuit s’anime', d: 'Dans la Déneigeuse : tempête, coupure de courant à la lanterne, renard voleur de pelle, Père Noël… Ta cour reste comme tu l’as laissée. Pressé ? Essaie les trois minutes.', pic: ['deneige', 'cour'] },
-  { v: '28.23', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : prends ta pelle, seul ou avec tes amis, et ramasse la neige qui n’arrête jamais de tomber.', pic: ['deneige', 'cour'] },
+  { v: '28.26', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : pellette la neige, seul ou à plusieurs. Missions, tempête, coupure de courant à la lanterne, renard voleur de pelle, Père Noël… Ta cour reste comme tu l’as laissée. Pressé ? Une, deux ou trois minutes.', pic: ['deneige', 'cour'] },
   { v: '28.22', t: 'Des bots redoutables', d: 'Ils corrigent maintenant leurs sauts en plein vol. En Impossible, un loup t’attrape presque deux fois plus vite : accroche-toi.', pic: ['loup', 'favelas'] },
-  { v: '28.19', t: 'Rejoindre un ami', d: 'Touche « Envoyer le lien » : ton ami arrive droit dans ton salon, même en 4G. S’il frappe trop tôt, il attend à la porte et entre dès que tu reviens.', pic: 'amis' },
-  { v: '28.16', t: 'Au coin du feu', d: 'Une grande cheminée où se réchauffer entre deux parties. De temps en temps, des points en sortent, et plus rarement un corail.', pic: 'feu' },
-  { v: '28.8', t: 'Revoir ses parties', d: 'Dans l’onglet Ligues, retrouve tes dernières parties, tes points en détail, et revois-les en entier.', pic: ['dropper', 'dropper'] },
+  { v: '28.19', t: 'Rejoindre un ami', d: 'Touche « Envoyer le lien » : ton ami arrive droit dans ton salon, même en 4G. S’il frappe trop tôt, il attend à la porte et entre dès que tu reviens.', pic: 'amis', go: 'scrFriends' },
+  { v: '28.16', t: 'Au coin du feu', d: 'Une grande cheminée où se réchauffer entre deux parties. De temps en temps, des points en sortent, et plus rarement un corail.', pic: 'feu', go: 'scrFire' },
+  { v: '28.8', t: 'Revoir ses parties', d: 'Dans l’onglet Ligues, retrouve tes dernières parties, tes points en détail, et revois-les en entier.', pic: ['dropper', 'dropper'], go: 'scrLeague' },
   { v: '28.5', t: 'L’Épervier dans les nuages', d: 'Une deuxième carte pour l’Épervier : le ciel, les nuages et les cerfs-volants.', pic: ['epervier', 'nuages'] },
 ];
 const PIC = {
@@ -39,11 +47,26 @@ function paint(cv, n) {
 }
 const KEY = 'loupdemer-une';
 const seen = () => { try { return localStorage.getItem(KEY) === NEWS[0].v; } catch (e) { return true; } };
-export function drawNews() { const b = $('btnNews'); if (b && b.offsetParent) paint(b.querySelector('canvas'), NEWS[0]); }
+const SHOWN = 6, EVERY = 6000, L = () => NEWS.slice(0, SHOWN), verb = n => n.go ? 'Voir' : 'Jouer';
+let at = 0, timer = 0;
+export function drawNews() { const b = $('btnNews'); if (b && b.offsetParent) paint(b.querySelector('canvas'), L()[at]); }
+function slide(i, by) {   // by : c'est le joueur qui fait défiler, on lui laisse le temps de lire
+  at = (i + L().length) % L().length; const n = L()[at], b = $('btnNews'); b.querySelector('b').textContent = n.t; $('unePlay').textContent = verb(n); $('unePlay').hidden = n.go === false; [...$('uneDots').children].forEach((d, k) => d.classList.toggle('on', k === at));
+  drawNews(); b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw'); clearInterval(timer); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) timer = setInterval(() => { if (b.offsetParent && !document.hidden) slide(at + 1); }, by ? EVERY * 3 : EVERY);
+}
+// « Jouer » : le mode et la carte sont choisis dans le salon, il n'y a plus qu'à lancer ; « Voir » : l'écran concerné
+function go(n) {
+  sfx.tap(); closeModal(); if (n.go) { const b = document.querySelector(`#tabs [data-go="${n.go}"]`); if (b && b.hidden) { toast('Connecte-toi pour ouvrir cet écran.', [], 4000); return; } show(n.go); return; }
+  if (NET.role === 'client') { toast('Chez un ami, c’est le chef du salon qui choisit le mode.', [], 4000); return; }
+  const [mode, map] = n.pic; if (settings.mode !== mode) $('chMode').querySelector(`[data-v="${mode}"]`).click(); if (MODES[mode].maps.includes(map)) settings.map = map; saveSettings(); menuHooks.changed();
+  toast(`<b>${esc(MODES[mode].name)}</b> est prêt : touche « ${esc($('btnReady').textContent)} ».`, [], 4500); const r = $('btnReady'); r.classList.remove('look'); void r.offsetWidth; r.classList.add('look');
+}
+function open(i) {
+  sfx.tap(); try { localStorage.setItem(KEY, NEWS[0].v); } catch (e) { /* navigation privée : la pastille reviendra */ } $('une').classList.remove('new');
+  openModal(`<h2>À la une</h2><ul class="nws">${L().map((q, k) => `<li><canvas></canvas><div><b>${esc(q.t)}</b><p>${esc(q.d)}</p><p class="nwsB">${q.go === false ? '' : `<button class="big sm" data-n="${k}">${verb(q)}</button>`}<small>Version ${esc(q.v)}</small></p></div></li>`).join('')}</ul>`, box => { box.querySelectorAll('canvas').forEach((cv, k) => paint(cv, L()[k])); box.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => go(L()[+b.dataset.n]); }); const li = box.querySelectorAll('li')[i]; if (i && li) box.scrollTop = li.offsetTop - 60; });
+}
 export function initNews() {
-  const b = $('btnNews'), n = NEWS[0]; b.querySelector('b').textContent = n.t; b.classList.toggle('new', !seen()); new ResizeObserver(drawNews).observe(b);
-  b.onclick = () => {
-    sfx.tap(); try { localStorage.setItem(KEY, n.v); } catch (e) { /* navigation privée : la pastille reviendra */ } b.classList.remove('new');
-    openModal(`<h2>À la une</h2><ul class="nws">${NEWS.slice(0, 6).map(q => `<li><canvas></canvas><div><b>${esc(q.t)}</b><p>${esc(q.d)}</p><small>Version ${esc(q.v)}</small></div></li>`).join('')}</ul>`, box => box.querySelectorAll('canvas').forEach((cv, i) => paint(cv, NEWS[i])));
-  };
+  const b = $('btnNews'); $('une').classList.toggle('new', !seen()); $('uneDots').innerHTML = '<i></i>'.repeat(L().length); new ResizeObserver(drawNews).observe(b); slide(0);
+  let x0 = null, swiped = false; b.addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; }); b.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 28) { swiped = true; slide(at + (e.clientX < x0 ? 1 : -1), true); } x0 = null; });
+  b.onclick = () => { if (swiped) { swiped = false; return; } open(at); }; $('unePlay').onclick = () => go(L()[at]);
 }

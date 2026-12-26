@@ -157,6 +157,7 @@ export function renderOnline() {
   } else people = localNames().map((name, k) => { const d = colOf(k); return { name, color: d.color, dark: d.dark, skin: skinOf(k), look: lookFor(worn[k], d, mapId), key: `0.${k}`, me: true, state: 'none' }; });
   const bots = s.bots || 0, lvl = BOT_LVL[s.botLevel] ? BOT_LVL[s.botLevel].label : '';
   const botsShown = [...Array(Math.max(0, Math.min(bots, cap - humans))).keys()].map(j => { const k = humans + j, d = colOf(k); return { name: `Bot ${j + 1}`, color: d.color, dark: d.dark, skin: skinOf(k), bot: true, label: lvl, state: 'ok' }; });
+  $('scrOnline').classList.toggle('crowd', people.length + botsShown.length > 3);   // à quatre et plus : la une se fait petite
   setStage($('onStage'), [...people.filter(e => e.me), ...people.filter(e => !e.me), ...botsShown], mapId);
   $('onPlayers').innerHTML = [...people, ...botsShown].map(e => `<li>${esc(e.name)}${e.chef ? ' (chef)' : ''}${e.bot ? ' : bot' : STATE_TXT[e.state] ? ' : ' + STATE_TXT[e.state] : ''}</li>`).join('');   // pour les lecteurs d'écran
   const off = client ? NET.lobby.slice(0, Math.max(0, NET.me)).filter(l => !l.away).reduce((a, l) => a + devicePlayers(l).length, 0) : 0;

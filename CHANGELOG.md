@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.28 — Un accueil pensé pour chaque écran
+- **Téléphone à l'horizontale** : barre du bas, « Modifier la partie », « Lancer la partie », joueurs et bots nettement plus grands (au moins 44 px sous le pouce, textes de 11,5 px au moins), et plus rien de collé au bord. Mesuré sur onze formats, du petit iPhone au grand écran.
+- **« À la une »** : une fenêtre illustrée où six nouveautés défilent toutes les six secondes. On glisse pour changer, on touche pour en savoir plus ; « Jouer » choisit le mode et la carte, « Voir » ouvre l'écran concerné. À quatre joueurs et plus, elle se fait petite pour ne cacher personne.
+- **Téléphone debout** : la une prend toute la largeur ; elle s'abaisse sur un petit écran.
+
 ## 28.27 — Épervier : des bots qui regardent l'heure, et des points équilibrés
 - **Bots, oiseaux** : ils savent combien de temps il leur faut pour rejoindre le nid et foncent avant qu'il ne soit trop tard. Face à un épervier qui campe devant l'arrivée, les bots Impossible perdaient 71 à 93 % du temps au chrono ; désormais presque aucun, et 86 à 98 % arrivent.
 - **Bots, en bande** (Avancé et Impossible) : l'un attire l'épervier pendant que les autres passent, et s'ils tournent en rond, ils s'élancent ensemble. Les éperviers gardent l'arrivée dans les dernières secondes.

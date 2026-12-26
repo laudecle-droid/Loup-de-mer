@@ -627,12 +627,6 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 @media (max-width:360px) and (orientation:portrait){.dkLoc .dk:nth-child(n+2){display:none}}
 @media (max-width:640px) and (max-height:480px) and (orientation:landscape){.dkPl .dk{min-width:2.5rem;padding:.15rem}.dkBots button{width:1.9rem;height:1.9rem}}
 /* « À la une » : une vignette en haut à droite du salon, à l'écart des joueurs et des boutons */
-.newsChip{position:absolute;z-index:2;right:calc(.9rem + env(safe-area-inset-right));top:calc(var(--bar) + var(--st) + 1.2rem);display:flex;align-items:center;gap:.6rem;padding:.3rem .8rem .3rem .3rem;border:0;border-radius:.9rem;background:rgba(6,30,44,.78);color:var(--foam);text-align:left;box-shadow:0 .2rem .8rem rgba(0,0,0,.3)}.newsChip:hover{background:rgba(12,52,72,.92)}
-.newsChip canvas{width:4.2rem;height:2.7rem;border-radius:.65rem;flex:none}.newsChip span{display:grid;line-height:1.2}.newsChip small{font-size:.68rem;font-weight:800;color:#ffe08a}.newsChip b{font-size:.86rem;font-weight:800;white-space:nowrap}
-.newsChip.new::after{content:'';position:absolute;left:.15rem;top:.15rem;width:.7rem;height:.7rem;border-radius:50%;background:#ff6a5a;box-shadow:0 0 0 2px #062230}.inTour .newsChip{display:none}
-@media (orientation:portrait){.newsChip{top:calc(var(--bar) + var(--st) + 3.1rem);padding:.2rem .7rem .2rem .2rem}.newsChip canvas{width:2.7rem;height:1.75rem;border-radius:.6rem}}
-@media (max-width:480px){.newsChip b{display:none}.newsChip small{font-size:.86rem}}
-@media (max-height:640px) and (orientation:landscape){.newsChip{top:calc(var(--bar) + var(--st) + .3rem);padding:.15rem .6rem .15rem .15rem}.newsChip canvas{width:2.6rem;height:1.7rem;border-radius:.6rem}.newsChip b{display:none}.newsChip small{font-size:.76rem}}
 .nws{list-style:none;margin:.8rem 0 0;padding:0;display:grid;gap:.8rem;text-align:left}.nws li{display:grid;grid-template-columns:7.2rem 1fr;gap:.9rem;align-items:center}.nws canvas{width:7.2rem;height:4.6rem;border-radius:.8rem}.nws li:first-child{grid-template-columns:1fr;gap:.6rem}.nws li:first-child canvas{width:100%;height:9.5rem}.nws li:first-child b{font-size:1.25rem}.nws p{margin:.15rem 0;font-size:.92rem;line-height:1.4}.nws small{opacity:.65}
 /* téléphone à l'horizontale : les défis sont posés sur « Modifier la partie » ; la version tient sous le logo, dans la barre */
 @media (max-height:480px) and (orientation:landscape){.fireChip{top:calc(var(--bar) + var(--st) + .3rem)}.dkPa{align-self:end}}
@@ -645,3 +639,48 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 /* écran peu haut : le mode de Noël prend deux cases sur quatre, la fenêtre ne défile pas */
 @media (max-height:720px) and (orientation:landscape){.sCfg #chMode{grid-template-columns:repeat(4,minmax(0,1fr))}#chMode button:has(i){grid-column:span 2}}
 #chMode i{white-space:nowrap}@media (max-height:480px) and (orientation:landscape){#chMode i{left:.3rem;top:.2rem;font-size:.58rem;padding:.05rem .4rem}}
+/* « À la une » : une fenêtre illustrée où les nouveautés défilent */
+.une{position:absolute;z-index:2;right:calc(.9rem + var(--sr));top:calc(var(--bar) + var(--st) + 1.1rem);width:var(--uw,17rem);height:var(--uh,9.4rem);border-radius:1.1rem;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.4);border:2px solid rgba(170,240,255,.35)}
+.uneGo{position:absolute;inset:0;padding:0;border-radius:inherit;overflow:hidden;background:#0b2a36;color:#fff;text-align:left;touch-action:pan-y}.uneGo canvas{position:absolute;inset:0;width:100%;height:100%}.uneGo.sw canvas{animation:uneIn .45s}@keyframes uneIn{from{opacity:.15;transform:translateX(5%)}}
+.uneGo span{position:absolute;left:0;right:0;bottom:0;display:grid;gap:.05rem;padding:1.6rem 5.6rem .55rem .8rem;line-height:1.15;background:linear-gradient(transparent,rgba(2,14,22,.9))}.uneGo small{font-size:.78rem;font-weight:800;color:#ffe08a}.uneGo b{font-size:1.05rem;font-weight:900;text-shadow:0 1px 3px #000;text-wrap:balance}
+.unePlay{position:absolute;right:.55rem;bottom:.55rem;min-width:4.6rem;height:2.4rem;padding:0 .9rem;border-radius:999px;background:var(--aqua);color:var(--ink);font-weight:900;font-size:.95rem}.unePlay:hover{filter:brightness(1.08)}
+.uneDots{position:absolute;left:.75rem;top:.6rem;display:flex;gap:.3rem;padding:.25rem .4rem;border-radius:9rem;background:rgba(2,14,22,.45);pointer-events:none}.uneDots i{width:.42rem;height:.42rem;border-radius:9rem;background:rgba(255,255,255,.45);transition:width .2s}.uneDots i.on{width:1.1rem;background:#fff}
+.une.new::after{content:'';position:absolute;right:-.3rem;top:-.3rem;width:.95rem;height:.95rem;border-radius:50%;background:#ff6a5a;box-shadow:0 0 0 2px #062230}.inTour .une{display:none}
+.nwsB{display:flex;align-items:center;gap:.8rem;margin:.4rem 0 0}.nwsB .sm{padding:.45rem 1.2rem}
+#btnReady.look{animation:look 1.1s 2}@keyframes look{50%{transform:scale(1.07);box-shadow:0 0 0 .5rem rgba(95,227,232,.35)}}
+.crowd .une{--uw:11.5rem;--uh:6.4rem}.crowd .uneGo span{padding:1.2rem .7rem .45rem}.crowd .unePlay,.crowd .uneDots{display:none}.crowd .uneGo b{font-size:.88rem}
+@media (min-height:900px) and (min-width:1500px){.une{--uw:20rem;--uh:11.2rem}}
+/* téléphone à l'horizontale : au pouce (44 px au moins), lisible (12 px au moins), et jamais collé au bord. En px : la taille de base y est trop petite */
+@media (max-height:480px) and (orientation:landscape){
+  #ui{--bar:46px;--pb:max(var(--sb),8px)}
+  #topBar{padding-left:calc(max(var(--sl),6px) + 10px);padding-right:calc(max(var(--sr),6px) + 10px)}#topBar h1.title,#title{font-size:19px}.topR .ghost{min-height:38px;font-size:14px;padding:0 14px}.topR .ico{width:38px;padding:0;font-size:17px}
+  .dock{left:calc(max(var(--sl),6px) + 10px);right:calc(max(var(--sr),6px) + 10px);bottom:calc(var(--pb) + 8px);gap:12px;align-items:end}
+  .party{padding:7px 14px 7px 7px;gap:11px;border-radius:16px}.party canvas{width:96px;height:66px;border-radius:11px}.ptTxt{font-size:12.5px;line-height:1.25}.ptTxt small{font-size:12px}.ptTxt b{font-size:19px}
+  .dkPl{gap:7px}.dkPl .dk{height:56px;min-width:56px;max-width:78px;padding:3px 7px;font-size:20px;border-radius:18px}.dkLoc .dk span,.dkPl u{font-size:11.5px}
+  .dkBots,.dkLoc .dkBots{height:56px;padding:4px;gap:5px;border-radius:18px;font-size:16px}.dkBots button{width:44px;height:44px;border-radius:14px}.dkBots.none{padding-left:11px}
+  .dkGo .big{font-size:19px;height:58px;padding:0 24px;border-radius:18px}.dkGo .ghost{height:58px;font-size:14px}#onHint{font-size:12.5px}
+  .roomChip{top:calc(var(--bar) + var(--st) + 5px);font-size:13.5px;padding:9px 16px}
+  .fireChip{left:calc(max(var(--sl),6px) + 10px);top:calc(var(--bar) + var(--st) + 5px);padding:8px 14px 8px 10px;font-size:13px}.fireChip span{display:inline}.fireChip i{font-size:18px}
+  .une{--uw:226px;--uh:124px;right:calc(max(var(--sr),6px) + 10px);top:calc(var(--bar) + var(--st) + 5px);border-radius:15px}.uneGo small{font-size:12px}.uneGo b{font-size:15px}.uneGo span{padding:20px 84px 8px 11px}.unePlay{right:8px;bottom:8px;min-width:68px;height:40px;font-size:14.5px;padding:0 13px}
+  .crowd .une{--uw:150px;--uh:84px}.crowd .uneGo b{font-size:12.5px}.crowd .uneGo span{padding:16px 9px 6px}
+  .qChip{padding:4px 10px 5px;margin-bottom:6px}.qChip small{font-size:11.5px}.qChip b{font-size:12px}
+}
+@media (max-width:760px) and (max-height:480px) and (orientation:landscape){.party canvas{width:66px;height:52px}.ptTxt b{font-size:16px}.dkPl .dk{min-width:48px;padding:3px 5px}.dkGo .big{font-size:16px;padding:0 15px}.une{--uw:176px;--uh:98px}.uneGo span{padding:16px 72px 7px 9px}.uneGo b{font-size:13px}.unePlay{min-width:58px;height:36px}.dkBots button{width:38px}.fireChip span{display:none}.fireChip{padding:8px 11px}.dock{gap:7px}}
+/* téléphone debout : la une prend toute la largeur ; sur un petit écran, elle se fait plus basse */
+@media (max-width:640px) and (orientation:portrait){
+  .une{left:calc(.9rem + var(--sl));width:auto;top:calc(var(--bar) + var(--st) + 6.1rem);--uh:8.6rem}.uneGo b{font-size:1.15rem}.uneGo small{font-size:.86rem}.unePlay{height:2.9rem;min-width:5.4rem;font-size:1.05rem}
+  .dkPl .dk,.dkBots{min-height:3rem}.crowd .une{width:auto;--uh:4.6rem}
+}
+@media (max-width:640px) and (max-height:780px) and (orientation:portrait){.une{--uh:5.4rem}.uneGo span{padding-top:.9rem}.uneDots{display:none}}
+@media (max-width:640px) and (max-height:640px) and (orientation:portrait){.une{display:none}}
+/* la barre du bas sur téléphone : le texte de la partie tient toujours sur une ligne */
+@media (max-height:480px) and (orientation:landscape){
+  .dock{grid-template-columns:minmax(0,1fr) auto auto}.party canvas{width:64px;height:64px}.ptTxt small{white-space:nowrap}
+}
+@media (max-width:760px) and (max-height:480px) and (orientation:landscape){.party canvas,.dkPl #btnDance{display:none}.party{padding:8px 13px}}
+@media (max-height:480px) and (orientation:landscape){.party{padding-right:12px;gap:9px}.party canvas{width:56px;height:60px}.crowd .une{--uh:62px}.crowd .uneGo span{padding-top:8px}}
+.unePlay[hidden]{display:none}.uneGo small{text-shadow:0 1px 3px #000}
+/* plusieurs joueurs sur ce téléphone : le compteur suffit (leurs noms sont sur la scène, la liste s'ouvre d'un toucher) */
+@media (max-height:480px) and (orientation:landscape){.dkLoc .dk:nth-child(n+2){display:none}}
+@media (max-width:760px) and (max-height:480px) and (orientation:landscape){.dkLoc .dk:not(.add) span{display:none}.dkPl{gap:5px}.dkPl .dk{min-width:46px}.dkBots,.dkLoc .dkBots{gap:3px;padding:3px}.dkBots button{width:36px}.party{padding:8px 10px}.dkGo .big{padding:0 12px;font-size:15.5px}}
+@media (max-width:880px) and (min-width:761px) and (max-height:480px) and (orientation:landscape){.dkGo .big{font-size:17.5px;padding:0 15px}.dkPl .dk{max-width:70px}.dkBots button{width:41px}.dock{gap:10px}.dkPl{gap:6px}}

@@ -46,8 +46,10 @@ const SIDE = [0, -1, 1, -2, 2, -3];
 let free = null, freeT = 0;
 function freeSpace(H, now) {
   if (free && now - freeT < .5 && free.H === H) return free; freeT = now; const box = cv.getBoundingClientRect(), k = H / (box.height || H); let top = H * .1, bot = H;
-  for (const e of cv.parentElement.querySelectorAll((box.height > 480 ? '.dock .qChip, ' : '') + '.dock .party, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .newsChip' : ''))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
-  return free = { H, top, bot };
+  for (const e of cv.parentElement.querySelectorAll((box.height > 480 ? '.dock .qChip, ' : '') + '.dock .party, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .une' : ', .crowd .une'))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
+  // de côté, à l'horizontale : entre le défi de la semaine et « À la une »
+  const side = (q, end) => { const e = cv.parentElement.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width ? (r[end] - box.left) * k : null; };
+  return free = { H, top, bot, l: side('.dock .qChip', 'right') || 0, r: side('.une', 'left') };
 }
 function draw(t) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
@@ -58,9 +60,10 @@ function draw(t) {
   const k = Math.min(H / (tall ? 125 : 96), room / Math.max(per, tall ? 3 : 3.6) / 31, (avail - 34 * rows) / (rows > 1 ? 82 : 42)), gap = Math.min(room / per, k * 48), floor = Math.min(H * (floorK(W, H) + (tall ? 0 : .07)) + (rows > 1 ? 26 * k : 0), F.bot - 5 * k);
   tags.length = 0; ceil = F.top;
   if (rows > 1) { list.map((e, i) => ({ e, i, b: i >= per })).sort((a, b) => b.b - a.b).forEach(({ e, i, b }) => { const m = b ? n - per : per, o = SIDE[b ? i - per : i] + (m % 2 ? 0 : .5), d = Math.abs(o); drawOne(c, e, W / 2 + o * gap, floor - d * H * .012 - (b ? 40 * k + 34 : 0), k * (b ? .88 : 1) * (1 - d * .05), t + i * .7, o > 0 ? -1 : 1, gap - 6); }); for (const f of tags) f(); return; }
-  const mid = n % 2 ? 0 : .5;
+  const mid = n % 2 ? 0 : .5; let cx = W / 2, g = gap;
+  if (n === 3 && !tall && F.r) { g = Math.min(gap, (F.r - 8 - F.l - 16 * k) / 2.5, Math.max(k * 42, (F.r - 8 - cx) / 1.5)); cx = Math.min(cx, F.r - 8 - 1.5 * g); }   // à trois, on se serre un peu : aucun nom derrière la une
   list.map((e, i) => ({ e, o: SIDE[i], i })).sort((a, b) => Math.abs(b.o) - Math.abs(a.o))
-    .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, W / 2 + (o + mid) * gap, floor - d * Math.min(H * .035, avail * .07), k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, gap - 6); });
+    .forEach(({ e, o, i }) => { const d = Math.abs(o); drawOne(c, e, cx + (o + mid) * g, floor - d * Math.min(H * .035, avail * .07), k * (1 - d * .1), t + i * .7, o + mid > 0 ? -1 : 1, g - 6); });
   for (const f of tags) f();   // les étiquettes après tous les personnages : personne ne passe devant un nom
 }
 const tags = []; let ceil = 0;
