@@ -43,7 +43,7 @@ export function drawLook(c, look, face, s, t, o = {}) {
    freine, elles retombent et se posent. t : âge en secondes ; q : hasard fixe ; dir : sens de la course ; drop : distance jusqu'au sol ---------- */
 // v : départ (négatif = vers le haut), g : pesanteur, vt : vitesse de chute maximale, vx : recul, sw : balancement, life : durée
 const BIT = { 't-flocon': { v: -55, g: 320, vt: 46, vx: 26, sw: 5, life: 1.5 }, 't-bulle': { v: -8, g: -70, vt: -46, vx: 14, sw: 3, life: 1.2 }, 't-miettes': { v: -150, g: 1000, vt: 420, vx: 60, sw: 0, life: 1.1 },
-  't-confettis': { v: -205, g: 950, vt: 92, vx: 54, sw: 6, life: 1.6 }, 't-rubans': { v: -165, g: 800, vt: 120, vx: 48, sw: 4, life: 1.5 }, 't-pas': { v: 0, g: 1, vt: 1, vx: 0, sw: 0, life: 1.6 } };
+  't-confettis': { v: -205, g: 950, vt: 92, vx: 54, sw: 6, life: 1.6 }, 't-rubans': { v: -165, g: 800, vt: 120, vx: 48, sw: 4, life: 1.5 }, 't-givre': { v: -70, g: 260, vt: 30, vx: 34, sw: 3, life: 1.7 }, 't-pas': { v: 0, g: 1, vt: 1, vx: 0, sw: 0, life: 1.6 } };
 export const TRAIL_LIFE = Object.fromEntries(Object.entries(BIT).map(([k, o]) => [k, o.life]));
 export function drawPuff(c, id, t, q, dir, drop = 0) {
   const o = BIT[id]; if (!o || t < 0 || t >= o.life) return;
@@ -54,6 +54,7 @@ export function drawPuff(c, id, t, q, dir, drop = 0) {
   }
   c.save(); c.globalAlpha *= Math.min(1, (1 - k) * 3); c.translate(x, y);
   if (id === 't-flocon') { flake(c, 0, -2, 2.9, 'rgba(60,120,190,.55)', 2.1, t * 1.6 + q * 6); flake(c, 0, -2, 2.9, '#fff', 1.1, t * 1.6 + q * 6); }
+  else if (id === 't-givre') { const r = 2 + q * 2.4, a = t * 2.2 * (q < .5 ? 1 : -1) + q * 6; c.translate(0, -2); c.save(); c.globalAlpha *= .4; disc(c, 0, 0, r * 1.5, '#9fe2ff'); c.restore(); c.rotate(a); c.fillStyle = q < .4 ? '#d9b6ff' : '#e8fbff'; c.strokeStyle = 'rgba(60,140,210,.8)'; c.lineWidth = .5; c.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? r * .34 : r * 1.25; c.lineTo(Math.cos(i * Math.PI / 4) * R, Math.sin(i * Math.PI / 4) * R); } c.closePath(); c.fill(); c.stroke(); }
   else if (id === 't-bulle') { const R = 1.8 + q * 2 + k; disc(c, 0, 0, R, 'rgba(150,225,255,.4)'); c.strokeStyle = '#eafcff'; c.lineWidth = .9; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); disc(c, -R * .35, -R * .4, R * .26, '#fff'); }
   else if (id === 't-miettes') disc(c, 0, -1.2, 1.4 + q * .9, q < .5 ? '#b56a2c' : '#f0bd85');
   else if (id === 't-confettis') { c.translate(0, -1); if (still) c.scale(1, .45); c.rotate(t * 7 * (q < .5 ? 1 : -1) + q * 6); c.scale(1, still ? 1 : .35 + .65 * Math.abs(Math.cos(t * 9 + q * 5))); c.fillStyle = ['#ff5a5a', GOLD, '#5fe08a', '#5fb8ff'][q * 4 | 0]; c.fillRect(-2, -1.3, 4, 2.6); }
@@ -118,17 +119,26 @@ export function drawCoins(c, n, x, y, s, t) {
   const L = n >= 30 ? [[-8.4, 5], [8.4, 5], [0, 7.4], [-4.4, -5.6], [4.6, -5.8], [0, -1]] : n >= 10 ? [[-5.6, -2.4], [5.8, -1.6], [0, 4]] : [[0, 0]], k = n >= 30 ? .6 : n >= 10 ? .72 : 1; L.forEach(([a, b], i) => coralIcon(c, x + a * s, y + b * s, s * k, i === L.length - 1 ? t : 0));
 }
 
+/* ---------- la pelle de la Déneigeuse : manche de (-14, 0) à (21, 0), lame au bout ; id : la dorée, sinon la rouge ---------- */
+export function drawSpade(c, id, t) {
+  const or = id === 'l-or', [ln, hd, bl] = or ? ['#7a4a05', '#ffe28a', '#ffc93d'] : ['#5c2f22', '#c98a55', '#d6404a'];
+  c.lineCap = 'round'; c.strokeStyle = ln; c.lineWidth = 5.4; c.beginPath(); c.moveTo(-13, 0); c.lineTo(21, 0); c.stroke(); c.strokeStyle = hd; c.lineWidth = 3; c.stroke(); c.strokeStyle = ln; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-14, -4); c.lineTo(-14, 4); c.stroke();
+  if (or) { const g = c.createLinearGradient(18, -8, 38, 9); g.addColorStop(0, '#fff3b8'); g.addColorStop(.5, bl); g.addColorStop(1, '#d98a12'); c.fillStyle = g; } else c.fillStyle = bl;
+  c.strokeStyle = or ? ln : '#6b1a2c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(17, -5); c.lineTo(35, -8); c.quadraticCurveTo(40, 1, 37, 9); c.lineTo(19, 6); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(21, -2.5); c.lineTo(34, -4.5); c.stroke();
+  if (or) { const k = (t * .7) % 2; if (k < 1) { c.save(); c.translate(24 + k * 9, -3 + k * 4); c.rotate(k * 2); c.fillStyle = '#fff'; const r = Math.sin(k * Math.PI) * 5; c.beginPath(); for (let i = 0; i < 8; i++) c.lineTo(Math.cos(i * Math.PI / 4) * (i % 2 ? r * .22 : r), Math.sin(i * Math.PI / 4) * (i % 2 ? r * .22 : r)); c.fill(); c.restore(); } }
+}
 /* ---------- vignette d'un objet (casier, boutique, pass) : dessinée au centre d'une case W × H ---------- */
 export function drawItem(c, id, W, H, t, base = { color: '#5fb8ff', dark: '#1d5a92' }) {
   if (id === MAP_SKIN.id) id = CARTES[Math.floor(t / 1.5) % 3];   // ses trois modèles, tour à tour
   const it = ITEMS[id], k = Math.min(W, H); if (!it || k < 2) return; c.save();
   const me = (fit, s = k / 46, y = .84, o = {}) => { c.translate(W / 2 - s * (it.slot === 'neck' || it.slot === 'head' && id !== 'a-casquette' ? 0 : 1), H * y); drawLook(c, { ...base, ...o.look, fit }, 1, s, t, o); };
   if (it.slot === 'color') me({}, k / 40, .84, { look: { color: it.hex, dark: it.dk } });
+  else if (it.slot === 'pelle') { const z = k / 66; c.translate(W * .5, H * .52); c.rotate(-.7); c.scale(z, z); c.translate(-10, 0); drawSpade(c, id, t); }
   else if (it.slot === 'pet') { const z = k / (id === 'p-renne' ? 27 : id === 'p-mini' ? 23 : 22); c.translate(W / 2, H * .82); c.scale(z, z); drawPet(c, id, t, 1, 0); }
   else if (it.slot === 'dance') me({ head: id === 'd-chapeau' ? 'a-bonnet' : null }, k / (id === 'd-feu' || id === 'd-chapeau' ? 72 : 56), .88, { dance: id, dt: t });
   else if (it.slot === 'badge') { const w = W * .86, h = Math.min(H * .34, w * .3), x = (W - w) / 2, y = (H - h) / 2; drawBadge(c, id, x, y, w, h, t); rr(c, x, y, w, h, h / 2); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, h * .06); c.stroke(); }
   else if (it.slot === 'frame') { const w = W * .82, h = Math.min(H * .74, w * .7); c.translate((W - w) / 2, (H - h) / 2); c.fillStyle = '#2b8e96'; c.fillRect(0, 0, w, h); c.fillStyle = '#d9cf9c'; c.fillRect(0, h * .72, w, h * .28); drawFrame(c, id, w, h, k * .09, t); }
-  else if (it.slot === 'trail') { const s = k / 52; c.save(); c.translate(W * .74, H * .72); c.scale(s * 1.25, s * 1.25); drawTrail(c, id, t, 34); c.restore(); drawLook(c, { ...base, fit: {} }, 1, s, t, { wag: Math.sin(t * 8) * 3 }); }
+  else if (it.slot === 'trail') { const s = k / 52; c.save(); c.translate(W * .74, H * .72); c.scale(s * 1.25, s * 1.25); drawTrail(c, id, t, 34); c.restore(); c.translate(W * .74, H * .72); drawLook(c, { ...base, fit: {} }, 1, s, t, { wag: Math.sin(t * 8) * 3 }); }
   else if (it.slot === 'body') me({ body: id }, k / (it.id === 's-casse' ? 50 : it.skin ? 43 : 38), .9);
   else me({ [it.slot]: id }, k / (['a-berger', 'a-aureole', 'a-persapin', 'a-cheminee'].includes(id) ? 51 : it.slot === 'head' ? 45 : 36), it.slot === 'head' ? .94 : .9);
   c.restore();

@@ -73,6 +73,8 @@ export function snowBook() { const d = load(); const b = d.neige || (d.neige = {
 export function saveYard(y) { snowBook().cour = y; persist(); }
 // le carnet : combien de fois chaque objet perdu a été retrouvé ; rend ce nombre
 export function snowFind(o) { const b = snowBook(), f = b.finds || (b.finds = {}); f[o] = (f[o] || 0) + 1; persist(); return f[o]; }
+// missions réussies (et pannes réparées) que le serveur ne connaît pas encore
+export function snowOwe(mis, cut) { const b = snowBook(), o = b.owe || (b.owe = { mis: 0, cut: 0 }), d = b.did || (b.did = { mis: 0, cut: 0 }); if (mis > 0) d.mis += mis; if (cut > 0) d.cut += cut; o.mis = Math.max(0, o.mis + mis); o.cut = Math.max(0, o.cut + cut); persist(); }
 // tous les kilos pelletés sur cet appareil, balades et parties chronométrées : on repart toujours de là
 export function snowTotal(kg) { const b = snowBook(); if (kg > 0) { b.total = Math.round((b.total + kg) * 10) / 10; persist(); } return b.total; }
 export function snowBest(t, kg) { const b = snowBook(); if (!b.bests) b.bests = { 180: b.best || 0 }; const old = b.bests[t] || 0; if (kg > old) { b.bests[t] = kg; persist(); } return old; }

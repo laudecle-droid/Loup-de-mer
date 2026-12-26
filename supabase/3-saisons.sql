@@ -121,7 +121,13 @@ insert into public.items values
   ('p-pingouin', 1, 'pet', 3, 'shop', 30),
   ('p-renne', 1, 'pet', 5, 'shop', 100),
   ('p-souris', 1, 'pet', 3, 'chest', null),
-  ('p-mini', 1, 'pet', 4, 'chest', null)
+  ('p-mini', 1, 'pet', 4, 'chest', null),
+  ('t-givre', 1, 'trail', 3, 'snow', null),
+  ('a-vent', 1, 'neck', 3, 'snow', null),
+  ('p-lanterne', 1, 'pet', 4, 'snow', null),
+  ('a-yeti', 1, 'head', 4, 'snow', null),
+  ('a-rois', 1, 'head', 5, 'snow', null),
+  ('l-or', 1, 'pelle', 5, 'snow', null)
 on conflict (id) do update set season = excluded.season, slot = excluded.slot, rar = excluded.rar, src = excluded.src, price = excluded.price;
 delete from public.offers where season = 1;
 insert into public.offers values

@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 28.35 — Déneigeuse, dernière étape : objets exclusifs, corail et fève
+- **Six objets exclusifs**, chacun à sa condition, visible dans le carnet avec sa progression : Traînée de givre (10 t en balade), Écharpe au vent (10 missions), Lanterne de la cour (2 pannes réparées), Bonnet du yéti (10 objets différents), Pelle dorée (15), Couronne des rois (la fève).
+- **La fève** : du 6 au 10 janvier, cachée une fois dans la neige.
+- **Corail** : très rare, un par jour au plus, tiré par la base.
+- **Base** : à relancer, une étape (`3-saisons.sql` et `4-defis.sql`). Sans elle, les points de la balade continuent comme avant, sans les objets. Kilos, missions et trouvailles sont bornés par le temps mesuré par le serveur.
+
 ## 28.34 — Déneigeuse : de grands événements, la fin de balade et le carnet
 - **Quatre événements de plus** (onze en tout) : le yéti passe derrière la maison, chaque pas secoue la cour et il perd un objet rare ; une boule géante avale la neige, fige ceux qu'elle touche et éclate contre le muret ; douze étoiles filantes à ramasser (15 kg chacune) ; huit bonshommes surgissent, à faire éclater à la pelle ou à la boule de neige (12 kg chacun).
 - **Tempête** : 45 s au lieu de 16, et la neige peut monter plus de deux fois plus haut. **Toit** : il gronde, puis tombe en trois paquets. **Chasse-neige** et **renards** (trois à la file) plus visibles. Les gros tas se tassent doucement ensuite.

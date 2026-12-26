@@ -164,21 +164,48 @@ revoke execute on function public.fire_sit() from public, anon; grant execute on
 -- ---------------------------------------------------------------------
 create table if not exists public.shovels (user_id uuid primary key references public.profiles(id) on delete cascade, day date not null, pts numeric not null default 0, beat timestamptz not null default now());
 alter table public.shovels enable row level security; revoke all on public.shovels from anon, authenticated;
-create or replace function public.snow_dig(p_kg numeric) returns jsonb language plpgsql security definer set search_path = public
+-- Ce que chacun a fait en balade, pour ses objets exclusifs. secs : temps de pelle mesuré ici. Les trouvailles et les missions sont
+-- annoncées par le jeu : on n'en croit pas plus que ce que ce temps permet (une trouvaille par 45 s, une mission par 40 s, avec un peu d'avance).
+create table if not exists public.snowbooks (user_id uuid primary key references public.profiles(id) on delete cascade, kg numeric not null default 0, secs numeric not null default 0,
+  mis int not null default 0, cut int not null default 0, finds jsonb not null default '{}', coral date);
+alter table public.snowbooks enable row level security; revoke all on public.snowbooks from anon, authenticated;
+drop function if exists public.snow_dig(numeric);
+create or replace function public.snow_dig(p_kg numeric, p_found text[] default '{}', p_mis int default 0, p_cut int default 0) returns jsonb language plpgsql security definer set search_path = public
 as $$
-declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); f public.shovels; d date := public.ldm_today(); p numeric := 0; cap constant int := 120;
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); f public.shovels; b public.snowbooks; d date := public.ldm_today(); p numeric := 0; cap constant int := 120; e numeric; kg numeric; o text; k int := 0; m int; n int; se int; got jsonb := '[]'; r record;
+  known constant text[] := array['moufle','sucre','pomme','biscuit','bouton','noisette','clochette','chaussette','boule','tasse','cle','patin','montre','avion','globe','ours','renne','lanterne','couronne','etoile'];
 begin
   if g is not null then return jsonb_build_object('error', g); end if;
   insert into public.shovels (user_id, day) values (uid, d) on conflict do nothing;
+  insert into public.snowbooks (user_id) values (uid) on conflict do nothing;
   select * into f from public.shovels where user_id = uid for update;
+  select * into b from public.snowbooks where user_id = uid;
   if f.day <> d then f.day := d; f.pts := 0; end if;
-  p := round(least(greatest(coalesce(p_kg, 0), 0), 9 * least(60, extract(epoch from now() - f.beat))) / 100, 2); if p = 'NaN' then p := 0; end if;
-  p := greatest(0, least(cap - f.pts, p));
+  e := least(60, greatest(0, extract(epoch from now() - f.beat)));
+  kg := least(greatest(coalesce(p_kg, 0), 0), 9 * e); if kg = 'NaN' then kg := 0; end if;
+  p := greatest(0, least(cap - f.pts, round(kg / 100, 2)));
   if p > 0 then insert into public.points as q (user_id, day, mode, pts) values (uid, d, 'deneige', p) on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts; end if;
   update public.shovels set day = f.day, pts = f.pts + p, beat = now() where user_id = uid;
-  return jsonb_build_object('p', p, 'today', f.pts + p, 'cap', cap);
+  -- le carnet
+  b.kg := b.kg + kg; if kg >= 20 then b.secs := b.secs + e; end if;
+  foreach o in array coalesce(p_found, '{}') loop
+    if b.finds ? o or (select count(*) from jsonb_object_keys(b.finds)) >= 3 + b.secs / 45 then continue; end if;
+    if o = any(known) or (o = 'feve' and d between date '2027-01-06' and date '2027-01-10') then b.finds := b.finds || jsonb_build_object(o, 1); end if;
+  end loop;
+  m := greatest(0, least(coalesce(p_mis, 0), 1 + floor(b.secs / 40)::int - b.mis)); n := greatest(0, least(coalesce(p_cut, 0), m)); b.mis := b.mis + m; b.cut := b.cut + n;
+  -- un corail, très rarement, un par jour au plus ; et les objets exclusifs, tant que la saison dure
+  select id into se from public.ldm_season() s where not s.over;
+  if se is not null then
+    if kg >= 60 and b.coral is distinct from d and random() < .03 then k := 1; b.coral := d; perform public.ldm_wallet(uid); perform public.ldm_coral(uid, 1, 'neige', null); end if;
+    select count(*) into n from jsonb_object_keys(b.finds) x where x <> 'feve';
+    for r in select * from (values ('t-givre', b.kg >= 10000), ('a-vent', b.mis >= 10), ('p-lanterne', b.cut >= 2), ('a-yeti', n >= 10), ('l-or', n >= 15), ('a-rois', b.finds ? 'feve')) v(item, won) where won loop
+      insert into public.inventory (user_id, item, src) values (uid, r.item, 'snow') on conflict do nothing; if found then got := got || jsonb_build_array(jsonb_build_object('i', r.item)); end if;
+    end loop;
+  end if;
+  update public.snowbooks set kg = b.kg, secs = b.secs, mis = b.mis, cut = b.cut, finds = b.finds, coral = b.coral where user_id = uid;
+  return jsonb_build_object('p', p, 'today', f.pts + p, 'cap', cap, 'c', k, 'g', got, 'm', m, 'book', jsonb_build_object('kg', round(b.kg), 'mis', b.mis, 'cut', b.cut, 'finds', (select coalesce(jsonb_agg(x), '[]') from jsonb_object_keys(b.finds) x)));
 end $$;
-revoke execute on function public.snow_dig(numeric) from public, anon; grant execute on function public.snow_dig(numeric) to authenticated;
+revoke execute on function public.snow_dig(numeric, text[], int, int) from public, anon; grant execute on function public.snow_dig(numeric, text[], int, int) to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Fin de saison : le podium de la ligue sur toute la saison, et le récap du joueur. Sans argument : la dernière saison terminée.

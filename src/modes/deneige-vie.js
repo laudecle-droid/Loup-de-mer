@@ -4,6 +4,7 @@ import { FONT, PW, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
 import { OBJ, bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman, yeti } from '../maps/cour-objets.js';
 import { T } from '../game/loop.js';
+import { drawItem } from '../cosmetics/extras.js';
 import { mine } from '../game/sounds.js';
 import { rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
@@ -55,12 +56,12 @@ export function drawMission(c) {
   drawObj(c, d.ic, 21, 19, .84); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 13px ${FONT}`; c.fillText(title, 40, 13); if (nb) { c.fillStyle = '#ffd97a'; c.textAlign = 'right'; c.fillText(nb, ww - 10, 13); c.textAlign = 'left'; } c.fillStyle = M ? '#ffe9bd' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 11.5px ${FONT}`; c.fillText(line, 40, 27.5); c.restore();
 }
 // une trouvaille : en grand, au milieu, le temps de la lire (demandé par Clément). Chacun ne voit que les siennes.
-const NAMES = { ampoule: 'Une ampoule', carotte: 'La carotte', chapeau: 'Le chapeau', echarpe: 'L’écharpe', bouton: 'Un bouton', graines: 'Un sac de graines', lettre: 'Une lettre', cadeau: 'Un cadeau', fusible: 'Un fusible' };
+const NAMES = { ampoule: 'Une ampoule', carotte: 'La carotte', chapeau: 'Le chapeau', echarpe: 'L’écharpe', bouton: 'Un bouton', graines: 'Un sac de graines', lettre: 'Une lettre', cadeau: 'Un cadeau', fusible: 'Un fusible', corail: 'Un corail !' };
 export function drawGot(c) {
-  const p = G.players.find((q, i) => q.got && !q.bot && mine(i)); if (!p || G.state === 'over') return; const q = p.got, life = GOT[q.v ? 1 : 0], z = zoom() * 1.05, a = Math.max(0, Math.min(1, q.t * 5, (life - q.t) * 2.5)), k = Math.min(1, q.t * 4), pop = 1 + Math.sin(k * Math.PI) * .12 - (1 - k) * .25;
-  const name = q.v ? OBJ[q.o].n : NAMES[q.o] || '', sub = q.v ? valText(q.v) : q.n, F1 = `900 23px ${FONT}`, F2 = `900 19px ${FONT}`; c.save(); c.font = F1; const w1 = c.measureText(name).width; c.font = F2; const ww = Math.max(w1, sub ? c.measureText(sub).width : 0) + 118, hh = 78;
+  const p = G.players.find((q, i) => q.got && !q.bot && mine(i)); if (!p || G.state === 'over') return; const q = p.got, life = GOT[q.v || q.name ? 1 : 0], z = zoom() * 1.05, a = Math.max(0, Math.min(1, q.t * 5, (life - q.t) * 2.5)), k = Math.min(1, q.t * 4), pop = 1 + Math.sin(k * Math.PI) * .12 - (1 - k) * .25;
+  const name = q.name || (q.v ? OBJ[q.o].n : NAMES[q.o] || ''), sub = q.v ? valText(q.v) : q.n, F1 = `900 23px ${FONT}`, F2 = `900 19px ${FONT}`; c.save(); c.font = F1; const w1 = c.measureText(name).width; c.font = F2; const ww = Math.max(w1, sub ? c.measureText(sub).width : 0) + 118, hh = 78;
   c.globalAlpha = a; c.translate(VW / 2, VH * .33); c.scale(z * pop, z * pop); if (q.v) glow(c, 0, 0, 170, q.v > 2 ? '255,226,122' : '255,255,255', .35); rr(c, -ww / 2, -hh / 2, ww, hh, 24); c.fillStyle = 'rgba(9,26,38,.9)'; c.fill(); c.strokeStyle = q.v ? '#ffd97a' : '#9fd8ff'; c.lineWidth = 2.5; c.stroke();
-  drawObj(c, q.o, -ww / 2 + 46, 0, 1.9); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = F1; c.fillText(name, -ww / 2 + 90, sub ? -13 : 0); if (sub) { c.fillStyle = q.v ? '#ffd97a' : '#bfe6ff'; c.font = F2; c.fillText(sub, -ww / 2 + 90, 15); } c.restore();
+  if (q.item) { c.save(); c.translate(-ww / 2 + 8, -hh / 2 + 1); drawItem(c, q.item, 76, 76, T); c.restore(); } else drawObj(c, q.o, -ww / 2 + 46, 0, 1.9); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = F1; c.fillText(name, -ww / 2 + 90, sub ? -13 : 0); if (sub) { c.fillStyle = q.v ? '#ffd97a' : '#bfe6ff'; c.font = F2; c.fillText(sub, -ww / 2 + 90, 15); } c.restore();
 }
 /* ---------- les événements ---------- */
 export function drawPlow(c) { if (!isEv('chasse')) return; const x = plowX(G.ev.t), y = G.map.FLOOR - 30; c.save(); c.translate(x, y + Math.sin(T * 30) * .8); c.scale(.86, .86); plow(c, T); c.restore(); c.fillStyle = 'rgba(255,255,255,.92)'; for (let i = 0; i < 16; i++) { const k = (T * 1.9 + i / 16) % 1; c.beginPath(); c.arc(x + 78 - k * 60 + Math.sin(i * 7) * 14, y - 14 - Math.sin(k * Math.PI) * (46 + i % 5 * 9), 4 + (i % 4) * 1.8, 0, TAU); c.fill(); } }

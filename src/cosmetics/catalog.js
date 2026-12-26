@@ -12,10 +12,10 @@ export const RAR = [null,
 // emplacements de la tenue, dans l'ordre du casier. « body » : un habit ou un personnage entier.
 export const SLOTS = [
   ['color', 'Couleur', '🎨'], ['body', 'Habit', '👕'], ['head', 'Tête', '🎩'], ['face', 'Visage', '🥸'], ['neck', 'Cou', '🧣'], ['feet', 'Pieds', '🥿'],
-  ['dance', 'Danse', '💃'], ['badge', 'Blason', '🏷️'], ['frame', 'Cadre', '🖼️'], ['trail', 'Traînée', '✨'], ['pet', 'Animal', '🐾'],
+  ['dance', 'Danse', '💃'], ['badge', 'Blason', '🏷️'], ['frame', 'Cadre', '🖼️'], ['trail', 'Traînée', '✨'], ['pet', 'Animal', '🐾'], ['pelle', 'Pelle', '⛏️'],
 ];
 export const ITEMS = {};
-// src : pass | bonus | shop | chest | pack (dans un pack seulement) ; map : cartes où l'objet se porte tout seul une fois obtenu
+// src : pass | bonus | shop | chest | pack (dans un pack seulement) | snow (Déneigeuse) ; map : cartes où l'objet se porte tout seul une fois obtenu
 const add = (slot, src, list, season = 1) => { for (const [id, name, rar, x = {}] of list) ITEMS[id] = { id, name, slot, src, rar, season, ...x }; };
 
 add('color', 'pass', [['k-rouge', 'Rouge', 1, { hex: '#ff453a', dk: '#9e1a12' }], ['k-jaune', 'Jaune', 1, { hex: '#ffd60a', dk: '#93760a' }], ['k-violet', 'Violet', 1, { hex: '#a46bff', dk: '#552aa8' }], ['k-blanc', 'Blanc', 1, { hex: '#f4f4f4', dk: '#6f6f6f' }], ['k-vert', 'Vert', 1, { hex: '#34c759', dk: '#17702c' }], ['k-rose', 'Rose', 1, { hex: '#ff5fae', dk: '#a1286a' }]]);
@@ -51,6 +51,13 @@ add('trail', 'chest', [['t-pas', 'Pas dans la neige', 1]]);
 add('pet', 'pass', [['p-cadeau', 'Cadeau de compagnie', 2]]);
 add('pet', 'shop', [['p-buche', 'Bûche à roulettes', 2, { price: 20 }], ['p-pingouin', 'Pingouin patineur', 3, { price: 30 }], ['p-renne', 'Renne d’or', 5, { price: 100 }]]);
 add('pet', 'chest', [['p-souris', 'Souris au bonnet', 3], ['p-mini', 'Mini bonhomme de neige', 4]]);
+
+// Déneigeuse : ils ne se gagnent qu'en balade, chacun à sa condition (vérifiée par snow_dig, supabase/4-defis.sql). need : [quoi, combien]
+add('trail', 'snow', [['t-givre', 'Traînée de givre', 3, { need: ['kg', 10000] }]]);
+add('neck', 'snow', [['a-vent', 'Écharpe au vent', 3, { need: ['mis', 10] }]]);
+add('pet', 'snow', [['p-lanterne', 'Lanterne de la cour', 4, { need: ['cut', 2] }]]);
+add('head', 'snow', [['a-yeti', 'Bonnet du yéti', 4, { need: ['obj', 10] }], ['a-rois', 'Couronne des rois', 5, { need: ['feve', 1] }]]);
+add('pelle', 'snow', [['l-or', 'Pelle dorée', 5, { need: ['obj', 15] }]]);
 
 // les trois persos du palier 1 sont un seul et même habit : il change selon la carte, ou reste sur le modèle choisi.
 // (Dans la base, ce sont toujours trois objets ; « s-cartes » n'existe qu'à l'écran.)

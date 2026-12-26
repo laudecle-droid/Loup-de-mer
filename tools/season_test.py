@@ -110,6 +110,16 @@ ok(r['p'] == 0 and r['cap'] == 120, f'Déneigeuse : on commence {r}'); r = rpc(N
 back(30); r = rpc(N, 'snow_dig', p_kg=150); ok(abs(r['p'] - 1.5) < .01, f'150 kg en 30 s : 1,5 point {r}'); back(30); r = rpc(N, 'snow_dig', p_kg=99999); ok(2.6 < r['p'] < 2.9, f'mensonge : plafonné au possible {r}'); back(9999); r = rpc(N, 'snow_dig', p_kg=99999); ok(r['p'] <= 5.4, f'longue absence : une minute au plus {r}'); back(30); ok(rpc(N, 'snow_dig', p_kg=-500)['p'] == 0, 'kilos négatifs : rien')
 for _ in range(40): back(60); r = rpc(N, 'snow_dig', p_kg=99999)
 ok(r['today'] == 120 and r['p'] == 0, f'plafond du jour {r}'); ok(float(sql(f"select sum(pts) from public.points where user_id = {F.q(N['sub'])} and mode = 'deneige'")) == 120, 'les points de neige comptent pour la ligue')
+# objets exclusifs : les conditions, et rien de plus que ce que le temps mesuré permet
+M = user('Nivose'); mb = lambda n=60: F.run(f"update public.shovels set beat = now() - interval '{n} seconds' where user_id = {F.q(M['sub'])};"); rpc(M, 'snow_dig', p_kg=0); OB = 'moufle sucre pomme biscuit bouton noisette clochette chaussette boule tasse cle patin montre avion globe ours renne lanterne couronne etoile'.split()
+r = rpc(M, 'snow_dig', p_kg=0, p_found=OB, p_mis=99, p_cut=99); ok(len(r['book']['finds']) <= 3 and r['book']['mis'] <= 1 and not r['g'], f"tout annoncer d'un coup : {len(r['book']['finds'])} objets et {r['book']['mis']} mission retenus, rien de gagné")
+r = rpc(M, 'snow_dig', p_kg=0, p_found=['feve', 'lingot']); ok('lingot' not in r['book']['finds'] and 'feve' not in r['book']['finds'], 'objet inventé, ou fève hors des dates : refusés')
+won, n = [], 0
+while n < 60 and len(won) < 5: n += 1; mb(); r = rpc(M, 'snow_dig', p_kg=500, p_found=OB, p_mis=1, p_cut=1); won += [x['i'] for x in r['g']]
+ok(sorted(won) == ['a-vent', 'a-yeti', 'l-or', 'p-lanterne', 't-givre'], f'cinq objets exclusifs gagnés en {n} min de pelle : {won}'); ok(n >= 11, 'pas plus vite que le temps ne le permet')
+c = F.run(f"select count(*) from public.coral_log where why = 'neige' and user_id = {F.q(M['sub'])}")[0]; ok(int(c) <= 1, f'corail de la neige : un par jour au plus ({c})')
+F.run("update public.seasons set ends_on = '2027-01-31';"); F.run("create or replace function public.ldm_today() returns date language sql stable as $$ select date '2027-01-07' $$;"); mb(); r = rpc(M, 'snow_dig', p_kg=300, p_found=['feve']); ok([x['i'] for x in r['g']] == ['a-rois'], f"la fève, le 7 janvier : la couronne des rois {r['g']}"); mb(); r = rpc(M, 'snow_dig', p_kg=300, p_found=['feve']); ok(not r['g'], 'une seule fois')
+F.run(T0); F.run("update public.seasons set ends_on = public.ldm_today() + 5;")
 # fin de saison : podium et récap
 U = user('Una'); pts(U, 300); pts(user('Deux'), 90); r = rpc(U, 'season_recap', p_now=True); ok(r['me']['pts'] >= 300 and r['top'][0]['pts'] >= r['top'][-1]['pts'] and r['me']['rank'] >= 1, f"récap de saison : {r['me']['pts']} points, {r['me']['rank']}e sur {r['players']}"); ok(rpc(U, 'season_recap') is None, 'saison pas finie : rien à montrer')
 F.run("update public.seasons set ends_on = public.ldm_today() - 1, starts_on = public.ldm_today() - 60;"); ok(rpc(U, 'season_recap')['name'] == 'Banquise Party', 'saison finie : le récap est prêt')

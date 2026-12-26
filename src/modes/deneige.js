@@ -8,9 +8,11 @@ import { addPart } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { drawBall, drawDark, drawFly, drawFox, drawGot, drawHidden, drawLife, drawMen, drawMission, drawPlow, drawSleigh, drawSlide, drawStars, drawStorm, drawTracks, drawYeti } from './deneige-vie.js';
 import { drawBalls, initBalls, stepBalls } from './deneige-boules.js';
+import { drawSpade } from '../cosmetics/extras.js';
 import { endGame } from '../game/game.js';
 import { fallRate, kgRate, stepEvents } from './deneige-events.js';
 import { fmtCeil, fmtFloor } from '../core/util.js';
+import { gameLook } from '../cosmetics/looks.js';
 import { gint, grand } from '../core/rng.js';
 import { mine } from '../game/sounds.js';
 import { newPlayer } from '../engine/player.js';
@@ -78,7 +80,7 @@ export const ModeDeneige = {
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil
 const alone = () => G.players.length === 1 && !G.net && !settings.snowT && !settings.demo && !NET.watch;
-export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, tree: 5 }, last: G.misLast, todo: G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
+export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, cuts: 0, tree: 5 }, last: G.misLast, todo: G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
 // les kilos de cette partie, ajoutés à ceux d'avant (seulement ce qui ne l'a pas encore été) ; mine : les joueurs de cet appareil
 function keepKilos() { if (settings.demo || NET.watch) return 0; const me = G.players.filter((p, i) => mine(i) && !p.bot), now = me.reduce((a, p) => a + p.kg, 0) - (G.base || 0), add = now - (G.kept || 0); G.kept = Math.max(G.kept || 0, now); return snowTotal(add); }
 function restoreYard() {
@@ -92,8 +94,7 @@ function restoreYard() {
 export function shovel(c, p) {
   const x = (p.rx ?? p.x) + PW / 2, y = (p.ry ?? p.y) + PH, f = p.face || 1, run = Math.min(1, Math.abs(p.mvx) / RUN), air = !p.onGround;
   c.save(); c.translate(x, y); c.scale(f, 1); c.translate(6, -13 + (air ? -4 : Math.sin(T * 16) * 1.2 * run)); c.rotate(air ? -.75 : .16 - .08 * p.dig);
-  c.lineCap = 'round'; c.strokeStyle = '#5c2f22'; c.lineWidth = 5.4; c.beginPath(); c.moveTo(-13, 0); c.lineTo(21, 0); c.stroke(); c.strokeStyle = '#c98a55'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#5c2f22'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-14, -4); c.lineTo(-14, 4); c.stroke();
-  c.fillStyle = '#d6404a'; c.strokeStyle = '#6b1a2c'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(17, -5); c.lineTo(35, -8); c.quadraticCurveTo(40, 1, 37, 9); c.lineTo(19, 6); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(21, -2.5); c.lineTo(34, -4.5); c.stroke();
+  const L = G && G.players.includes(p) ? gameLook(p) : null; drawSpade(c, L && L.worn ? L.worn.pelle : '', T);
   if (p.dig > .05) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(29, -7, 10, 4 + 8 * p.dig, 0, Math.PI, 0); c.fill(); }
   c.restore(); void STEP_X; void U;
 }

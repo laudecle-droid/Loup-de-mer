@@ -80,7 +80,7 @@ let D = {}, slot = 'body', dirty = false, danceT = 0, peek = false;   // peek : 
 function locker() {
   const box = $('lkBox'); if (gate(box, 'Ton casier')) return;
   const see = ACC.admin && peek, L = Object.values(ITEMS).filter(i => i.slot === slot && (see || has(i.id)) && !CARTES.includes(i.id)).sort((a, b) => has(b.id) - has(a.id) || b.rar - a.rar), S = SLOTS.find(s => s[0] === slot), all = Object.values(ITEMS), trying = SLOTS.some(([k]) => D[k] && !has(D[k])), multi = slot === 'body' && has(CARTES[0]), onMap = multi && (!D.body || CARTES.includes(D.body)), mine0 = L.filter(i => has(i.id)).length + (multi ? 1 : 0);
-  const from = i => ({ pass: 'Pass', bonus: 'Après le pass', shop: 'Boutique', pack: 'Boutique', chest: 'Coffres' }[i.src]);
+  const from = i => ({ pass: 'Pass', bonus: 'Après le pass', shop: 'Boutique', pack: 'Boutique', chest: 'Coffres', snow: 'Déneigeuse' }[i.src]);
   box.innerHTML = `${chestBar()}<div class="lk"><section class="pn lkMe"><canvas id="lkCv"></canvas><button class="ghost sm lkDance" data-try>▶ Danse</button>
     <button class="big" data-save${dirty && !trying ? '' : ' disabled'}>${trying ? 'Simple essai' : dirty ? 'Sauvegarder' : 'Tenue enregistrée'}</button>
     <h3>Tenues préenregistrées</h3><div class="lkSets">${[0, 1, 2, 3, 4, 5].map(k => SEA.sets[k] ? `<span class="lkSet"><button data-set="${k}" aria-label="Porter la tenue ${k + 1}"><canvas data-fit="${k}"></canvas><b>${k + 1}</b></button><button class="x" data-unset="${k}" aria-label="Effacer la tenue ${k + 1}">✕</button></span>` : `<span class="lkSet"><button class="no" data-keep="${k}" title="Garder la tenue affichée ici">+<b>${k + 1}</b></button></span>`).join('')}</div></section>
@@ -158,7 +158,7 @@ function goAim(box) {
   art.classList.add('aim'); if (aim.go) { aim.go = false; requestAnimationFrame(() => art.scrollIntoView({ block: 'center' })); }
 }
 /* ---------- coraux ---------- */
-const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', gift: 'Cadeau offert', league: 'Podium de la ligue' };
+const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', gift: 'Cadeau offert', league: 'Podium de la ligue', neige: 'Trouvé dans la neige' };
 function coralPage() {
   const box = $('coBox'); if (gate(box, 'Tes coraux')) return;
   box.innerHTML = `<div class="co"><section class="pn coBig"><canvas class="it" data-it="c1" data-live></canvas><b>${SEA.coral.toLocaleString('fr')}</b><p>Acheter des coraux : pas encore possible.</p></section>

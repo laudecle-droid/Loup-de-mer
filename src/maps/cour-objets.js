@@ -29,12 +29,13 @@ export const OBJ = {
   renne: { n: 'Renne en bois', un: 'un renne en bois', r: 3, d: g => { sh(g, 'M-9 13V3Q-9-1-4-1H2L4-7Q6-10 11-7L9-3L6-2V13H3V5H-6V13Z', '#c4854f', K); sh(g, 'M6-9L4-14M6-9L9-14M5-12L2-13M8-12L12-13', null, '#7a4a34', 1.8); disc(g, 11, -6, 1.8, '#ff4a4f'); disc(g, 7, -6, .9, K); } },
   lanterne: { n: 'Vieille lanterne', un: 'une vieille lanterne', r: 3, d: g => { sh(g, 'M-6-9Q0-17 6-9', null, K, 2); sh(g, 'M-8-6L-5-10H5L8-6Z', '#5b4a78', K); box(g, -7, -6, 14, 16, '#ffd97a', 2); sh(g, 'M0 8C-5 4-1 1 0-4C4 1 5 5 0 8Z', '#ff8a3a'); sh(g, 'M-7-6V10M7-6V10M-7 2H7', null, '#5b4a78', 2); box(g, -9, 10, 18, 4, '#5b4a78', 1.5); } },
   couronne: { n: 'Couronne du roi des neiges', un: 'la couronne du roi des neiges', r: 4, d: g => { sh(g, 'M-13 9L-13-6L-6 0L0-12L6 0L13-6L13 9Z', '#bfeaff', K); box(g, -13, 7, 26, 5.5, '#5fb8ff', 2); for (const [x, y] of [[-13, -7], [0, -13], [13, -7]]) disc(g, x, y, 2.4, '#fff'); for (const x of [-7, 0, 7]) disc(g, x, 9.7, 1.6, '#fff'); } },
+  feve: { n: 'La fève', un: 'la fève', r: 5, d: g => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 20); q.addColorStop(0, 'rgba(255,226,122,.85)'); q.addColorStop(1, 'rgba(255,226,122,0)'); g.fillStyle = q; g.fillRect(-20, -20, 40, 40); sh(g, 'M0-13C9-12 11-3 9 4C7 11 3 13 0 13C-3 13-7 11-9 4C-11-3-9-12 0-13Z', '#fffaf0', K); sh(g, 'M-7-9L-8-15L-3-11.5L0-16L3-11.5L8-15L7-9Z', '#ffcf4d', K, 1.3); disc(g, -3, -2, 1.3, K); disc(g, 3, -2, 1.3, K); sh(g, 'M-3 3Q0 6 3 3', null, '#c2606a', 1.4); disc(g, 0, 8.4, 1.1, '#d8404c'); } },
   etoile: { n: 'Étoile tombée du ciel', un: 'une étoile tombée du ciel', r: 4, d: g => { const q = g.createRadialGradient(0, 0, 2, 0, 0, 19); q.addColorStop(0, 'rgba(255,240,170,.9)'); q.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = q; g.fillRect(-19, -19, 38, 38); star(g, 14, 6.6, '#ffe27a', '#a86a1e'); disc(g, -3, -3, 2, '#fff'); } },
 };
-export const VALUE = [0, 1, 2, 3, 5];
+export const VALUE = [0, 1, 2, 3, 5, 10];
 // ce que l'on cherche pendant les missions
 export const TOOL = {
-
+  corail: g => { sh(g, 'M0 14V2M0 5Q-9 3-9-8M0 0Q8-2 8-12M-9-2Q-14-3-14-8M8-5Q13-5 13-10M0 2V-13', null, K, 7.4); sh(g, 'M0 14V2M0 5Q-9 3-9-8M0 0Q8-2 8-12M-9-2Q-14-3-14-8M8-5Q13-5 13-10M0 2V-13', null, '#ff6a5a', 4.4); sh(g, 'M-1 10V-11', null, 'rgba(255,255,255,.5)', 1.3); },
   ampoule: (g, i = 0) => { const c = ['#ff5a5f', '#ffd04d', '#57d18c', '#5fb8ff', '#ff9ae0'][i % 5]; box(g, -4, -13, 8, 7, '#5b4a78', 2); sh(g, 'M-4-6C-13 0-8 13 0 13S13 0 4-6Z', c, K); sh(g, 'M-5 0Q-6 4-4 7', null, 'rgba(255,255,255,.85)', 2.2); },
   carotte: g => { sh(g, 'M-13 6L9-8Q14-4 11 0Z', '#ff8a3a', K); sh(g, 'M10-7L14-13M11-5L16-8', null, '#57b96a', 2.4); sh(g, 'M-3 1L-1 3M3-3L6 0', null, '#c95f1e', 1.4); },
   chapeau: g => { box(g, -9, -12, 18, 17, '#3c3350', 2); box(g, -9, -1, 18, 5, '#e2505a'); box(g, -15, 4, 30, 5, '#3c3350', 2.5); sh(g, 'M-6-9V-3', null, 'rgba(255,255,255,.35)', 2); },
