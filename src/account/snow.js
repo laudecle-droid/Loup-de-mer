@@ -10,7 +10,8 @@ let game = null, me = 0, last = 0, owed = 0, at = 0, won = 0, today = 0, state =
 const f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const worth = () => { const p = G.players[me]; return p ? p.kg + (p.val || 0) * POINT : last; };
 const on = () => ACC.on && !!ACC.user && !NET.watch && !settings.snowT && !settings.demo && state !== 'no';
-export const valText = v => state === 'ok' && today < 120 ? `+${v} point${v > 1 ? 's' : ''}` : `+${v}`;
+export const snowPoints = () => state === 'ok' && today < 120;   // les points de ligue tombent bien en ce moment
+export const valText = v => snowPoints() ? `+${v} point${v > 1 ? 's' : ''}` : `+${v}`;
 export function trackSnow() {
   if (!G || !G.sn || G.state === 'countdown') { if (!G) game = null; return; }
   if (game !== G) { game = G; me = G.net ? NET.you || 0 : Math.max(0, G.players.findIndex(p => !p.bot)); last = worth(); owed = won = 0; at = performance.now(); if (on()) send(); }

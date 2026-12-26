@@ -57,7 +57,7 @@ const RULES = b => [
   ['dropper', '🪂', 'Dropper', b.dp_top === undefined ? [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`] : [`<b>+${n1(b.dp_top)}</b> au premier au fond, puis de moins en moins (à 4 : ${[1, 2, 3].map(k => n1(b.dp_top * ((4 - k) / 3) ** 2)).join(', ')}, 0)`, `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
   ['parcours', '🧀', 'Parcours', b.pa_step === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
     : [`Chat : <b>+${n1(b.pa_win)}</b>, puis 1 point de moins toutes les ${n1(b.pa_step)} s : attrape-la vite`, `Souris : 1 point de plus toutes les ${n1(b.pa_step)} s tant qu’elle court, et <b>+${n1(b.pa_win)}</b> si elle rapporte la perle`]],
-  ...(b.dn_t ? [['deneige', '⛄', 'Déneigeuse', [`Chronométrée : <b>+${n1(b.dn_play)}</b> pour une partie finie, <b>+${n1(b.dn_t)}</b> par tonne de neige, et <b>jusqu’à +${n1(b.dn_place)}</b> selon la place à plusieurs`, 'En balade : 1 point tous les 100 kg, et de 1 à 5 par objet trouvé, 120 par jour au plus']]] : []),
+  ...(b.dn_t ? [['deneige', '⛄', 'Déneigeuse', [`Chronométrée : <b>+${n1(b.dn_play)}</b> pour une partie finie, <b>+${n1(b.dn_t)}</b> par tonne de neige, et <b>jusqu’à +${n1(b.dn_place)}</b> selon la place à plusieurs`, 'En balade : 1 point tous les 100 kg, 3 par mission, de 1 à 5 par objet trouvé, 120 par jour au plus']]] : []),
   ['', '🏆', 'Tournoi', [`À chaque manche, tes points s’additionnent : le meilleur total gagne`, `<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
 ];
 function rulesHTML(R) {

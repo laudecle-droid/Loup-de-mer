@@ -68,9 +68,11 @@ export function stats() { return load().stats; }
 // (pas « history » : ce nom est celui de l'historique du navigateur, et fix-imports les confondait)
 export function playHistory() { return load().history; }
 // Déneigeuse : ce qui est gardé sur l'appareil
-export function snowBook() { const d = load(); const b = d.neige || (d.neige = {}); if (b.best && !b.bests) b.bests = { 180: b.best }; return b; }
+export function snowBook() { const d = load(); const b = d.neige || (d.neige = {}); if (b.best && !b.bests) b.bests = { 180: b.best }; if (b.total === undefined) b.total = b.cour && +b.cour.kg > 0 ? +b.cour.kg : 0; return b; }
 // la cour comme on l'a laissée (balade, seul) et le record de chaque durée
 export function saveYard(y) { snowBook().cour = y; persist(); }
+// tous les kilos pelletés sur cet appareil, balades et parties chronométrées : on repart toujours de là
+export function snowTotal(kg) { const b = snowBook(); if (kg > 0) { b.total = Math.round((b.total + kg) * 10) / 10; persist(); } return b.total; }
 export function snowBest(t, kg) { const b = snowBook(); if (!b.bests) b.bests = { 180: b.best || 0 }; const old = b.bests[t] || 0; if (kg > old) { b.bests[t] = kg; persist(); } return old; }
 // salon en ligne en cours (pour y revenir après avoir quitté ou rechargé la page) : { role, code, name, token, t }
 // gardé pour l'onglet (sessionStorage, prioritaire : deux onglets ne se mélangent pas) et pour l'appareil (onglet fermé puis rouvert)

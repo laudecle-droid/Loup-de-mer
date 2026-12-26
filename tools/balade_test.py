@@ -30,6 +30,6 @@ async def main():
             await go(60); await pg.evaluate("()=>{for(let i=0;i<120*61;i++){if(__ldm.G.state!=='play')break;__ldm.step(1/120)}}"); await pg.wait_for_timeout(2100)
             recs.append((await pg.inner_text('#winner'), await pg.inner_text('#endSub'))); await pg.click('#btnMenu'); await pg.wait_for_timeout(300)
         print(recs); ok('trois minutes et record', 'premier record' in recs[0][1] and 'ecord' in recs[1][1])
-        await go(0); ok('la balade n’est pas touchée par les trois minutes', await pg.evaluate("__ldm.G.base") >= k2[1]); ok('aucune erreur', not pg.errors); print(pg.errors[:3])
+        await go(0); b = await pg.evaluate('__ldm.G.base'); ok(f'les kilos chronométrés s’ajoutent ({k2[1]:.0f} -> {b:.0f})', b > k2[1] + 300); ok('la balade n’est pas touchée par les trois minutes', await pg.evaluate("__ldm.G.base") >= k2[1]); ok('aucune erreur', not pg.errors); print(pg.errors[:3])
     print('Tout est bon.' if not bad else bad); sys.exit(bool(bad))
 asyncio.run(main())

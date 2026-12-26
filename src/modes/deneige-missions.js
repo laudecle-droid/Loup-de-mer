@@ -14,8 +14,8 @@ import { snowH } from '../maps/cour.js';
    G.fly  : l'objet trouvé, qui vole vers sa place { o, x, y, tx, ty, t, i } ; G.win : la mission qui vient d'être réussie { k, t }
    G.w    : la cour elle-même (ampoules allumées, bonhomme de neige, oiseaux…)
    ========================================================= */
-export const BONUS = 40;   // kilos offerts à chacun pour une mission réussie
-const PAUSE = [38, 55], FIRST = 35;
+export const BONUS = 40, MIS_PTS = 3;   // kilos et points de ligue offerts à chacun pour une mission réussie
+const PAUSE = [38, 55], FIRST = [14, 34];
 export const KITE = [5.02, 4.05];   // le cerf-volant, coincé dans la fourche du grand arbre
 const PLACE = { sapin: [7.35, 1.5], bonhomme: [13.5, .7], oiseaux: [6.28, 2.55], coupure: [9.95, 1.35] };
 const region = { voiture: [[0, 1.12, 3.18], [2, 1.55, 2.75]], porte: [[1, 8.45, 10], [5, 8.45, 9.95]] };
@@ -57,7 +57,7 @@ const clearHid = () => { G.hid = G.hid.filter(h => !h.m); };
 const LOST = [55, 85], room = () => Math.ceil(G.players.length / 3);
 function lost() { const k = grand(0, 100), r = k < 60 ? 1 : k < 87 ? 2 : k < 98 ? 3 : 4, l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; bury(G.lostLast, 0); }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
-export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: FIRST, todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0 }); }
+export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0 }); }
 function begin(k) {
   const d = MIS[k], W = G.w; G.mis = { k, n: 0, of: d.items ? d.items.length : 1, st: 0, t: 0 }; G.win = null;
   if (k === 'sapin') W.tree = 0; if (k === 'bonhomme') W.snow = [0, 0, 0, 0, 0]; if (k === 'oiseaux') W.birds = 0; if (k === 'lettre') W.post = 0; if (k === 'chat') { W.cat = 1; W.catX = 11.3 * U; } if (k === 'voiture') W.car = 0; if (k === 'porte') W.door = 0;
@@ -66,7 +66,7 @@ function begin(k) {
 }
 function finish() {
   G.win = { k: G.mis.k, t: 0 }; G.misLast = G.mis.k; G.w.done++; G.mis = null; clearHid(); G.misT = grand(...PAUSE); G.tracks = null;
-  for (const p of G.players) { p.kg += BONUS; burst(p.x + PW / 2, p.y - 6, ['#ffe27a', '#fff', '#ff9ae0']); }
+  for (const p of G.players) { p.kg += BONUS; p.val += MIS_PTS; burst(p.x + PW / 2, p.y - 6, ['#ffe27a', '#fff', '#ff9ae0']); }
 }
 const near = (p, x, y, r) => !p.out && Math.hypot(p.x + PW / 2 - x, p.y + PH / 2 - y) < r;
 // la pelle vient de passer sur les colonnes a..b de la surface k : ce qui n'est presque plus couvert se découvre
@@ -95,7 +95,7 @@ export function stepMissions(dt) {
     // une mission, une pause, une surprise, une pause, une mission, une pause, un grand moment… et on recommence
     if (G.turn++ % 2) { const k = nextEvent(G.turn % 4 ? 0 : 1); G.misT = grand(...PAUSE); if (MIS[k] && k !== 'noel') begin(k); else { startEvent(k); if (k === 'noel') { G.misT = 0; G.sled = 1; } } return; }
     if (!G.todo.length) { G.todo = USUAL.slice(); Object.assign(W, { snow: [0, 0, 0, 0, 0], birds: 0, post: 0, cat: 0 }); }   // tout est fait : la cour se remet à zéro, sans rien dire
-    const l = G.todo.filter(k => k !== G.misLast), k = l[gint(l.length)]; G.todo = G.todo.filter(q => q !== k); begin(k); return;
+    const f = G.todo.filter(k => k !== G.misLast), l = f.length ? f : G.todo, k = l[gint(l.length)]; G.todo = G.todo.filter(q => q !== k); begin(k); return;
   }
   M.t += dt; M.q = (M.q || 0) + dt; if (G.tracks) G.tracks.t += dt;
   if (M.t > 240 && !G.fly.length && !M.st) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; G.mis = null; G.tracks = null; G.misT = 20; return; }   // personne ne s'en occupe : elle reviendra

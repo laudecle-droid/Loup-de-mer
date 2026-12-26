@@ -6,6 +6,8 @@
 - **Points de l'Épervier** : chaque prise compte (3 points) pour tous les éperviers, même attrapés en route ; le premier nid vaut 2,5 points.
 - **Équilibre** : chaque mode rapporte à peu près autant par minute de jeu. Zone × 0,7, Dropper × 0,4, Drapeau : score ÷ 4 au lieu de ÷ 2, mais sans le × 0,4.
 - **Déneigeuse chronométrée** : une, deux ou trois minutes, avec un record pour chacune. Elle compte comme un vrai mode : 5 points pour une partie finie, 5 par tonne, jusqu'à 6 selon la place.
+- **Missions** : chacune rapporte 3 points de ligue en plus des 40 kg. La première arrive plus tôt, et une partie ne commence jamais pareil (mission, surprise ou grand moment, jamais la dernière mission faite).
+- **Kilos gardés** : tous les kilos pelletés sur l'appareil, balades et parties chronométrées, s'additionnent. La balade repart de ce total.
 - **Déneigeuse à plusieurs** : la neige tombe plus vite à chaque joueur de plus.
 
 ## 28.26 — Déneigeuse : la nuit s'anime

@@ -1,4 +1,4 @@
-import { BONUS, KITE, MIS, howTo, spot } from './deneige-missions.js';
+import { BONUS, KITE, MIS, MIS_PTS, howTo, spot } from './deneige-missions.js';
 import { EV, isEv, plowX, sleighX, sleighY } from './deneige-events.js';
 import { FONT, PW, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
@@ -7,7 +7,7 @@ import { bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman } from
 import { rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
 import { snowH } from '../maps/cour.js';
-import { valText } from '../account/snow.js';
+import { snowPoints, valText } from '../account/snow.js';
 // Déneigeuse : le dessin de ce qui vit dans la cour (bonhomme, mangeoire, chat, voisin, voiture qui démarre), de ce que la mission cherche et de sa carte.
 const TAU = Math.PI * 2;
 const glow = (c, x, y, r, col, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -48,7 +48,7 @@ const zoom = () => Math.max(1, Math.min(1.3, 560 / innerHeight));   // petit éc
 /* ---------- la carte de mission : petite, en haut à gauche, hors du passage ---------- */
 export function drawMission(c) {
   const M = G.mis, e = !M && G.ev && G.ev.t < 5 ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, a = Math.max(0, Math.min(1, t * 4, M ? 1 : ((e ? Math.min(5, e.d) : 4.2) - t) * 3));
-  const title = M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Il file avec une pelle ! Il la rend vite' : d.how) : `${d.end}  +${BONUS} kg`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
+  const title = M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Il file avec une pelle ! Il la rend vite' : d.how) : `${d.end}  +${BONUS} kg${snowPoints() ? `, +${MIS_PTS} points` : ''}`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
   c.save(); c.globalAlpha = a; c.font = `900 13px ${FONT}`; const w1 = c.measureText(title).width + (nb ? c.measureText(nb).width + 12 : 0); c.font = `700 11.5px ${FONT}`; const ww = Math.max(w1, c.measureText(line).width) + 50, z = zoom();
   c.translate(10 - (1 - a) * 24, G.players.length > 1 ? 44 : 8); c.scale(z, z); rr(c, 0, 0, ww, 38, 12); c.fillStyle = M || e ? 'rgba(9,26,38,.78)' : 'rgba(18,84,62,.88)'; c.fill(); c.strokeStyle = M ? 'rgba(255,217,122,.8)' : e ? 'rgba(159,216,255,.8)' : '#7fe8b0'; c.lineWidth = 1.5; c.stroke();
   drawObj(c, d.ic, 21, 19, .84); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 13px ${FONT}`; c.fillText(title, 40, 13); if (nb) { c.fillStyle = '#ffd97a'; c.textAlign = 'right'; c.fillText(nb, ww - 10, 13); c.textAlign = 'left'; } c.fillStyle = M ? '#ffe9bd' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 11.5px ${FONT}`; c.fillText(line, 40, 27.5); c.restore();
