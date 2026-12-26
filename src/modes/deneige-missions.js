@@ -15,6 +15,7 @@ import { snowH } from '../maps/cour.js';
    G.w    : la cour elle-même (ampoules allumées, bonhomme de neige, oiseaux…)
    ========================================================= */
 export const BONUS = 40, MIS_PTS = 3;   // kilos et points de ligue offerts à chacun pour une mission réussie
+export const GOT = [2.6, 4.5];   // secondes d'affichage d'une trouvaille : pour une mission, objet perdu (rare)
 const PAUSE = [38, 55], FIRST = [14, 34];
 export const KITE = [5.02, 4.05];   // le cerf-volant, coincé dans la fourche du grand arbre
 const PLACE = { sapin: [7.35, 1.5], bonhomme: [13.5, .7], oiseaux: [6.28, 2.55], coupure: [9.95, 1.35] };
@@ -57,7 +58,7 @@ const clearHid = () => { G.hid = G.hid.filter(h => !h.m); };
 const LOST = [55, 85], room = () => Math.ceil(G.players.length / 3);
 function lost() { const k = grand(0, 100), r = k < 60 ? 1 : k < 87 ? 2 : k < 98 ? 3 : 4, l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; bury(G.lostLast, 0); }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
-export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0 }); }
+export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null }); }
 function begin(k) {
   const d = MIS[k], W = G.w; G.mis = { k, n: 0, of: d.items ? d.items.length : 1, st: 0, t: 0 }; G.win = null;
   if (k === 'sapin') W.tree = 0; if (k === 'bonhomme') W.snow = [0, 0, 0, 0, 0]; if (k === 'oiseaux') W.birds = 0; if (k === 'lettre') W.post = 0; if (k === 'chat') { W.cat = 1; W.catX = 11.3 * U; } if (k === 'voiture') W.car = 0; if (k === 'porte') W.door = 0;
@@ -74,8 +75,8 @@ export function dig(p, k, a, b) {
   if (p.bot) return;   // les trouvailles sont pour les joueurs : un bot passe dessus sans rien prendre
   for (const h of G.hid.slice()) {
     if (h.s !== k || h.i < a || h.i > b) continue; const q = spot(h); if (q.h > 8) continue; G.hid.splice(G.hid.indexOf(h), 1); snowPuff(q.x, q.y - 8, 8); const y = q.y - 14, M = G.mis;
-    if (!h.m) { const v = VALUE[OBJ[h.o].r]; p.found++; p.val += v; G.fly.push({ o: h.o, x: q.x, y, tx: q.x, ty: y - 64, t: 0, free: 1, val: v }); say(`Trouvé : ${OBJ[h.o].un} !`, 3); continue; }
-    if (!M) continue; M.q = 0; if (M.k === 'lettre') { M.n++; M.by = p.id; if (M.n >= M.of) M.st = 1; continue; }   // les lettres, elles, se portent
+    if (!h.m) { const v = VALUE[OBJ[h.o].r]; p.found++; p.val += v; G.fly.push({ o: h.o, x: q.x, y, tx: q.x, ty: y - 64, t: 0, free: 1, val: v }); p.got = { o: h.o, v, n: '', t: 0 }; if (G.players.length > 1) say(`${p.name} a trouvé ${OBJ[h.o].un} !`, 4); continue; }
+    if (!M) continue; M.q = 0; p.got = { o: h.o, v: 0, n: M.of > 1 ? `${M.of - G.hid.filter(x => x.m).length} / ${M.of}` : '', t: 0 }; if (M.k === 'lettre') { M.n++; M.by = p.id; if (M.n >= M.of) M.st = 1; continue; }   // les lettres, elles, se portent
     const [tx, ty] = PLACE[M.k] || [q.x / U, 0]; G.fly.push({ o: h.o, x: q.x, y, tx: tx * U, ty: PLACE[M.k] ? G.map.L(ty) : y - 76, t: 0, i: h.i });
   }
 }
@@ -88,6 +89,7 @@ export function stepMissions(dt) {
   const W = G.w; for (const f of G.fly) f.t += dt / (f.val ? 1.9 : 1.1);
   if (G.fly.some(f => f.t >= 1)) { const L = G.fly.filter(f => f.t >= 1); G.fly = G.fly.filter(f => f.t < 1); for (const f of L) land(f); }
   if (G.hid.filter(h => !h.m).length < room() && (G.lostT -= dt) <= 0) { G.lostT = grand(...LOST); lost(); }
+  for (const p of G.players) if (p.got && (p.got.t += dt) > GOT[p.got.v ? 1 : 0]) p.got = null;
   if (G.win && (G.win.t += dt) > 4.2) G.win = null;
   W.car = Math.max(0, W.car - dt); W.door = Math.max(0, W.door - dt); if (W.cat === 2 && !G.fly.length) W.cat = 3;
   const M = G.mis;

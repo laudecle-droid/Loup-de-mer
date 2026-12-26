@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.32 — Déneigeuse : les trouvailles en grand
+- Ce qu'on trouve sous la neige s'affiche en grand au milieu de l'écran : 4,5 s pour un objet perdu, avec ses points, 2,6 s pour une pièce de mission, avec le compte. Chacun ne voit que les siennes. L'annonce de la mission reste petite, en haut à gauche.
+
 ## 28.31 — Boules de neige : riposte
 - Un bot touché dans le dos se retourne pour rendre la boule.
 - En ligne, une boule lancée pendant un à-coup de la connexion n'est plus perdue.

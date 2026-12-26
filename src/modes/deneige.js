@@ -7,7 +7,7 @@ import { T } from '../game/loop.js';
 import { addPart } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
 import { drawBalls, initBalls, stepBalls } from './deneige-boules.js';
-import { drawDark, drawFly, drawFox, drawHidden, drawLife, drawMission, drawPlow, drawSleigh, drawSlide, drawStorm, drawTracks } from './deneige-vie.js';
+import { drawDark, drawFly, drawFox, drawGot, drawHidden, drawLife, drawMission, drawPlow, drawSleigh, drawSlide, drawStorm, drawTracks } from './deneige-vie.js';
 import { endGame } from '../game/game.js';
 import { fallRate, kgRate, stepEvents } from './deneige-events.js';
 import { fmtCeil, fmtFloor } from '../core/util.js';
@@ -73,7 +73,7 @@ export const ModeDeneige = {
   drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); drawHidden(c); },
   // par-dessus les joueurs : la pelle, puis un filet de neige où l'on s'enfonce
   drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawSnow(c, true); drawSlide(c); drawFly(c); drawBalls(c); },
-  drawScreen(c) { drawDark(c); drawStorm(c); drawMission(c); },
+  drawScreen(c) { drawDark(c); drawStorm(c); drawMission(c); drawGot(c); },
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil
 const alone = () => G.players.length === 1 && !G.net && !settings.snowT && !settings.demo && !NET.watch;
