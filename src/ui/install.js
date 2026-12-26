@@ -101,12 +101,13 @@ export function qrModal(url, title, sub, file) {
 // (et toutes les 5 min), on regarde si une nouvelle version est en ligne ; on recharge au menu, sinon on prévient.
 // Tant que le joueur n'est pas sur la dernière version, une barre le dit sur tous les menus, avec un bouton pour recharger (demandé par Clément).
 let newer = null;
-const num = v => { const [a, b] = String(v).split('.'); return (+a || 0) * 1000 + (+b || 0); }, tried = () => { try { return sessionStorage.getItem('ldm-reload') === newer; } catch (e) { return true; } };
+export const verNum = v => { const [a, b] = String(v).split('.'); return (+a || 0) * 1000 + (+b || 0); };
+const tried = () => { try { return sessionStorage.getItem('ldm-reload') === newer; } catch (e) { return true; } };
 export async function checkUpdate(force) {   // rend la version en ligne si elle est plus récente, '' si l'on est à jour, null si l'on n'a pas pu savoir
   if (location.protocol === 'file:' || document.hidden && force !== true) return null;
   try {
     const t = await (await fetch('src/core/config.js', { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1]; if (!v) return null;
-    if (num(v) <= num(VERSION)) { newer = null; showUpd(); return ''; }   // (un serveur en retard peut encore donner l'ancienne)
+    if (verNum(v) <= verNum(VERSION)) { newer = null; showUpd(); return ''; }   // (un serveur en retard peut encore donner l'ancienne)
     newer = v; if (force !== true) reloadIfIdle(); showUpd(); return v;
   } catch (e) { return null; }   // hors ligne : on réessaiera
 }

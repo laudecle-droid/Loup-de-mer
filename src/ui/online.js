@@ -17,6 +17,7 @@ import { danceNow, setStage } from './stage.js';
 import { deviceOf, hideTouch } from '../input/index.js';
 import { drawMini } from './minis.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
+import { guestNewer, refusedFor } from './versions.js';
 import { initNews } from './news.js';
 import { initSheets, openSheet } from './sheet.js';
 import { initWatch, renderWatch, showWait } from './watch.js';
@@ -244,7 +245,7 @@ export function initOnline() {
   $('btnEndReady').onclick = toggleEndReady;
   initWatch();
   setNetHooks({
-    watchWait: showWait,
+    watchWait: showWait, refusedFor, guestNewer,
     startLocal: () => startLocalGame(),
     endLocal: text => endGame(text, true),
     toLobby: () => showLobby(),

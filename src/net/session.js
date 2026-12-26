@@ -18,6 +18,7 @@ import { safeMsg, safeNum } from '../core/util.js';
 import { saveRoom } from '../core/storage.js';
 import { stepRot, updateMovers } from '../engine/world.js';
 import { updatePlayer } from '../engine/player.js';
+import { verNum } from '../ui/install.js';
 // Jeu en ligne : un joueur héberge le salon (son navigateur fait tourner la partie, bots compris),
 // les autres envoient leurs commandes et reçoivent l'état ~30 fois par seconde.
 // Pour que chacun sente sa propre réponse sans attendre le réseau, son personnage est simulé chez lui
@@ -213,9 +214,10 @@ const watchStart = () => Object.assign({ watch: true, you: -1, mine: [] }, start
 export function castStart() { lastSent = null; lastSendAt = 0; recStart(watchStart()); if (NET.role === 'host' && NET.specs.length && G && !G.net) { lastSent = null; lastSendAt = 0; toSpecs(watchStart()); } }
 // l'hôte a quitté sa partie locale avant la fin
 export function castStop() { if (NET.role === 'host' && NET.link) toSpecs({ t: 'idle' }); }
+const newerGuest = m => { if (m.v !== VERSION && verNum(m.v) > verNum(VERSION) && hooks.guestNewer) hooks.guestNewer(String(m.name || 'Quelqu’un').slice(0, 13)); };
 function addSpec(peer, m) {
   const why = m.v !== VERSION ? `Versions différentes (chez ton ami v${VERSION}, toi v${m.v}) : recharge la page.` : NET.specs.length >= MAX_SPECS ? `Il y a déjà ${MAX_SPECS} spectateurs.` : null;
-  if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
+  if (why) { NET.link.send(peer, { t: 'refuse', why, hv: VERSION }); newerGuest(m); setTimeout(() => NET.link.drop(peer), 300); return; }
   const name = String(m.name || 'Quelqu’un').slice(0, 13); NET.specs.push({ peer, name });
   NET.link.send(peer, { t: 'watching', name: NET.lobby[0] ? NET.lobby[0].name : NET.name });
   if (running()) { NET.link.send(peer, watchStart()); lastSent = null; G.banner = { text: `👁 ${name} regarde la partie`, t: 1.6 }; }
@@ -228,7 +230,7 @@ function hostData(peer, m) {
     const inGame = G && G.net && G.state !== 'over';
     const back = m.token ? NET.lobby.find(l => l.token === m.token && l.peer !== null) || NET.lobby.find(l => l.token === m.token && l.away) : null;
     const why = m.v !== VERSION ? `Versions différentes (salon v${VERSION}, toi v${m.v}) : recharge la page.` : !back && NET.lobby.length >= MAX_PLAYERS ? 'Le salon est complet.' : null;
-    if (why) { NET.link.send(peer, { t: 'refuse', why }); setTimeout(() => NET.link.drop(peer), 300); return; }
+    if (why) { NET.link.send(peer, { t: 'refuse', why, hv: VERSION }); newerGuest(m); setTimeout(() => NET.link.drop(peer), 300); return; }
     const name = String(m.name || 'Joueur').slice(0, 13);
     let l = back;
     if (l) { const old = l.peer; l.peer = peer; l.away = false; l.name = name; if (old && old !== peer) NET.link.drop(old); }   // il revient : il reprend sa place
@@ -401,7 +403,9 @@ async function tryRejoin() {
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) tryRejoin(); });
 function clientData(_, m) {
   if (!m || typeof m !== 'object') return; if (m.t !== 'snap') m = safeMsg(m);
-  if (m.t === 'refuse') { const w = NET.watch; NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); if (w && hooks.toMenu) hooks.toMenu(m.why); return; }
+  if (m.t === 'refuse') {
+    // versions différentes : une fenêtre dit qui doit recharger (un salon d'avant la 28.41 ne donne sa version que dans la phrase)
+    const w = NET.watch, code = NET.code, hv = /^Versions/.test(m.why) ? /^[\d.]{1,8}$/.test(m.hv) ? m.hv : (/v([\d.]{1,8})[,)]/.exec(m.why) || [])[1] : ''; NET.status = m.why; saveRoom(null); leave(true); NET.onChange(); if (w && hooks.toMenu) hooks.toMenu(m.why); if (hv && hooks.refusedFor) hooks.refusedFor({ hv, code, watch: w }); return; }
   if (m.t === 'watching') { NET.watchName = NET.watchName || m.name; NET.status = ''; NET.onChange(); return; }
   if (m.t === 'idle') { if (NET.watch && hooks.watchWait) hooks.watchWait(); return; }
   if (NET.watch && (m.t === 'tk' || (m.t === 'start' && !m.watch))) return;

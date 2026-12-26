@@ -15,7 +15,7 @@ echo "== en ligne"; python3 tools/online_test.py
 echo "== tournoi en ligne"; python3 tools/tour_test.py
 echo "== spectateurs"; python3 tools/watch_test.py
 echo "== chargement"; python3 tools/charge_test.py
-echo "== mise à jour"; python3 tools/version_test.py
+echo "== mise à jour"; python3 tools/version_test.py; python3 tools/versions_salon_test.py
 echo "== choix de carte"; python3 tools/picker_test.py
 echo "== serveur de mise en relation en panne"; python3 tools/reseau_test.py
 echo "== messages piégés"; python3 tools/attaque_test.py

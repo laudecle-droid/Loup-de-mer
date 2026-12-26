@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.41 — Même version pour tous dans un salon
+- **Entrer dans un salon** : si les versions diffèrent, une fenêtre dit qui doit recharger. En retard ? « Recharger et rejoindre » met à jour et ramène dans le salon. Si c'est l'ami, on peut réessayer, et un message lui propose de recharger (son salon se rouvre avec le même code). Avant, une simple phrase disait à l'invité de recharger, même quand le retard venait de l'hôte.
+
 ## 28.40 — Toujours sur la dernière version
 - **Mise à jour** : tant que le joueur n'a pas la dernière version, une barre le dit sur tous les menus, avec un bouton « Recharger » (jamais pendant une partie). Dans les Paramètres : la version, et un bouton pour vérifier. À l'accueil, le jeu se recharge toujours de lui-même.
 - **Déneigeuse** : les cadeaux au pied du sapin sont posés sur la neige et descendent avec elle ; à ×2, la cible reste sous la neige et on n'y joue plus.
