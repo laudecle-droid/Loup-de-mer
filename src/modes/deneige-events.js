@@ -15,7 +15,9 @@ export const EV = {
   tempete: { d: 15, big: 1, say: 'La tempête se lève !' }, coupure: { d: 70, big: 1, say: 'Coupure de courant ! Retrouve les trois fusibles' }, aurore: { d: 34, big: 1, say: 'Une aurore : les trouvailles sont plus rares' }, noel: { d: 9, big: 1, say: 'Lève la tête…' },
 };
 const pick = l => { const c = l.filter(k => !G.evLast.includes(k)); const k = c[gint(c.length)]; G.evLast = [...G.evLast.slice(-2), k]; return k; };
-export function initEvents() { Object.assign(G, { ev: null, evT: grand(38, 55), bigT: grand(170, 220), evLast: [], tracks: [] }); }
+// grands moments : les quatre passent avant qu'un seul revienne
+const big = () => { if (!G.bag.length) G.bag = ['tempete', 'coupure', 'aurore', 'noel'].filter(k => k !== G.bigLast); return G.bigLast = G.bag.splice(gint(G.bag.length), 1)[0]; };
+export function initEvents() { Object.assign(G, { ev: null, evT: grand(38, 55), bigT: grand(170, 220), evLast: [], bag: [], tracks: [] }); }
 export const isEv = k => !!(G && G.ev && G.ev.k === k);
 export const powerOff = () => isEv('coupure') && !G.ev.back;
 export function startEvent(k) {
@@ -35,7 +37,7 @@ export function stepEvents(dt) {
   const e = G.ev, m = G.map;
   if (!e) {
     G.bigT -= dt; G.evT -= dt;
-    if (G.bigT <= 0 && !G.fly.length) { startEvent(pick(['tempete', 'coupure', 'aurore', 'noel'])); G.bigT = grand(340, 430); G.misT = Math.max(G.misT, EV[G.ev.k].d * .5 + 8); G.evT = Math.max(G.evT, 30); }
+    if (G.bigT <= 0 && !G.fly.length) { startEvent(big()); G.bigT = grand(340, 430); G.misT = Math.max(G.misT, EV[G.ev.k].d * .5 + 8); G.evT = Math.max(G.evT, 30); }
     else if (G.evT <= 0) { startEvent(pick(['toit', 'oiseau', 'chasse', 'renard'])); G.evT = grand(50, 75); }
     return;
   }
