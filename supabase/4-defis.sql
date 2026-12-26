@@ -127,11 +127,11 @@ select 'Défis et cadeaux : prêts' as resultat;
 -- ---------------------------------------------------------------------
 -- Le coin du feu : rester au chaud rapporte de temps en temps 1, 2 ou 3 points, très rarement 1 corail. 120 points par jour au plus.
 -- Le serveur tire l'instant et le lot : le jeu dit seulement « je suis là » chaque minute. Absent plus de 100 s, l'attente recommence.
--- Un point toutes les 5 minutes environ : le plafond demande la journée. Plusieurs onglets ne rapportent pas plus (une ligne par compte).
+-- Des points toutes les 1 à 2 minutes : le plafond demande un peu plus de deux heures. Plusieurs onglets ne rapportent pas plus (une ligne par compte).
 -- ---------------------------------------------------------------------
 create table if not exists public.fires (user_id uuid primary key references public.profiles(id) on delete cascade, day date not null, pts int not null default 0, coral int not null default 0, beat timestamptz not null default now(), next_at timestamptz not null);
 alter table public.fires enable row level security; revoke all on public.fires from anon, authenticated;
-create or replace function public.ldm_fire_wait() returns interval language sql volatile as $$ select make_interval(secs => 180 + random() * 240) $$;
+create or replace function public.ldm_fire_wait() returns interval language sql volatile as $$ select make_interval(secs => 60 + random() * 60) $$;
 create or replace function public.fire_sit() returns jsonb language plpgsql security definer set search_path = public
 as $$
 declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); f public.fires; d date := public.ldm_today(); x float := random(); p int := 0; k int := 0; cap constant int := 120;
