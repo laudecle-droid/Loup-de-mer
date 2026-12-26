@@ -8,6 +8,7 @@ import { sfx } from '../core/sfx.js';
 // À chaque mise à jour qui change quelque chose pour les joueurs : une ligne de plus EN HAUT de cette liste (six au plus sont montrées).
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 export const NEWS = [
+  { v: '28.27', t: 'Des oiseaux plus malins', d: 'À l’Épervier, les bots regardent l’heure, s’élancent ensemble et n’ont plus peur de passer. Attrapé en route ? Tes prises rapportent aussi. Et la Déneigeuse se joue en 1, 2 ou 3 minutes.', pic: ['epervier', 'epervier'] },
   { v: '28.26', t: 'La nuit s’anime', d: 'Dans la Déneigeuse : tempête, coupure de courant à la lanterne, renard voleur de pelle, Père Noël… Ta cour reste comme tu l’as laissée. Pressé ? Essaie les trois minutes.', pic: ['deneige', 'cour'] },
   { v: '28.23', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : prends ta pelle, seul ou avec tes amis, et ramasse la neige qui n’arrête jamais de tomber.', pic: ['deneige', 'cour'] },
   { v: '28.22', t: 'Des bots redoutables', d: 'Ils corrigent maintenant leurs sauts en plein vol. En Impossible, un loup t’attrape presque deux fois plus vite : accroche-toi.', pic: ['loup', 'favelas'] },

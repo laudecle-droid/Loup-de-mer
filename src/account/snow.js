@@ -9,7 +9,7 @@ const POINT = 100, EVERY = 30;
 let game = null, me = 0, last = 0, owed = 0, at = 0, won = 0, today = 0, state = '', busy = null;   // state : '' pas encore su, 'ok', 'no'
 const f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const worth = () => { const p = G.players[me]; return p ? p.kg + (p.val || 0) * POINT : last; };
-const on = () => ACC.on && !!ACC.user && !NET.watch && !settings.demo && state !== 'no';
+const on = () => ACC.on && !!ACC.user && !NET.watch && !settings.snowT && !settings.demo && state !== 'no';
 export const valText = v => state === 'ok' && today < 120 ? `+${v} point${v > 1 ? 's' : ''}` : `+${v}`;
 export function trackSnow() {
   if (!G || !G.sn || G.state === 'countdown') { if (!G) game = null; return; }

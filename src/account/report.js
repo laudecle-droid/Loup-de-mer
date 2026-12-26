@@ -67,7 +67,7 @@ export const reportHooks = { done: null };   // appelé quand le serveur a compt
 export function reportEnd(r, box) {
   if (box) box.textContent = '';
   if (!ACC.on || settings.demo || !G) return;
-  if (G.mode.calm) { endSnow(box); return; }
+  if (G.mode.free && G.mode.free()) { endSnow(box); return; }   // balade : les points sont comptés au fil de l'eau (snow.js)
   const g = G, net = !!g.net, client = net && NET.role === 'client';
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
   const rows = net && NET.lastRank ? NET.lastRank : rankOf(r);
@@ -113,6 +113,7 @@ const LINE = {
   ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
   dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
   zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_top: n => n === 1 ? 'premier au fond' : `${n}e au fond`, dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
+  dn_play: () => 'partie finie', dn_t: n => `${n} kg de neige`, dn_place: th,
   to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
 };
 export function detailHTML(d) {

@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 28.27 — Épervier : des bots qui regardent l'heure, et des points équilibrés
+- **Bots, oiseaux** : ils savent combien de temps il leur faut pour rejoindre le nid et foncent avant qu'il ne soit trop tard. Face à un épervier qui campe devant l'arrivée, les bots Impossible perdaient 71 à 93 % du temps au chrono ; désormais presque aucun, et 86 à 98 % arrivent.
+- **Bots, en bande** (Avancé et Impossible) : l'un attire l'épervier pendant que les autres passent, et s'ils tournent en rond, ils s'élancent ensemble. Les éperviers gardent l'arrivée dans les dernières secondes.
+- **Points de l'Épervier** : chaque prise compte (3 points) pour tous les éperviers, même attrapés en route ; le premier nid vaut 2,5 points.
+- **Équilibre** : chaque mode rapporte à peu près autant par minute de jeu. Zone × 0,7, Dropper × 0,4, Drapeau : score ÷ 4 au lieu de ÷ 2, mais sans le × 0,4.
+- **Déneigeuse chronométrée** : une, deux ou trois minutes, avec un record pour chacune. Elle compte comme un vrai mode : 5 points pour une partie finie, 5 par tonne, jusqu'à 6 selon la place.
+- **Déneigeuse à plusieurs** : la neige tombe plus vite à chaque joueur de plus.
+
 ## 28.26 — Déneigeuse : la nuit s'anime
 - **Un rythme calme** : une mission, une pause, une surprise, une pause… jamais deux choses en même temps. La même carte, en haut, dit ce qui arrive.
 - **Surprises** : le toit se décharge, le chasse-neige repousse la neige dans la cour, un renard emprunte une pelle deux secondes (on peut sauter par-dessus).

@@ -8,7 +8,7 @@ const KEY = 'loupdemer', VERSION = 1, HISTORY_MAX = 60;
 const SAVED = {
   mode: v => typeof v === 'string', map: v => typeof v === 'string', format: v => v === 'single' || v === 'tournament',
   players: v => [1, 2, 3, 4, 5, 6].includes(v), bots: v => [0, 1, 2, 3, 4, 5].includes(v), duration: v => v >= 30 && v <= 600,
-  snowT: v => v === 0 || v === 180,   // Déneigeuse : balade sans fin, ou trois minutes
+  snowT: v => [0, 60, 120, 180].includes(v),   // Déneigeuse : balade sans fin, ou une, deux, trois minutes
   epRound: v => v >= 15 && v <= 120, bestOf: v => [3, 5, 7].includes(v), sens: v => v >= 1 && v <= 10,
   botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
   devices: v => Array.isArray(v) && v.length >= 4 && v.length <= 6 && v.every(d => typeof d === 'string'),
@@ -68,10 +68,10 @@ export function stats() { return load().stats; }
 // (pas « history » : ce nom est celui de l'historique du navigateur, et fix-imports les confondait)
 export function playHistory() { return load().history; }
 // Déneigeuse : ce qui est gardé sur l'appareil
-export function snowBook() { const d = load(); return d.neige || (d.neige = {}); }
-// la cour comme on l'a laissée (balade, seul) et le record des trois minutes
+export function snowBook() { const d = load(); const b = d.neige || (d.neige = {}); if (b.best && !b.bests) b.bests = { 180: b.best }; return b; }
+// la cour comme on l'a laissée (balade, seul) et le record de chaque durée
 export function saveYard(y) { snowBook().cour = y; persist(); }
-export function snowBest(kg) { const b = snowBook(), old = b.best || 0; if (kg > old) { b.best = kg; persist(); } return old; }
+export function snowBest(t, kg) { const b = snowBook(); if (!b.bests) b.bests = { 180: b.best || 0 }; const old = b.bests[t] || 0; if (kg > old) { b.bests[t] = kg; persist(); } return old; }
 // salon en ligne en cours (pour y revenir après avoir quitté ou rechargé la page) : { role, code, name, token, t }
 // gardé pour l'onglet (sessionStorage, prioritaire : deux onglets ne se mélangent pas) et pour l'appareil (onglet fermé puis rouvert)
 export function saveRoom(r) {

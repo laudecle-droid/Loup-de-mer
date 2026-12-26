@@ -110,7 +110,7 @@ export const ModeEpervier = {
   cdText: () => G.ep.round === 1 ? [`L'épervier : ${G.players.find(p => p.origin).name} · départ ${G.ep.dir > 0 ? 'à gauche' : 'à droite'}`, G.players.find(p => p.origin).color] : [`Manche ${G.ep.round} : départ ${G.ep.dir > 0 ? 'à gauche' : 'à droite'}`, '#fff'],
   center: () => ({ text: G.state === 'countdown' ? `Manche ${G.ep.round}` : fmtCeil(G.ep.time), low: G.state === 'play' && G.ep.time <= 8 }),
   chips: () => chipsBasic(p => ({ hot: p.hawk, val: p.hawk ? (p.origin ? `${p.catches} prise${p.catches > 1 ? 's' : ''}` : 'épervier') : (p.safe ? 'à l’abri' : 'en vol') })),
-  // points de ligue : prises et manche où tout le monde est pris (épervier du début) ; nids rejoints (les autres)
+  // points de ligue : prises (tous) ; manche où tout le monde est pris (épervier du début) ou nids rejoints (les autres)
   stats: p => p.origin ? [p.catches, 1, G.players.every(q => q.hawk) ? G.ep.round : 0] : [p.catches, 0, p.nests || 0],
   results() {
     const free = G.players.filter(p => !p.hawk);

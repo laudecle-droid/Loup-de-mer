@@ -53,7 +53,7 @@ export function paintCfg(s, lock, humans) {
   if ($('chTime').dataset.kind !== kind) {
     $('chTime').dataset.kind = kind;
     $('lblTime').textContent = kind === 'round' ? 'Temps / manche' : kind === 'neige' ? 'Façon' : 'Durée';
-    $('chTime').innerHTML = (kind === 'neige' ? [[0, 'Balade'], [180, 'Trois minutes']] : kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+    $('chTime').innerHTML = (kind === 'neige' ? [[0, 'Balade'], [60, '1 min'], [120, '2 min'], [180, '3 min']] : kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
   }
   selectBtn('chTime', kind === 'neige' ? s.snowT || 0 : kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';

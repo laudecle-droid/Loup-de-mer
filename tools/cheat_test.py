@@ -29,7 +29,7 @@ tk = start(A); ok(tk is None, 'nouveau ticket moins de 8 s après : refusé')
 F.run("update public.tickets set started_at = started_at - interval '20 seconds';")
 tk = start(A); age(tk, 180)
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1], [1, 2, 0], [2, 3, 0], [3, 4, 0]], 'seconds': 3000}}, A)
-ok(r['pts'] == 18.0 and int(sql(f"select sec from public.tickets where id = {F.q(tk)}")) < 200, f"Zone gagnée contre 3 bots Impossible = (10 + 5) × 1,2 = 18 (reçu {r['pts']}), durée mesurée malgré 50 min annoncées")
+ok(r['pts'] == 12.6 and int(sql(f"select sec from public.tickets where id = {F.q(tk)}")) < 200, f"Zone gagnée contre 3 bots Impossible = (10 + 5) × 1,2 × 0,7 = 12,6 (reçu {r['pts']}), durée mesurée malgré 50 min annoncées")
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1]]}}, A)
 ok(r['why'] == 'done', 'même ticket renvoyé une 2e fois : refusé')
 r, _ = rpc('finish_game', {'p': {'mode': 'zone', 'humans': 6, 'bots': 0, 'place': 1, 'win': True, 'seconds': 300, 'n': 6}}, A)
@@ -81,13 +81,14 @@ L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
 ok([sc('loup', L, k) for k in range(3)] == [21.0, 10.5, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×2+5+10, 2+5+5−1,5 (10 s de trop), 0")
 E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
 ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
-ok(sc('epervier', E3, 2) == 3.5 and sc('epervier', EF, 1) == 6 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 1,5 + 2, 3 nids = 6 ; les prises des autres éperviers ne comptent pas ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
+ok(sc('epervier', E3, 2) == 11.5 and sc('epervier', EF, 1) == 9 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 2,5 + 3, 3 nids = 9 ; attrapé puis épervier, ses prises comptent (2 au plus à trois joueurs) : + 6 ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
 D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
-ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [25.5, 20.0], f"Drapeau : 41 ÷ 2 + 5, 30 ÷ 2 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
-ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 35, 'score impossible (9999 en 60 s) : ramené à la durée')
+ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [15.3, 12.5], f"Drapeau : 41 ÷ 4 + 5, 30 ÷ 4 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
+ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 20, 'score impossible (9999 en 60 s) : ramené à la durée')
 ok(sc('loup', [[0, 1, 1, 9999, 0, 10], [1, 2, 0, 0, 1, 500]], 0, sec=20) == 21, 'touches impossibles : une toutes les 8 s au plus (3 au moins)')
 R6 = [[3, 1, 1, 4, 0, 130], [0, 2, 0, 3, 0, 200], [2, 3, 0, 4, 0, 220], [4, 4, 0, 3, 1, 250], [5, 5, 0, 5, 0, 350], [1, 6, 0, 8, 0, 630]]
 ok([sc('loup', R6, k, sec=180) for k in (3, 0, 2, 4, 5, 1)] == [23, 19, 19, 10, 16.5, 10.5], 'Loup, la partie de Clément : 1:03 en loup coûte 10,5 points, le dernier ne marque plus le plus')
+N3 = [[0, 1, 1, 2700, 0, 0], [1, 2, 0, 1500, 0, 0], [2, 3, 0, 99999, 0, 0]]; ok([sc('deneige', N3, k, sec=180) for k in range(3)] == [24.5, 15.5, 23] and sc('deneige', [[0, 1, 1, 900, 0, 0]], 0, sec=60) == 9.5 and sc('deneige', [[0, 1, 1, 900, 0, 0]], 0, sec=20) == 2, 'Déneigeuse : 5 + 5 par tonne + place ; kilos impossibles ramenés à 20 par seconde ; partie abandonnée, pas les 5')
 DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [23, 9.5, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 18 au premier + 5 au fond, puis 4,5 + 5 ; seul, pas de bonus de place')
 P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, sec], [1, 2 if cat else 1, int(not cat), 0, 1, sec]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
 ok([P(True, s) for s in (4, 12, 33, 300)] == [[10, 0], [8, 2], [4, 6], [1, 9]], f'Parcours : le chat perd 1 point toutes les 5 s, la souris en gagne 1 {[P(True, s) for s in (4, 12, 33, 300)]}')

@@ -29,3 +29,8 @@ Mesures du 25 décembre au soir, Impossible 28.22 contre Impossible 28.21 : Loup
 - La table pour le poursuivant : il tend des embuscades et attrape moins vite que la poursuite directe.
 - La table sur la Neige (eau, glace) et au Drapeau : pas de gain mesurable.
 - Une table pour la souris du Parcours, avec le levier et la perle comme buts : elle se fait prendre plus vite.
+
+## Épervier : l'heure et la bande (28.27)
+`botGoal` donne à chaque oiseau `bot.rush` : 0 (rien ne presse), 1 (il fonce, en esquivant), 2 (tout ou rien : ni esquive ni détour). Il compare le temps restant au temps de trajet (`epNeed`, sur le graphe) : `eC`, `eS` dans `brain.js`. Relu toutes les 0,2 s même en pleine esquive : avant, un oiseau pouvait esquiver sur place jusqu'au bout du temps.
+En bande : si l'épervier suit quelqu'un d'autre et qu'il est à plus de `eP` unités, on passe ; celui qu'il suit l'emmène 4,5 s au plus (`eL2`) ; deux oiseaux qui tournent en rond depuis `eW` secondes s'élancent ensemble (`G.epGo`).
+Mesures : `node tools/bots/epervier.mjs N` (arrivés, touchés, trop tard). Points moyens de chaque mode : `node tools/bots/points.mjs N`.

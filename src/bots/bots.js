@@ -58,12 +58,23 @@ export const isRide = o => !!o && ((!!o.update && o.state === undefined) || o.ha
 // postes des éperviers : de vraies branches, du côté de l'arrivée. L'arbre n'est pas symétrique : un poste en miroir tombait dans le
 // vide, et l'épervier restait planté tout en bas du tronc. Il patrouille d'un bout à l'autre de sa branche (jamais immobile).
 const EP_POSTS_N = { 1: [[8.2, 4], [9.2, 2], [9, 3], [7, 6], [8.2, 5]], '-1': [[2.5, 4], [2.4, 1], [1.8, 3], [2, 6], [5, 5]] };   // « Les Nuages »
+const dest0 = m => G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
 const EP_POSTS = { 1: [[8.5, 4], [9.6, 2], [9.75, 3], [7, 6], [9.4, 5]], '-1': [[5, 4], [4.5, 2], [2.9, 4], [7, 6], [5.6, 5]] };
 function epPost(m, k, dir) {
   const nu = m.id === 'nuages', [px, lv] = (nu ? EP_POSTS_N : EP_POSTS)[dir > 0 ? 1 : -1][k % 5], g = navGraph(nu ? 'nuages' : 'epervier'), i = surfAt(g, px * U, m.L(lv), true), s = g.S[i];
   const x = clamp(px * U + Math.sin(G.elapsed * .8 + k * 1.7) * 1.1 * U, s[1] + 14, s[3] - 14); return { x, y: surfY(s, x) };
 }
 
+// Épervier : la garde devant le nid d'arrivée, là où les derniers oiseaux doivent passer
+function epGate(m, dir) { const nu = m.id === 'nuages', g = navGraph(nu ? 'nuages' : 'epervier'), x = dir > 0 ? m.W - (nu ? 2.1 : 3.1) * U : (nu ? 2.1 : 3.1) * U, i = surfAt(g, x, m.L(3), true); if (i < 0) return epPost(m, 0, dir); const s = g.S[i], X = clamp(x + Math.sin(G.elapsed * 1.1) * .8 * U, s[1] + 10, s[3] - 10); return { x: X, y: surfY(s, X) }; }
+// un épervier qui campe : il n'a guère quitté son coin depuis deux secondes et demie (contre un chasseur, s'élancer tous à la fois ne vaut rien)
+const CAMP = new WeakMap();
+function camping(h) { const c = CAMP.get(h), now = G.elapsed; if (!c || now < c.t || Math.hypot(h.x - c.x, h.y - c.y) > 1.7 * U) { CAMP.set(h, { x: h.x, y: h.y, t: now }); return false; } return now - c.t > 2.5; }
+// Épervier, oiseau : en secondes, le temps qu'il lui faut encore pour rejoindre le nid d'en face
+function epNeed(p, s) {
+  const g = navGraph(navNameFor(p)); if (!g) return 6; const c = surfAt(g, p.x + PW / 2, p.y + PH, true), t = surfAt(g, s.x, s.y, true); if (c < 0 || t < 0) return Math.abs(s.x - p.x) / 160;
+  const d = navPlan(g, c, p.x + PW / 2, t, s.x, {}).cost; return d < 1e6 ? d : Math.abs(s.x - p.x) / 160;
+}
 export function botGoal(p) {
   const md = G.mode, m = G.map, L = p.bot.lvl;
   if (md === ModeLoup) {
@@ -91,6 +102,9 @@ export function botGoal(p) {
       let q = null, best = 1e9;
       for (const r of prey) { const mine = dist(p, r); if (hawks.some(h => h !== p && h.frozenT <= 0 && idleFor(h) < 2 && dist(h, r) < mine - 30)) continue; if (mine < best) { best = mine; q = r; } }
       if (!q && prey.length && rank === 0) q = nearestOther(p, r => prey.includes(r));
+      if (L.guard && !(q && best < 1.7 * U)) return epGate(m, G.ep.dir);   // (bancs d'essai : un gardien qui campe devant l'arrivée, comme un joueur)
+      // les dernières secondes : tous doivent passer par l'arrivée. S'il n'a personne à portée, le mieux placé va l'y attendre
+      if (L.smart && G.ep.time < 9 && prey.length && best > 2.2 * U && dist(p, dest0(m)) <= Math.min(...hawks.map(h => dist(h, dest0(m)))) + 1) return epGate(m, G.ep.dir);
       const dest = G.ep.dir > 0 ? m.pocketSpotsR[1] : m.pocketSpots[1];
       if (q && hawks.length > 1 && best > U) { const lim = 1 + Math.floor(hawks.length / 3), nearer = hawks.filter(h => h !== p && idleFor(h) < 2 && Math.min(...prey.map(r => dist(h, r))) < best).length; if (nearer >= lim) q = null; }   // les mieux placés chassent, les autres gardent leur zone
       // sa proie est hors d'atteinte et l'attend : il fait un tour ailleurs au lieu de la fixer, ce qui la pousse aussi à sortir
@@ -115,6 +129,24 @@ export function botGoal(p) {
         const exitX = G.ep.dir > 0 ? 2.4 * U : m.W - 2.4 * U;
         if (Math.abs(hawk.x + PW / 2 - exitX) < 2.2 * U && Math.abs(hawk.y - p.y) < 2.5 * U) return { wait: true };
       }
+    }
+    // le temps : il sait combien il lui en faut. Passé ce moment, plus de peur : il fonce, en esquivant seulement ce qui le touche
+    const need = p.leftPocket ? epNeed(p, s) : 0, C = L.w.eC, left = G.ep.time;
+    // (et si un camarade a déjà foncé, on part avec lui : le gardien n'a qu'une paire d'ailes)
+    B.rush = p.leftPocket && (left < need * C + L.w.eS || (L.smart && left < need * C + L.w.eS + 3 && G.players.some(q => q !== p && q.bot && !q.hawk && !q.safe && q.bot.rush))) ? left < need * 1.1 + 2.6 ? 2 : 1 : 0;   // 2 : tout ou rien
+    if (B.rush) return { x: s.x, y: s.y, avoid: hawk, race: hawks, bold: true, rush: true };
+    // on tourne en rond depuis un moment et un camarade aussi : ils s'élancent ensemble, sans plus regarder derrière eux
+    if (L.smart && p.leftPocket) {
+      if (G.epGo && G.epGo.r === G.ep.round && now < G.epGo.t) { B.rush = 2; return { x: s.x, y: s.y, avoid: hawk, race: hawks, bold: true, rush: true }; }
+      B.epStill = still; const camp = hawks.length && hawks.map(camping).some(v => v), pals = camp && still > L.w.eW && !(G.epGo && G.epGo.r === G.ep.round && now < G.epGo.t + 1.5) ? G.players.filter(q => q !== p && q.bot && !q.hawk && !q.safe && q.leftPocket && q.bot.epStill > L.w.eW * .7 && Math.hypot(q.x - p.x, q.y - p.y) < 5 * U) : [];
+      if (pals.length || (camp && still > 4 && !G.players.some(q => q !== p && !q.hawk && !q.safe))) { G.epGo = { r: G.ep.round, t: now + 2.4 }; B.epA.t = now; }
+    }
+    if (L.smart && p.leftPocket) {   // en bande : l'épervier ne peut en suivre qu'un
+      const out = G.players.filter(q => !q.hawk && !q.safe && q.leftPocket && !q.travel), free = hawks.filter(h => h.frozenT < .3), dOf = q => Math.min(99 * U, ...free.map(h => Math.hypot(h.x - q.x, h.y - q.y)));
+      const mine = dOf(p), chased = free.map(h => out.reduce((a, q) => !a || Math.hypot(h.x - q.x, h.y - q.y) < Math.hypot(h.x - a.x, h.y - a.y) ? q : a, null));
+      if (!free.length || (!chased.includes(p) && mine > L.w.eP * U)) return { x: s.x, y: s.y, avoid: hawk, race: hawks, bold: true, lane: 1 };   // il est occupé ailleurs : c'est le moment
+      // c'est moi qu'il suit, et les autres ne sont pas passés : je l'emmène, tant qu'il me reste largement le temps
+      if (L.w.eL2 && free.length === 1 && out.length > 1 && mine < 3 * U && left > need + 7 && (B.lureR !== G.ep.round || G.elapsed < B.lureT)) { if (B.lureR !== G.ep.round) { B.lureR = G.ep.round; B.lureT = G.elapsed + 4.5; } return { flee: hawk, avoid: hawk }; }
     }
     // coincé dans un coin par la peur (souvent au pied du tronc) : il prend son courage à deux ailes et tente le passage
     if (p.leftPocket && still > L.w.eB) { B.epBold = now + L.w.eT; B.epA.t = now; }
@@ -313,10 +345,10 @@ function lookEscape(p, b) {
   if (p.frozenT > 0 || p.travel || p.immuneT > .5) return false; const md = G.mode, w = b.lvl.w, gn = navNameFor(p), T = TAB[gn]; let foes, ok = null, worth = null, to = null;
   if (md === ModeLoup) { if (p === G.wolf) return false; foes = [G.wolf]; }
   else if (md === ModeDrapeau) { if (G.flag.carrier !== p) return false; foes = G.players.filter(q => q !== p && !q.travel); ok = (x, y) => scoresAt(p.zone, x, y - 14); }
-  else if (md === ModeEpervier) { if (p.hawk || p.safe || !p.leftPocket) return false; foes = G.players.filter(q => q.hawk && !q.travel); to = (G.ep.dir > 0 ? G.map.pocketSpotsR : G.map.pocketSpots)[p.id % 3]; }
+  else if (md === ModeEpervier) { if (p.hawk || p.safe || !p.leftPocket || b.rush > 1) return false; foes = G.players.filter(q => q.hawk && !q.travel); to = (G.ep.dir > 0 ? G.map.pocketSpotsR : G.map.pocketSpots)[p.id % 3]; }
   else return false;
   const g = navGraph(gn);
-  if (to) { const gs = surfAt(g, to.x, to.y, true); if (gs >= 0) worth = (s, x) => -Math.min(s === gs ? Math.abs(to.x - x) / 240 : navPlan(g, s, x, gs, to.x, {}).cost, 30) * w.vG; }   // il a un but : fuir, oui, mais dans le bon sens
+  if (to) { const gs = surfAt(g, to.x, to.y, true); if (gs >= 0) worth = (s, x) => -Math.min(s === gs ? Math.abs(to.x - x) / 240 : navPlan(g, s, x, gs, to.x, {}).cost, 30) * w.vG * (b.rush ? 3 : 1); }   // il a un but : fuir, oui, mais dans le bon sens
   else if (T && md === ModeLoup) { const c = cellOf(T, g, foes[0], landOf); if (c >= 0) worth = (s, x) => { const S = g.S[s], [a, n] = T.at[s]; return T.W[c * T.T + a + clamp(Math.floor((x - S[1]) / (S[3] - S[1]) * n), 0, n - 1)] / 63 * w.vT; }; }
   if (!escapeMove(p, foes, ok, worth)) return false;
   const r = scriptStep(b.sc, p, 0); b.dir = r.dir || 0; if (r.jump) b.jump = true; return true;
@@ -342,6 +374,8 @@ export function botWalker(p, dt) {
   const b = p.bot, L = b.lvl;
   b.t -= dt;
   if (b.hesT > 0) { b.hesT -= dt; b.dir = 0; b.why = 'hes'; return; }
+  // Épervier : même occupé à esquiver, l'oiseau garde un œil sur l'heure et sur les autres (sinon il esquivait jusqu'au bout du temps)
+  if (G.mode === ModeEpervier && !p.hawk && !p.safe && p.leftPocket && !(b.epN > G.elapsed && b.epNr === G.ep.round)) { b.epN = G.elapsed + (L.smart ? .2 : .45); b.epNr = G.ep.round; const r0 = b.rush || 0, q = botGoal(p); if ((b.rush || 0) !== r0) { b.goal = q; b.gs = undefined; b.t = 0; } }
   if (reflex(p, b, L)) return;
   if (L.w.hu && lookChase(p, b, dt)) return;
   if (L.w.ev && lookEscape(p, b)) return;
@@ -397,14 +431,14 @@ export function botWalker(p, dt) {
   // oiseau serré de près : il esquive
   if (G.mode === ModeEpervier && !p.hawk && !p.safe && p.leftPocket && canSearch(p)) {
     const near = G.players.filter(h => h.hawk && !h.travel && Math.abs(h.x - p.x) < 1.6 * U && Math.abs(h.y - p.y) < 1.8 * U);
-    if (near.length && Math.random() < L.esq) { const best = dodgeSearch(p, near, G.ep.dir, false, L.w); if (best) { startLocal(p, best); b.why = 'dodge'; return; } }
+    if (near.length && !(b.rush > 1) && Math.random() < L.esq) { const best = dodgeSearch(p, near, G.ep.dir, false, L.w); if (best) { startLocal(p, best); b.why = 'dodge'; return; } }
   }
   if (b.t <= 0 || !b.goal) {
     b.t = (G.mode === ModeEpervier && p.hawk ? L.hunt : L.replan) * (0.8 + Math.random() * 0.4); b.aimDx = (Math.random() * 2 - 1) * L.aim;
     if (Math.random() < (G.mode === ModeParcours && p === G.cat && L.catHes || L.hesit)) { b.hesT = 0.2 + Math.random() * 0.25; b.dir = 0; return; }
     b.goal = botGoal(p); b.t0 = G.elapsed; b.gs = undefined; b.pen = undefined;
     b.extra = orbEdges(p, g);
-    if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra, L.w); if (b.goal.bold && b.pen) b.pen = b.pen.map(v => v * .4); }
+    if (b.goal && b.goal.avoid && (L.ant || b.goal.race)) { const c0 = b.goal.race ? surfAt(g, x, y, false) : -1; b.pen = c0 >= 0 ? racePen(g, p, c0, b.goal.race) : dangerPen(g, b.goal.avoid, b.extra, L.w); if (b.goal.bold && b.pen) { const k = b.goal.rush ? .12 : .4; b.pen = b.rush > 1 ? undefined : b.pen.map(v => v * k); } }
   }
   boredom(p, g, x, y, b.goal);
   const goal = b.det ? { x: b.det.x, y: b.det.y } : b.goal;
@@ -446,7 +480,8 @@ export function botWalker(p, dt) {
         if (best) { startLocal(p, best); b.exitN = 0; return; }
         b.exitN = (b.exitN || 0) + 1;
       }
-      if ((b.exitN || 0) >= 3) {   // aucun saut trouvé : on se laisse tomber par le bord
+      b.rideT = b.rideR === mySup && G.elapsed - b.rideL < .3 ? b.rideT + G.elapsed - b.rideL : 0; b.rideR = mySup; b.rideL = G.elapsed;
+      if ((b.exitN || 0) >= 3 || (b.rush && b.rideT > .7)) {   // aucun saut trouvé : on se laisse tomber par le bord
         const o = mySup, cx = o.cx !== undefined ? o.cx : o.x + o.w / 2, tx = goal.x !== undefined ? goal.x : G.map.W / 2;
         b.dir = Math.sign(tx - cx) || 1; b.why = 'dropoff'; return;
       }

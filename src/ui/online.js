@@ -201,7 +201,7 @@ export function renderOnline() {
 // la partie en résumé, en bas à gauche
 function drawParty(s, md, mapId, bots, lvl, client) {
   $('ptMode').textContent = md.name; $('ptEdit').textContent = client ? 'La partie du chef' : 'Modifier la partie';
-  const t = md.time === 'neige' ? (s.snowT ? '3 min' : 'balade') : md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
+  const t = md.time === 'neige' ? (s.snowT ? `${s.snowT / 60} min` : 'balade') : md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
   $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
   $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : md.calm ? 'Bots : bientôt' : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
   drawMini($('ptCv'), md.id, mapId); renderRecords();

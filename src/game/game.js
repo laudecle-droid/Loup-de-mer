@@ -26,7 +26,7 @@ import { updatePlayer } from '../engine/player.js';
 let catchUp = 0;
 export function stepGame(dt) {
   G.simT = (G.simT || 0) + dt;   // horloge de la simulation (en ligne : datation des instantanés)
-  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); if (!G.reported) { G.reported = true; if (!G.mode.calm) reportStart(); } } }   // points : un seul ticket par partie, au premier départ (l'Épervier a un compte à rebours par manche)
+  if (G.state === 'countdown') { G.cd -= dt; if (G.cd <= 0) { G.state = 'play'; G.mode.onStart(); if (!G.reported) { G.reported = true; if (!(G.mode.free && G.mode.free())) reportStart(); } } }   // points : un seul ticket par partie, au premier départ (l'Épervier a un compte à rebours par manche)
   updateMovers(dt);
   updateCrumbles(dt);
   stepRot(dt);

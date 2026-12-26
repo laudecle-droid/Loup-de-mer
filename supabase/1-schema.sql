@@ -137,9 +137,11 @@ update public.league_settings set bar = bar - 'ep_nest' - 'ep_mult', v = 8 where
 update public.league_settings set solo_cap = greatest(solo_cap, 2000), daily_cap = greatest(daily_cap, 4000), v = 9 where v < 9;
 -- barème v10 (28.21) : Loup, 2 points par touche, et un malus progressif quand on reste loup trop longtemps
 update public.league_settings set bar = bar - 'loup_touch' - 'loup_long', v = 10 where v < 10;
+-- barème v11 (28.27) : les modes rapportent à peu près autant par minute de jeu (mesuré avec tools/bots/points.mjs) ; la Déneigeuse chronométrée devient un mode comme les autres
+update public.league_settings set bar = bar - 'ep_nest' - 'dr_div', mode_mult = mode_mult || '{"drapeau":1,"zone":0.7,"dropper":0.4,"deneige":1}', v = 11 where v < 11;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
-as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":3,"ep_all":10,"ep_nest":1.5,"ep_inc":0.5,"dr_div":2,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":3,"ep_all":10,"ep_nest":2.5,"ep_inc":0.5,"dr_div":4,"dr_flag":5,"dr_best":5,
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"dn_play":5,"dn_t":5,"dn_place":6,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -422,8 +424,9 @@ begin
       if tot > 0 then o := o || jsonb_build_array(jsonb_build_array('loup_long', (v3 - sec * 10 / n) / 10, -tot)); end if;
     end if;
   elsif md = 'epervier' then
+    -- les prises comptent pour tous les éperviers : celui du début, et les oiseaux attrapés qui chassent à leur tour
+    k := least(v1, n - 1); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_catch', k, k * (b->>'ep_catch')::numeric)); end if;
     if v2 = 1 then
-      k := least(v1, n - 1); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_catch', k, k * (b->>'ep_catch')::numeric)); end if;
       if v3 > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_all', v3, greatest(1, (b->>'ep_all')::numeric + 1 - v3))); end if;
     else
       k := least(v3, 10, sec / 3); tot := 0; for i in 1..k loop tot := tot + (b->>'ep_nest')::numeric + (b->>'ep_inc')::numeric * (i - 1); end loop;
@@ -442,6 +445,11 @@ begin
     -- le premier au fond prend presque tout, puis de moins en moins : la part de joueurs battus, au carré
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dp_top', place, round(pl * pl * (b->>'dp_top')::numeric, 1))); end if;
     if v1 = 1 then o := o || jsonb_build_array(jsonb_build_array('dp_end', 1, (b->>'dp_end')::numeric)); end if;
+  elsif md = 'deneige' then
+    -- chronométrée : la partie finie, puis les kilos (v1, au plus 20 par seconde : au-delà, personne n'y arrive), puis la place à plusieurs
+    if sec >= 50 then o := o || jsonb_build_array(jsonb_build_array('dn_play', 1, (b->>'dn_play')::numeric)); end if;
+    k := least(v1, sec * 20); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('dn_t', k, round(k * (b->>'dn_t')::numeric / 1000, 1))); end if;
+    if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dn_place', place, round(pl * (b->>'dn_place')::numeric, 1))); end if;
   elsif md = 'parcours' then
     -- v2 : souris (1) ou chat (0) ; v3 : secondes jouées, retenues si elles collent à la durée mesurée ici.
     -- Le chat part de 10 et perd 1 point toutes les 5 s ; la souris prise a gagné 1 point toutes les 5 s, et 10 si elle rentre avec la perle.
@@ -600,7 +608,7 @@ begin
     r := (select e from jsonb_array_elements(v_rows) e where (e->>0)::int = x.slot limit 1);
     select * into pr from public.profiles where id = x.user_id;
     if pr.id is null or pr.banned then v_why := 'banned';
-    elsif v_sec < (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) or (n < 2 and t.mode <> 'dropper') then v_why := 'short';
+    elsif v_sec < (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) or (n < 2 and t.mode not in ('dropper', 'deneige')) then v_why := 'short';
     elsif r is null then v_why := 'rows';
     elsif (select count(*) from public.ticket_players tp join public.tickets tt on tt.id = tp.ticket
            where tp.user_id = x.user_id and tt.done_at > now() - interval '1 hour' and coalesce(tp.pts, 0) > 0) >= s.hour_games then v_why := 'hour';
@@ -611,7 +619,8 @@ begin
       won := (r->>2) = '1' and n > 1;
       -- adversaires : un compte compte plein, un humain sans compte à moitié, un bot selon son niveau
       strength := (acc - 1) * s.human_w + guests * s.guest_w + t.bots * coalesce((s.bot_w->>t.level)::numeric, 0.5);
-      avg := case when n > 1 then round(strength / (n - 1), 2) else 0.2 end;   -- Dropper en solo : presque rien (1 point en arrivant au fond)
+      avg := case when n > 1 then round(strength / (n - 1), 2) else 0.5 end;   -- Dropper en solo : presque rien (1 point en arrivant au fond)
+      if t.mode = 'deneige' then avg := 1; end if;   -- on y joue contre la neige : la force des autres n'y change rien
       nbk := 1 + greatest(0, n - 2) * (bar->>'nb')::numeric;   -- plus on est nombreux, plus ça rapporte
       lines := public.ldm_score(t.mode, v_rows, r, n, v_sec, bar);
       select coalesce(sum((e->>2)::numeric), 0) into sub from jsonb_array_elements(lines) e;

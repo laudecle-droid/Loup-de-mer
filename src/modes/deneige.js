@@ -25,18 +25,19 @@ export const ModeDeneige = {
   id: 'deneige', name: 'Déneigeuse', exclu: 'Mode exclusif de Noël',
   desc: 'La neige ne s’arrête jamais de tomber sur la cour. Passe : ta pelle ramasse tout sur ton chemin. De temps en temps, quelqu’un a besoin de toi.',
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
-  calm: true,   // pour se détendre : ni bots, ni tournoi, ni points de ligue (pas encore), et c'est le joueur qui décide quand s'arrêter
+  calm: true,   // ni bots (pas encore), ni tournoi
+  free: () => !settings.snowT,   // balade : sans fin, le joueur décide quand s'arrêter, et les points se comptent au fil de l'eau
   rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. De temps en temps, une <b>mission</b> : l’objectif s’affiche en haut, à toi de chercher. De rares objets perdus valent de 1 à 5 points.',
   init() {
     const m = G.map; for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.spawns[i]), { kg: 0, dig: 0, found: 0, val: 0 }));
     G.fall = 0; G.pal = 0; G.note = ''; G.noteT = 0; G.sn = m.snow.map((s, k) => { const a = grand(0, 6), b = grand(0, 6); return Array.from({ length: s.n }, (_, i) => Math.round(s.cap * (.62 + .2 * Math.sin(i * .21 + a) + .1 * Math.sin(i * .67 + b)) + (k ? 0 : 1))); });
-    G.left = settings.snowT || 0; G.base = 0; initMissions(); if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().best || 0;
+    G.left = settings.snowT || 0; G.base = 0; initMissions(); if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().bests?.[settings.snowT] || 0;
   },
-  onStart() { G.banner = { text: G.left ? 'Trois minutes !' : 'À la pelle !', t: 1 }; },
+  onStart() { G.banner = { text: G.left ? `${['', 'Une minute', 'Deux minutes', 'Trois minutes'][G.left / 60]} !` : 'À la pelle !', t: 1 }; },
   canMove: () => true, canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
-    G.fall += FALL * (settings.snowT ? 1.6 : fallRate()) * dt; const S = G.map.snow;
+    G.fall += FALL * (settings.snowT ? 1.6 : fallRate()) * (1 + .45 * (G.players.length - 1)) * dt; const S = G.map.snow;
     for (const p of G.players) {
       p.dig = Math.max(0, p.dig - dt * 5); if (!p.onGround || p.fox > 0 || Math.abs(p.mvx) < 30) continue;
       const d = Math.sign(p.mvx), x = p.x + PW / 2, a = Math.min(x + d * 4, x + d * 34), b = Math.max(x + d * 4, x + d * 34), foot = p.y + PH; let got = 0;
@@ -59,7 +60,7 @@ export const ModeDeneige = {
   results() {
     const arr = [...G.players].sort((a, b) => b.kg - a.kg), one = arr.length === 1, k = p => Math.round(p.kg), win = arr.filter(p => k(p) === k(arr[0])), now = arr[0].kg - (G.base || 0), miss = G.w.done ? `${G.w.done} mission${G.w.done > 1 ? 's' : ''} · ` : '';
     let sub = `${miss}${fmtFloor(G.elapsed)} de pelle. La neige, elle, continue de tomber…`; if (one && G.base) sub = `${miss}${fmtFloor(G.elapsed)} de pelle · ${kgTxt(arr[0].kg)} en tout. Ta cour t’attend comme tu la laisses.`;
-    if (settings.snowT) { sub = 'En trois minutes'; if (one) { if (G.recOld === undefined) G.recOld = snowBest(k(arr[0])); sub = k(arr[0]) > G.recOld ? (G.recOld ? `Nouveau record ! L’ancien : ${kgTxt(G.recOld)}` : 'Ton premier record !') : `Ton record : ${kgTxt(G.recOld)}`; } }
+    if (settings.snowT) { sub = `En ${['', 'une minute', 'deux minutes', 'trois minutes'][settings.snowT / 60]}`; if (one) { if (G.recOld === undefined) G.recOld = snowBest(settings.snowT, k(arr[0])); sub = k(arr[0]) > G.recOld ? (G.recOld ? `Nouveau record ! L’ancien : ${kgTxt(G.recOld)}` : 'Ton premier record !') : `Ton record : ${kgTxt(G.recOld)}`; } }
     else if (alone()) keepYard();
     return { winners: win, title: one ? `${kgTxt(now)} de neige !` : `${arr[0].name} a le plus pelleté !`, color: arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg), tag: p.found ? `${p.found} objet${p.found > 1 ? 's' : ''}` : '' })) };
   },
