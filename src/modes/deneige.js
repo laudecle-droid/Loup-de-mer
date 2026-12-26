@@ -1,15 +1,14 @@
 import { G, settings } from '../core/state.js';
-import { MIS, bury, dig, drawFind, initMissions, missionText, say, stepFinds, stepMissions } from './deneige-missions.js';
+import { MIS, dig, initMissions, say, stepMissions } from './deneige-missions.js';
 import { NET } from '../net/session.js';
 import { PH, PLAYER_DEFS, PW, RUN, U } from '../core/config.js';
 import { STEP_X, drawSnow, snowH } from '../maps/cour.js';
 import { T } from '../game/loop.js';
 import { addPart } from '../engine/fx.js';
-import { arrows, drawDark, drawFly, drawFox, drawHidden, drawLife, drawPlow, drawSleigh, drawSlide, drawStorm, drawTracks } from './deneige-vie.js';
+import { arrows, drawDark, drawFly, drawFox, drawLife, drawMission, drawPlow, drawSleigh, drawSlide, drawStorm, drawTarget, drawTracks } from './deneige-vie.js';
 import { chipsBasic, respawnAt } from './common.js';
-import { drawNewFind } from '../ui/carnet.js';
 import { endGame } from '../game/game.js';
-import { evText, fallRate, initEvents, stepEvents } from './deneige-events.js';
+import { fallRate, kgRate, stepEvents } from './deneige-events.js';
 import { fmtCeil, fmtFloor } from '../core/util.js';
 import { gint, grand } from '../core/rng.js';
 import { newPlayer } from '../engine/player.js';
@@ -18,27 +17,26 @@ import { saveYard, snowBest, snowBook } from '../core/storage.js';
    DÉNEIGEUSE — mode exclusif de Noël : la neige qui monte, la pelle, les kilos. Objets cachés et missions : deneige-missions.js.
    G.fall : neige tombée depuis le début ; G.sn[k][i] : retard de la colonne i de la surface k sur cette neige (seules les colonnes pelletées changent).
    ========================================================= */
-const FALL = .74, DIG = 190, KG = 1 / 260;   // px de neige par seconde ; px enlevés par seconde sous la pelle ; px² -> kg
+const FALL = 1.5, DIG = 190, KG = 1 / 260;   // px de neige par seconde ; px enlevés par seconde sous la pelle ; px² -> kg
 const STEPS = [[60, 'un bonhomme de neige'], [150, 'un renne'], [320, 'un ours polaire'], [650, 'un traîneau chargé'], [1100, 'une voiture'], [2500, 'un orque'], [5000, 'un éléphant'], [12000, 'un camion'], [30000, 'une baleine']];
 export const kgTxt = v => v >= 1000 ? `${(v / 1000).toFixed(v < 1e4 ? 2 : 1).replace('.', ',')} t` : `${Math.floor(v)} kg`;
 const all = () => G.players.reduce((a, p) => a + p.kg, 0);
 export const ModeDeneige = {
   id: 'deneige', name: 'Déneigeuse', exclu: 'Mode exclusif de Noël',
-  desc: 'La neige ne s’arrête jamais de tomber sur la cour. Passe : ta pelle ramasse tout sur ton chemin, et découvre ce qui s’y cache.',
+  desc: 'La neige ne s’arrête jamais de tomber sur la cour. Passe : ta pelle ramasse tout sur ton chemin. De temps en temps, quelqu’un a besoin de toi.',
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
   calm: true,   // pour se détendre : ni bots, ni tournoi, ni points de ligue (pas encore), et c'est le joueur qui décide quand s'arrêter
-  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. Un éclat dans la neige ? Quelque chose y est enfoui. De temps en temps, une <b>mission</b> : suis les lueurs dorées.',
+  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. De temps en temps, une <b>mission</b> : l’objectif s’affiche en haut, la flèche dorée montre où aller.',
   init() {
     const m = G.map; for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.spawns[i]), { kg: 0, dig: 0 }));
     G.fall = 0; G.pal = 0; G.note = ''; G.noteT = 0; G.sn = m.snow.map((s, k) => { const a = grand(0, 6), b = grand(0, 6); return Array.from({ length: s.n }, (_, i) => Math.round(s.cap * (.62 + .2 * Math.sin(i * .21 + a) + .1 * Math.sin(i * .67 + b)) + (k ? 0 : 1))); });
-    G.left = settings.snowT || 0; G.base = 0; initMissions(); initEvents();
-    if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().best || 0;
+    G.left = settings.snowT || 0; G.base = 0; initMissions(); if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().best || 0;
   },
   onStart() { G.banner = { text: G.left ? 'Trois minutes !' : 'À la pelle !', t: 1 }; },
   canMove: () => true, canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
-    G.fall += FALL * (G.left ? 2.6 : fallRate()) * dt; const S = G.map.snow;
+    G.fall += FALL * (settings.snowT ? 1.6 : fallRate()) * dt; const S = G.map.snow;
     for (const p of G.players) {
       p.dig = Math.max(0, p.dig - dt * 5); if (!p.onGround || p.fox > 0 || Math.abs(p.mvx) < 30) continue;
       const d = Math.sign(p.mvx), x = p.x + PW / 2, a = Math.min(x + d * 4, x + d * 34), b = Math.max(x + d * 4, x + d * 34), foot = p.y + PH; let got = 0;
@@ -47,38 +45,38 @@ export const ModeDeneige = {
         for (let i = Math.max(0, Math.floor((a - s.x1) / w)); i <= Math.min(s.n - 1, Math.floor((b - s.x1) / w)); i++) { const h = snowH(s, G.sn[k][i]); if (h < .8) continue; const c = Math.min(h, DIG * dt); G.sn[k][i] = Math.round((h - c - G.fall) * 100) / 100; got += c * w; }
         dig(p, k, Math.max(0, Math.floor((a - s.x1) / w)), Math.min(s.n - 1, Math.floor((b - s.x1) / w)));
       });
-      if (got > .5) { p.kg += got * KG; p.dig = Math.min(1, p.dig + got * .02); if (Math.random() < dt * 34) for (let i = 0; i < 2; i++) addPart({ kind: 'spark', x: x + d * 34, y: foot - 14 - Math.random() * 12, vx: -d * (10 + Math.random() * 120), vy: -120 - Math.random() * 130, life: 0, max: .35 + Math.random() * .35, r: 2 + Math.random() * 2.6, col: '#fff' }); }
+      if (got > .5) { p.kg += got * KG * kgRate(); p.dig = Math.min(1, p.dig + got * .02); if (Math.random() < dt * 34) for (let i = 0; i < 2; i++) addPart({ kind: 'spark', x: x + d * 34, y: foot - 14 - Math.random() * 12, vx: -d * (10 + Math.random() * 120), vy: -120 - Math.random() * 130, life: 0, max: .35 + Math.random() * .35, r: 2 + Math.random() * 2.6, col: '#fff' }); }
     }
-    if (settings.snowT) { stepFinds(dt); G.left = Math.max(0, G.left - dt); if (!G.left) { G.noteT = 0; endGame('Pelles levées !'); return; } } else { stepMissions(dt); stepEvents(dt); if (alone() && (G.saveT = (G.saveT || 0) + dt) > 5) { G.saveT = 0; keepYard(); } }
+    if (settings.snowT) { G.left = Math.max(0, G.left - dt); if (!G.left) { G.noteT = 0; endGame('Pelles levées !'); return; } } else { stepMissions(dt); stepEvents(dt); if (alone() && (G.saveT = (G.saveT || 0) + dt) > 5) { G.saveT = 0; keepYard(); } }
     const t = all(); while (G.pal < STEPS.length && t >= STEPS[G.pal][0]) { say(`${kgTxt(STEPS[G.pal][0])} : le poids d’${STEPS[G.pal][1]} !`, 4); G.pal++; }   // en haut, sans barrer l'écran : le mode est fait pour se détendre
     G.noteT = Math.max(0, (G.noteT || 0) - dt);
   },
   isWolf: () => false,
   cdText: () => ['Déneigeuse', '#fff'],
-  center: () => { const n = STEPS[G.pal]; if (settings.snowT) return { text: fmtCeil(G.left), low: G.left < 10, sub: G.noteT > 0 ? G.note : `${kgTxt(all())}${G.rec && G.players.length === 1 ? ` · record ${kgTxt(G.rec)}` : ''}` }; return { text: kgTxt(all()), sub: G.noteT > 0 ? G.note : evText() ? evText() : G.mis ? missionText() : n ? `Prochain palier : ${n[1]} (${kgTxt(n[0])})` : '' }; },
+  center: () => { const n = STEPS[G.pal]; if (settings.snowT) return { text: fmtCeil(G.left), low: G.left < 10, sub: G.noteT > 0 ? G.note : `${kgTxt(all())}${G.rec && G.players.length === 1 ? ` · record ${kgTxt(G.rec)}` : ''}` }; return { text: kgTxt(all()), sub: G.mis || G.win || (G.ev && G.ev.t < 5) ? '' : G.noteT > 0 ? G.note : n ? `Prochain palier : ${n[1]} (${kgTxt(n[0])})` : '' }; },
   chips: () => G.players.length > 1 ? chipsBasic(p => ({ val: kgTxt(p.kg) })) : [],
-  stats: p => [Math.round(p.kg), p.got.length, G.w.done],
+  stats: p => [Math.round(p.kg), 0, G.w.done],
   results() {
     const arr = [...G.players].sort((a, b) => b.kg - a.kg), one = arr.length === 1, k = p => Math.round(p.kg), win = arr.filter(p => k(p) === k(arr[0])), now = arr[0].kg - (G.base || 0), miss = G.w.done ? `${G.w.done} mission${G.w.done > 1 ? 's' : ''} · ` : '';
     let sub = `${miss}${fmtFloor(G.elapsed)} de pelle. La neige, elle, continue de tomber…`; if (one && G.base) sub = `${miss}${fmtFloor(G.elapsed)} de pelle · ${kgTxt(arr[0].kg)} en tout. Ta cour t’attend comme tu la laisses.`;
     if (settings.snowT) { sub = 'En trois minutes'; if (one) { if (G.recOld === undefined) G.recOld = snowBest(k(arr[0])); sub = k(arr[0]) > G.recOld ? (G.recOld ? `Nouveau record ! L’ancien : ${kgTxt(G.recOld)}` : 'Ton premier record !') : `Ton record : ${kgTxt(G.recOld)}`; } }
     else if (alone()) keepYard();
-    return { winners: win, title: one ? `${kgTxt(now)} de neige !` : `${arr[0].name} a le plus pelleté !`, color: arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg), tag: p.got.length ? `${p.got.length} trouvaille${p.got.length > 1 ? 's' : ''}` : '' })) };
+    return { winners: win, title: one ? `${kgTxt(now)} de neige !` : `${arr[0].name} a le plus pelleté !`, color: arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg) })) };
   },
   drawBehind(c) { drawPlow(c); drawSleigh(c); },
-  drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); drawHidden(c); },
+  drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); },
   // par-dessus les joueurs : la pelle, puis un filet de neige où l'on s'enfonce
-  drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawSnow(c, true); drawSlide(c); drawFly(c); },
-  drawScreen(c) { drawDark(c); drawStorm(c); arrows(c); drawNewFind(c); },
+  drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawSnow(c, true); drawSlide(c); drawFly(c); drawTarget(c); },
+  drawScreen(c) { drawDark(c); drawStorm(c); arrows(c); drawMission(c); },
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil
 const alone = () => G.players.length === 1 && !G.net && !settings.snowT && !settings.demo && !NET.watch;
-export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, tree: 5 }, todo: G.mis ? [...G.todo, G.mis.k] : G.todo, nuit: G.nuit }); }
+export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, tree: 3 }, todo: G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
 function restoreYard() {
   const y = snowBook().cour, S = G.map.snow; if (!y || y.v !== 1 || !Array.isArray(y.sn) || y.sn.length !== S.length || y.sn.some((l, k) => !Array.isArray(l) || l.length !== S[k].n)) return;
   const more = Math.min(16, Math.max(0, Date.now() - y.at) / 6e5);   // il a un peu neigé pendant l'absence
-  G.sn = y.sn.map((l, k) => l.map(v => Math.min(S[k].cap, Math.max(0, +v || 0) + more))); G.players[0].kg = G.base = Math.max(0, +y.kg || 0); G.pal = Math.min(STEPS.length, Math.max(0, y.pal | 0)); G.todo = (Array.isArray(y.todo) ? y.todo : []).filter(k => MIS[k]); G.nuit = y.nuit | 0;
-  const w = y.w || {}; Object.assign(G.w, { snow: [0, 1, 2].map(i => w.snow && w.snow[i] ? 1 : 0), birds: w.birds ? 1 : 0, post: w.post ? 1 : 0, cat: w.cat === 3 ? 3 : 0 }); G.hid = []; for (let i = 0; i < 8; i++) bury(drawFind(false), 0);
+  G.sn = y.sn.map((l, k) => l.map(v => Math.min(S[k].cap, Math.max(0, +v || 0) + more))); G.players[0].kg = G.base = Math.max(0, +y.kg || 0); G.pal = Math.min(STEPS.length, Math.max(0, y.pal | 0)); G.todo = (Array.isArray(y.todo) ? y.todo : []).filter(k => MIS[k] && !MIS[k].big);
+  const w = y.w || {}; Object.assign(G.w, { snow: [0, 1, 2].map(i => w.snow && w.snow[i] ? 1 : 0), birds: w.birds ? 1 : 0, post: w.post ? 1 : 0, cat: w.cat === 3 ? 3 : 0 });
 }
 // la pelle, tenue à deux mains : lame au ras du sol en marchant, posée sur l'épaule en l'air
 export function shovel(c, p) {

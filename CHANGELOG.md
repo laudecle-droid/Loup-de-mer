@@ -1,11 +1,20 @@
 # Historique des versions
 
-## 28.25 — Déneigeuse : la nuit s'anime
-- **Petites surprises**, une par minute environ : le toit se décharge, un oiseau laisse des traces jusqu'à une trouvaille, le chasse-neige repousse la neige dans la cour, un renard emprunte une pelle deux secondes (on peut sauter par-dessus).
-- **Grands moments**, toutes les six à sept minutes : la tempête, la **coupure de courant** (à la lanterne, trois fusibles à retrouver), l'aurore (trouvailles plus rares), le Père Noël qui sème des cadeaux. Jamais deux fois le même de suite.
-- **Balade** : seul, la cour, les missions faites et les kilos sont gardés d'une visite à l'autre, sur l'appareil. Un bilan dit ce qui a été ramassé cette fois et en tout.
+## 28.26 — Déneigeuse : la nuit s'anime
+- **Un rythme calme** : une mission, une pause, une surprise, une pause… jamais deux choses en même temps. La même carte, en haut, dit ce qui arrive.
+- **Surprises** : le toit se décharge, le chasse-neige repousse la neige dans la cour, un renard emprunte une pelle deux secondes (on peut sauter par-dessus).
+- **Grands moments** : la tempête, la **coupure de courant** (à la lanterne, trois fusibles à retrouver), l'aurore (chaque kilo compte double), le Père Noël qui perd trois cadeaux. Les quatre passent avant qu'un seul revienne.
+- **Nouvelle mission** : suivre les traces d'un oiseau jusqu'à un cadeau.
+- **Balade** : seul, la cour, les missions faites et les kilos sont gardés d'une visite à l'autre, sur l'appareil.
 - **Trois minutes** : contre la montre, seul avec son record, ou à plusieurs. Se choisit dans « La partie », à « Façon ».
-- Une mission que personne ne fait s'en va au bout de quatre minutes et revient plus tard.
+
+## 28.25 — Déneigeuse : une mission à la fois, un objectif clair
+- **Plus de carnet ni d'objets au hasard** : sous la neige, il n'y a plus que ce que la mission demande, et un seul objet à la fois.
+- **Objectif toujours affiché** : une grande carte annonce la mission (« Habille le bonhomme de neige · Trouve sa carotte »), puis reste en petit en haut. Une bulle montre l'objet cherché à l'endroit exact ; hors de l'écran, la même image au bord indique le côté.
+- **Des pauses** : 50 à 70 s de pelle tranquille entre deux missions. Une mission réussie offre 40 kg.
+- **Nouvelle mission** : décrocher le cerf-volant coincé dans le grand arbre (huit missions en tout).
+- **Neige** : elle monte deux fois plus vite.
+- **Cour** : un grand tas de bûches irrégulières, calées les unes contre les autres ; un bonhomme de neige souriant, qui salue.
 
 ## 28.24 — Déneigeuse : ce qui se cache sous la neige
 - **Objets cachés** : vingt objets dessinés à la main, du gros bouton à l'étoile tombée du ciel. Un éclat blanc trahit leur place ; chacun entre dans le **carnet**, gardé sur l'appareil (Pause, ou l'écran de fin).

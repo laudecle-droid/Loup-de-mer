@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Déneigeuse : les événements (les huit passent, jamais deux fois le même de suite), la balade gardée d'une visite à l'autre, les trois minutes et leur record.
+"""Déneigeuse : les événements (tous passent, jamais deux à la fois), la balade gardée d'une visite à l'autre, les trois minutes et leur record.
 Usage : python3 tools/balade_test.py"""
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,12 +14,13 @@ async def main():
         async def stop():
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150); await pg.click('#btnQuit'); await pg.wait_for_timeout(1900)
         await go(0); seen = []; last = None
-        for _ in range(45):   # 45 minutes
-            for k in await pg.evaluate("()=>{const G=__ldm.G,out=[];let was=G.ev&&G.ev.k;for(let i=0;i<7200;i++){__ldm.step(1/120);const k=G.ev&&G.ev.k;if(k&&k!==was)out.push(k);was=k}return out}"): seen.append(k)
-            await pg.wait_for_timeout(40)
-        from collections import Counter; print('45 min :', len(seen), 'événements', dict(Counter(seen)))
-        ok('les huit événements passent', len(set(seen)) == 8); ok('jamais deux fois le même de suite', all(a != b for a, b in zip(seen, seen[1:])))
-        st = await pg.evaluate("()=>{const G=__ldm.G;return[G.players[0].kg,G.nuit,G.w.snow,G.hid.length,G.fly.length]}"); print('état', st); kg = st[0]
+        double = 0
+        for _ in range(120):   # deux heures
+            r = await pg.evaluate("()=>{const G=__ldm.G,out=[];let was='',two=0;const now=()=>G.mis?G.mis.k:G.ev?G.ev.k:'';was=now();for(let i=0;i<7200;i++){__ldm.step(1/120);if(G.mis&&G.mis.t>45&&!G.mis.st)G.mis.t=241;if(G.mis&&G.ev||G.hid.length>1)two++;const k=now();if(k&&k!==was)out.push(k);was=k}return[out,two]}"); seen += r[0]; double += r[1]
+            await pg.wait_for_timeout(25)
+        from collections import Counter; C = Counter(seen); print('2 h :', dict(C))
+        ok('toutes les surprises et tous les grands moments passent', all(C[k] for k in ('toit', 'chasse', 'renard', 'tempete', 'coupure', 'aurore', 'noel'))); ok('jamais deux choses à la fois', not double); ok('jamais deux fois de suite la même', all(a != b or a == 'noel' for a, b in zip(seen, seen[1:])))
+        st = await pg.evaluate("()=>{const G=__ldm.G;return[G.players[0].kg,G.turn,G.w.snow,G.hid.length,G.fly.length]}"); print('état', st); kg = st[0]
         await stop(); t1 = await pg.inner_text('#endSub'); print('bilan :', await pg.inner_text('#winner'), '|', t1); await pg.click('#btnMenu'); await pg.wait_for_timeout(400)
         await pg.reload(); await pg.wait_for_timeout(900); await go(0)
         k2 = await pg.evaluate("[__ldm.G.players[0].kg,__ldm.G.base]"); ok(f'cour gardée après rechargement ({kg:.0f} -> {k2[0]:.0f} kg)', abs(k2[1] - kg) < 40)

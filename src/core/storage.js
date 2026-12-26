@@ -67,9 +67,8 @@ export function recordGame(r) {
 export function stats() { return load().stats; }
 // (pas « history » : ce nom est celui de l'historique du navigateur, et fix-imports les confondait)
 export function playHistory() { return load().history; }
-// Déneigeuse : le carnet des trouvailles (objet -> combien de fois). Rend vrai si c'est la première fois
-export function snowBook() { const d = load(); return d.neige || (d.neige = { obj: {} }); }
-export function snowFound(o) { const b = snowBook(), first = !b.obj[o]; b.obj[o] = (b.obj[o] || 0) + 1; persist(); return first; }
+// Déneigeuse : ce qui est gardé sur l'appareil
+export function snowBook() { const d = load(); return d.neige || (d.neige = {}); }
 // la cour comme on l'a laissée (balade, seul) et le record des trois minutes
 export function saveYard(y) { snowBook().cour = y; persist(); }
 export function snowBest(kg) { const b = snowBook(), old = b.best || 0; if (kg > old) { b.best = kg; persist(); } return old; }
