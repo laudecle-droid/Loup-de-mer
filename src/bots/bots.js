@@ -11,7 +11,7 @@ import { ModeZone, ZONE_MAX, zoneRadius } from '../modes/zone.js';
 import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { TAB, cellOf, choices, wantTable } from './pursuit.js';
 import { botDropper } from './dropper.js';
-import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal } from './local.js';
+import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal, tired } from './local.js';
 import { chaseMove, escapeMove } from './chase.js';
 import { clamp } from '../core/util.js';
 import { idleFor, makeController } from '../input/index.js';
@@ -429,8 +429,7 @@ export function botWalker(p, dt) {
   if (G.mode === ModeDrapeau) { const h = G.flag.carrier === p; if (h && !b.flag) Object.assign(b, { state: 'walk', edge: null, goal: null, gs: undefined, runup: false, t: 0, hN: 0 }); b.flag = h; }
   if (G.map.nooks && leaveNook(p, b, dt)) return;
   if (reflex(p, b, L)) return;
-  if (L.w.hu && lookChase(p, b, dt)) return;
-  if (L.w.ev && lookEscape(p, b)) return;
+  if (!tired() && (L.w.hu && lookChase(p, b, dt) || L.w.ev && lookEscape(p, b))) return;
   // saut calculé par simulation (plateformes mobiles, saut sur la tête)
   if (b.state === 'lexec') {
     const r = scriptStep(b.sc, p, dt); b.why = 'local';

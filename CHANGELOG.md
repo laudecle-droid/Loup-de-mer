@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.45 — Drapeau plus fluide, sapin de la Neige
+- **Bots** : au Drapeau, leur réflexion prenait jusqu'à 50 ms par image sur un téléphone. Une trajectoire qui ne peut plus gagner n'est plus calculée jusqu'au bout (mêmes choix, vérifiés un à un), et le temps de réflexion est plafonné à chaque image.
+- **La Neige** : on ne bute plus sur le petit sapin en montant la rampe à pied. Retomber dessus fait toujours rebondir.
+
 ## 28.44 — Plus fluide sur téléphone
 - **Qualité automatique** : si l'appareil ne suit pas, l'image de jeu est calculée un peu moins fine et reste fluide (tous les modes). Si baisser n'aide pas, on remet comme avant.
 - **Déneigeuse allégée** : halos lumineux calculés une fois par couleur, neige calculée une fois par image et seulement si elle se voit, tempête et aurore bien moins coûteuses.

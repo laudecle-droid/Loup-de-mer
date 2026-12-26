@@ -104,7 +104,7 @@ export function moveX(p, dx) {
     if (!blocks(p, s) || !hitR(p.x, p.y, s)) continue;
     const lift = p.y + PH - s.y;
     const vert = s.kind === 'wall' || s.kind === 'gate';
-    const maxLift = vert ? -1 : (p.onGround ? STEP_UP : (p.vy > -60 ? LEDGE : -1));
+    const maxLift = vert ? -1 : (p.onGround ? s.step || STEP_UP : (p.vy > -60 ? LEDGE : -1));
     if (lift > 0 && lift <= maxLift && free(p, p.x, s.y - PH)) { p.y = s.y - PH; if (!p.onGround) { p.onGround = true; p.vy = 0; } p.ground = { s }; continue; }
     p.x = (p.x + PW / 2 < s.x + s.w / 2) ? s.x - PW : s.x + s.w;
     p.launchT = 0;

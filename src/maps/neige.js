@@ -59,7 +59,8 @@ export function mapNeige() {
   bois(11.3, 5.5, 12.05, 5); bois(13.95, 5, 14.7, 5.5);            // bois du bas
   bois(11.75, 6.5, 12.5, 6); bois(13.5, 6, 14.25, 6.5);            // bois du haut ; de celui de droite on saute sur l'étoile
   P(m, 14.75, 16, 4, 'snow');                                      // corniche de droite
-  addS(m, { x: 11.0 * U, y: L(2) - 14, w: 0.27 * U, h: 14, kind: 'bounce', mat: 'xmastree', power: 3.85 * U, dyn: true });   // le sapin = tremplin (on retombe sur le bois du bas)
+  addS(m, { x: 11.0 * U, y: L(2) - 14, w: 0.27 * U, h: 14, kind: 'bounce', mat: 'xmastree', step: 30, power: 3.85 * U, dyn: true });   // step : on l'enjambe en marchant, même depuis la rampe où les pieds sont plus bas   // le sapin = tremplin (on retombe sur le bois du bas)
+  m.solids.unshift(m.solids.pop());   // en tête : on enjambe le sapin d'abord, sinon c'est le bord du socle, juste derrière, qui arrêtait la marche
   // ---------- l'étoile (sens inverse des aiguilles) : son côté droit monte depuis le bois du haut à droite,
   // et du haut de l'étoile on saute sur le sommet ----------
   m.rot = { shape: 'star', n: 5, cx: 13.45 * U, cy: L(7.75), rOut: 0.8 * U, rIn: 0.38 * U, tip: 12, w: -0.5, ang: 0 };

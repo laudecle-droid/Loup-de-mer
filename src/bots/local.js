@@ -22,11 +22,14 @@ export function scriptStep(sc, q, dt) {   // même pilotage dans la simulation e
   return { dir: (sc.pl[2] >= 0 && sc.tau >= sc.pl[2]) ? sc.pl[3] : sc.pl[0] };
 }
 
-export function dynSim(p, sc0, maxT, onTick) {
+// Temps de réflexion permis par image affichée, tous bots confondus : au-delà, les coups d'œil attendent l'image suivante. Le jeu reste fluide sur un appareil lent.
+let spent = 0; const ALLOW = 4; export const newFrame = () => { spent = 0; }, tired = () => spent > ALLOW;
+export function dynSim(...a) { const t = performance.now(); try { return simulate(...a); } finally { spent += performance.now() - t; } }
+function simulate(p, sc0, maxT, onTick) {
   const saveG = G;
   const clones = new Map();
   const movers = (saveG.movers || []).map(o => { const c = Object.assign({}, o); clones.set(o, c); return c; });
-  const solids = saveG.solids.map(s => clones.get(s) || s);
+  const far = 420 * maxT + 90, solids = []; for (const s of saveG.solids) if (clones.has(s)) solids.push(clones.get(s)); else if (s.x < p.x + far && s.x + (s.w || 0) > p.x - far || s.x === undefined) solids.push(s);   // ce qu'il ne peut pas atteindre d'ici là ne compte pas
   let rot = null;
   if (saveG.rot) { rot = Object.assign({}, saveG.rot); rot.verts = saveG.rot.verts.map(v => v.slice()); clones.set(saveG.rot, rot); }
   const md = saveG.mode;
@@ -154,7 +157,7 @@ export function pounceSearch(p, q, air, w) {
 export function startLocal(p, best) { const b = p.bot; b.state = 'lexec'; b.sc = Object.assign({}, best.sc, { phase: 0, tau: 0, air: false }); b.edge = null; b.runup = false; }
 
 export function canSearch(p) {   // une recherche à la fois, et pas trop souvent
-  const b = p.bot;
+  const b = p.bot; if (tired()) return false;
   if (G.elapsed < b.lsT || (G.lsAt !== undefined && G.elapsed - G.lsAt < 0.03 && G.elapsed >= G.lsAt)) return false;
   G.lsAt = G.elapsed; b.lsT = G.elapsed + b.lvl.ls * (0.8 + Math.random() * 0.4); return true;
 }

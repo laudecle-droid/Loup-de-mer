@@ -30,13 +30,14 @@ export function chaseMove(p, q, dt, stay, stomp) {
     const gs = surfAt(g, qx + PW / 2, qy + PH, true); if (gs < 0) return 2; if (gs === s) return Math.abs(qx + PW / 2 - r.x) / 240;
     const n = navPlan(g, s, r.x, gs, qx + PW / 2, { ban: b.ban }); return n.edge ? n.cost : 6;
   };
+  // au-delà de ce temps, une trajectoire ne peut plus être la meilleure (ni battre le chemin déjà prévu) : on cesse de la calculer. Même choix, bien moins de travail
+  let bc = stay !== undefined ? stay - w.hM + 1e-6 : 1e9;
   const one = pl => {
-    const r = dynSim(p, { xs: x, dA: 0, pl }, pl[1] || air ? w.hH : .3, (h, t) => { const [qx, qy] = at(t); if (stomp) return h.vy > 120 && Math.abs(h.x - qx) < PW - 3 && h.y < qy && qy - h.y < PH && qy - h.y > PH * .45 ? t : null; return Math.abs(h.x - qx) < reach && Math.abs(h.y - qy) < high ? t : null; });
-    if (r.hit !== undefined) return r.hit - w.hW; if (r.y > G.map.fallY) return 9; return r.t + left(r, r.t);
+    const r = dynSim(p, { xs: x, dA: 0, pl }, pl[1] || air ? w.hH : .3, (h, t) => { const [qx, qy] = at(t); if (t + Math.max(0, Math.abs(h.x - qx) - reach) / 620 > bc + w.hW) return -1; if (stomp) return h.vy > 120 && Math.abs(h.x - qx) < PW - 3 && h.y < qy && qy - h.y < PH && qy - h.y > PH * .45 ? t : null; return Math.abs(h.x - qx) < reach && Math.abs(h.y - qy) < high ? t : null; });
+    if (r.hit === -1) return 1e9; if (r.hit !== undefined) return r.hit - w.hW; if (r.y > G.map.fallY) return 9; return r.t + left(r, r.t);
   };
-  let best = null, bc = 1e9; for (const pl of (air ? AIR : GROUND)(d)) { const c = one(pl); if (c < bc) { bc = c; best = pl; } }
+  let best = null; for (const pl of (air ? AIR : GROUND)(d)) { const c = one(pl); if (c < bc) { bc = c; best = pl; } }
   if (!best) return false;
-  if (stay !== undefined && bc > stay - w.hM) return false;   // le chemin déjà prévu est aussi bon
   startLocal(p, { sc: { xs: x, dA: 0, pl: best } }); if (air) { b.sc.phase = 1; b.sc.air = true; } b.why = 'vue'; return true;
 }
 // Fuite « à vue » : serré de près, au sol comme en l'air, il essaie ses trajectoires contre un poursuivant qui court sur lui, et garde celle qui

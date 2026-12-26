@@ -3,6 +3,7 @@ import { NET, clientFrame, hostTick, isClient, withMyOffset } from '../net/sessi
 import { STEP } from '../core/config.js';
 import { drawDebug } from '../ui/debug.js';
 import { gameSounds } from './sounds.js';
+import { newFrame } from '../bots/local.js';
 import { padUiTick } from '../ui/menu.js';
 import { qualityTick } from '../render/canvas.js';
 import { render, renderIdle } from '../render/renderer.js';
@@ -68,7 +69,7 @@ let lastFrame = 0, prevNow = 0;
 export function frame(now) { try { oneFrame(now); } finally { requestAnimationFrame(frame); } }
 function oneFrame(now) {
   lastFrame = performance.now();
-  if (G && G.state === 'play') qualityTick(now - prevNow); prevNow = now;
+  newFrame(); if (G && G.state === 'play') qualityTick(now - prevNow); prevNow = now;
   const dt = advance(now);
   const t1 = performance.now();
   if (G && G.state !== 'pause') updateFx(dt);

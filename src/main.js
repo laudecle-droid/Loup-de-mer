@@ -35,6 +35,7 @@ import { initSeason } from './account/season.js';
 import { initSeasonUI } from './ui/season.js';
 import { initSeats } from './account/seats.js';
 import { initTouch } from './input/touch.js';
+import { newFrame } from './bots/local.js';
 import { newPlayer, placeAt, updatePlayer } from './engine/player.js';
 import { onResize } from './core/util.js';
 import { render } from './render/renderer.js';
@@ -51,7 +52,7 @@ export function boot() {
   show('scrOnline');   // l'accueil : le salon
   requestAnimationFrame(frame);
   window.__tour = () => TOUR;   // tests : le tournoi en cours
-  window.__ldm = { get G() { return G; }, get ACC() { return ACC; }, settings, startGame, endGame, openAdmin, salonChanged: () => menuHooks.changed(), held, get perf() { return perf; }, get NET() { return NET; }, MAP_BUILDERS, sim, cam, step: dt => stepGame(dt), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
+  window.__ldm = { get G() { return G; }, get ACC() { return ACC; }, settings, startGame, endGame, openAdmin, salonChanged: () => menuHooks.changed(), held, get perf() { return perf; }, get NET() { return NET; }, MAP_BUILDERS, sim, cam, step: dt => (newFrame(), stepGame(dt)), get fps() { return fpsAvg; }, MODES, consts: { JUMP_V, PW, PH }, BOT_PLANS, get NAV() { return NAV; }, botGoal: p => botGoal(p), hazardHits, hazardShape, botDropper, placeAt, updatePlayer, surfaceAt, BOT_LVL, render: () => render(),
     freeAt(m, x, y) { const sG = G; setG({ map: m, solids: m.solids, players: [], mode: { canMove: () => true } }); const q = newPlayer(PLAYER_DEFS[0], { x: x + PW / 2, y: y + PH }); const r = free(q, x, y); setG(sG); return r; } };
 }
 
