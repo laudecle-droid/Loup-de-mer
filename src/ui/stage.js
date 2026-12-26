@@ -46,10 +46,10 @@ const SIDE = [0, -1, 1, -2, 2, -3];
 let free = null, freeT = 0;
 function freeSpace(H, now) {
   if (free && now - freeT < .5 && free.H === H) return free; freeT = now; const box = cv.getBoundingClientRect(), k = H / (box.height || H); let top = H * .1, bot = H;
-  for (const e of cv.parentElement.querySelectorAll((box.height > 480 ? '.dock .qChip, ' : '') + '.dock .party, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .une' : ', .crowd .une'))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
+  for (const e of cv.parentElement.querySelectorAll((box.height > 480 ? '.dock .qChip, ' : '') + '.dock .party, .dock .carou, .dock .dk, .dock .dkBots, .dock .big, .roomChip, .tourCard' + (box.height > box.width ? ', .fireChip, .aUne' : ', .crowd .aUne'))) { const r = e.getBoundingClientRect(); if (!r.height) continue; const a = (r.top - box.top) * k, b = (r.bottom - box.top) * k; if (e.closest('.dock') && a > H * .35) bot = Math.min(bot, a); else top = Math.max(top, b); }
   // de côté, à l'horizontale : entre le défi de la semaine et « À la une »
   const side = (q, end) => { const e = cv.parentElement.querySelector(q), r = e && e.getBoundingClientRect(); return r && r.width ? (r[end] - box.left) * k : null; };
-  return free = { H, top, bot, l: side('.dock .qChip', 'right') || 0, r: side('.une', 'left') };
+  return free = { H, top, bot, l: side('.dock .qChip', 'right') || 0, r: side('.aUne', 'left') };
 }
 function draw(t) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;

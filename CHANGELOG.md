@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.33 — Boutique réparée
+- Les articles Hadale (Loup de givre doré, Couronne en diamant, Renne d'or) étaient écrasés sur le pack depuis la 28.28 : la fenêtre « À la une » de l'accueil portait le même nom de style que leur rangée. `season_ui_test` vérifie maintenant qu'aucun article ne se superpose.
+
 ## 28.32 — Déneigeuse : les trouvailles en grand
 - Ce qu'on trouve sous la neige s'affiche en grand au milieu de l'écran : 4,5 s pour un objet perdu, avec ses points, 2,6 s pour une pièce de mission, avec le compte. Chacun ne voit que les siennes. L'annonce de la mission reste petite, en haut à gauche.
 
