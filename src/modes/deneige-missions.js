@@ -19,6 +19,12 @@ import { snowBook } from '../core/storage.js';
 export const BONUS = 40, MIS_PTS = 3;   // kilos et points de ligue offerts à chacun pour une mission réussie
 export const GOT = [2.6, 4.5];   // secondes d'affichage d'une trouvaille : pour une mission, objet perdu (rare)
 const QUIT = 120;   // secondes sans avancer avant qu'une mission s'efface (choix de Clément)
+export const KITE_T = 12;   // secondes de promenade du cerf-volant avant de se prendre dans l'arbre
+// où il en est : il entre par le ciel, passe et repasse au-dessus du joueur, puis file vers l'arbre
+export function kiteAt(t) {
+  const L = G.map.L, k = Math.min(1, G.kite.t / KITE_T), x = G.kite.x, P = [[x + 760, L(4.6)], [x + 260, L(3.7)], [x - 60, L(2.5)], [x - 250, L(3.5)], [x + 40, L(3)], [x + 180, L(3.9)], [(x + 60 + KITE[0] * U) / 2, L(4.5)], [KITE[0] * U, L(KITE[1])]], n = P.length - 1, q = k * n, i = Math.min(n - 1, Math.floor(q)), u = q - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)], f = j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u);
+  return [f(0) + Math.sin(t * 2.3) * 9, f(1) + Math.sin(t * 3.1) * 12, c[0] - b[0]];
+}
 const PAUSE = [38, 55], FIRST = [14, 34];
 export const KITE = [5.02, 4.05];   // le cerf-volant, coincé dans la fourche du grand arbre
 const region = { voiture: [[0, 1.12, 3.18], [2, 1.55, 2.75]], porte: [[1, 8.45, 10], [5, 8.45, 9.95]] };
@@ -31,7 +37,7 @@ export const MIS = {
   voiture: { t: 'Dégage la voiture', ic: 'voiture', how: ['Pellette autour d’elle et sur son toit'], end: 'Elle démarre !' },
   porte: { t: 'Libère le voisin', ic: 'porte', how: ['Pellette devant sa porte et sur l’auvent'], end: 'Le voisin peut sortir !' },
   chat: { t: 'Sauve le chat', ic: 'chat', how: ['Il miaule, là-haut', 'Porte-le jusqu’au banc, sous la fenêtre'], end: 'Il est mieux au chaud !' },
-  traces: { t: 'Suis les traces de l’oiseau', ic: 'cadeau', items: ['cadeau'], how: ['Elles mènent à un cadeau, sous la neige', 'Pose-le au pied du sapin'], end: 'Un cadeau de Noël !' },
+  traces: { t: 'Suis les traces de l’oiseau', ic: 'cadeau', items: ['cadeau'], how: ['Un oiseau t’attend : rejoins-le, il te montre un cadeau', 'Pose-le au pied du sapin'], end: 'Un cadeau de Noël !' },
   cerf: { t: 'Décroche le cerf-volant', ic: 'cerfIc', how: ['Il est coincé dans un arbre'], end: 'Le voilà libre !' },
 };
 // grands moments qui sont aussi des missions : ils viennent avec les événements, pas avec les autres
@@ -63,11 +69,11 @@ const LOST = [55, 85], room = () => Math.ceil(G.players.length / 3);
 export function lostOne(r) { const l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; return bury(G.lostLast, 0); }
 function lost() { const k = grand(0, 100), q = G.luck || 1, r = k >= 100 - 2 * q ? 4 : k >= 100 - 13 * q ? 3 : k >= 69 * (100 - 13 * q) / 100 ? 2 : 1, l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; bury(G.lostLast, 0); }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
-export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, gifts: 0, done: 0, cuts: 0 }, put: null, feve: 0, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null, finds: [], bag: [], dropT: 0 }); }
+export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, gifts: 0, done: 0, cuts: 0 }, put: null, kite: null, feve: 0, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null, finds: [], bag: [], dropT: 0 }); }
 function begin(k) {
   const d = MIS[k], W = G.w; G.mis = { k, n: 0, of: d.items ? d.items.length : 1, st: 0, t: 0, in: [] }; G.win = null; emptyBags(); if (k === 'noel') W.gifts = 0;
   if (k === 'sapin') W.tree = 0; if (k === 'bonhomme') W.snow = [0, 0, 0, 0, 0]; if (k === 'oiseaux') W.birds = 0; if (k === 'lettre') W.post = 0; if (k === 'chat') { W.cat = 1; W.catX = 11.3 * U; } if (k === 'voiture') W.car = 0; if (k === 'porte') W.door = 0;
-  if (k === 'traces') { const h = bury('cadeau', 1, 1), s = G.map.snow[1], x = colX(s, h.i), q = x - s.x1 > s.x2 - x ? -1 : 1; G.tracks = { s: 1, a: Math.max(s.x1 + 14, Math.min(s.x2 - 14, x + q * grand(300, 420))), b: x, t: 0 }; }
+  if (k === 'traces') { const h = bury('cadeau', 1, 1), s = G.map.snow[1], x = colX(s, h.i), q = x - s.x1 > s.x2 - x ? -1 : 1; G.tracks = { s: 1, a: Math.max(s.x1 + 14, Math.min(s.x2 - 14, x + q * grand(300, 420))), b: x, t: 0, on: 0 }; }
   else if (d.items) for (const o of d.items) bury(o, 1); else if (region[k]) inRegion((s, n, i) => { heap(n, i, s.cap * (.78 + .2 * Math.sin(i * .8))); return true; });
 }
 function finish() {
@@ -88,6 +94,9 @@ export function dig(p, k, a, b) {
 export function land(f) {   // l'objet arrive à sa place
   const M = G.mis; if (!M || f.free) return; M.n++; burst(f.tx, f.ty, ['#ffe27a', '#fff', '#ff9ae0']); arrived(M, f); if (M.n >= M.of && M.k !== 'coupure') finish();
 }
+// l'oiseau attend qu'on s'approche, puis marche jusqu'au cadeau ; si on traîne, il s'arrête et regarde derrière lui
+export const PAS = 5, birdX = t => { const n = Math.floor(Math.abs(t.b - t.a) / 15); return t.a + (t.b - t.a) * Math.min(1, t.t * PAS / Math.max(1, n)); };
+function guide(t, dt) { const x = birdX(t); t.on = G.players.some(p => !p.bot && !p.out && Math.abs(p.x + PW / 2 - x) < (t.t > 0 ? 330 : 250) && Math.abs(p.y - G.map.L(.3)) < 260) ? 1 : 0; if (t.on) t.t += dt; }
 export function stepMissions(dt) {
   const W = G.w; for (const f of G.fly) f.t += dt / (f.val ? 1.9 : f.free ? 1.1 : .75);
   if (G.fly.some(f => f.t >= 1)) { const L = G.fly.filter(f => f.t >= 1); G.fly = G.fly.filter(f => f.t < 1); for (const f of L) land(f); }
@@ -97,15 +106,16 @@ export function stepMissions(dt) {
   if (G.win && (G.win.t += dt) > 4.2) G.win = null;
   W.car = Math.max(0, W.car - dt); W.door = Math.max(0, W.door - dt); stepCarry(dt);
   const M = G.mis;
+  if (G.kite) { if ((G.kite.t += dt) > KITE_T) { G.kite = null; const x = KITE[0] * U, y = G.map.L(KITE[1]); snowPuff(x, y - 20, 16); snowPuff(x - 20, y + 10, 10); begin('cerf'); } return; }   // il se promène au-dessus de nous, puis se prend dans l'arbre
   if (!M) {
     if (G.ev || (G.misT -= dt) > 0) return; if (G.sled) { G.sled = 0; begin('noel'); return; }   // le traîneau est passé : on cherche ses cadeaux
     // une mission, une pause, une surprise, une pause, une mission, une pause, un grand moment… et on recommence
     if (G.turn++ % 2) { const k = nextEvent(G.turn % 4 ? 0 : 1); G.misT = grand(...PAUSE); if (MIS[k] && k !== 'noel') begin(k); else { startEvent(k); if (k === 'noel') { G.misT = 0; G.sled = 1; } } return; }
     if (!G.todo.length) { G.todo = USUAL.slice(); Object.assign(W, { snow: [0, 0, 0, 0, 0], birds: 0, post: 0, cat: 0, gifts: 0 }); }   // tout est fait : la cour se remet à zéro, sans rien dire
-    const f = G.todo.filter(k => k !== G.misLast), l = f.length ? f : G.todo, k = l[gint(l.length)]; G.todo = G.todo.filter(q => q !== k); begin(k); return;
+    const f = G.todo.filter(k => k !== G.misLast), l = f.length ? f : G.todo, k = l[gint(l.length)]; G.todo = G.todo.filter(q => q !== k); if (k === 'cerf') { const p = G.players.find(p => !p.bot && !p.out) || G.players[0]; G.kite = { t: 0, x: Math.round(Math.max(3 * U, Math.min(G.map.W - 3 * U, p.x))) }; return; } begin(k); return;
   }
-  M.t += dt; M.q = (M.q || 0) + dt; if (G.tracks) G.tracks.t += dt;
-  if (M.q > QUIT && !G.fly.length && !M.run) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; if (M.k === 'lettre') W.post = 0; emptyBags(); G.mis = null; G.tracks = null; G.misT = 12; return; }   // deux minutes sans avancer : elle s'efface, laisse passer un événement, et reviendra
+  M.t += dt; M.q = (M.q || 0) + dt; if (G.tracks) guide(G.tracks, dt);
+  if (M.q > QUIT && !G.fly.length && !M.run) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; if (M.k === 'cerf') { const x = KITE[0] * U, y = G.map.L(KITE[1]); G.fly.push({ o: 'cerf', x, y, tx: x + 420, ty: y - 420, t: 0, free: 1 }); } if (M.k === 'lettre') W.post = 0; emptyBags(); G.mis = null; G.tracks = null; G.misT = 12; return; }   // deux minutes sans avancer : elle s'efface, laisse passer un événement, et reviendra
   if (region[M.k]) { const n0 = M.n; M.n = Math.floor(Math.min(1, inRegion((s, k, i) => snowH(s, G.sn[k][i]) < 20) / .9) * 100) / 100; if (M.n > n0 + .02) M.q = 0; if (M.n >= 1) { if (M.k === 'voiture') W.car = 7; else W.door = 9; finish(); } }
   else if (M.k === 'coupure') { if (M.n >= M.of && (M.run = (M.run || 0) + dt) > 2.2) finish(); }   // le générateur tousse, puis tout se rallume
   else if (M.k === 'chat') { const y = slopeY(G.map.slopes[1], W.catX), p = W.cat === 1 && G.players.find(p => !p.bot && near(p, W.catX, y - 14, 46)); if (p) { W.cat = 2; M.q = 0; p.bag = ['chat']; } }

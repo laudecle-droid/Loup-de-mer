@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 28.37 — Menus au doigt, vent, cerf-volant et oiseau
+- **Corrigé : les listes ne défilaient plus au doigt après une partie** (fin de balade, carnet, menus). Les zones invisibles du jeu restaient actives hors du jeu.
+- **Carnet** : un bouton dans la pause, et tout de suite visible en fin de balade.
+- **Points** : on dit toujours de quoi (« +1 point de ligue »).
+- **Tempête** : un vrai bruit de vent, une légère vibration, et un peu de résistance en l'air quand on va contre lui (14 % au plus). Le vent ne pousse jamais.
+- **Cerf-volant** : il se promène 12 s au-dessus du joueur, puis se prend dans l'arbre, et la mission commence.
+- **Oiseau** : il attend qu'on le rejoigne, marche devant, et s'arrête si on traîne.
+- **Renards** : ils plongent dans la neige au lieu de disparaître d'un coup.
+
 ## 28.36 — Déneigeuse : prendre et rapporter, le renard à poursuivre, la cible et les paliers
 - **Prendre et rapporter** : ampoules, affaires du bonhomme, graines, lettres, cadeaux, fusibles et chat suivent le joueur à la file, puis s'installent un par un au bon endroit. Les cadeaux restent au pied du sapin. Ce que portait un joueur parti retourne sous la neige.
 - **Coupure** : un générateur contre la maison, cinq fusibles rapportés un seul à la fois ; il tousse, puis tout se rallume.

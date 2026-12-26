@@ -16,7 +16,7 @@ const f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
 const worth = () => { const p = G.players[me]; return p ? p.kg + (p.val || 0) * POINT : last; };
 const on = () => ACC.on && !!ACC.user && !NET.watch && !settings.snowT && !settings.demo && state !== 'no';
 export const snowPoints = () => state === 'ok' && today < 120;   // les points de ligue tombent bien en ce moment
-export const valText = v => snowPoints() ? `+${v} point${v > 1 ? 's' : ''}` : `+${v}`;
+export const valText = v => { const t = `${v} point${v > 1 ? 's' : ''} de ligue`; return snowPoints() ? `+${t}` : state === 'ok' ? 'Points du jour : c’est plein' : `Vaut ${t}`; };
 export function trackSnow() {
   if (!G || !G.sn || G.state === 'countdown') { if (!G) game = null; return; }
   if (game !== G) { game = G; me = G.net ? NET.you || 0 : Math.max(0, G.players.findIndex(p => !p.bot)); last = worth(); owed = won = 0; done = G.w ? G.w.done : 0; cuts = G.w ? G.w.cuts || 0 : 0; at = performance.now(); if (on()) send(); }

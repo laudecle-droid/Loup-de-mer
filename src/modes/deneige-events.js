@@ -53,6 +53,9 @@ export function popMan(o, p) {
 export const manUp = (o, e) => o.on ? Math.max(0, Math.min(1, (e.t - o.at) * 2.6, (e.d - e.t) * 1.5)) : 0;
 export const YSTEP = 1.75, yetiX = e => G.map.W + 150 - (G.map.W + 330) * e.t / e.d;
 export const fallRate = () => isEv('tempete') ? 1 + 6 * Math.min(1, G.ev.t / 2, (G.ev.d - G.ev.t) / 2) : 1;
+// contre le vent, en l'air, on avance un peu moins vite pendant la tempête ; dans l'autre sens rien ne change : le vent ne pousse jamais
+export const windDrag = dir => dir > 0 && isEv('tempete') ? 1 - .14 * storm() : 1;
+export const storm = () => isEv('tempete') ? Math.max(0, Math.min(1, G.ev.t / 2, (G.ev.d - G.ev.t) / 2)) : 0;
 export const kgRate = () => isEv('aurore') ? 2 : 1;
 /* ---------- les renards : ils tournent autour de nous tant qu'ils n'ont pas de pelle ; celui qui en a une s'enfuit, et il faut la lui reprendre ----------
    Un peu moins rapides que les joueurs, sauf le voleur dans sa première seconde (on les rattrape toujours), et ils sautent par-dessus nous. e.l : { x, f (sens), h (hauteur), v, w (à l'arrêt avant un demi-tour), c (avant le prochain saut) } */
@@ -62,7 +65,9 @@ function foxes(e, dt) {
   for (const [j, f] of e.l.entries()) {
     if (f.gone) continue; f.w = Math.max(0, f.w - dt); f.c = Math.max(0, f.c - dt); if (f.h > 0 || f.v > 0) { f.v -= FOXG * dt; f.h = Math.max(0, f.h + f.v * dt); if (!f.h) f.v = 0; }
     const hold = e.got && j === e.j, near = free.reduce((a, p) => !a || Math.abs(mid(p) - f.x) < Math.abs(mid(a) - f.x) ? p : a, null), dx = near ? mid(near) - f.x : 0, ad = Math.abs(dx);
-    if (e.out || e.got && !hold) { f.x += f.f * RUN * dt; if (f.x > G.map.W + 60) f.gone = 1; if (f.x < A) f.f = 1; continue; }   // il a eu ce qu'il voulait, ou il a pris peur : il s'en va
+    if (e.out || e.got && !hold) {    // il a eu ce qu'il voulait, ou il a pris peur : il détale, puis plonge la tête la première dans la neige
+      f.o = (f.o || 0) + dt; f.x += f.f * RUN * .9 * dt; if (f.x < A) f.f = 1; if (f.x > B) f.f = -1; if (!f.d && f.o > .6 + .3 * j) { f.d = 1; f.v = 440; } else if (f.d && !f.h && !f.v) { f.gone = 1; for (const k of [-14, 0, 14]) snowPuff(f.x + k, y - 8, 12); } continue;
+    }
     if (hold) {
       const edge = f.x < A + 14 && f.f < 0 || f.x > B - 14 && f.f > 0; if (edge) f.f = -f.f; else if (near && f.c <= 0 && f.h <= 0 && ad < 150 && Math.sign(dx) === f.f && e.since > .6) f.f = -f.f;
       if (near && f.c <= 0 && f.h <= 0 && ad < 92 && Math.sign(dx) === f.f) { f.v = HOP; f.c = 2.2; }   // coincé : il saute par-dessus
@@ -72,9 +77,9 @@ function foxes(e, dt) {
     if (f.x < A && f.f < 0 || f.x > B && f.f > 0) { f.f = -f.f; f.w = .3; } else if (low && f.w <= 0 && Math.sign(dx) !== f.f && ad > 120 + 36 * j) { f.f = -f.f; f.w = .38; }
     const p = free.find(p => !p.fox && Math.abs(mid(p) - f.x) < 24 && y - (p.y + PH) < 24); if (p) { e.got = 1; e.who = p.id; e.j = j; e.since = 0; p.fox = 1; e.d = e.t + KEEP + 3; f.f = mid(p) > f.x ? -1 : 1; f.w = 0; f.c = 1; }
   }
-  if (!e.got && !e.out && e.t > e.d - 2) scare(e); if (e.got && !G.players.some(p => p.id === e.who && !p.out)) giveBack(null);
+  if (!e.got && !e.out && e.t > e.d - 2.4) scare(e); if (e.got && !G.players.some(p => p.id === e.who && !p.out)) giveBack(null);
 }
-function scare(e) { e.out = 1; e.d = e.t + 2; for (const f of e.l) f.f = f.x < 5.4 * U ? 1 : f.f; }
+function scare(e) { e.out = 1; e.d = e.t + 2.4; for (const f of e.l) f.f = f.x < 5.4 * U ? 1 : f.f; }
 function giveBack(by) {
   const e = G.ev, o = G.players.find(p => p.id === e.who); for (const p of G.players) p.fox = 0; e.got = 0; scare(e); if (!by) return; by.kg += 15; burst(mid(by), by.y - 4, ['#ffe27a', '#fff', '#ff9a5a']);
   for (const p of [by, o]) if (p && !p.out) p.got = { o: 'pelle', v: 0, n: p === by ? '+15 kg' : `Merci ${by.name} !`, t: 0 };
@@ -94,6 +99,7 @@ export function stepEvents(dt) {
   }
   if (e.k === 'chasse') { const x = plowX(e.t) - 90, x0 = plowX(t0) - 90, S = m.snow; for (const s of [0, 1]) for (let i = 0; i < S[s].n; i++) { const q = colX(S[s], i); if (q <= x && q > x0) heap(s, i, snowH(S[s], G.sn[s][i]) + 36); } }
   if (e.k === 'renard') foxes(e, dt);
+  if (e.k === 'tempete') quake((G.players.some(p => !p.bot && !p.out && !p.onGround) ? .13 : .05) * storm());   // un frisson, plus net en l'air
   if (e.k === 'boule') {   // elle avale la neige sur son passage, grossit, et éclate contre le muret
     if (!e.v) { e.x -= 235 * dt; e.r = Math.min(66, e.r + 9.5 * dt); quake(.22); sweep(1, e.x - e.r * .3, e.x + 26);
       for (const p of G.players) if (!p.out && !p.travel && p.frozenT <= 0 && circleRect(e.x, m.FLOOR - e.r, e.r * .78, p)) freeze(p, .9);

@@ -11,6 +11,7 @@ import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { layersFor } from '../render/layers.js';
 import { localNames } from '../ui/online.js';
 import { makeBot, setupBots, updateBots } from '../bots/bots.js';
+import { pauseCarnet } from '../ui/carnet.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
@@ -116,8 +117,8 @@ export function tourRecord(r) {
 const calmStop = () => !!G && !isClient() && G.mode.calm && G.state === 'pause' && G.prev === 'play';
 export function pauseQuit() { if (calmStop()) { show(null); endGame('Belle pelletée !'); } else quitToMenu(); }
 export function pause() {
-  if (isClient()) { resetInputs(); $('btnQuit').textContent = 'Menu'; show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
-  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); $('btnQuit').textContent = calmStop() ? 'Terminer' : 'Menu'; show('scrPause'); }
+  if (isClient()) { resetInputs(); $('btnQuit').textContent = 'Menu'; pauseCarnet(); show('scrPause'); return; }   // en ligne, l'invité ouvre son menu sans arrêter la partie
+  if (!G || G.state === 'over') return; G.prev = G.state; G.state = 'pause'; resetInputs(); $('btnQuit').textContent = calmStop() ? 'Terminer' : 'Menu'; pauseCarnet(); show('scrPause'); }
 
 export function resume() {
   if (isClient()) { show(null); return; }

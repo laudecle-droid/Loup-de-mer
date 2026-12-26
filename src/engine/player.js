@@ -42,7 +42,7 @@ export function updatePlayer(p, dt) {
   // aucun bonus ni malus propre à un joueur : seules la glace et l'eau d'une carte (Neige) changent la glisse, pareil pour tous
   const gr = p.onGround && p.ground, ice = !G.mode.noSlide && !!(gr && ((gr.s && gr.s.ice) || (gr.sl && gr.sl.ice)));
   const wet = !!(G.map.water && inWater(p));
-  const target = dir * RUN * H.run * (wet ? WATER_RUN : 1);
+  const target = dir * RUN * H.run * (wet ? WATER_RUN : 1) * (!p.onGround && G.mode.drag ? G.mode.drag(dir) : 1);   // le vent de la Déneigeuse : un frein, jamais un élan
   if (p.mvx === undefined) p.mvx = 0;
   if (ice) p.iceT = ICE_KEEP; else if (p.onGround || wet) p.iceT = 0; else if (p.iceT > 0) p.iceT -= dt;   // en l'air après la glace, l'élan se garde un moment
   if (p.launchT <= 0 && !(p.iceT > 0) && Math.abs(p.mvx) > RUN * 1.35) p.mvx = Math.sign(p.mvx) * RUN * 1.35;   // fin de propulsion

@@ -13,7 +13,7 @@ import { drawLuck, initTarget, stepTarget } from './deneige-cible.js';
 import { drawSpade } from '../cosmetics/extras.js';
 import { drawStep, nextStep, skipSteps, stepSteps, stepTxt } from './deneige-paliers.js';
 import { endGame } from '../game/game.js';
-import { fallRate, kgRate, stepEvents } from './deneige-events.js';
+import { fallRate, kgRate, stepEvents, windDrag } from './deneige-events.js';
 import { fmtCeil, fmtFloor } from '../core/util.js';
 import { gameLook } from '../cosmetics/looks.js';
 import { gint, grand } from '../core/rng.js';
@@ -41,6 +41,7 @@ export const ModeDeneige = {
     G.left = settings.snowT || 0; G.base = 0; initMissions(); initBalls(); initTarget(); G.kept = 0; if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().bests?.[settings.snowT] || 0;
   },
   onStart() { G.banner = { text: G.left ? `${['', 'Une minute', 'Deux minutes', 'Trois minutes'][G.left / 60]} !` : 'À la pelle !', t: 1 }; },
+  drag: windDrag,
   canMove: () => true, canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
@@ -82,7 +83,7 @@ export const ModeDeneige = {
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil
 const alone = () => G.players.length === 1 && !G.net && !settings.snowT && !settings.demo && !NET.watch;
-export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, cuts: 0, tree: 5 }, last: G.misLast, todo: G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
+export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, cuts: 0, tree: 5 }, last: G.misLast, todo: G.kite ? [...G.todo, 'cerf'] : G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
 // les kilos de cette partie, ajoutés à ceux d'avant (seulement ce qui ne l'a pas encore été) ; mine : les joueurs de cet appareil
 function keepKilos() { if (settings.demo || NET.watch) return 0; const me = G.players.filter((p, i) => mine(i) && !p.bot), now = me.reduce((a, p) => a + p.kg, 0) - (G.base || 0), add = now - (G.kept || 0); G.kept = Math.max(G.kept || 0, now); return snowTotal(add); }
 function restoreYard() {

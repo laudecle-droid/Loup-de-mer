@@ -56,7 +56,8 @@ export function initTouch() {
   el = document.createElement('div'); el.id = 'touchPad';
   // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles
   document.body.appendChild(el);
-  const on = () => el.classList.contains('on');
+  // seulement pendant le jeu : à la pause, en fin de partie et dans les menus, le doigt fait défiler les listes
+  const on = () => inGame && el.classList.contains('on');
   // doigts : écoutés sur tout le document, pour ne rien perdre quand un doigt glisse hors d'un bouton
   document.addEventListener('touchstart', e => {
     if (!on()) return;
@@ -92,7 +93,7 @@ export function showTouchPad(on, auto = false) {
 // bouton « Jouer au doigt » en partie, tant que les commandes tactiles sont cachées : un secours qui marche sur tous
 // les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile
 export const desktopOnly = () => navigator.maxTouchPoints === 0 && !touchSeen && matchMedia('(hover: hover) and (pointer: fine)').matches;
-export function setInGame(on) { inGame = on; refreshTouchBtn(); }
+export function setInGame(on) { if (inGame && !on) resetTouch(); inGame = on; refreshTouchBtn(); }
 let canAct = false;
 export function setAct(on) { if (on === canAct) return; canAct = on; refreshTouchBtn(); }   // le mode a-t-il quelque chose à lancer ?
 function refreshTouchBtn() {
