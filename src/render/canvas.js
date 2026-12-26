@@ -24,11 +24,22 @@ export function resize() {
   document.documentElement.style.fontSize = clamp(innerHeight > innerWidth ? innerWidth / (innerWidth > 600 ? 44 : 27) : Math.min(innerWidth / 62, innerHeight / 34), 13, 23).toFixed(2) + 'px';
   // sur un téléphone le monde paraît minuscule : la caméra peut zoomer davantage quand les joueurs sont proches
   VIEW_BOOST = clamp(0.9 / s, 1, 1.45);
-  const r = clamp(s * (devicePixelRatio || 1), 1, 1.5);
-  if (Math.abs(r - RES) > 0.05 || changed) {
-    RES = r; FS = Math.min(1.6, RES * Z_MAX * VIEW_BOOST * 1.1);
+  const full = clamp(s * (devicePixelRatio || 1), 1, 1.5), r = full * QUAL;
+  if (Math.abs(r - RES) > 0.02 || changed) {
+    RES = r; FS = Math.min(1.6, full * Z_MAX * VIEW_BOOST * 1.1);
     cv.width = Math.round(VW * RES); cv.height = Math.round(VH * RES);
   }
+}
+
+// Qualité automatique : si l'appareil n'arrive pas à suivre, l'image est calculée un peu moins fine et reste fluide.
+// On mesure par tranches d'une seconde et demie. Si baisser n'aide pas (écran bridé à 30 images par seconde, par exemple), on remet comme avant et on n'y touche plus.
+const STEPS_Q = [1, .82, .68, .56]; let QUAL = 1, qi = 0, sum = 0, cnt = 0, before = 0, locked = false, rest = 0;
+export const quality = () => QUAL;
+export function qualityTick(ms) {
+  if (locked || document.hidden || ms > 180 || ms <= 0) return; if (rest > 0) { rest -= ms; return; } sum += ms; cnt++; if (sum < 1500) return; const avg = sum / cnt; sum = cnt = 0;
+  const set = i => { qi = i; QUAL = STEPS_Q[i]; resize(); rest = 400; };
+  if (before) { const won = avg < before * .9; if (!won) { set(qi - 1); locked = true; before = 0; return; } before = 0; }
+  if (avg > 21.5 && qi < STEPS_Q.length - 1) { before = avg; set(qi + 1); }
 }
 
 // Garde-fou : un rayon à peine négatif (animation qui dépasse sa fin après un gel de la page) lève une erreur et fait perdre l'image entière. On le ramène à zéro.

@@ -2,6 +2,7 @@ import { G, cam } from '../core/state.js';
 import { PH, PW, VH, VW, Z_MAX } from '../core/config.js';
 import { VIEW_BOOST } from '../render/canvas.js';
 import { clamp } from '../core/util.js';
+import { storm } from '../modes/deneige-events.js';
 /* =========================================================
    CAMÉRA
    ========================================================= */
@@ -32,5 +33,6 @@ export function updateCamera(dt, snap) {
   tx = fit(tx, hw, 0, m.W); ty = fit(ty, hh, top, m.H);
   const k = snap ? 1 : 1 - Math.exp(-dt * 5);
   cam.x = fit(cam.x + (tx - cam.x) * k, hw, 0, m.W); cam.y = fit(cam.y + (ty - cam.y) * k, hh, top, m.H);
+  { const w = !calm() && G.mode.drag && G.ev ? storm() : 0; if (w > 0) { const t = performance.now() / 1000; cam.x += (Math.sin(t * 2.1) * 2.6 + Math.sin(t * 5.3) * .8) * w; cam.y += Math.sin(t * 3.4) * 1.1 * w; } }   // la tempête balance l'image doucement (un tremblement rapide passait pour des à-coups)
   if (G.quake > 0 && !calm()) { const a = Math.min(1, G.quake) * 11, t = performance.now() / 1000; cam.x += Math.sin(t * 71) * a * .5; cam.y += Math.sin(t * 93) * a; }   // le sol tremble (Déneigeuse)
 }

@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 28.44 — Plus fluide sur téléphone
+- **Qualité automatique** : si l'appareil ne suit pas, l'image de jeu est calculée un peu moins fine et reste fluide (tous les modes). Si baisser n'aide pas, on remet comme avant.
+- **Déneigeuse allégée** : halos lumineux calculés une fois par couleur, neige calculée une fois par image et seulement si elle se voit, tempête et aurore bien moins coûteuses.
+- **Tempête** : un balancement lent à la place du tremblement rapide, qui ressemblait à des à-coups.
+- **Images des cartes** plus légères en mémoire.
+
 ## 28.43 — Casier plus lisible, renard et objets rares
 - **Objets presque introuvables** (couronne, étoile) : un peu moins rares, et la chance monte tant qu'on n'en a pas vu passer, d'une balade à l'autre.
 - **Casier** : les tenues préenregistrées sont deux fois plus grandes, sur deux lignes, avec une croix plus facile à toucher.

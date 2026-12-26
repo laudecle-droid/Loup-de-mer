@@ -1,7 +1,8 @@
-import { G } from '../core/state.js';
+import { G, cam } from '../core/state.js';
 import { P, S, newMap } from './kit.js';
 import { T } from '../game/loop.js';
-import { TH, U } from '../core/config.js';
+import { TH, U, VW } from '../core/config.js';
+import { glow } from '../render/glow.js';
 import { mulberry32, rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
 /* =========================================================
@@ -42,7 +43,6 @@ const lin = (g, y0, y1, st) => { const q = g.createLinearGradient(0, y0, 0, y1);
 const pl = (g, f, p) => { g.fillStyle = f; g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); };
 const box = (g, x, y, w, h, f, r = 0) => { g.fillStyle = f; if (r) { rr(g, x, y, w, h, r); g.fill(); } else g.fillRect(x, y, w, h); };
 const disc = (g, x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-const glow = (g, x, y, r, col, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
 function sky(g, m) {
   g.fillStyle = lin(g, 0, m.FLOOR, [[0, '#231650'], [.45, '#5a3a86'], [.78, '#b0668f'], [1, '#f0a58c']]); g.fillRect(0, 0, m.W, m.H);
   const r = mulberry32(5); for (let i = 0; i < 120; i++) disc(g, r() * m.W, r() * m.H * .5, r() < .1 ? 2.4 : .7 + r(), `rgba(255,255,255,${.3 + r() * .6})`);
@@ -138,12 +138,12 @@ function aurora(c, m) {
   if (ev > 0) curtains(c, m, ev); c.restore();
 }
 // la grande aurore : trois rideaux de lumière, faits de bandes verticales qui s'effacent vers le haut
-let bands = null, veil = null;
+let bands = null, veil = null, veilN = 0;
 function curtains(c, m, ev) {
   if (!bands) bands = [['120,255,190', '90,200,255'], ['110,220,255', '170,130,255'], ['225,140,255', '255,120,190']].map(([a, b]) => { const v = document.createElement('canvas'); v.width = 1; v.height = 96; const g = v.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 96); q.addColorStop(0, `rgba(${b},0)`); q.addColorStop(.6, `rgba(${b},.34)`); q.addColorStop(.9, `rgba(${a},.8)`); q.addColorStop(1, `rgba(${a},0)`); g.fillStyle = q; g.fillRect(0, 0, 1, 96); return v; });
   // calculée en petit (un sixième) puis agrandie : douce, et légère même sur un téléphone
-  const Z = 6, w = Math.ceil(m.W / Z), hh = 100; if (!veil) { veil = document.createElement('canvas'); veil.width = w; veil.height = hh; } const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter';
-  bands.forEach((b, j) => { for (let x = -30; x < m.W + 20; x += 12) { const k = Math.sin(x * .0042 + T * .22 + j * 2.1), y = 330 + j * 46 + k * 58 + Math.sin(x * .013 - T * .4 + j) * 16, h = 210 + 60 * Math.sin(x * .021 + T * .9 + j * 1.3); g.globalAlpha = .085 + .05 * Math.sin(x * .034 + T * 1.3 + j * 2); g.drawImage(b, x / Z, (y - h) / Z, 12, h / Z); } });
+  const Z = 6, w = Math.ceil(m.W / Z), hh = 100; if (!veil) { veil = document.createElement('canvas'); veil.width = w; veil.height = hh; } if (veilN++ % 3 === 0) { const g = veil.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter';
+  bands.forEach((b, j) => { for (let x = -30; x < m.W + 20; x += 12) { const k = Math.sin(x * .0042 + T * .22 + j * 2.1), y = 330 + j * 46 + k * 58 + Math.sin(x * .013 - T * .4 + j) * 16, h = 210 + 60 * Math.sin(x * .021 + T * .9 + j * 1.3); g.globalAlpha = .085 + .05 * Math.sin(x * .034 + T * 1.3 + j * 2); g.drawImage(b, x / Z, (y - h) / Z, 12, h / Z); } }); }
   c.globalAlpha = ev; c.imageSmoothingEnabled = true; c.drawImage(veil, 0, 0, w, hh, 0, 0, w * Z, hh * Z); c.globalAlpha = 1;
 }
 // lumières vivantes : lampadaire, guirlandes, fenêtres, fumée
@@ -171,11 +171,22 @@ export const snowH = (s, v) => Math.max(0, Math.min(snowCap(s), v + (G.fall || 0
 // l'épaisseur que l'on voit : la forme naturelle jusqu'à l'épaisseur ordinaire ; les gros tas des événements s'ajoutent par-dessus
 export const shown = (s, i, h) => h <= s.cap ? h * s.f[i] : s.cap * s.f[i] + h - s.cap;
 const SOFT = [1, 3, 5, 6, 5, 3, 1];   // chaque colonne se fond dans ses voisines : de longues vagues, pas des dents de scie
+// les hauteurs à dessiner, calculées une fois par image pour les deux passages (derrière et devant les joueurs)
+let memo = null, memoT = -1, memoG = null;
+function heights(m) {
+  if (memoT === T && memoG === G && G.state === 'play') return memo; memoT = T; memoG = G;
+  const raw = m.snow.map((s, k) => { const V = G.sn[k], n = s.n, a = new Float32Array(n), out = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = snowH(s, V[i]) * (k > 1 && ((i < 2 && k !== 9) || (i > n - 3 && k !== 8)) ? (i === 0 || i === n - 1 ? .45 : .82) : 1);
+    for (let i = 0; i < n; i++) { let q = 0, b = 0; for (let j = -3; j <= 3; j++) { const z = i + j; if (z < 0 || z >= n) continue; q += a[z] * SOFT[j + 3]; b += SOFT[j + 3]; } out[i] = shown(s, i, q / b); } return out; });
+  // au faîte, les deux pans se rejoignent à la même hauteur, en arrondi
+  const L = raw[8], R = raw[9], n = L.length, a = shown(m.snow[8], n - 1, snowH(m.snow[8], G.sn[8][n - 1])), b = shown(m.snow[9], 0, snowH(m.snow[9], G.sn[9][0]));
+  for (let d = 0; d < 7; d++) { const w = Math.exp(-((d / 3) ** 2)); L[n - 1 - d] += ((L[n - 1 - d] + b) / 2 * .72 - L[n - 1 - d]) * w; R[d] += ((R[d] + a) / 2 * .72 - R[d]) * w; }
+  return memo = raw;
+}
 export function drawSnow(c, front) {
-  if (!G || !G.sn) return; const m = G.map;
+  if (!G || !G.sn) return; const m = G.map, Q = heights(m), hw = VW / 2 / cam.z + 30;
   m.snow.forEach((s, k) => {
-    const V = G.sn[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H0 = i => { const h = snowH(s, V[i]), e = k > 1 && ((i < 2 && k !== 9) || (i > s.n - 3 && k !== 8)) ? (i === 0 || i === s.n - 1 ? .45 : .82) : 1, q = h * e ; return q; }, H = i => { let a = 0, b = 0; for (let j = -3; j <= 3; j++) { const z = i + j; if (z < 0 || z >= s.n) continue; a += H0(z) * SOFT[j + 3]; b += SOFT[j + 3]; } const d = k === 8 ? s.n - 1 - i : k === 9 ? i : 9; let q = shown(s, i, a / b); if (d < 7) { const w = Math.exp(-((d / 3) ** 2)), o = m.snow[17 - k], z = k === 8 ? 0 : o.n - 1; q += ((q + shown(o, z, snowH(o, G.sn[17 - k][z]))) / 2 * .72 - q) * w; }   // au faîte, les deux pans se rejoignent à la même hauteur, en arrondi
-      return front ? Math.min(q * .42, 11 * Math.min(1, .35 + .65 * s.f[i])) : q; };
+    if (s.x2 < cam.x - hw || s.x1 > cam.x + hw) return;   // hors de l'écran
+    const q = Q[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H = front ? i => Math.min(q[i] * .42, 11 * Math.min(1, .35 + .65 * s.f[i])) : i => q[i];
     const A = k === 9 ? s.x1 - 1.5 : s.x1, Z = k === 8 ? s.x2 + 1.5 : s.x2;   // et se chevauchent un peu : pas de fente entre eux
     c.beginPath(); c.moveTo(A, base(s.x1) + 3); let x0 = A, y0 = base(s.x1) - H(0); c.lineTo(x0, y0 + (k === 9 ? 0 : 3)); for (let i = 0; i < s.n; i++) { const x = s.x1 + (i + .5) * w, y = base(x) - H(i); c.quadraticCurveTo(x0, y0, (x0 + x) / 2, (y0 + y) / 2); x0 = x; y0 = y; } c.lineTo(Z, base(s.x2) - H(s.n - 1) + (k === 8 ? 0 : 3)); c.lineTo(Z, base(s.x2) + 3); c.closePath();
     c.fillStyle = front ? 'rgba(236,228,250,.96)' : '#fff'; c.fill(); if (front) return;

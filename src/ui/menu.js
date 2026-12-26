@@ -94,8 +94,8 @@ export const thumbs = {};
 export function thumbFor(id) {
   if (thumbs[id]) return thumbs[id];
   const m = MAP_BUILDERS[id](); prepHide(m);
-  const tall = m.H > 3 * m.W, sc = (tall ? 640 : 1200) / m.W, c = document.createElement('canvas');
-  c.width = tall ? 640 : 1200; c.height = Math.ceil(m.H * sc);
+  const tall = m.H > 3 * m.W, sc = (tall ? 420 : 860) / m.W, c = document.createElement('canvas');
+  c.width = tall ? 420 : 860; c.height = Math.ceil(m.H * sc);
   const g = c.getContext('2d', { willReadFrequently: true }); g.scale(sc, sc);   // gardée en mémoire ordinaire : un téléphone à court de mémoire graphique ne peut pas la vider
   const saveG = G; setG(null);
   m.paintFar(g); m.paintBack(g); m.paintFore(g);

@@ -4,6 +4,7 @@ import { MIS, bury, land } from './deneige-missions.js';
 import { OBJ, cat, drawObj } from '../maps/cour-objets.js';
 import { PH, PW, U } from '../core/config.js';
 import { T } from '../game/loop.js';
+import { glow } from '../render/glow.js';
 import { mine } from '../game/sounds.js';
 /* =========================================================
    DÉNEIGEUSE : prendre et rapporter. Ce que l'on trouve pour une mission nous suit à la file (p.bag, une liste de noms), et s'installe quand on arrive au bon endroit, une chose après l'autre.
@@ -51,11 +52,11 @@ export function drawCarry(c) {
     let x = (p.rx ?? p.x) + PW / 2, y = (p.ry ?? p.y); if (B[0] === 'chat') { cat(c, x - 2 * (p.face || 1), y + 5, p.face || 1, 1, T); continue; }
     l.length = Math.min(l.length, B.length); B.forEach((o, i) => {
       const tx = x - (p.face || 1) * (i ? 0 : 6), ty = y + (i ? 0 : 6); let q = l[i]; if (!q) q = l[i] = { x: tx, y: ty - 10 }; const dx = q.x - tx, dy = q.y - ty, d = Math.hypot(dx, dy) || 1, gap = 23; if (d > gap) { const k = (1 - Math.exp(-14 * dt)) * (d - gap) / d; q.x -= dx * k; q.y -= dy * k; } else if (d < gap * .8) q.x -= (p.face || 1) * 60 * dt;
-      const X = q.x, Y = q.y + Math.sin(T * 5 + i * 1.1) * 2.5, g = c.createRadialGradient(X, Y, 0, X, Y, 24); g.addColorStop(0, 'rgba(255,226,122,.55)'); g.addColorStop(1, 'rgba(255,226,122,0)'); c.fillStyle = g; c.fillRect(X - 24, Y - 24, 48, 48); drawObj(c, o, X, Y, .82, i); x = q.x; y = q.y;
+      const X = q.x, Y = q.y + Math.sin(T * 5 + i * 1.1) * 2.5; glow(c, X, Y, 24, '255,226,122', .55); drawObj(c, o, X, Y, .82, i); x = q.x; y = q.y;
     });
   }
   // là où le poser : un halo qui respire, pour celui qui porte quelque chose
-  const M = G.mis; if (M && DROP[M.k] && carrying()) { const [x, y] = M.k === 'coupure' ? [GEN[0] * U, G.map.FLOOR - 70] : M.k === 'chat' ? [11.2 * U, G.map.L(1.1)] : M.k === 'oiseaux' ? [6.28 * U, G.map.L(2.5)] : [DROP[M.k][0] * U, G.map.L(DROP[M.k][1] + .2)], k = .5 + .5 * Math.sin(T * 3.4), r = 62 + 12 * k, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,236,160,${.3 + .16 * k})`); g.addColorStop(1, 'rgba(255,236,160,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  const M = G.mis; if (M && DROP[M.k] && carrying()) { const [x, y] = M.k === 'coupure' ? [GEN[0] * U, G.map.FLOOR - 70] : M.k === 'chat' ? [11.2 * U, G.map.L(1.1)] : M.k === 'oiseaux' ? [6.28 * U, G.map.L(2.5)] : [DROP[M.k][0] * U, G.map.L(DROP[M.k][1] + .2)], k = .5 + .5 * Math.sin(T * 3.4), r = 62 + 12 * k; glow(c, x, y, r, '255,236,160', .3 + .16 * k); }
   const P = G.put; if (P) { const k = P.t / .8; c.save(); c.globalAlpha = 1 - k; c.strokeStyle = '#ffe9a8'; c.lineWidth = 5 * (1 - k) + 1; c.beginPath(); c.arc(P.x, P.y, 10 + 46 * (1 - Math.pow(1 - k, 3)), 0, 7); c.stroke(); c.fillStyle = '#fff6d8'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .3, d = 14 + 44 * (1 - Math.pow(1 - k, 2)); c.beginPath(); c.arc(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, 3.4 * (1 - k), 0, 7); c.fill(); } c.restore(); }
   void OBJ; void land;
 }

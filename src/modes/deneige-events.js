@@ -99,7 +99,6 @@ export function stepEvents(dt) {
   }
   if (e.k === 'chasse') { const x = plowX(e.t) - 90, x0 = plowX(t0) - 90, S = m.snow; for (const s of [0, 1]) for (let i = 0; i < S[s].n; i++) { const q = colX(S[s], i); if (q <= x && q > x0) heap(s, i, snowH(S[s], G.sn[s][i]) + 36); } }
   if (e.k === 'renard') foxes(e, dt);
-  if (e.k === 'tempete') quake((G.players.some(p => !p.bot && !p.out && !p.onGround) ? .13 : .05) * storm());   // un frisson, plus net en l'air
   if (e.k === 'boule') {   // elle avale la neige sur son passage, grossit, et éclate contre le muret
     if (!e.v) { e.x -= 235 * dt; e.r = Math.min(66, e.r + 9.5 * dt); quake(.22); sweep(1, e.x - e.r * .3, e.x + 26);
       for (const p of G.players) if (!p.out && !p.travel && p.frozenT <= 0 && circleRect(e.x, m.FLOOR - e.r, e.r * .78, p)) freeze(p, .9);

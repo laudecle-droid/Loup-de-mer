@@ -4,6 +4,7 @@ import { STEP } from '../core/config.js';
 import { drawDebug } from '../ui/debug.js';
 import { gameSounds } from './sounds.js';
 import { padUiTick } from '../ui/menu.js';
+import { qualityTick } from '../render/canvas.js';
 import { render, renderIdle } from '../render/renderer.js';
 import { setAct } from '../input/touch.js';
 import { stepGame } from './game.js';
@@ -62,11 +63,12 @@ function advance(now) {
   return dt;
 }
 
-let lastFrame = 0;
+let lastFrame = 0, prevNow = 0;
 // l'image suivante est demandée quoi qu'il arrive : une erreur pendant une image ne doit jamais figer la partie
 export function frame(now) { try { oneFrame(now); } finally { requestAnimationFrame(frame); } }
 function oneFrame(now) {
   lastFrame = performance.now();
+  if (G && G.state === 'play') qualityTick(now - prevNow); prevNow = now;
   const dt = advance(now);
   const t1 = performance.now();
   if (G && G.state !== 'pause') updateFx(dt);

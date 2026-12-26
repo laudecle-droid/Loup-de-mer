@@ -8,6 +8,7 @@ import { T } from '../game/loop.js';
 import { drawItem } from '../cosmetics/extras.js';
 import { drawTarget } from './deneige-cible.js';
 import { framed } from '../render/renderer.js';
+import { glow } from '../render/glow.js';
 import { mine } from '../game/sounds.js';
 import { rr } from '../core/util.js';
 import { shown, snowH } from '../maps/cour.js';
@@ -15,7 +16,6 @@ import { slopeY } from '../engine/geometry.js';
 import { snowPoints, valText } from '../account/snow.js';
 // Déneigeuse : le dessin de ce qui vit dans la cour (bonhomme, mangeoire, chat, voisin, voiture qui démarre), de ce que la mission cherche et de sa carte.
 const TAU = Math.PI * 2;
-const glow = (c, x, y, r, col, a) => { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); };
 const at = (c, x, y, f) => { c.save(); c.translate(x, y); f(c); c.restore(); };
 const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 export function drawLife(c) {
@@ -100,7 +100,7 @@ export function drawSlide(c) { const e = G.ev; if (!isEv('toit') || e.t < 2) ret
 // tempête : voile et traits de neige, par-dessus tout, sans cacher le jeu
 export function drawStorm(c) {
   if (!isEv('tempete')) return; const e = G.ev, a = Math.min(1, e.t / 2, (e.d - e.t) / 2); if (a <= 0) return; c.save(); c.fillStyle = `rgba(226,220,246,${.3 * a})`; c.fillRect(0, 0, VW, VH); c.strokeStyle = '#fff'; c.lineCap = 'round';
-  for (let i = 0; i < 240; i++) { const v = 760 + (i * 53) % 420, x = VW + 60 - ((i * 197.3 + T * v) % (VW + 120)), y = ((i * 91.7 + T * v * .34) % (VH + 40)) - 20, l = 10 + i % 14; c.globalAlpha = (.3 + (i % 5) * .13) * a; c.lineWidth = 1.4 + (i % 3) * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * .34); c.stroke(); } c.restore();
+  for (let q = 0; q < 4; q++) { c.globalAlpha = (.34 + q * .15) * a; c.lineWidth = 1.4 + q * .6; c.beginPath(); for (let i = q; i < 240; i += 4) { const v = 760 + (i * 53) % 420, x = VW + 60 - ((i * 197.3 + T * v) % (VW + 120)), y = ((i * 91.7 + T * v * .34) % (VH + 40)) - 20, l = 10 + i % 14; c.moveTo(x, y); c.lineTo(x + l, y - l * .34); } c.stroke(); } c.restore();
 }
 // coupure : la nuit, percée par la lanterne de chaque joueur et par le fusible à trouver (calque au quart de la taille)
 let dark = null;
