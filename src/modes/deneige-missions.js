@@ -5,9 +5,9 @@ import { arrived, carrying, emptyBags, full, stepCarry } from './deneige-porter.
 import { burst, snowPuff } from '../engine/fx.js';
 import { gint, grand } from '../core/rng.js';
 import { nextEvent, startEvent } from './deneige-events.js';
+import { shown, snowCap, snowH } from '../maps/cour.js';
 import { slopeY } from '../engine/geometry.js';
 import { snowBook } from '../core/storage.js';
-import { snowCap, snowH } from '../maps/cour.js';
 /* =========================================================
    DÉNEIGEUSE : les missions. Une seule à la fois, et entre deux une vraie pause où l'on ne fait que pelleter. On cherche par soi-même : pas de flèche.
    Tout l'état est dans G, en données simples :
@@ -41,7 +41,7 @@ Object.assign(MIS, {
 });
 const USUAL = Object.keys(MIS).filter(k => !MIS[k].big);
 export const colX = (s, i) => s.x1 + (i + .5) * (s.x2 - s.x1) / s.n, baseY = (s, x) => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1);
-export const spot = h => { const s = G.map.snow[h.s], x = colX(s, h.i); return { x, y: baseY(s, x), h: snowH(s, G.sn[h.s][h.i]) }; };
+export const spot = h => { const s = G.map.snow[h.s], x = colX(s, h.i); const v = snowH(s, G.sn[h.s][h.i]); return { x, y: baseY(s, x), h: v, top: shown(s, h.i, v) }; };
 export function say(t, d = 3.4) { G.note = t; G.noteT = d; }
 // remonte la neige d'une colonne au moins jusqu'à h (une congère)
 export function heap(k, i, h) { const s = G.map.snow[k]; if (i < 0 || i >= s.n) return; const v = Math.min(snowCap(s), h); if (snowH(s, G.sn[k][i]) < v) G.sn[k][i] = Math.round((v - G.fall) * 100) / 100; }

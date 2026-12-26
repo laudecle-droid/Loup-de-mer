@@ -7,10 +7,11 @@ import { OBJ, bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman, 
 import { T } from '../game/loop.js';
 import { drawItem } from '../cosmetics/extras.js';
 import { drawTarget } from './deneige-cible.js';
+import { framed } from '../render/renderer.js';
 import { mine } from '../game/sounds.js';
 import { rr } from '../core/util.js';
+import { shown, snowH } from '../maps/cour.js';
 import { slopeY } from '../engine/geometry.js';
-import { snowH } from '../maps/cour.js';
 import { snowPoints, valText } from '../account/snow.js';
 // Déneigeuse : le dessin de ce qui vit dans la cour (bonhomme, mangeoire, chat, voisin, voiture qui démarre), de ce que la mission cherche et de sa carte.
 const TAU = Math.PI * 2;
@@ -45,17 +46,19 @@ export function drawFly(c) {
 export function drawHidden(c) {
   if (!G.hid) return; const late = G.mis && G.mis.q > 50;
   G.hid.forEach((h, n) => {
-    const q = spot(h), y = q.y - q.h; c.save(); c.beginPath(); c.rect(q.x - 24, y - 40, 48, 41); c.clip(); c.translate(q.x, y + 3); c.rotate((h.i % 5 - 2) * .16); drawObj(c, h.o, 0, 0, h.m ? .95 : .72, h.i); c.restore();
+    const q = spot(h), y = q.y - q.top; c.save(); c.beginPath(); c.rect(q.x - 24, y - 40, 48, 41); c.clip(); c.translate(q.x, y + 3); c.rotate((h.i % 5 - 2) * .16); drawObj(c, h.o, 0, 0, h.m ? .95 : .72, h.i); c.restore();
     const k = Math.sin(T * (late && h.m ? 3 : 1.5) + n * 1.9 + h.i) - (late && h.m ? 0 : .72); if (k > 0) { c.save(); c.globalAlpha = Math.min(1, k * 3.5); c.fillStyle = h.m ? '#fff2c0' : '#fff'; twinkle(c, q.x + 8, y - 13, late && h.m ? 13 : 8); c.restore(); }
   });
 }
+// le coin où s'affichent la mission et la chance : plus à l'intérieur quand un cadre fait le tour de l'écran
+export const corner = () => { const f = framed(); return [f ? 27 : 10, G.players.length > 1 ? 46 : f ? 26 : 8]; };
 export const zoom = () => Math.max(1, Math.min(1.3, 560 / innerHeight));   // petit écran : un peu plus grand, pour rester lisible
 /* ---------- la carte de mission : petite, en haut à gauche, hors du passage ---------- */
 export function drawMission(c) {
   const M = G.mis, e = !M && G.ev && (G.ev.t < 5 || G.ev.got) ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, a = Math.max(0, Math.min(1, t * 4, M || e && e.got ? 1 : ((e ? Math.min(5, e.d) : 4.2) - t) * 3));
   const title = e && e.got ? 'Au voleur de pelle !' : M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Rattrape-le, ou vise-le à la boule de neige' : e.out ? 'Ils s’en vont…' : d.how) : `${d.end}  +${BONUS} kg${snowPoints() ? `, +${MIS_PTS} points` : ''}`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
   c.save(); c.globalAlpha = a; c.font = `900 13px ${FONT}`; const w1 = c.measureText(title).width + (nb ? c.measureText(nb).width + 12 : 0); c.font = `700 11.5px ${FONT}`; const ww = Math.max(w1, c.measureText(line).width) + 50, z = zoom();
-  c.translate(10 - (1 - a) * 24, G.players.length > 1 ? 44 : 8); c.scale(z, z); rr(c, 0, 0, ww, 38, 12); c.fillStyle = M || e ? 'rgba(9,26,38,.78)' : 'rgba(18,84,62,.88)'; c.fill(); c.strokeStyle = M ? 'rgba(255,217,122,.8)' : e ? 'rgba(159,216,255,.8)' : '#7fe8b0'; c.lineWidth = 1.5; c.stroke();
+  const [x0, y0] = corner(); c.translate(x0 - (1 - a) * 24, y0); c.scale(z, z); rr(c, 0, 0, ww, 38, 12); c.fillStyle = M || e ? 'rgba(9,20,34,.92)' : 'rgba(18,84,62,.88)'; c.fill(); c.strokeStyle = M ? 'rgba(255,217,122,.8)' : e ? 'rgba(159,216,255,.8)' : '#7fe8b0'; c.lineWidth = 1.5; c.stroke();
   drawObj(c, d.ic, 21, 19, .84); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 13px ${FONT}`; c.fillText(title, 40, 13); if (nb) { c.fillStyle = '#ffd97a'; c.textAlign = 'right'; c.fillText(nb, ww - 10, 13); c.textAlign = 'left'; } c.fillStyle = M ? '#ffe9bd' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 11.5px ${FONT}`; c.fillText(line, 40, 27.5); c.restore();
 }
 // une trouvaille : en grand, au milieu, le temps de la lire (demandé par Clément). Chacun ne voit que les siennes.
@@ -70,7 +73,7 @@ export function drawGot(c) {
 export function drawPlow(c) { if (!isEv('chasse')) return; const x = plowX(G.ev.t), y = G.map.FLOOR - 30; c.save(); c.translate(x, y + Math.sin(T * 30) * .8); c.scale(.86, .86); plow(c, T); c.restore(); c.fillStyle = 'rgba(255,255,255,.92)'; for (let i = 0; i < 16; i++) { const k = (T * 1.9 + i / 16) % 1; c.beginPath(); c.arc(x + 78 - k * 60 + Math.sin(i * 7) * 14, y - 14 - Math.sin(k * Math.PI) * (46 + i % 5 * 9), 4 + (i % 4) * 1.8, 0, TAU); c.fill(); } }
 export function drawSleigh(c) { const e = G.ev; if (!isEv('noel') || e.t < 1) return; const x = sleighX(e), y = sleighY(e); c.save(); c.fillStyle = 'rgba(255,230,150,.9)'; for (let i = 0; i < 26; i++) { const k = (T * .8 + i / 26) % 1; c.globalAlpha = 1 - k; twinkle(c, x + 50 + k * 240, y + 10 + Math.sin(i * 3.7) * 22 + k * 40, 3 + (i % 3) * 2); } c.restore(); at(c, x, y, g => { g.scale(1.05, 1.05); sleigh(g, T); }); }
 export function drawTracks(c) {   // petites pattes d'oiseau, dessinées une à une
-  for (const t of G.tracks ? [G.tracks] : []) { const s = G.map.snow[t.s], n = Math.floor(Math.abs(t.b - t.a) / 15), d = Math.sign(t.b - t.a); c.save(); c.globalAlpha = 1; c.strokeStyle = 'rgba(110,84,160,.85)'; c.lineWidth = 2.2; c.lineCap = 'round'; for (let i = 0; i < Math.min(n, t.t * 7); i++) { const x = t.a + d * i * 15, k = Math.max(0, Math.min(s.n - 1, Math.floor((x - s.x1) / (s.x2 - s.x1) * s.n))), h = snowH(s, G.sn[t.s][k]); if (h < 5) continue; const y = s.y1 - h * .9 + 6 + (i % 2) * 4; c.beginPath(); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y - 3); c.moveTo(x + d * 5, y); c.lineTo(x - d * 4, y); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y + 3); c.stroke(); }
+  for (const t of G.tracks ? [G.tracks] : []) { const s = G.map.snow[t.s], n = Math.floor(Math.abs(t.b - t.a) / 15), d = Math.sign(t.b - t.a); c.save(); c.globalAlpha = 1; c.strokeStyle = 'rgba(110,84,160,.85)'; c.lineWidth = 2.2; c.lineCap = 'round'; for (let i = 0; i < Math.min(n, t.t * 7); i++) { const x = t.a + d * i * 15, k = Math.max(0, Math.min(s.n - 1, Math.floor((x - s.x1) / (s.x2 - s.x1) * s.n))), h = snowH(s, G.sn[t.s][k]); if (h < 5) continue; const y = s.y1 - shown(s, k, h) * .9 + 6 + (i % 2) * 4; c.beginPath(); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y - 3); c.moveTo(x + d * 5, y); c.lineTo(x - d * 4, y); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y + 3); c.stroke(); }
     c.restore(); const k = Math.min(1, t.t * 7 / Math.max(1, n)); if (k < 1) bird(c, t.a + (t.b - t.a) * k, s.y1 - 26 - Math.abs(Math.sin(t.t * 11)) * 8, d, 0, '#e2605a'); else if (t.t * 7 / n < 1.7) { const q = (t.t * 7 / n - 1) / .7; bird(c, t.b + d * q * 260, s.y1 - 30 - q * 330, d, .5 + .5 * Math.sin(T * 26), '#e2605a'); } }
 }
 export function drawYeti(c) { const e = G.ev; if (!isEv('yeti')) return; const w = (e.t - .6) / YSTEP * Math.PI, x = yetiX(e); at(c, x, G.map.FLOOR - 26 - Math.abs(Math.sin(w)) * 9, g => { g.scale(1.32, 1.32); g.rotate(Math.sin(w) * .035); yeti(g, w); }); }

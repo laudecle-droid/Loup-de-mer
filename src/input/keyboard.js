@@ -2,6 +2,7 @@ import { $ } from '../core/util.js';
 import { G } from '../core/state.js';
 import { NET } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { charge, resetCharge } from './charge.js';
 import { closeModal, modalOpen } from '../ui/modal.js';
 import { closeSheets, sheetOpen } from '../ui/sheet.js';
 import { current, nextOrAgain } from '../ui/screens.js';
@@ -15,7 +16,8 @@ export const held = {};          // touches enfoncées (par code physique : e.co
 const pressed = new Set();       // touches appuyées depuis le dernier pas de simulation
 
 export function takeKey(code) { if (!pressed.has(code)) return false; pressed.delete(code); return true; }
-export function resetKeyboard() { for (const k in held) held[k] = false; pressed.clear(); }
+export const keyAct = code => charge(code, !!held[code], takeKey(code));   // lancer : la force, au relâchement
+export function resetKeyboard() { resetCharge(); for (const k in held) held[k] = false; pressed.clear(); }
 export function keyEls(k) { return document.querySelectorAll(`.key[data-k="${String(k || '').replace(/"/g, '')}"]`); }
 const isEnter = k => k === 'Enter' || k === 'NumpadEnter';
 

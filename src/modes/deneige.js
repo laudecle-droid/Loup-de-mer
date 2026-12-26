@@ -11,7 +11,7 @@ import { drawBalls, initBalls, stepBalls } from './deneige-boules.js';
 import { drawCarry } from './deneige-porter.js';
 import { drawLuck, initTarget, stepTarget } from './deneige-cible.js';
 import { drawSpade } from '../cosmetics/extras.js';
-import { drawStep, nextStep, skipSteps, stepSteps } from './deneige-paliers.js';
+import { drawStep, nextStep, skipSteps, stepSteps, stepTxt } from './deneige-paliers.js';
 import { endGame } from '../game/game.js';
 import { fallRate, kgRate, stepEvents } from './deneige-events.js';
 import { fmtCeil, fmtFloor } from '../core/util.js';
@@ -34,7 +34,7 @@ export const ModeDeneige = {
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
   calm: true,   // pas de tournoi ; on arrive toujours sans bot, à chacun d'en ajouter
   free: () => !settings.snowT,   // balade : sans fin, le joueur décide quand s'arrêter, et les points se comptent au fil de l'eau
-  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. Le bouton rond (flèche du bas ou S au clavier, X à la manette) lance une <b>boule de neige</b> droit devant toi : elle fige un instant celui qu’elle touche. De temps en temps, une <b>mission</b> : trouve ce qu’il faut sous la neige, et <b>rapporte-le au bon endroit</b>. En balade, une petite <b>cible</b> se cache sur un mur : en plein centre, ta chance de trouver des objets précieux augmente. De rares objets perdus valent de 1 à 5 points.',
+  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. Le bouton rond (flèche du bas ou S au clavier, X à la manette) lance une <b>boule de neige</b> droit devant toi, et plus tu le gardes appuyé, plus elle va loin : elle fige un instant celui qu’elle touche. De temps en temps, une <b>mission</b> : trouve ce qu’il faut sous la neige, et <b>rapporte-le au bon endroit</b>. En balade, une petite <b>cible</b> se cache sur un mur : en plein centre, ta chance de trouver des objets précieux augmente. De rares objets perdus valent de 1 à 5 points.',
   init() {
     const m = G.map; for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.spawns[i]), { kg: 0, dig: 0, found: 0, val: 0 }));
     G.fall = 0; G.capK = 1; G.capT = 0; G.quake = 0; G.pal = 0; G.stp = null; G.note = ''; G.noteT = 0; G.sn = m.snow.map((s, k) => { const a = grand(0, 6), b = grand(0, 6); return Array.from({ length: s.n }, (_, i) => Math.round(s.cap * (.66 + .2 * Math.sin(i * .11 + a) + .08 * Math.sin(i * .27 + b)) + (k ? 0 : 1))); });
@@ -62,7 +62,7 @@ export const ModeDeneige = {
   },
   isWolf: () => false,
   cdText: () => ['Déneigeuse', '#fff'],
-  center: () => { const n = nextStep(); if (settings.snowT) return { text: fmtCeil(G.left), low: G.left < 10, sub: G.noteT > 0 ? G.note : `${kgTxt(all())}${G.rec && G.players.length === 1 ? ` · record ${kgTxt(G.rec)}` : ''}` }; return { text: kgTxt(all()), sub: G.mis || G.win || (G.ev && G.ev.t < 5 && !G.ev.out) ? '' : G.noteT > 0 ? G.note : n ? `Prochain palier : ${n[1]} (${kgTxt(n[0])})` : '' }; },
+  center: () => { const n = nextStep(); if (settings.snowT) return { text: fmtCeil(G.left), low: G.left < 10, sub: G.noteT > 0 ? G.note : `${kgTxt(all())}${G.rec && G.players.length === 1 ? ` · record ${kgTxt(G.rec)}` : ''}` }; return { text: kgTxt(all()), sub: G.mis || G.win || (G.ev && G.ev.t < 5 && !G.ev.out) ? '' : G.noteT > 0 ? G.note : n ? `Prochain palier : ${n[1]} (${stepTxt(n[0])})` : '' }; },
   chips: () => G.players.length > 1 ? chipsBasic(p => ({ val: kgTxt(p.kg) })) : [],
   stats: p => [Math.round(p.kg), 0, G.w.done],
   results() {

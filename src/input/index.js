@@ -1,10 +1,11 @@
 import { MAX_PLAYERS } from '../core/config.js';
-import { connectedPads, padConnected, padDir, pollPads, resetPads, takePad } from './gamepad.js';
-import { held, resetKeyboard, takeKey } from './keyboard.js';
-import { resetTouch, showTouchPad, takeTouchAct, takeTouchJump, touch } from './touch.js';
+import { charged } from './charge.js';
+import { connectedPads, padAct, padConnected, padDir, pollPads, resetPads, takePad } from './gamepad.js';
+import { held, keyAct, resetKeyboard, takeKey } from './keyboard.js';
+import { resetTouch, showTouchPad, takeTouchJump, touch, touchAct } from './touch.js';
 import { settings } from '../core/state.js';
 // Entrées unifiées : chaque joueur a un contrôleur qui fournit, à chaque pas de simulation,
-// une commande { dir: -1 | 0 | 1, jump: appui depuis le pas précédent, act: lancer (Déneigeuse) }.
+// une commande { dir: -1 | 0 | 1, jump: appui depuis le pas précédent, act: lancer (Déneigeuse), 0 ou une force de 1 à 15 }.
 // La physique ne lit que p.cmd : clavier, manette, tactile, bot (et plus tard le réseau) passent tous par là.
 
 export const NEUTRAL = Object.freeze({ dir: 0, jump: false });
@@ -30,14 +31,14 @@ export function makeController(device, p) {
     const c = { kind: 'pad', index: -1, sample() {
       if (c.index < 0 || !padConnected(c.index)) c.index = connectedPads().find(k => !claimed.has(k)) ?? -1;
       if (c.index < 0) return NEUTRAL;
-      claimed.add(c.index); return { dir: padDir(c.index), jump: takePad(c.index, 'jump'), act: takePad(c.index, 'act') };
-    } };
+      claimed.add(c.index); return { dir: padDir(c.index), jump: takePad(c.index, 'jump'), act: padAct(c.index) };
+    }, hold: () => charged([`p${c.index}`]) };
     return c;
   }
-  if (device.startsWith('pad')) { const i = +device.slice(3); return { kind: 'pad', index: i, sample: () => ({ dir: padDir(i), jump: takePad(i, 'jump'), act: takePad(i, 'act') }) }; }
+  if (device.startsWith('pad')) { const i = +device.slice(3); return { kind: 'pad', index: i, sample: () => ({ dir: padDir(i), jump: takePad(i, 'jump'), act: padAct(i) }), hold: () => charged([`p${i}`]) }; }
   const k = p.keys, kbDir = () => (held[k.right] ? 1 : 0) - (held[k.left] ? 1 : 0);
-  if (device === 'touch') return { kind: 'touch', sample: () => ({ dir: touchDir() || kbDir(), jump: !!(takeTouchJump() | takeKey(k.jump)), act: !!(takeTouchAct() | takeKey(k.act)) }) };
-  return { kind: 'kb', sample: () => ({ dir: kbDir(), jump: takeKey(k.jump), act: takeKey(k.act) }) };
+  if (device === 'touch') return { kind: 'touch', sample: () => ({ dir: touchDir() || kbDir(), jump: !!(takeTouchJump() | takeKey(k.jump)), act: Math.max(touchAct(), keyAct(k.act)) }), hold: () => charged(['touch', k.act]) };
+  return { kind: 'kb', sample: () => ({ dir: kbDir(), jump: takeKey(k.jump), act: keyAct(k.act) }), hold: () => charged([k.act]) };
 }
 const touchDir = () => (touch.right ? 1 : 0) - (touch.left ? 1 : 0);
 const claimed = new Set();   // manettes déjà attribuées dans la partie en cours

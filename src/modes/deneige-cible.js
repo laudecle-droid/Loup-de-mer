@@ -2,8 +2,8 @@ import { FONT, U } from '../core/config.js';
 import { G, settings } from '../core/state.js';
 import { T } from '../game/loop.js';
 import { burst, snowPuff } from '../engine/fx.js';
+import { corner, zoom } from './deneige-vie.js';
 import { drawObj } from '../maps/cour-objets.js';
-import { zoom } from './deneige-vie.js';
 /* DÉNEIGEUSE, balade : une petite cible sur la façade, pour s'amuser à la boule de neige. Aucun point à la clé. En plein centre, la chance monte d'un cran :
    les objets précieux (3 et 5 points) deviennent plus fréquents sous la neige. La chance est commune à tous, et repart de 1 à chaque balade.
    G.luck : 1 à 2 ; G.tg : le dernier tir { t (reste d'affichage), s (points), dx, dy, rest (elle se repose après un plein centre) } */
@@ -27,6 +27,6 @@ export function drawTarget(c) {
 }
 // la chance, à gauche sous la carte de mission ; rien tant qu'elle est à 1
 export function drawLuck(c) {
-  if (settings.snowT || !(G.luck > 1) || G.state === 'over') return; const z = zoom(), pop = 1 + (G.tg.s === 10 && G.tg.t > 0 ? Math.max(0, Math.sin(G.tg.t * 9)) * .12 : 0); c.save(); c.translate(10, (G.players.length > 1 ? 44 : 8) + 44 * z); c.scale(z * pop, z * pop); c.font = `900 13px ${FONT}`; const t = `Chance ${luckTxt(G.luck)}`, w = c.measureText(t).width + 38;
+  if (settings.snowT || !(G.luck > 1) || G.state === 'over') return; const z = zoom(), pop = 1 + (G.tg.s === 10 && G.tg.t > 0 ? Math.max(0, Math.sin(G.tg.t * 9)) * .12 : 0); c.save(); const [x0, y0] = corner(); c.translate(x0, y0 + 44 * z); c.scale(z * pop, z * pop); c.font = `900 13px ${FONT}`; const t = `Chance ${luckTxt(G.luck)}`, w = c.measureText(t).width + 38;
   c.fillStyle = 'rgba(9,26,38,.78)'; c.beginPath(); c.roundRect(0, 0, w, 26, 13); c.fill(); c.strokeStyle = 'rgba(125,255,168,.7)'; c.lineWidth = 1.5; c.stroke(); drawObj(c, 'trefle', 16, 13, .62); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#d6ffe0'; c.fillText(t, 29, 13.5); c.restore(); void T;
 }

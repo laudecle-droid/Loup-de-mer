@@ -35,6 +35,11 @@ async def main():
         await H.click('#btnReady'); await C.click('#btnReady'); await H.wait_for_timeout(8500)
         await C.bring_to_front(); await C.keyboard.press('ArrowDown'); await C.wait_for_timeout(900)
         h, c = await H.evaluate("[__ldm.G.state,__ldm.G.nbN]"), await C.evaluate("[__ldm.G.state,__ldm.G.nbN]"); ok(h == ['play', 1] and c == ['play', 1], f'en ligne : la boule de l’invité part chez l’hôte et revient chez lui {h} {c}')
+        # plus on garde le bouton, plus la boule part loin ; en ligne, la force arrive bien chez l'hôte
+        async def far(ms):
+            await C.evaluate("()=>{__ldm.G.players[1].face=1}"); await C.wait_for_timeout(900); await C.keyboard.down('ArrowDown'); await C.wait_for_timeout(ms); w = H.wait_for_function("()=>{const b=__ldm.G.nb[0];return b?Math.abs(b.vx):0}", polling=5, timeout=4000); n0 = await H.evaluate("__ldm.G.nbN"); await C.keyboard.up('ArrowDown'); v = await (await w).json_value(); return round(v), await H.evaluate("__ldm.G.nbN") - n0
+        v = [await far(40), await far(550), await far(1300)]; ok(v[0][0] == 470 and 600 < v[1][0] < 800 and v[2][0] == 920 and all(q[1] == 1 for q in v), f'lancer chargé : vitesse de départ, une boule par lancer {v}')
+        n0 = await H.evaluate("__ldm.G.nbN"); await C.keyboard.down('ArrowDown'); await C.wait_for_timeout(500); await C.evaluate("dispatchEvent(new Event('blur'))"); await C.wait_for_timeout(600); await C.keyboard.up('ArrowDown'); ok(await H.evaluate("__ldm.G.nbN") == n0, 'fenêtre quittée en chargeant : rien ne part')
         ok(not errs, f'aucune erreur {errs[:2]}'); await b.close()
     print('Boules de neige :', 'tout est bon' if not bad else f'{bad} défaut(s)'); sys.exit(bool(bad))
 asyncio.run(main())

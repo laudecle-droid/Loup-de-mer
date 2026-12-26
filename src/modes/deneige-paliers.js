@@ -9,6 +9,7 @@ import { zoom } from './deneige-vie.js';
 /* DÉNEIGEUSE — les paliers : tant de kilos, c'est le poids de… Une grande carte félicite le joueur, avec le dessin (demandé par Clément).
    G.pal : le prochain palier ; G.stp : celui que l'on fête { k, t } */
 const LIFE = 4.6;
+export const stepTxt = kg => kgTxt(kg).replace(/,?0* t$/, ' t');   // 8 t, et non 8,00 t
 export const nextStep = () => STEPS[G.pal];
 export function skipSteps(kg) { while (G.pal < STEPS.length && kg >= STEPS[G.pal][0]) G.pal++; }
 export function stepSteps(dt, kg) { if (G.stp && (G.stp.t += dt) > LIFE) G.stp = null; while (G.pal < STEPS.length && kg >= STEPS[G.pal][0]) G.stp = { k: G.pal++, t: 0 }; }
@@ -23,6 +24,6 @@ export function drawStep(c) {
   const u = Math.min(1, Math.max(0, (t - .2) / .4)), hit = t - .6, sq = hit > 0 ? Math.exp(-hit * 7) * Math.cos(hit * 22) * .16 : 0; c.translate(-W / 2 + 88, y0 + 1 - (1 - u * u) * 210); c.scale(1 + sq, 1 - sq); art(c); c.restore();
   if (me) { const hop = Math.abs(Math.sin(t * 6.2)) * 15 * (t > .6 ? 1 : 0); c.save(); c.translate(-W / 2 + 181, y0 + 12 - hop); drawWho(c, { skin: 'epave', look: gameLook(me), color: me.color, dark: me.dark }, 1.5, -1, T, { sy: 1 + (hop > 8 ? .05 : -.03), sx: 1 }); c.restore(); }
   c.textAlign = 'left'; c.textBaseline = 'middle'; const x = 4, w = W / 2 - 20 - x, fit = (txt, px, f, y, col) => { c.font = `${f} ${px}px ${FONT}`; const m = c.measureText(txt).width; if (m > w) c.font = `${f} ${px * w / m}px ${FONT}`; c.fillStyle = col; c.fillText(txt, x, y); };
-  fit(many || !me || PLAYER_DEFS.some(d => d.name === me.name) ? 'Bravo !' : `Bravo ${me.name} !`, 21, 900, -46, '#ffd97a'); fit(kgTxt(kg), 46, 900, -7, '#fff'); fit(`${many ? 'à vous tous, ' : ''}le poids d’${name}`.replace(/^./, m => m.toUpperCase()), 17, 800, 32, '#cfe3ff'); fit(STEPS[s.k + 1] ? `Ensuite : ${STEPS[s.k + 1][1]}` : 'Le tout dernier palier !', 13, 700, 57, 'rgba(207,227,255,.7)');
+  fit(many ? 'Bravo à tous !' : !me || PLAYER_DEFS.some(d => d.name === me.name) ? 'Bravo !' : `Bravo ${me.name} !`, 21, 900, -46, '#ffd97a'); fit(stepTxt(kg), 46, 900, -7, '#fff'); fit(`Le poids d’${name}`, 17, 800, 32, '#cfe3ff'); fit(STEPS[s.k + 1] ? `Ensuite : ${STEPS[s.k + 1][1]}` : 'Le tout dernier palier !', 13, 700, 57, 'rgba(207,227,255,.7)');
   c.restore();
 }

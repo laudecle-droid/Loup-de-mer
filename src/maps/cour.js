@@ -25,10 +25,18 @@ export function mapCour() {
   m.spawns = [{ x: 3.3 * U, y: L(0) }, { x: 6.6 * U, y: L(0) }, { x: .6 * U, y: L(0) }, { x: 8 * U, y: L(0) }, { x: 13.5 * U, y: L(0) }, { x: 5.1 * U, y: L(2) }];
   // où la neige se dépose : [x1, y1, x2, y2, épaisseur au plus]
   m.snow = [[0, L(0), 3.7 * U, L(0), 44], [4.55 * U, L(0), W * U, L(0), 44], [1.55 * U, L(1), 2.75 * U, L(1), 24], [3.7 * U, L(1), 4.55 * U, L(1), 26], [3.95 * U, L(3), 6.45 * U, L(3), 30], [8.45 * U, L(2), 9.95 * U, L(2), 24], [10.35 * U, L(1), 11.55 * U, L(1), 18], [13.95 * U, L(2), 16.05 * U, L(2), 28], [8.2 * U, L(3), 10.7 * U, L(4.55), 30], [10.7 * U, L(4.55), 13.2 * U, L(3), 30]]
-    .map(([x1, y1, x2, y2, cap]) => ({ x1, y1, x2, y2, cap, n: Math.max(2, Math.round((x2 - x1) / STEP_X)) }));
+    .map(([x1, y1, x2, y2, cap]) => ({ x1, y1, x2, y2, cap, n: Math.max(2, Math.round((x2 - x1) / STEP_X)) })); m.snow.forEach((s, k) => { s.f = shape(s, k); });
   m.paintFar = g => sky(g, m); m.paintBack = g => { hills(g, m); }; m.paintFore = g => yard(g, m);
   m.dynBack = c => { aurora(c, m); }; m.dynFront = c => { lights(c, m); flakes(c, m); };
   return m;
+}
+// la forme naturelle du tapis de neige : une part de hasard (jamais deux fois le même motif) et ce qui l'abrite. Sous un toit ou sous l'arbre il en tombe moins, à découvert et contre un mur elle s'entasse.
+// [de, à, part de neige, largeur du passage]
+const SHELTER = { 0: [[1.02, 3.28, .5, .22], [.5, .74, .72, .12]], 1: [[4.5, 6.4, .42, .3], [6.62, 8.08, .5, .3], [8.42, 9.98, .5, .16], [10.4, 11.5, .66, .16], [13.95, 16.2, .55, .22]] };
+const DRIFT = { 0: [[3.55, .22, .3], [.95, .16, .16]], 1: [[4.66, .16, .25], [6.52, .2, .2], [8.2, .16, .22], [10.18, .2, .14], [12.2, .55, .12], [13.42, .4, .34]] };   // congères : [où, largeur, hauteur en plus]
+function shape(s, k) {
+  const r = mulberry32(41 + k * 7), noise = step => { const v = Array.from({ length: Math.ceil(s.n / step) + 3 }, () => r() * 2 - 1), o = r(); return i => { const q = i / step + o, a = Math.floor(q), u = q - a, w = u * u * (3 - 2 * u); return v[a] + (v[a + 1] - v[a]) * w; }; }, A = noise(17), B = noise(7), C = noise(3.2), st = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+  return Array.from({ length: s.n }, (_, i) => { const x = (s.x1 + (i + .5) * (s.x2 - s.x1) / s.n) / U; let f = k < 2 ? 1 + .17 * A(i) + .1 * B(i) + .045 * C(i) : .9 + .1 * B(i) + .05 * C(i); for (const [a, b, q, w] of SHELTER[k] || []) f *= 1 - (1 - q) * st(a - w, a + w, x) * (1 - st(b - w, b + w, x)); for (const [a, w, h] of DRIFT[k] || []) f += h * Math.exp(-(((x - a) / w) ** 2)); return Math.max(.28, Math.min(1.35, f)); });
 }
 const lin = (g, y0, y1, st) => { const q = g.createLinearGradient(0, y0, 0, y1); st.forEach(([k, c]) => q.addColorStop(k, c)); return q; };
 const pl = (g, f, p) => { g.fillStyle = f; g.beginPath(); p.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); };
@@ -160,14 +168,18 @@ function flakes(c, m) {
 // l'épaisseur au plus monte pour un temps pendant les grands événements (G.capK, voir raise() dans deneige-events.js)
 export const snowCap = s => s.cap * (G.capK || 1);
 export const snowH = (s, v) => Math.max(0, Math.min(snowCap(s), v + (G.fall || 0)));
+// l'épaisseur que l'on voit : la forme naturelle jusqu'à l'épaisseur ordinaire ; les gros tas des événements s'ajoutent par-dessus
+export const shown = (s, i, h) => h <= s.cap ? h * s.f[i] : s.cap * s.f[i] + h - s.cap;
 const SOFT = [1, 3, 5, 6, 5, 3, 1];   // chaque colonne se fond dans ses voisines : de longues vagues, pas des dents de scie
 export function drawSnow(c, front) {
   if (!G || !G.sn) return; const m = G.map;
   m.snow.forEach((s, k) => {
-    const V = G.sn[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H0 = i => { const h = snowH(s, V[i]), e = k > 1 && ((i < 2 && k !== 9) || (i > s.n - 3 && k !== 8)) ? (i === 0 || i === s.n - 1 ? .45 : .82) : 1, q = h * e ; return q; }, wave = i => .9 + .07 * Math.sin(i * .17 + k * 1.3) + .03 * Math.sin(i * .41 + k), H = i => { let a = 0, b = 0; for (let j = -3; j <= 3; j++) { const z = i + j; if (z < 0 || z >= s.n) continue; a += H0(z) * SOFT[j + 3]; b += SOFT[j + 3]; } const q = a / b * wave(i); return front ? Math.min(q * .42, 11) : q; };
-    c.beginPath(); c.moveTo(s.x1, base(s.x1) + 3); let x0 = s.x1, y0 = base(s.x1) - H(0); c.lineTo(x0, y0 + 3); for (let i = 0; i < s.n; i++) { const x = s.x1 + (i + .5) * w, y = base(x) - H(i); c.quadraticCurveTo(x0, y0, (x0 + x) / 2, (y0 + y) / 2); x0 = x; y0 = y; } c.lineTo(s.x2, base(s.x2) - H(s.n - 1) + 3); c.lineTo(s.x2, base(s.x2) + 3); c.closePath();
+    const V = G.sn[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H0 = i => { const h = snowH(s, V[i]), e = k > 1 && ((i < 2 && k !== 9) || (i > s.n - 3 && k !== 8)) ? (i === 0 || i === s.n - 1 ? .45 : .82) : 1, q = h * e ; return q; }, H = i => { let a = 0, b = 0; for (let j = -3; j <= 3; j++) { const z = i + j; if (z < 0 || z >= s.n) continue; a += H0(z) * SOFT[j + 3]; b += SOFT[j + 3]; } const d = k === 8 ? s.n - 1 - i : k === 9 ? i : 9; let q = shown(s, i, a / b); if (d < 7) { const w = Math.exp(-((d / 3) ** 2)), o = m.snow[17 - k], z = k === 8 ? 0 : o.n - 1; q += ((q + shown(o, z, snowH(o, G.sn[17 - k][z]))) / 2 * .72 - q) * w; }   // au faîte, les deux pans se rejoignent à la même hauteur, en arrondi
+      return front ? Math.min(q * .42, 11 * Math.min(1, .35 + .65 * s.f[i])) : q; };
+    const A = k === 9 ? s.x1 - 1.5 : s.x1, Z = k === 8 ? s.x2 + 1.5 : s.x2;   // et se chevauchent un peu : pas de fente entre eux
+    c.beginPath(); c.moveTo(A, base(s.x1) + 3); let x0 = A, y0 = base(s.x1) - H(0); c.lineTo(x0, y0 + (k === 9 ? 0 : 3)); for (let i = 0; i < s.n; i++) { const x = s.x1 + (i + .5) * w, y = base(x) - H(i); c.quadraticCurveTo(x0, y0, (x0 + x) / 2, (y0 + y) / 2); x0 = x; y0 = y; } c.lineTo(Z, base(s.x2) - H(s.n - 1) + (k === 8 ? 0 : 3)); c.lineTo(Z, base(s.x2) + 3); c.closePath();
     c.fillStyle = front ? 'rgba(236,228,250,.96)' : '#fff'; c.fill(); if (front) return;
-    c.save(); c.clip(); c.strokeStyle = 'rgba(168,140,205,.38)'; c.lineWidth = 9; c.beginPath(); c.moveTo(s.x1, s.y1 + 1); c.lineTo(s.x2, s.y2 + 1); c.stroke(); c.restore();   // ombre au pied : la neige a une épaisseur
+    c.save(); c.clip(); c.strokeStyle = 'rgba(168,140,205,.38)'; c.lineWidth = 9; c.beginPath(); { const e = 20 / (s.x2 - s.x1), ex = 20, ey = (s.y2 - s.y1) * e; c.moveTo(s.x1 - ex, s.y1 - ey + 1); c.lineTo(s.x2 + ex, s.y2 + ey + 1); } c.stroke(); c.restore();   // ombre au pied : la neige a une épaisseur
   });
 }
 export const MAP_COUR = { id: 'cour', name: 'La Cour', skin: 'snow', thumbY: .5, build: mapCour };

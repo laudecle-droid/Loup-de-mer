@@ -37,9 +37,11 @@ export function render() {
   ctx.setTransform(RES, 0, 0, RES, 0, 0);
   if (G.mode.drawScreen && !views) G.mode.drawScreen(ctx);
   // le cadre du casier : seulement sur l'écran de son propriétaire
-  if (SEA.ready && SEA.worn.frame && !settings.plain && !NET.watch) drawFrame(ctx, SEA.worn.frame, VW, VH, 11, T);
+  if (framed()) drawFrame(ctx, SEA.worn.frame, VW, VH, 11, T);
   drawHUD();
 }
+
+export const framed = () => !!(SEA.ready && SEA.worn.frame && !settings.plain && !NET.watch);
 
 // au-delà des bords de la carte (écrans larges, téléphones) : on prolonge les couleurs du fond, assombries, plutôt que du noir
 function outsideBands(m, img, z, vx, vy) {

@@ -11,8 +11,8 @@ import { mine } from '../game/sounds.js';
 export const DROP = { sapin: [7.35, .35, 74], noel: [7.35, .35, 74], traces: [7.35, .35, 74], bonhomme: [13.5, .45, 66], oiseaux: [5.95, 2.25, 72], lettre: [3.38, .5, 62], coupure: [12.45, .4, 62], chat: [11, 1.2, 74] };   // x, étage, rayon
 const CAP = { coupure: 1 };   // un seul fusible à la fois : on fait des allers et retours dans le noir
 export const GEN = [12.45, -84];   // le générateur : x, et hauteur du milieu de sa boîte
-const BODY = { chapeau: -128, carotte: -101, echarpe: -86, bouton: -76 };
-export const giftAt = i => [7.35 * U + [-46, 38, -18, 68, -74, 12][i % 6], G.map.FLOOR - 13];
+const BODY = { chapeau: -128, carotte: -101, echarpe: -86, bouton: -55 };
+export const giftAt = i => [7.35 * U + [-46, 38, -18, 68, -74, 12][i % 6], G.map.FLOOR - 24];
 export const slotAt = i => [GEN[0] * U - 24 + i * 12, G.map.FLOOR + GEN[1] + 5];
 // où va l'objet que l'on pose, le n-ième
 function aim(k, o, n) {

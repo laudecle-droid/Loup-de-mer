@@ -6,7 +6,9 @@
 - **Renards** : ils tournent autour du joueur pendant 13 s. Celui qui vole une pelle la garde : il faut le rattraper, ou lui lancer une boule de neige (+15 kg). Ils sautent, personne n'est poussé.
 - **Cible** en balade : petite, sur la façade. Un plein centre donne +0,1 de chance (×2 au plus, commune à tous, remise à 1 à chaque balade) : les objets à 3 et 5 points deviennent plus fréquents. Aucun point.
 - **Paliers** : une grande carte félicite le joueur, avec le dessin de l'équivalent. Trois paliers de plus : rhinocéros (1,8 t), tyrannosaure (8 t), locomotive (80 t).
-- **Neige au sol** : de longues vagues douces au lieu de petites dents.
+- **Boule de neige chargée** : on garde le bouton appuyé (une seconde pour la force entière) et on relâche. Un petit coup sec lance comme avant.
+- **Neige naturelle** : un motif qui ne se répète plus, moins épais sous la cabane, le sapin, l'auvent et la voiture, plus haut à découvert et contre les murs ; les deux pans du toit se rejoignent en crête arrondie.
+- **Mission et chance** restent à l'intérieur du cadre du casier. Bonhomme : ses deux boutons se voient sous l'écharpe.
 
 ## 28.35 — Déneigeuse, dernière étape : objets exclusifs, corail et fève
 - **Six objets exclusifs**, chacun à sa condition, visible dans le carnet avec sa progression : Traînée de givre (10 t en balade), Écharpe au vent (10 missions), Lanterne de la cour (2 pannes réparées), Bonnet du yéti (10 objets différents), Pelle dorée (15), Couronne des rois (la fève).

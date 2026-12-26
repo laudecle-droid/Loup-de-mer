@@ -1,8 +1,9 @@
+import { charge, resetCharge } from './charge.js';
 // Écran tactile : deux flèches en bas à gauche, un bouton de saut en bas à droite.
 // Fiabilité : on n'accumule aucun état « doigt posé / doigt levé » (un événement perdu suffisait à bloquer une flèche) ;
 // à chaque événement tactile, on relit la liste de TOUS les doigts encore posés et on en déduit les flèches tenues.
 export const touch = { left: false, right: false };
-let jumpPending = false, actPending = false, el = null, autoShow = false, inGame = false;
+let jumpPending = false, actPending = false, actDown = false, el = null, autoShow = false, inGame = false;
 // vrai dès qu'un doigt a touché l'écran (certains téléphones se disent « souris + tactile » : on se fie au geste réel)
 export let touchSeen = false;
 const starts = new Map();   // identifiant du doigt -> bouton touché au moment où il s'est posé
@@ -10,8 +11,8 @@ let mouseZone = null;       // souris (essais sur ordinateur)
 
 export const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 export function takeTouchJump() { const j = jumpPending; jumpPending = false; return j; }
-export function takeTouchAct() { const j = actPending; actPending = false; return j; }
-export function resetTouch() { touch.left = touch.right = false; jumpPending = actPending = false; starts.clear(); mouseZone = null; }
+export function touchAct() { const j = actPending; actPending = false; return charge('touch', actDown, j); }   // lancer : la force, au relâchement
+export function resetTouch() { touch.left = touch.right = false; jumpPending = actPending = actDown = false; resetCharge(); starts.clear(); mouseZone = null; }
 
 // zones de toucher invisibles : moitié gauche de l'écran pour se déplacer — sa partie gauche va à gauche,
 // sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
@@ -49,7 +50,8 @@ export function initTouch() {
   b.innerHTML = '👆 Jouer au doigt';
   b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
   // le bouton « boule de neige » : un vrai bouton (les zones invisibles l'ignorent), qui réagit dès que le doigt se pose
-  const th = document.getElementById('btnThrow'); th.addEventListener('pointerdown', e => { e.preventDefault(); actPending = true; th.classList.remove('hit'); void th.offsetWidth; th.classList.add('hit'); });
+  const th = document.getElementById('btnThrow'); th.addEventListener('pointerdown', e => { e.preventDefault(); actPending = actDown = true; th.classList.remove('hit'); th.classList.add('hold'); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) th.addEventListener(t, () => { if (!th.classList.contains('hold')) return; actDown = false; th.classList.remove('hold'); void th.offsetWidth; th.classList.add('hit'); });
   th.addEventListener('contextmenu', e => e.preventDefault());
   el = document.createElement('div'); el.id = 'touchPad';
   // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles

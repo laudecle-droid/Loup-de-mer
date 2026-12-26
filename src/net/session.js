@@ -5,10 +5,11 @@ import { NEUTRAL, makeController } from '../input/index.js';
 import { SEA, myLook } from '../account/season.js';
 import { addPart } from '../engine/fx.js';
 import { applyState, captureState, dec, diffState, enc, patchState } from './codec.js';
-import { connectedPads, padDir, pollPads, takePad } from '../input/gamepad.js';
+import { charged } from '../input/charge.js';
+import { connectedPads, padAct, padDir, pollPads, takePad } from '../input/gamepad.js';
 import { dressGame, fetchWorn, wornList, wornOf } from '../cosmetics/looks.js';
-import { held, takeKey } from '../input/keyboard.js';
-import { isTouchDevice, showTouchPad, takeTouchAct, takeTouchJump, touch, touchSeen } from '../input/touch.js';
+import { held, keyAct, takeKey } from '../input/keyboard.js';
+import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchAct, touchSeen } from '../input/touch.js';
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rankOf, tourRecord } from '../game/game.js';
@@ -68,9 +69,10 @@ export function onlineController() {
       dir = dir || ((touch.right ? 1 : 0) - (touch.left ? 1 : 0));
       let jump = takeKey(k0.jump) | takeKey(k1.jump) | takeTouchJump();
       for (const i of connectedPads()) jump |= takePad(i, 'jump');
-      let act = takeKey(k0.act) | takeKey(k1.act) | takeTouchAct(); for (const i of connectedPads()) act |= takePad(i, 'act');
-      return { dir: Math.sign(dir), jump: !!jump, act: !!act };
+      let act = Math.max(keyAct(k0.act), keyAct(k1.act), touchAct()); for (const i of connectedPads()) act = Math.max(act, padAct(i));
+      return { dir: Math.sign(dir), jump: !!jump, act };
     },
+    hold: () => charged([PLAYER_DEFS[0].keys.act, PLAYER_DEFS[1].keys.act, 'touch', ...connectedPads().map(i => `p${i}`)]),
   };
 }
 // plusieurs joueurs sur le même appareil en ligne : chacun ses commandes (comme sur la carte de préparation :
@@ -101,7 +103,7 @@ function remoteController() {
           NET.mute = false; NET.stats.replay = (NET.stats.replay || 0) + 1;
         } else {   // trop ancien ou téléporté entre-temps : on saute ces commandes en gardant un éventuel saut
           NET.stats.skip = (NET.stats.skip || 0) + 1;
-          let jump = false; for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); this.ack = d.seq; this.last = d; jump = jump || d.jump; if (d.act) p.actQ = 1; }
+          let jump = false; for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); this.ack = d.seq; this.last = d; jump = jump || d.jump; if (d.act) p.actQ = d.act; }
           if (jump) this.q.unshift(Object.assign({}, this.q.shift() || this.last, { jump: true }));
         }
         this.debt = 0; this.saved = null;
@@ -114,7 +116,7 @@ function remoteController() {
         // plus de 0,3 s sans nouvelles (onglet caché, réseau coupé) : il s'arrête au lieu de courir sans fin
         return { dir: this.debt >= 36 ? 0 : this.last.dir, jump: false };
       }
-      if (this.q.length > 360) { NET.stats.merge += this.q.length; if (this.q.splice(0, this.q.length - 12).some(d => d.act)) p.actQ = 1; }   // 3 s de retard : on lâche le passé
+      if (this.q.length > 360) { NET.stats.merge += this.q.length; const d = this.q.splice(0, this.q.length - 12).find(d => d.act); if (d) p.actQ = d.act; }   // 3 s de retard : on lâche le passé
       this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump, act: c.act };
     },
   };
@@ -243,7 +245,7 @@ function hostData(peer, m) {
   // tenue d'un invité : il donne son étiquette, l'hôte lit la tenue sur le serveur (une tenue annoncée ne serait pas crue)
   if (m.t === 'tag') { const l = NET.lobby.find(q => q.peer === peer); if (l && /^[0-9a-f-]{36}$/.test(m.tag || '')) fetchWorn([m.tag], true).then(() => { l.worn = wornOf(m.tag); hostBroadcastLobby(); }); return; }
   if (m.t === 'dance') { const i = NET.lobby.findIndex(q => q.peer === peer); if (i > 0) hostDance(i); return; }
-  if (m.t === 'in' && G && G.net) { const k = m.k || 0, p = G.players.find(q => q.peer === peer && (q.slot || 0) === k); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!(j & 1), act: !!(j & 2) }); return; }
+  if (m.t === 'in' && G && G.net) { const k = m.k || 0, p = G.players.find(q => q.peer === peer && (q.slot || 0) === k); if (p && p.ctrl && p.ctrl.kind === 'net') for (const [s, d, j] of m.s) p.ctrl.q.push({ seq: s, dir: d, jump: !!(j & 1), act: j >> 1 & 15 }); return; }
   if (m.t === 'ping') {
     NET.link.send(peer, { t: 'pong', c: m.c });
     if (G && G.net && m.r > 0) for (const p of G.players) if (p.peer === peer && p.ctrl && p.ctrl.kind === 'net') p.ctrl.rtt = Math.min(0.5, m.r / 1000);
@@ -517,7 +519,7 @@ export function clientFrame(dt) {
     mine.forEach((me, k) => {
       if (!me || !me.ctrl) return;
       const c = me.ctrl.sample(me), s = ++seqs[k];
-      hists[k].push({ seq: s, dir: c.dir, jump: c.jump }); pend[k].push([s, c.dir, (c.jump ? 1 : 0) + (c.act && G.mode.act ? 2 : 0)]);
+      hists[k].push({ seq: s, dir: c.dir, jump: c.jump }); pend[k].push([s, c.dir, (c.jump ? 1 : 0) + (c.act && G.mode.act ? c.act << 1 : 0)]);
       me.cmd = c; NET.mute = true; clientWorld(me); updatePlayer(me, STEP); NET.mute = false;
     });
   }
