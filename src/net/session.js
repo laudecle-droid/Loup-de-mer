@@ -101,7 +101,7 @@ function remoteController() {
           NET.mute = false; NET.stats.replay = (NET.stats.replay || 0) + 1;
         } else {   // trop ancien ou téléporté entre-temps : on saute ces commandes en gardant un éventuel saut
           NET.stats.skip = (NET.stats.skip || 0) + 1;
-          let jump = false; for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); this.ack = d.seq; this.last = d; jump = jump || d.jump; }
+          let jump = false; for (let k = 0; k < this.debt; k++) { const d = this.q.shift(); this.ack = d.seq; this.last = d; jump = jump || d.jump; if (d.act) p.actQ = 1; }
           if (jump) this.q.unshift(Object.assign({}, this.q.shift() || this.last, { jump: true }));
         }
         this.debt = 0; this.saved = null;
@@ -114,7 +114,7 @@ function remoteController() {
         // plus de 0,3 s sans nouvelles (onglet caché, réseau coupé) : il s'arrête au lieu de courir sans fin
         return { dir: this.debt >= 36 ? 0 : this.last.dir, jump: false };
       }
-      if (this.q.length > 360) { NET.stats.merge += this.q.length; this.q.splice(0, this.q.length - 12); }   // 3 s de retard : on lâche le passé
+      if (this.q.length > 360) { NET.stats.merge += this.q.length; if (this.q.splice(0, this.q.length - 12).some(d => d.act)) p.actQ = 1; }   // 3 s de retard : on lâche le passé
       this.ack = c.seq; this.last = c; return { dir: c.dir, jump: c.jump, act: c.act };
     },
   };

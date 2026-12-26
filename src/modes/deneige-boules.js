@@ -25,10 +25,10 @@ export function stepBalls(dt) {
   }
   if (G.nb.some(b => b.dead)) G.nb = G.nb.filter(b => !b.dead);
 }
-// un bot ne commence jamais : il rend la boule à celui qui l'a touché, une fois, quand il l'a en face de lui
+// un bot ne commence jamais : il rend la boule à celui qui l'a touché, une fois, dès qu'il l'a à portée (il se tourne vers lui)
 function aim(p, dt) {
   const b = p.bot; if (!b.mad || p.nbT > 0 || p.frozenT > 0) return; const q = G.players.find(r => r.id === p.by); if (!q || q === p) { b.mad = 0; return; }
-  const dx = (q.x - p.x) * (p.face || 1), dy = q.y - p.y; if (dx > 50 && dx < 270 && Math.abs(dy) < 34 && Math.random() < dt * b.lvl.look * 1.6) { b.act = true; b.mad = 0; }
+  const dx = q.x - p.x, dy = q.y - p.y; if (Math.abs(dx) > 50 && Math.abs(dx) < 270 && Math.abs(dy) < 34 && Math.random() < dt * b.lvl.look * 1.6) { p.face = Math.sign(dx); b.act = true; b.mad = 0; }
 }
 export function drawBalls(c) {
   for (const p of G.players) if (p.snowy > 0 && !p.out) {   // de la neige plein la tête

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.31 — Boules de neige : riposte
+- Un bot touché dans le dos se retourne pour rendre la boule.
+- En ligne, une boule lancée pendant un à-coup de la connexion n'est plus perdue.
+
 ## 28.30 — Boules de neige
 - **Déneigeuse, boules de neige** : un bouton rond sous le pouce droit (flèche du bas ou S au clavier, X à la manette). La boule part droit devant ; touché, on est figé 0,45 s, sans être poussé, puis tranquille 2,6 s. Un bot ne commence jamais, mais il rend la boule. Aucun point à la clé.
 - **Déneigeuse, bots** : ils ne savaient pas monter sur les toits (leur plan de la cour n'avait aucun saut qui y mène). Ils font maintenant toute la cour : sol, voiture, cabane, façade, abri à bois et toit de la maison.
