@@ -6,6 +6,7 @@ import { STEP_X, drawSnow, snowH } from '../maps/cour.js';
 import { T } from '../game/loop.js';
 import { addPart } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
+import { drawBalls, initBalls, stepBalls } from './deneige-boules.js';
 import { drawDark, drawFly, drawFox, drawHidden, drawLife, drawMission, drawPlow, drawSleigh, drawSlide, drawStorm, drawTracks } from './deneige-vie.js';
 import { endGame } from '../game/game.js';
 import { fallRate, kgRate, stepEvents } from './deneige-events.js';
@@ -23,16 +24,17 @@ const STEPS = [[60, 'un bonhomme de neige'], [150, 'un renne'], [320, 'un ours p
 export const kgTxt = v => v >= 1000 ? `${(v / 1000).toFixed(v < 1e4 ? 2 : 1).replace('.', ',')} t` : `${Math.floor(v)} kg`;
 const all = () => G.players.reduce((a, p) => a + p.kg, 0);
 export const ModeDeneige = {
+  act: true,   // un bouton pour lancer des boules de neige
   id: 'deneige', name: 'Déneigeuse', exclu: 'Mode exclusif de Noël',
   desc: 'La neige ne s’arrête jamais de tomber sur la cour. Passe : ta pelle ramasse tout sur ton chemin. De temps en temps, quelqu’un a besoin de toi.',
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
   calm: true,   // pas de tournoi ; on arrive toujours sans bot, à chacun d'en ajouter
   free: () => !settings.snowT,   // balade : sans fin, le joueur décide quand s'arrêter, et les points se comptent au fil de l'eau
-  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. De temps en temps, une <b>mission</b> : l’objectif s’affiche en haut, à toi de chercher. De rares objets perdus valent de 1 à 5 points.',
+  rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. Le bouton rond (flèche du bas ou S au clavier, X à la manette) lance une <b>boule de neige</b> droit devant toi : elle fige un instant celui qu’elle touche. De temps en temps, une <b>mission</b> : l’objectif s’affiche en haut, à toi de chercher. De rares objets perdus valent de 1 à 5 points.',
   init() {
     const m = G.map; for (let i = 0; i < settings.players; i++) G.players.push(Object.assign(newPlayer(PLAYER_DEFS[i], m.spawns[i]), { kg: 0, dig: 0, found: 0, val: 0 }));
     G.fall = 0; G.pal = 0; G.note = ''; G.noteT = 0; G.sn = m.snow.map((s, k) => { const a = grand(0, 6), b = grand(0, 6); return Array.from({ length: s.n }, (_, i) => Math.round(s.cap * (.62 + .2 * Math.sin(i * .21 + a) + .1 * Math.sin(i * .67 + b)) + (k ? 0 : 1))); });
-    G.left = settings.snowT || 0; G.base = 0; initMissions(); G.kept = 0; if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().bests?.[settings.snowT] || 0;
+    G.left = settings.snowT || 0; G.base = 0; initMissions(); initBalls(); G.kept = 0; if (alone()) restoreYard(); if (G.left && G.players.length === 1) G.rec = snowBook().bests?.[settings.snowT] || 0;
   },
   onStart() { G.banner = { text: G.left ? `${['', 'Une minute', 'Deux minutes', 'Trois minutes'][G.left / 60]} !` : 'À la pelle !', t: 1 }; },
   canMove: () => true, canUseOrb: () => false,
@@ -49,6 +51,7 @@ export const ModeDeneige = {
       });
       if (got > .5) { p.kg += got * KG * kgRate(); p.dig = Math.min(1, p.dig + got * .02); if (Math.random() < dt * 34) for (let i = 0; i < 2; i++) addPart({ kind: 'spark', x: x + d * 34, y: foot - 14 - Math.random() * 12, vx: -d * (10 + Math.random() * 120), vy: -120 - Math.random() * 130, life: 0, max: .35 + Math.random() * .35, r: 2 + Math.random() * 2.6, col: '#fff' }); }
     }
+    stepBalls(dt);
     if (settings.snowT) { G.left = Math.max(0, G.left - dt); if (!G.left) { G.noteT = 0; endGame('Pelles levées !'); return; } } else { stepMissions(dt); stepEvents(dt); if (alone() && (G.saveT = (G.saveT || 0) + dt) > 5) { G.saveT = 0; keepYard(); keepKilos(); } }
     const t = all(); while (G.pal < STEPS.length && t >= STEPS[G.pal][0]) { say(`${kgTxt(STEPS[G.pal][0])} : le poids d’${STEPS[G.pal][1]} !`, 4); G.pal++; }   // en haut, sans barrer l'écran : le mode est fait pour se détendre
     G.noteT = Math.max(0, (G.noteT || 0) - dt);
@@ -69,7 +72,7 @@ export const ModeDeneige = {
   drawBehind(c) { drawPlow(c); drawSleigh(c); },
   drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); drawHidden(c); },
   // par-dessus les joueurs : la pelle, puis un filet de neige où l'on s'enfonce
-  drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawSnow(c, true); drawSlide(c); drawFly(c); },
+  drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawSnow(c, true); drawSlide(c); drawFly(c); drawBalls(c); },
   drawScreen(c) { drawDark(c); drawStorm(c); drawMission(c); },
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil

@@ -79,22 +79,25 @@ function epNeed(p, s) {
 }
 // Déneigeuse : il choisit la bande de neige qui rapporte le plus de kilos par seconde (trajet compris), va à un bout et la remonte jusqu'à l'autre.
 // Les niveaux ne changent que ce choix (flair) : la pelle et la vitesse sont celles de tout le monde. Objets et missions restent aux joueurs.
+// Chaque endroit où il n'est pas allé depuis un moment l'attire de plus en plus : il fait toute la cour (toits, cabane, abri), pas seulement le sol.
+const PLACES = [0, 0, 1, 1, 2, 3, 3, 4, 5, 5];   // surface de neige → endroit : sol, voiture et muret, cabane, façade, abri à bois, toit
+const PULL = [.05, 2];
 const BAND = 1.7 * U, PASS = 18;   // une passe n'enlève guère plus de 18 px de neige
 function snowGoal(p) {
   const b = p.bot, x = p.x + PW / 2, S = G.map.snow, g = navGraph(navNameFor(p)), cur = g ? surfAt(g, x, p.y + PH, true) : -1; if (cur < 0) return null;
   let w = b.sw; if (w && (G.elapsed > w.end || w.k !== undefined && w.go && Math.abs(x - w.b) < 16)) w = null;
   if (!w) {
-    const d = navPlan(g, cur, x).dist, blur = 1.7 - Math.min(1.6, b.lvl.look * .53); let bs = -1;
+    const seen = b.seen || (b.seen = {}), d = navPlan(g, cur, x).dist, blur = 1.7 - Math.min(1.6, b.lvl.look * .53); let bs = -1;
     S.forEach((s, k) => {
       const len = s.x2 - s.x1, cw = len / s.n, L = Math.min(BAND, len - 8); for (let a = s.x1 + 4; a + L <= s.x2 - 3; a += BAND / 2) {
         const mid = a + L / 2, y = s.y1 + (s.y2 - s.y1) * (mid - s.x1) / len, gs = surfAt(g, mid, y, true); if (gs < 0 || d[gs] > 20) continue;
         let kg = 0; for (let i = Math.floor((a - s.x1) / cw); i < Math.min(s.n, (a + L - s.x1) / cw); i++) kg += Math.min(PASS, snowH(s, G.sn[k][i])) * cw;
         if (G.players.some(q => q !== p && (q.bot && q.bot.sw ? q.bot.sw.k === k && Math.abs(q.bot.sw.mid - mid) < BAND * .8 : Math.abs(q.x - mid) < L / 2 && Math.abs(q.y + PH - y) < 20))) kg *= .35;   // quelqu'un s'en occupe
-        const left = Math.abs(x - a) < Math.abs(x - a - L), near = left ? a : a + L, far = left ? a + L : a, t = (gs === cur ? Math.abs(near - x) / 240 : d[gs] + .3) + L / 240, v = kg / (t + .25) * (1 + (Math.random() - .5) * blur);
+        const left = Math.abs(x - a) < Math.abs(x - a - L), near = left ? a : a + L, far = left ? a + L : a, t = (gs === cur ? Math.abs(near - x) / 240 : d[gs] + .3) + L / 240, v = kg / (t + .25) * Math.min(PULL[1], 1 + PULL[0] * (G.elapsed - (seen[PLACES[k]] ?? -8))) * (1 + (Math.random() - .5) * blur);
         if (v > bs) { bs = v; w = { k, mid, a: near, b: far, y, go: 0, end: G.elapsed + t + 2.5 }; }
       }
     });
-    b.sw = w; if (!w) return null;
+    b.sw = w; if (!w) return null; seen[PLACES[w.k]] = w.end;
   }
   if (!w.go && Math.abs(x - w.a) < 26 && Math.abs(p.y + PH - w.y) < 40) w.go = 1;
   const s = S[w.k], tx = w.go ? w.b : w.a; return { x: tx, y: s.y1 + (s.y2 - s.y1) * (tx - s.x1) / (s.x2 - s.x1) };

@@ -692,3 +692,8 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 }
 @media (max-width:880px) and (max-height:480px) and (orientation:landscape){.dkBots button{width:40px;height:40px}.dkPl .dk{padding:3px 9px}}
 @media (max-width:760px) and (max-height:480px) and (orientation:landscape){.dkBots button{width:36px;height:40px;border-radius:18px}}
+
+/* le bouton « boule de neige », sous le pouce droit */
+.throwBtn{position:absolute;z-index:3;right:calc(max(var(--sr),6px) + 14px);bottom:calc(max(var(--sb),8px) + 72px);width:68px;height:68px;border-radius:50%;display:none;place-items:center;background:rgba(8,30,48,.55);border:2.5px solid rgba(255,255,255,.65);touch-action:none;-webkit-user-select:none;user-select:none}
+.throwBtn i{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff 45%,#cfe0f6);box-shadow:inset -3px -4px 6px rgba(90,120,170,.35)}.throwBtn.hit i{animation:thr .28s}@keyframes thr{40%{transform:translate(9px,-9px) scale(.6);opacity:.4}}
+.lgTour{margin:.3rem 0 .6rem;padding-left:1.3rem;display:grid;gap:.4rem;line-height:1.45}

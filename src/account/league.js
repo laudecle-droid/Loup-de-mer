@@ -58,16 +58,23 @@ const RULES = b => [
   ['parcours', '🧀', 'Parcours', b.pa_step === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
     : [`Chat : <b>+${n1(b.pa_win)}</b>, puis 1 point de moins toutes les ${n1(b.pa_step)} s${b.pa_min ? `, jamais moins de ${n1(b.pa_min)}` : ''} : attrape-la vite`, `Souris : <b>+${n1(b.pa_win)}</b> si elle rapporte la perle, sinon 1 point toutes les ${n1(b.pa_step)} s${b.pa_lose ? `, ${n1(b.pa_lose)} au plus` : ''}`, ...(b.pa_lose ? [`Chat battu : 1 point toutes les ${n1(2 * b.pa_step)} s, ${n1(b.pa_lose)} au plus`] : [])]],
   ...(b.dn_t ? [['deneige', '⛄', 'Déneigeuse', [`Chronométrée : <b>+${n1(b.dn_play)}</b> pour une partie finie, <b>+${n1(b.dn_t)}</b> par tonne de neige, et <b>jusqu’à +${n1(b.dn_place)}</b> selon la place à plusieurs`, 'En balade : 1 point tous les 100 kg, 3 par mission, de 1 à 5 par objet trouvé, 120 par jour au plus']]] : []),
-  ['', '🏆', 'Tournoi', [`À chaque manche, tes points s’additionnent : le meilleur total gagne`, `<b>+${n1(b.to_play)}</b> à tous ceux qui l’ont joué`, `<b>+${n1(b.to_win)}</b> au vainqueur, × ${n1(b.to_mult5)} en 5 manches, × ${n1(b.to_mult7)} en 7`]],
 ];
+// le tournoi, étape par étape (mêmes règles que ldm_tour, côté serveur)
+const tourHTML = b => { const w = b.to_win, p = b.to_play; return `<h3>🏆 Et en tournoi ?</h3>
+    <ol class="lgTour"><li><b>Chaque manche compte comme une partie</b> : ses points vont tout de suite dans ta ligue.</li>
+    <li><b>Le vainqueur</b> est celui qui a le plus de points en additionnant toutes les manches (pas celui qui en gagne le plus). À égalité, celui qui a gagné le plus de manches.</li>
+    <li><b>À la fin, un bonus</b> : <b>+${n1(p)}</b> si tu as joué au moins la moitié des manches, dont la dernière, et pour le vainqueur <b>+${n1(w)}</b> en 3 manches, <b>+${n1(w * b.to_mult5)}</b> en 5, <b>+${n1(w * b.to_mult7)}</b> en 7. Ce bonus ne dépend pas de la force des adversaires.</li>
+    <li>Un tournoi arrêté avant la fin garde les points de ses manches, mais ne donne pas le bonus. À deux joueurs ou plus, un bot ne peut pas te prendre la victoire.</li></ol>
+    <p class="hint">Exemple en 3 manches, contre un joueur avec compte : 12, 8 et 15 points, soit 35. Si c’est le meilleur total : 35 + ${n1(p)} + ${n1(w)} = <b>${n1(35 + p + w)} points</b>.</p>`; };
 function rulesHTML(R) {
   if (!R || !R.bar) return '';
   const bw = R.bot_w || {}, mm = R.mode_mult || {};
   return `<details class="pn lgRules"${rulesOpen ? ' open' : ''}><summary><h2>Comment gagner des points</h2></summary>
     <div class="lgModes">${RULES(R.bar).filter(x => !x[0] || mm[x[0]] !== 0).map(([, ic, t, l]) => `<div><h3><i>${ic}</i>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
     <h3>Puis on multiplie</h3>
-    <p>par la <b>force moyenne</b> de tes adversaires, et par le <b>nombre de joueurs</b> (+ ${n1(R.bar.nb * 100)} % par joueur au-delà de 2). Le bonus de tournoi s’ajoute après.</p>
+    <p>par la <b>force moyenne</b> de tes adversaires, et par le <b>nombre de joueurs</b> (+ ${n1(R.bar.nb * 100)} % par joueur au-delà de 2). </p>
     <div class="lgForce">${[['Joueur avec compte', R.human_w], ['Joueur sans compte', R.guest_w], ['Bot Impossible', bw.impossible ?? 1], ['Bot Avancé', bw.avance ?? 0.8], ['Bot Intermédiaire', bw.intermediaire ?? 0.5], ['Bot Débutant', bw.debutant ?? 0.25]].map(([t, v]) => `<span>${t} <b>× ${n1(v)}</b></span>`).join('')}</div>
+    ${tourHTML(R.bar)}
     <p class="hint">Le détail de tes points s’affiche à la fin de chaque partie. Une partie trafiquée est annulée.</p></details>`;
 }
 // où j'en suis : ma place, mes points de la période, et ma journée

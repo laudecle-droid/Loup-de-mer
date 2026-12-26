@@ -1,10 +1,11 @@
 import { G } from '../core/state.js';
+import { NET, clientFrame, hostTick, isClient, withMyOffset } from '../net/session.js';
 import { STEP } from '../core/config.js';
-import { clientFrame, hostTick, isClient, withMyOffset } from '../net/session.js';
 import { drawDebug } from '../ui/debug.js';
 import { gameSounds } from './sounds.js';
 import { padUiTick } from '../ui/menu.js';
 import { render, renderIdle } from '../render/renderer.js';
+import { setAct } from '../input/touch.js';
 import { stepGame } from './game.js';
 import { trackSnow } from '../account/snow.js';
 import { updateCamera } from '../engine/camera.js';
@@ -73,7 +74,7 @@ function oneFrame(now) {
   } else renderIdle();
   const t2 = performance.now();
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
-  drawDebug(); gameSounds(); trackSnow();
+  drawDebug(); gameSounds(); trackSnow(); setAct(!!(G && G.mode && G.mode.act) && !NET.watch);
 }
 
 // Onglet caché ou fenêtre masquée : le navigateur n'appelle plus (ou presque plus) requestAnimationFrame. Pour l'hôte d'une partie en ligne, la partie

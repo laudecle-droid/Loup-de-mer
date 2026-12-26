@@ -30,10 +30,16 @@ function snowYard(on) {
   yard = now; const t = performance.now();
   if (t > meow) { meow = t + 4200 + Math.random() * 3000; if (W.cat === 1) sfx.meow(); else if (W.birds && Math.random() < .4) sfx.chirp(); }
 }
+// boules de neige de la Déneigeuse : un souffle au lancer, un « ploc » à l'arrivée, plus net sur soi
+let nb = null;
+function throws(on) {
+  if (!on || !G.nb) { nb = null; return; } const now = { g: G, n: G.nbN, h: G.nbHit, me: G.players.some((p, i) => mine(i) && !p.bot && p.snowy > 1.5) };
+  if (nb && nb.g === G) { if (now.n > nb.n) sfx.play('boule-de-neige', .16); if (now.h > nb.h) sfx.play('boule-de-neige', now.me && !nb.me ? 1.4 : .8); } nb = now;
+}
 export function gameSounds() {
   const on = G && (G.state === 'play');
   if (on && G.snow && G.snow.balls) cannon(); else balls = [];
-  snowYard(on);
+  snowYard(on); throws(on);
   const snow = on && (G.map.id === 'neige' || G.sn); let step = 0, slide = 0;
   if (snow) { loop('pas-neige'); loop('luge-neige'); for (const [i, p] of G.players.entries()) { if (p.bot || p.out || p.travel || !p.onGround || !mine(i)) continue; const v = Math.min(1, Math.abs(p.mvx ?? p.vx ?? 0) / 260), ice = p.ground && ((p.ground.s && p.ground.s.ice) || (p.ground.sl && p.ground.sl.ice)); if (ice) slide = Math.max(slide, v); else step = Math.max(step, v > .25 ? v : 0); } }
   if (on && G.sn) for (const [i, p] of G.players.entries()) if (mine(i)) slide = Math.max(slide, p.dig * .9);   // la pelle racle

@@ -36,7 +36,7 @@ En bande : si l'épervier suit quelqu'un d'autre et qu'il est à plus de `eP` un
 Mesures : `node tools/bots/epervier.mjs N` (arrivés, touchés, trop tard). Points moyens de chaque mode : `node tools/bots/points.mjs N`.
 
 ## Déneigeuse
-`snowGoal` (`src/bots/bots.js`) : la cour est découpée en bandes de 1,7 case ; le bot prend celle qui rapporte le plus de kilos par seconde (trajet compris), délaisse celles dont un autre s'occupe, va au bout le plus proche et la remonte. Le niveau ne change que la justesse de ce choix. Un bot ne ramasse ni objet perdu ni pièce de mission. Mesure : environ 800 kg par minute (Débutant) à 920 (Impossible), seul dans la cour.
+`snowGoal` (`src/bots/bots.js`) : la cour est découpée en bandes de 1,7 case ; le bot prend celle qui rapporte le plus de kilos par seconde (trajet compris), délaisse celles dont un autre s'occupe, va au bout le plus proche et la remonte. Les endroits où il n'est pas allé depuis un moment l'attirent de plus en plus (`PULL`), sinon il restait au sol : environ 45 % du temps au sol, 12 % sur le toit. Il ne lance de boule de neige que pour rendre celle qu'il a reçue. Le niveau ne change que la justesse de ce choix. Un bot ne ramasse ni objet perdu ni pièce de mission. Mesure : environ 680 kg par minute (Débutant) à 790 (Impossible), seul dans la cour.
 
 ## Drapeau
 Un bot qui vient de voler le drapeau repart de zéro (son plan de poursuite est oublié) et, tant qu'on le touche, file chez lui sans chercher d'esquive : elles se valent toutes, et avant tout le monde s'entassait dans un coin.

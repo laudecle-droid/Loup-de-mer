@@ -2,7 +2,7 @@
 // Fiabilité : on n'accumule aucun état « doigt posé / doigt levé » (un événement perdu suffisait à bloquer une flèche) ;
 // à chaque événement tactile, on relit la liste de TOUS les doigts encore posés et on en déduit les flèches tenues.
 export const touch = { left: false, right: false };
-let jumpPending = false, el = null, autoShow = false, inGame = false;
+let jumpPending = false, actPending = false, el = null, autoShow = false, inGame = false;
 // vrai dès qu'un doigt a touché l'écran (certains téléphones se disent « souris + tactile » : on se fie au geste réel)
 export let touchSeen = false;
 const starts = new Map();   // identifiant du doigt -> bouton touché au moment où il s'est posé
@@ -10,7 +10,8 @@ let mouseZone = null;       // souris (essais sur ordinateur)
 
 export const isTouchDevice = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 export function takeTouchJump() { const j = jumpPending; jumpPending = false; return j; }
-export function resetTouch() { touch.left = touch.right = false; jumpPending = false; starts.clear(); mouseZone = null; }
+export function takeTouchAct() { const j = actPending; actPending = false; return j; }
+export function resetTouch() { touch.left = touch.right = false; jumpPending = actPending = false; starts.clear(); mouseZone = null; }
 
 // zones de toucher invisibles : moitié gauche de l'écran pour se déplacer — sa partie gauche va à gauche,
 // sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
@@ -47,6 +48,9 @@ export function initTouch() {
   const b = document.getElementById('btnTouch');
   b.innerHTML = '👆 Jouer au doigt';
   b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
+  // le bouton « boule de neige » : un vrai bouton (les zones invisibles l'ignorent), qui réagit dès que le doigt se pose
+  const th = document.getElementById('btnThrow'); th.addEventListener('pointerdown', e => { e.preventDefault(); actPending = true; th.classList.remove('hit'); void th.offsetWidth; th.classList.add('hit'); });
+  th.addEventListener('contextmenu', e => e.preventDefault());
   el = document.createElement('div'); el.id = 'touchPad';
   // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles
   document.body.appendChild(el);
@@ -87,7 +91,10 @@ export function showTouchPad(on, auto = false) {
 // les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile
 export const desktopOnly = () => navigator.maxTouchPoints === 0 && !touchSeen && matchMedia('(hover: hover) and (pointer: fine)').matches;
 export function setInGame(on) { inGame = on; refreshTouchBtn(); }
+let canAct = false;
+export function setAct(on) { if (on === canAct) return; canAct = on; refreshTouchBtn(); }   // le mode a-t-il quelque chose à lancer ?
 function refreshTouchBtn() {
+  const t = document.getElementById('btnThrow'); if (t) t.style.display = inGame && canAct && el && el.classList.contains('on') ? 'grid' : 'none';
   const b = document.getElementById('btnTouch'); if (!b) return;
   b.style.display = inGame && autoShow && el && !el.classList.contains('on') && !desktopOnly() ? 'flex' : 'none';
 }

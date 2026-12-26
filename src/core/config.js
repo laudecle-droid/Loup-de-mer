@@ -1,6 +1,6 @@
 import { clamp } from './util.js';
 // Version affichée dans le menu et dans les rapports d'erreur (voir CHANGELOG.md)
-export const VERSION = '28.29';
+export const VERSION = '28.30';
 
                                 
 /* =========================================================
@@ -48,12 +48,12 @@ export const PORTAL_R = 14, PEARL_TRAVEL = 0.8;
 export const bounceV = h => Math.sqrt(2 * GRAV_UP * h);
 
 export const PLAYER_DEFS = [
-  { id: 1, name: 'Joueur 1', color: '#ff453a', dark: '#9e1a12', keys: { left: 'ArrowLeft', jump: 'ArrowUp', right: 'ArrowRight' }, labels: ['←', '↑', '→'] },
-  { id: 2, name: 'Joueur 2', color: '#ffd60a', dark: '#93760a', keys: { left: 'KeyA', jump: 'KeyW', right: 'KeyD' }, labels: ['Q', 'Z', 'D'] },
-  { id: 3, name: 'Joueur 3', color: '#a46bff', dark: '#552aa8', keys: { left: 'KeyJ', jump: 'KeyI', right: 'KeyL' }, labels: ['J', 'I', 'L'] },
-  { id: 4, name: 'Joueur 4', color: '#f4f4f4', dark: '#6f6f6f', keys: { left: 'KeyF', jump: 'KeyT', right: 'KeyH' }, labels: ['F', 'T', 'H'] },
-  { id: 5, name: 'Joueur 5', color: '#34c759', dark: '#17702c', keys: { left: 'Numpad4', jump: 'Numpad8', right: 'Numpad6' }, labels: ['4', '8', '6'] },
-  { id: 6, name: 'Joueur 6', color: '#ff5fae', dark: '#a1286a', keys: { left: 'KeyV', jump: 'KeyB', right: 'KeyN' }, labels: ['V', 'B', 'N'] },
+  { id: 1, name: 'Joueur 1', color: '#ff453a', dark: '#9e1a12', keys: { left: 'ArrowLeft', jump: 'ArrowUp', right: 'ArrowRight', act: 'ArrowDown' }, labels: ['←', '↑', '→'] },
+  { id: 2, name: 'Joueur 2', color: '#ffd60a', dark: '#93760a', keys: { left: 'KeyA', jump: 'KeyW', right: 'KeyD', act: 'KeyS' }, labels: ['Q', 'Z', 'D'] },
+  { id: 3, name: 'Joueur 3', color: '#a46bff', dark: '#552aa8', keys: { left: 'KeyJ', jump: 'KeyI', right: 'KeyL', act: 'KeyK' }, labels: ['J', 'I', 'L'] },
+  { id: 4, name: 'Joueur 4', color: '#f4f4f4', dark: '#6f6f6f', keys: { left: 'KeyF', jump: 'KeyT', right: 'KeyH', act: 'KeyG' }, labels: ['F', 'T', 'H'] },
+  { id: 5, name: 'Joueur 5', color: '#34c759', dark: '#17702c', keys: { left: 'Numpad4', jump: 'Numpad8', right: 'Numpad6', act: 'Numpad5' }, labels: ['4', '8', '6'] },
+  { id: 6, name: 'Joueur 6', color: '#ff5fae', dark: '#a1286a', keys: { left: 'KeyV', jump: 'KeyB', right: 'KeyN', act: 'KeyM' }, labels: ['V', 'B', 'N'] },
 ];
 export const MAX_PLAYERS = PLAYER_DEFS.length;   // 6 : au clavier (pavé numérique pour J5), aux manettes, au tactile ou en ligne
 

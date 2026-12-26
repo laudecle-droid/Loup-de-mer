@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 28.30 — Boules de neige
+- **Déneigeuse, boules de neige** : un bouton rond sous le pouce droit (flèche du bas ou S au clavier, X à la manette). La boule part droit devant ; touché, on est figé 0,45 s, sans être poussé, puis tranquille 2,6 s. Un bot ne commence jamais, mais il rend la boule. Aucun point à la clé.
+- **Déneigeuse, bots** : ils ne savaient pas monter sur les toits (leur plan de la cour n'avait aucun saut qui y mène). Ils font maintenant toute la cour : sol, voiture, cabane, façade, abri à bois et toit de la maison.
+- **Balade** : sans bots. Ils ne viennent que contre la montre (1, 2 ou 3 minutes).
+- **Ligues** : le calcul des points d'un tournoi est expliqué étape par étape, avec un exemple.
+
 ## 28.29 — Des bots à la pelle, et des rôles équilibrés
 - **Déneigeuse, bots** (quatre niveaux) : ils cherchent la bande de neige qui rapporte le plus et se partagent la cour. Même pelle, même vitesse que tout le monde ; missions et objets perdus restent aux joueurs. On arrive toujours sans bot : le + de l'accueil en ajoute. Contre eux, les points de place comptent selon leur niveau.
 - **Drapeau, bots** : celui qui vole le drapeau oublie sa poursuite et file chez lui. Avant, il restait au contact des autres et tout le monde s'entassait dans un coin (dans l'eau de Neige, jusqu'à la fin de la partie).

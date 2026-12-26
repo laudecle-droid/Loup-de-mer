@@ -56,7 +56,9 @@ JS = r"""([mapId, variant])=>{
  const best={};
  for(let i=0;i<surf.length;i++){ const [t,x1,y1,x2,y2]=surf[i]; const pts=[];
    if(t===1){ for(let x=x1+6;x<=x2-6;x+=18) pts.push([x,y1+(x-x1)*(y2-y1)/(x2-x1)]); }
-   else { const a=x1+PW/2, b=x2-PW/2; if(b<a) pts.push([(x1+x2)/2,y1]); else { for(let x=a;x<=b;x+=18) pts.push([x,y1]); if((b-a)%18) pts.push([b,y1]); } }
+   else { const a=x1+PW/2, b=x2-PW/2; if(b<a) pts.push([(x1+x2)/2,y1]); else { for(let x=a;x<=b;x+=18) pts.push([x,y1]); if((b-a)%18) pts.push([b,y1]); }
+     // La Cour : les toits débordent de ce qu'il y a dessous ; on y monte à demi dans le vide, en sautant dehors puis en revenant
+     if(mapId==='cour') pts.push([x1-6,y1],[x2+6,y1]); }
    // sous l'eau (carte Neige) on n'atteint jamais la vitesse de course : pas de saut avec élan
    const wet=(x,y)=>!!(m.water && m.water.some(w=>y>w.y1 && x>w.x1 && x<w.x2));
    // depuis le fond de l'eau, on suppose la glace du lac déjà cassée (c'est là qu'on y tombe) : on cherche les sorties sans elle

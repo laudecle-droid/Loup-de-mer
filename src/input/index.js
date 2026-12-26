@@ -1,10 +1,10 @@
 import { MAX_PLAYERS } from '../core/config.js';
 import { connectedPads, padConnected, padDir, pollPads, resetPads, takePad } from './gamepad.js';
 import { held, resetKeyboard, takeKey } from './keyboard.js';
-import { resetTouch, showTouchPad, takeTouchJump, touch } from './touch.js';
+import { resetTouch, showTouchPad, takeTouchAct, takeTouchJump, touch } from './touch.js';
 import { settings } from '../core/state.js';
 // Entrées unifiées : chaque joueur a un contrôleur qui fournit, à chaque pas de simulation,
-// une commande { dir: -1 | 0 | 1, jump: appui depuis le pas précédent }.
+// une commande { dir: -1 | 0 | 1, jump: appui depuis le pas précédent, act: lancer (Déneigeuse) }.
 // La physique ne lit que p.cmd : clavier, manette, tactile, bot (et plus tard le réseau) passent tous par là.
 
 export const NEUTRAL = Object.freeze({ dir: 0, jump: false });
@@ -25,19 +25,19 @@ function resolveDevices() {
 }
 export function deviceOf(i) { return i < settings.players ? resolveDevices()[i] : (settings.devices[i] || 'kb'); }
 export function makeController(device, p) {
-  if (device === 'bot') return { kind: 'bot', sample() { const b = p.bot; const c = { dir: b ? b.dir : 0, jump: !!(b && b.jump) }; if (b) b.jump = false; return c; } };
+  if (device === 'bot') return { kind: 'bot', sample() { const b = p.bot; const c = { dir: b ? b.dir : 0, jump: !!(b && b.jump), act: !!(b && b.act) }; if (b) b.jump = b.act = false; return c; } };
   if (device === 'pad') {   // manette pas encore branchée : elle sera prise dès qu'une manette libre apparaît
     const c = { kind: 'pad', index: -1, sample() {
       if (c.index < 0 || !padConnected(c.index)) c.index = connectedPads().find(k => !claimed.has(k)) ?? -1;
       if (c.index < 0) return NEUTRAL;
-      claimed.add(c.index); return { dir: padDir(c.index), jump: takePad(c.index, 'jump') };
+      claimed.add(c.index); return { dir: padDir(c.index), jump: takePad(c.index, 'jump'), act: takePad(c.index, 'act') };
     } };
     return c;
   }
-  if (device.startsWith('pad')) { const i = +device.slice(3); return { kind: 'pad', index: i, sample: () => ({ dir: padDir(i), jump: takePad(i, 'jump') }) }; }
+  if (device.startsWith('pad')) { const i = +device.slice(3); return { kind: 'pad', index: i, sample: () => ({ dir: padDir(i), jump: takePad(i, 'jump'), act: takePad(i, 'act') }) }; }
   const k = p.keys, kbDir = () => (held[k.right] ? 1 : 0) - (held[k.left] ? 1 : 0);
-  if (device === 'touch') return { kind: 'touch', sample: () => ({ dir: touchDir() || kbDir(), jump: !!(takeTouchJump() | takeKey(k.jump)) }) };
-  return { kind: 'kb', sample: () => ({ dir: kbDir(), jump: takeKey(k.jump) }) };
+  if (device === 'touch') return { kind: 'touch', sample: () => ({ dir: touchDir() || kbDir(), jump: !!(takeTouchJump() | takeKey(k.jump)), act: !!(takeTouchAct() | takeKey(k.act)) }) };
+  return { kind: 'kb', sample: () => ({ dir: kbDir(), jump: takeKey(k.jump), act: takeKey(k.act) }) };
 }
 const touchDir = () => (touch.right ? 1 : 0) - (touch.left ? 1 : 0);
 const claimed = new Set();   // manettes déjà attribuées dans la partie en cours
@@ -53,10 +53,10 @@ export function attachControllers(players) {
 export const IDLE = 6;
 const idle = new WeakMap();
 export const idleFor = p => p.bot ? 0 : idle.get(p) || 0;
-export function countIdle(players, dt) { for (const p of players) if (!p.bot) idle.set(p, p.cmd && (p.cmd.dir || p.cmd.jump) ? 0 : (idle.get(p) || 0) + dt); }
+export function countIdle(players, dt) { for (const p of players) if (!p.bot) idle.set(p, p.cmd && (p.cmd.dir || p.cmd.jump || p.cmd.act) ? 0 : (idle.get(p) || 0) + dt); }
 export function standIn(p, toBot) {
   const own = p.ctrl; toBot(p); const bot = p.ctrl;
-  p.ctrl = { kind: own.kind, own, sample(q) { const c = own.sample(q); if (!c.dir && !c.jump) return bot.sample(q); giveBack(p); return c; } };
+  p.ctrl = { kind: own.kind, own, sample(q) { const c = own.sample(q); if (!c.dir && !c.jump && !c.act) return bot.sample(q); giveBack(p); return c; } };
 }
 export function giveBack(p) { if (!p.ctrl || !p.ctrl.own) return; p.ctrl = p.ctrl.own; p.bot = null; idle.set(p, 0); }
 // appelé une fois par pas de simulation, après les bots et avant la physique

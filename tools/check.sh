@@ -19,7 +19,7 @@ echo "== serveur de mise en relation en panne"; python3 tools/reseau_test.py
 echo "== messages piégés"; python3 tools/attaque_test.py
 echo "== six joueurs en ligne"; python3 tools/six_test.py
 echo "== joueurs locaux en ligne"; python3 tools/locals_test.py
-echo "== Déneigeuse"; python3 tools/missions_test.py; python3 tools/balade_test.py
+echo "== Déneigeuse"; python3 tools/missions_test.py; python3 tools/balade_test.py; python3 tools/boules_test.py
 echo "== Déneigeuse en ligne"; python3 tools/neige_test.py
 if command -v psql >/dev/null 2>&1; then echo "== points jeu = serveur"; python3 tools/points_test.py; echo "== anti-triche"; python3 tools/cheat_test.py; echo "== sécurité de la base"; python3 tools/secu_test.py; echo "== comptes"; python3 tools/accounts_test.py; echo "== saison"; python3 tools/season_test.py 2>/dev/null; echo "== saison, côté joueur"; python3 tools/season_ui_test.py
 else echo "== comptes : PostgreSQL absent, test sauté"; fi

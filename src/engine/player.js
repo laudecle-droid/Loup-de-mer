@@ -25,6 +25,7 @@ export function updatePlayer(p, dt) {
     }
     return;
   }
+  if (p.cmd && p.cmd.act) p.actQ = 1;   // lancer (Déneigeuse) : le mode s'en occupe
   if (p.cmd && p.cmd.jump) { p.jumpBuf = BUFFER; p.cmd = { dir: p.cmd.dir, jump: false }; }   // un saut par appui
   if (p.out) return;
   if (p.finished) { p.y = p.finY + Math.sin(G.elapsed * 3 + p.id) * 3; p.vx = p.vy = 0; return; }
