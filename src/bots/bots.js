@@ -400,6 +400,25 @@ function planCost(p, b, q) {
   return undefined;
 }
 
+// Culs-de-sac (map.nooks) : un coin fermé sous un toit en pente, avec une seule sortie. Un bot s'y croyait à l'abri et restait au fond.
+// Il n'y passe plus qu'un instant, ressort par la bonne porte, et n'y revient pas tout de suite.
+function leaveNook(p, b, dt) {
+  const x = p.x + PW / 2, foot = p.y + PH, k = G.map.nooks.find(n => x > n.x1 && x < n.x2 && foot < n.y2 + 6 && foot > n.y1 + (n.y2 - n.y1) * (x - n.x1) / (n.x2 - n.x1) + 20);
+  if (!k) {
+    b.nkT = Math.max(0, (b.nkT || 0) - dt * .15); const q = b.nkGo; if (!q) return false;
+    // il a passé le seuil : il continue jusqu'à ce qu'il soit vraiment dehors, sinon il rentrait aussitôt
+    if (G.elapsed > b.nkEnd || foot > q.y2 + 30 || (x - (q.out < 0 ? q.x1 : q.x2)) * q.out > 45 || foot < q.y2 - 60) { b.nkGo = null; b.t = 0; return false; }
+    b.dir = q.out; b.why = 'sortie'; return true;
+  }
+  b.nkT = (b.nkT || 0) + dt; const g = b.goal, tq = g && g.q, foe = g && (g.flee || g.avoid);
+  if (tq && tq.x > k.x1 && tq.x < k.x2 && Math.abs(tq.y - p.y) < 60) return false;   // sa proie y est aussi : il va la chercher
+  if (!b.nkGo) {
+    if (b.nkT < 1.1 || foe && b.nkT < 2.6 && Math.abs(foe.y - p.y) < 1.2 * U && (foe.x - p.x) * k.out > 0 && Math.abs(foe.x - p.x) < 1.6 * U) return false;   // le poursuivant est à la porte : il a le droit d'attendre un peu
+    b.nkGo = k; b.nkEnd = G.elapsed + 3; const gr = navGraph(navNameFor(p)), s = gr ? surfAt(gr, x, k.y2, true) : -1; if (s >= 0) for (const e of gr.E) if (e[3] === s) botBan(b, e, 9);
+    Object.assign(b, { state: 'walk', edge: null, vo: null, gs: undefined, runup: false, stuckT: 0 });
+  }
+  b.dir = k.out; b.jump = false; b.why = 'sortie'; return true;
+}
 export function botWalker(p, dt) {
   const b = p.bot, L = b.lvl;
   b.t -= dt;
@@ -408,6 +427,7 @@ export function botWalker(p, dt) {
   if (G.mode === ModeEpervier && !p.hawk && !p.safe && p.leftPocket && !(b.epN > G.elapsed && b.epNr === G.ep.round)) { b.epN = G.elapsed + (L.smart ? .2 : .45); b.epNr = G.ep.round; const r0 = b.rush || 0, q = botGoal(p); if ((b.rush || 0) !== r0) { b.goal = q; b.gs = undefined; b.t = 0; } }
   // Drapeau : il vient de le prendre. Le plan de poursuite ne vaut plus rien : tout de suite, il repense sa route vers chez lui
   if (G.mode === ModeDrapeau) { const h = G.flag.carrier === p; if (h && !b.flag) Object.assign(b, { state: 'walk', edge: null, goal: null, gs: undefined, runup: false, t: 0, hN: 0 }); b.flag = h; }
+  if (G.map.nooks && leaveNook(p, b, dt)) return;
   if (reflex(p, b, L)) return;
   if (L.w.hu && lookChase(p, b, dt)) return;
   if (L.w.ev && lookEscape(p, b)) return;

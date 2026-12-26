@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.42 — Bots : plus coincés dans le grenier des Favelas
+- **Favelas** : les bots les plus forts se réfugiaient dans le triangle sous le toit de gauche et y restaient jusqu'à 55 s. C'est un cul-de-sac (`m.nooks`) : ils en ressortent au bout d'une à deux secondes et n'y retournent pas tout de suite. Ni leur vitesse ni leurs sauts ne changent.
+
 ## 28.41 — Même version pour tous dans un salon
 - **Entrer dans un salon** : si les versions diffèrent, une fenêtre dit qui doit recharger. En retard ? « Recharger et rejoindre » met à jour et ramène dans le salon. Si c'est l'ami, on peut réessayer, et un message lui propose de recharger (son salon se rouvre avec le même code). Avant, une simple phrase disait à l'invité de recharger, même quand le retard venait de l'hôte.
 
