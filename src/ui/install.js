@@ -99,26 +99,36 @@ export function qrModal(url, title, sub, file) {
 }
 // Une appli installée reste ouverte des jours en arrière-plan sans jamais recharger : à chaque retour au premier plan
 // (et toutes les 5 min), on regarde si une nouvelle version est en ligne ; on recharge au menu, sinon on prévient.
+// Tant que le joueur n'est pas sur la dernière version, une barre le dit sur tous les menus, avec un bouton pour recharger (demandé par Clément).
 let newer = null;
-async function checkUpdate() {
-  if (location.protocol === 'file:' || document.hidden) return;
+const num = v => { const [a, b] = String(v).split('.'); return (+a || 0) * 1000 + (+b || 0); }, tried = () => { try { return sessionStorage.getItem('ldm-reload') === newer; } catch (e) { return true; } };
+export async function checkUpdate(force) {   // rend la version en ligne si elle est plus récente, '' si l'on est à jour, null si l'on n'a pas pu savoir
+  if (location.protocol === 'file:' || document.hidden && force !== true) return null;
   try {
-    const t = await (await fetch('src/core/config.js', { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
-    if (!v || v === VERSION) return;
-    newer = v;
-    reloadIfIdle();
-  } catch (e) { /* hors ligne : on réessaiera */ }
+    const t = await (await fetch('src/core/config.js', { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1]; if (!v) return null;
+    if (num(v) <= num(VERSION)) { newer = null; showUpd(); return ''; }   // (un serveur en retard peut encore donner l'ancienne)
+    newer = v; if (force !== true) reloadIfIdle(); showUpd(); return v;
+  } catch (e) { return null; }   // hors ligne : on réessaiera
 }
-// on ne recharge qu'au menu ou à la préparation, hors salon en ligne (jamais en pleine partie)
+function showUpd() {
+  const b = $('updBar'); b.hidden = !newer; if (!newer) return;
+  b.querySelector('span').innerHTML = tried() ? `<b>Version ${newer}</b> : elle arrive sur les serveurs, réessaie dans une minute` : `<b>Nouvelle version ${newer}</b> du jeu <small>(tu as la ${VERSION})</small>`;
+}
+export function updateNow() { if (newer) try { sessionStorage.setItem('ldm-reload', newer); } catch (e) { /* stockage bloqué */ } $('updGo').disabled = true; $('updGo').textContent = 'Un instant…'; freshReload(); }
+// on ne recharge de soi-même qu'à l'accueil, hors salon en ligne (jamais en pleine partie) ; sinon la barre le propose
 export function reloadIfIdle() {
-  if (!newer || NET.role || current !== 'scrOnline') return;
-  if (sessionStorage.getItem('ldm-reload') === newer) return;   // une seule tentative par version
-  sessionStorage.setItem('ldm-reload', newer); freshReload();   // rechargement propre (pas de mélange de versions)
+  if (!newer || NET.role || current !== 'scrOnline' || tried()) return;   // une seule tentative par version
+  updateNow();
+}
+// dans les Paramètres : la version, et de quoi vérifier soi-même
+export function versionLine(box) {
+  const p = box.querySelector('#cfgVer'), show = (t, b, f) => { p.innerHTML = `<span>${t}</span>${b ? `<button class="ghost sm">${b}</button>` : ''}`; if (b) p.querySelector('button').onclick = f; };
+  const look = async () => { show(`Version ${VERSION} · je vérifie…`); const v = await checkUpdate(true); if (v) show(`Version ${VERSION} · la <b>${v}</b> est sortie`, '↻ Recharger', updateNow); else if (v === '') show(`✓ Version ${VERSION}, la dernière`, 'Vérifier', look); else show(`Version ${VERSION} · impossible de vérifier`, 'Réessayer', look); }; look();
 }
 export function initInstall() {
   document.addEventListener('visibilitychange', checkUpdate);
   setInterval(checkUpdate, 5 * 60 * 1000);
-  setTimeout(checkUpdate, 4000);
+  setTimeout(checkUpdate, 4000); $('updGo').onclick = updateNow;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); DIP = e; refreshInstall(); });
   addEventListener('appinstalled', () => { DIP = null; refreshInstall(); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

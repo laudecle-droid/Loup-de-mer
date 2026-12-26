@@ -24,6 +24,7 @@ import { rotVerts } from '../engine/geometry.js';
 import { setVol } from '../core/music.js';
 import { sfx } from '../core/sfx.js';
 import { skipPodium } from './podium.js';
+import { versionLine } from './install.js';
 // le salon branche ici ce qui suit un changement de réglage (prévenir les amis, redessiner)
 export const menuHooks = { changed: () => {} };
 export const locked = () => $('sCfg').classList.contains('locked');   // invité dans le salon d'un ami : il voit les réglages du chef
@@ -216,9 +217,9 @@ export function initMenu() {
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
     const box = $('cfgBox'); showMus(); showVol(); $('cfgSea').hidden = !SEA.live;
-    openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
+    openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><p class="cfgVer" id="cfgVer"></p><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
       b.querySelector('.cfgSlot').appendChild(box);
-      b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur
+      versionLine(b); b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur
     }, () => $('cfgHold').appendChild(box));
   };
   $('btnPzCfg').onclick = () => $('btnCfg').onclick();

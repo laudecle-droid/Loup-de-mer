@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.40 — Toujours sur la dernière version
+- **Mise à jour** : tant que le joueur n'a pas la dernière version, une barre le dit sur tous les menus, avec un bouton « Recharger » (jamais pendant une partie). Dans les Paramètres : la version, et un bouton pour vérifier. À l'accueil, le jeu se recharge toujours de lui-même.
+- **Déneigeuse** : les cadeaux au pied du sapin sont posés sur la neige et descendent avec elle ; à ×2, la cible reste sous la neige et on n'y joue plus.
+
 ## 28.39 — Un menu prêt dès l'arrivée
 - **Corrigé : l'image de la carte manquait dans « La partie »**, sur téléphone. Elle se dessine maintenant à l'ouverture du panneau, et ne peut plus être effacée par un téléphone à court de mémoire.
 - **Écran de chargement** : il prépare toutes les images des cartes, les polices, le compte et la tenue avant de laisser entrer, avec une barre qui avance pour de vrai. Au plus 5 s d'attente pour le réseau, 10 s en tout.

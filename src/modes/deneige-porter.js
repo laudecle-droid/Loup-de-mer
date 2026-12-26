@@ -1,4 +1,4 @@
-import { BULBS } from '../maps/cour.js';
+import { BULBS, shown, snowH } from '../maps/cour.js';
 import { G } from '../core/state.js';
 import { MIS, bury, land } from './deneige-missions.js';
 import { OBJ, cat, drawObj } from '../maps/cour-objets.js';
@@ -12,7 +12,9 @@ export const DROP = { sapin: [7.35, .35, 74], noel: [7.35, .35, 74], traces: [7.
 const CAP = { coupure: 1 };   // un seul fusible à la fois : on fait des allers et retours dans le noir
 export const GEN = [12.45, -84];   // le générateur : x, et hauteur du milieu de sa boîte
 const BODY = { chapeau: -128, carotte: -101, echarpe: -86, bouton: -55 };
-export const giftAt = i => [7.35 * U + [-46, 38, -18, 68, -74, 12][i % 6], G.map.FLOOR - 24];
+// posé sur la neige telle qu'on la voit (un peu enfoncé), ou au sol quand elle est pelletée
+export const giftAt = i => { const x = 7.35 * U + [-46, 38, -18, 68, -74, 12][i % 6], s = G.map.snow[1], k = Math.max(0, Math.min(s.n - 1, Math.floor((x - s.x1) / (s.x2 - s.x1) * s.n))), h = shown(s, k, snowH(s, G.sn[1][k])); return [x, G.map.FLOOR - 12.5 * giftS(i) - Math.max(0, h - 5)]; };
+const giftS = i => 1 + (i % 3) * .14;
 export const slotAt = i => [GEN[0] * U - 24 + i * 12, G.map.FLOOR + GEN[1] + 5];
 // où va l'objet que l'on pose, le n-ième
 function aim(k, o, n) {
@@ -66,4 +68,4 @@ export function drawGen(c) {   // le générateur, sur ses pieds, contre le mur 
   for (let i = 0; i < 3; i++) box(c, -28 + i * 9, -19, 5, 4, '#2f5560', 1.5); c.fillStyle = on ? '#7dffa8' : Math.sin(T * 6) > 0 ? '#ff5a5f' : '#6b2a35'; c.beginPath(); c.arc(25, -17, 4, 0, 7); c.fill();
   for (let i = 0; i < 5; i++) { const x = -24 + i * 12; box(c, x - 4, -3, 8, 16, '#0f1820', 2); if (!M || i < M.n) { box(c, x - 3, -2, 6, 14, '#c98a4e', 2); box(c, x - 2.4, 1.6, 4.8, 7, '#ffe9a8', 1); } } c.restore();
 }
-export function drawGifts(c) { for (let i = 0; i < (G.w.gifts || 0); i++) { const [x, y] = giftAt(i); c.save(); c.translate(x, y); c.rotate((i % 3 - 1) * .07); drawObj(c, 'cadeau', 0, 0, 1 + (i % 3) * .14); c.restore(); } }
+export function drawGifts(c) { for (let i = 0; i < (G.w.gifts || 0); i++) { const [x, y] = giftAt(i); c.save(); c.translate(x, y); c.rotate((i % 3 - 1) * .07); drawObj(c, 'cadeau', 0, 0, giftS(i)); c.restore(); } }
