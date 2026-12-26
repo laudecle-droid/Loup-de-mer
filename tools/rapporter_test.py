@@ -28,6 +28,12 @@ async def main():
         ok(abs(r[0][3] - 11) <= 2 and abs(r[1][3] - 22) <= 3 and r[1][4] >= 3, f'chance ×1 puis ×2 : objets sur cent, par rareté {r}')
         r = await run("G.pal = 0; p.kg = 59.9; step(2); const a = G.stp; p.kg = 61; step(2); const b = G.stp && G.stp.k; step(700); const c = G.stp; p.kg = 1200; step(2); return [a, b, c, G.stp.k, G.pal];")
         ok(r == [None, 0, None, 4, 5], f'paliers : fêtés une fois, le plus haut seulement si l’on en passe plusieurs {r}')
+        # neuf missions faites : la nuit est réussie, une seule fois, puis tout recommence
+        r = await run("const kg = p.kg; G.todo = []; G.mis = { k: 'lettre', n: 2, of: 3, st: 0, t: 1, in: ['lettre', 'lettre'], q: 0 }; G.hid = []; p.bag = ['lettre']; put(338, 0); step(200); const a = [!!G.fete, G.stp && G.stp.k, Math.round(p.kg - kg)]; step(1300); const b = G.fete; G.misT = .001; G.turn = 0; step(5); return [a, b, G.todo.length, !!(G.mis || G.kite)];")
+        ok(r[0][0] and r[0][1] == 12 and 140 <= r[0][2] < 150 and r[1] is None and r[2] == 8 and r[3], f'nuit réussie, puis une nouvelle nuit {r}')
+        # le carnet complet : la fin de l'histoire se joue une fois, la partie attend, puis continue
+        await run("return 1"); n = await pg.evaluate("(async()=>{const s=await import('./src/core/storage.js'),h=await import('./src/ui/histoire.js');for(const o of h.LIST.slice(1))s.snowFind(o);const a=h.complete();s.snowFind(h.LIST[0]);return[a,h.complete()]})()"); await pg.wait_for_selector('#story', timeout=15000); s1 = await pg.evaluate("__ldm.G.state"); await pg.click('.stS'); await pg.wait_for_selector('.stE button', state='visible', timeout=9000); await pg.click('.stE button'); await pg.wait_for_timeout(7000)
+        r = await pg.evaluate("[__ldm.G.state,!!document.querySelector('#story')]"); ok(n == [False, True] and s1 == 'pause' and r == ['play', False], f'fin de l’histoire : une seule fois, la balade reprend {n} {s1} {r}')
         ok(not pg.errors, f'aucune erreur {pg.errors[:2]}')
     print('Rapporter :', 'tout est bon' if not bad else f'{bad} défaut(s)'); sys.exit(bool(bad))
 asyncio.run(main())

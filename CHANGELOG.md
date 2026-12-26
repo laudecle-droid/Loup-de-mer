@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.38 — Déneigeuse : une vraie fin d'histoire
+- **La balade reste infinie, avec une fin dedans** : quand les vingt objets du carnet sont retrouvés, toute la cour se rejoint autour du sapin, la neige s'arrête et le jour se lève. Une seule fois ; ensuite la balade continue, et la scène se revoit depuis le carnet.
+- **Nuit réussie** : les neuf missions faites, un feu d'artifice, une grande carte et 100 kg. Puis une nouvelle nuit commence.
+
 ## 28.37 — Menus au doigt, vent, cerf-volant et oiseau
 - **Corrigé : les listes ne défilaient plus au doigt après une partie** (fin de balade, carnet, menus). Les zones invisibles du jeu restaient actives hors du jeu.
 - **Carnet** : un bouton dans la pause, et tout de suite visible en fin de balade.

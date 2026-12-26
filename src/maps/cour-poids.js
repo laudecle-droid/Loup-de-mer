@@ -1,4 +1,4 @@
-import { car } from './cour.js';
+import { car, fir } from './cour.js';
 import { sleigh, snowman } from './cour-objets.js';
 /* =========================================================
    Déneigeuse : à quoi équivaut la neige pelletée. Dessins à la main, tournés vers la droite ; (0, 0) : au sol, au milieu ; environ 120 px de large
@@ -50,3 +50,5 @@ const loco = g => {
 };
 // [kilos, nom, dessin]
 export const STEPS = [[60, 'un bonhomme de neige', g => scaled(g, .92, 0, q => snowman(q, [1, 1, 1, 1, 1], 1))], [150, 'un renne', renne], [320, 'un ours polaire', ours], [650, 'un traîneau chargé', g => { g.save(); g.translate(0, -34); g.scale(-1.45, 1.45); g.beginPath(); g.rect(-52, -70, 110, 110); g.clip(); sleigh(g, 0); g.restore(); }], [1100, 'une voiture', g => scaled(g, .74, 0, car)], [1800, 'un rhinocéros', rhino], [2500, 'une orque', orque], [5000, 'un éléphant', elephant], [8000, 'un tyrannosaure', trex], [12000, 'un camion', camion], [30000, 'une baleine', baleine], [80000, 'une locomotive', loco]];
+// la nuit réussie : les neuf missions faites (même carte que les paliers)
+export const nuit = g => { const q = g.createRadialGradient(34, -104, 4, 34, -104, 46); q.addColorStop(0, 'rgba(255,240,190,.8)'); q.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = q; g.fillRect(-14, -152, 96, 96); disc(g, 34, -104, 17, '#fff0c8'); disc(g, 42, -109, 15, '#1c3160'); g.save(); g.translate(-16, 2); fir(g, 118); for (const [x, y, c] of [[-24, -22, '#ff5a5f'], [6, -30, '#ffd04d'], [22, -20, '#57d18c'], [-10, -58, '#5fb8ff'], [12, -66, '#ff9ae0'], [0, -96, '#ff5a5f']]) disc(g, x, y, 3.4, c); g.restore(); for (const [x, y] of [[-52, -112], [-34, -132], [68, -70], [4, -138]]) disc(g, x, y, 1.8, '#fff'); };

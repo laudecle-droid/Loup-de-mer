@@ -112,3 +112,11 @@ export function drawDark(c) {
   c.save(); c.imageSmoothingEnabled = true; c.drawImage(dark, 0, 0, w, h, 0, 0, w * 4, h * 4);
   c.globalCompositeOperation = 'lighter'; for (const p of G.players) if (!p.out) glow(c, (p.x + PW / 2 - cam.x) * cam.z + VW / 2, (p.y - cam.y) * cam.z + VH / 2, 150 * cam.z, '255,180,90', .2 * a); c.restore();
 }
+// la fête de fin de nuit : des feux d'artifice derrière les toits
+export function drawFete(c) {
+  if (!G.fete) return; const t = G.fete.t, COL = ['#ffd97a', '#ff8fa0', '#8fe3ff', '#a8ffb8', '#e3b3ff']; c.save(); c.lineCap = 'round';
+  for (let i = 0; i < 13; i++) { const t0 = .3 + i * .55, u = t - t0; if (u < 0 || u > 2.1) continue; const x = (1.2 + (i * 5.3) % 13.6) * U, y = G.map.L(4.5 + (i * 7 % 5) * .22); c.strokeStyle = c.fillStyle = COL[i % 5];
+    if (u < .55) { const k = u / .55; c.globalAlpha = .9; c.lineWidth = 3; const Y = G.map.L(2) + (y - G.map.L(2)) * (1 - (1 - k) ** 2); c.beginPath(); c.moveTo(x, Y); c.lineTo(x, Y + 26 * (1 - k) + 6); c.stroke(); continue; }
+    const v = (u - .55) / 1.55, R = 96 * (1 - Math.pow(1 - v, 3)); c.globalAlpha = 1 - v * v; for (let j = 0; j < 22; j++) { const a = j * TAU / 22, r = R * (j % 2 ? 1 : .64), X = x + Math.cos(a) * r, Z = y + Math.sin(a) * r + v * v * 44; c.beginPath(); c.arc(X, Z, 3.4 * (1 - v) + .8, 0, TAU); c.fill(); } if (v < .2) glow(c, x, y, 130, '255,240,200', .5 * (1 - v * 5)); }
+  c.restore();
+}

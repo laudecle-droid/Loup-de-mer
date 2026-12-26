@@ -6,7 +6,7 @@ import { STEP_X, drawSnow, snowH } from '../maps/cour.js';
 import { T } from '../game/loop.js';
 import { addPart } from '../engine/fx.js';
 import { chipsBasic, respawnAt } from './common.js';
-import { drawBall, drawDark, drawFly, drawFox, drawGot, drawHidden, drawLife, drawMen, drawMission, drawPlow, drawSleigh, drawSlide, drawStars, drawStorm, drawTracks, drawYeti } from './deneige-vie.js';
+import { drawBall, drawDark, drawFete, drawFly, drawFox, drawGot, drawHidden, drawLife, drawMen, drawMission, drawPlow, drawSleigh, drawSlide, drawStars, drawStorm, drawTracks, drawYeti } from './deneige-vie.js';
 import { drawBalls, initBalls, stepBalls } from './deneige-boules.js';
 import { drawCarry } from './deneige-porter.js';
 import { drawLuck, initTarget, stepTarget } from './deneige-cible.js';
@@ -75,7 +75,7 @@ export const ModeDeneige = {
     const own = G.players.filter((p, i) => mine(i) && !p.bot), bag = settings.snowT || !own.length ? null : { kg: Math.max(0, own.reduce((a, p) => a + p.kg, 0) - (G.base || 0)), done: G.w.done, finds: own.flatMap(p => p.finds || []) };
     return { bag, winners: win, title: one ? settings.snowT ? `${kgTxt(now)} de neige !` : 'Belle balade !' : `${arr[0].name} a le plus pelleté !`, color: arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg), tag: p.found ? `${p.found} objet${p.found > 1 ? 's' : ''}` : '' })) };
   },
-  drawBehind(c) { drawYeti(c); drawPlow(c); drawSleigh(c); },
+  drawBehind(c) { drawFete(c); drawYeti(c); drawPlow(c); drawSleigh(c); },
   drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); drawHidden(c); drawMen(c); drawStars(c); },
   // par-dessus les joueurs : la pelle, puis un filet de neige où l'on s'enfonce
   drawFront(c) { for (const p of G.players) if (!p.out && !(p.fox > 0)) shovel(c, p); drawFox(c); drawBall(c); drawSnow(c, true); drawSlide(c); drawCarry(c); drawFly(c); drawBalls(c); },

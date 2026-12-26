@@ -6,11 +6,12 @@ import { MIS_PTS } from '../modes/deneige-missions.js';
 import { NET } from '../net/session.js';
 import { OBJ, VALUE, drawObj } from '../maps/cour-objets.js';
 import { SNOW } from '../account/snow.js';
+import { closeModal, openModal } from './modal.js';
+import { complete, openStory } from './histoire.js';
 import { drawItem } from '../cosmetics/extras.js';
 import { has } from '../account/season.js';
 import { kgTxt } from '../modes/deneige.js';
 import { mine } from '../game/sounds.js';
-import { openModal } from './modal.js';
 import { sfx } from '../core/sfx.js';
 import { snowBook, snowFind } from '../core/storage.js';
 // Le carnet de la Déneigeuse : la collection d'objets perdus, retrouvés sous la neige. Il s'ouvre depuis les réglages du mode, la pause
@@ -46,8 +47,9 @@ export function openCarnet() {
   sfx.tap(); const b = snowBook(), f = b.finds || {}, n = nb();
   openModal(`<h2>📖 Mon carnet</h2><p class="hint">${n} objet${n > 1 ? 's' : ''} sur ${ALL.length} · ${kgTxt(b.total || 0)} de neige en tout</p><div class="cnBar"><i style="width:${n / ALL.length * 100}%"></i></div>
     ${[1, 2, 3, 4].map(r => { const l = ALL.filter(k => OBJ[k].r === r); return `<h3>${LOT[r]} <small>${pts(VALUE[r])} pièce</small></h3><ul class="cn">${l.map(k => `<li class="q${r}${f[k] ? '' : ' no'}"><canvas data-o="${k}"${f[k] ? '' : ' data-no'}></canvas><b>${f[k] ? esc(OBJ[k].n) : '?'}</b>${f[k] > 1 ? `<small>× ${f[k]}</small>` : ''}</li>`).join('')}</ul>`; }).join('')}
+    <p class="cnEnd">${complete() ? '<button class="ghost sm" data-fin>🌅 Revoir la fin</button>' : '🌅 Quand tout sera retrouvé, il se passera quelque chose dans la cour…'}</p>
     <h3>À gagner <small>objets exclusifs, pour ton casier</small></h3><ul class="cnP">${prizes()}</ul>
-    <p class="hint">${ACC.user ? 'Tout se trouve en balade, sous la neige.' : 'Tout se trouve en balade, sous la neige. Avec un compte, tu gagnes aussi les objets exclusifs.'}</p>`, paint);
+    <p class="hint">${ACC.user ? 'Tout se trouve en balade, sous la neige.' : 'Tout se trouve en balade, sous la neige. Avec un compte, tu gagnes aussi les objets exclusifs.'}</p>`, box => { paint(box); const f = box.querySelector('[data-fin]'); if (f) f.onclick = () => { closeModal(); openStory(); }; });
 }
 export function initCarnet() { $('btnCarnet').onclick = $('btnPzCarnet').onclick = openCarnet; }
 export const pauseCarnet = () => { $('btnPzCarnet').hidden = !(G && G.sn) || !!NET.watch; };

@@ -1,6 +1,7 @@
 import { G } from '../core/state.js';
 import { OBJ, VALUE } from '../maps/cour-objets.js';
 import { PH, PW, U } from '../core/config.js';
+import { STEPS } from '../maps/cour-poids.js';
 import { arrived, carrying, emptyBags, full, stepCarry } from './deneige-porter.js';
 import { burst, snowPuff } from '../engine/fx.js';
 import { gint, grand } from '../core/rng.js';
@@ -17,6 +18,7 @@ import { snowBook } from '../core/storage.js';
    G.w    : la cour elle-même (ampoules allumées, bonhomme de neige, oiseaux…)
    ========================================================= */
 export const BONUS = 40, MIS_PTS = 3;   // kilos et points de ligue offerts à chacun pour une mission réussie
+export const NIGHT = 100;   // kilos offerts à chacun quand les neuf missions sont faites
 export const GOT = [2.6, 4.5];   // secondes d'affichage d'une trouvaille : pour une mission, objet perdu (rare)
 const QUIT = 120;   // secondes sans avancer avant qu'une mission s'efface (choix de Clément)
 export const KITE_T = 12;   // secondes de promenade du cerf-volant avant de se prendre dans l'arbre
@@ -69,7 +71,7 @@ const LOST = [55, 85], room = () => Math.ceil(G.players.length / 3);
 export function lostOne(r) { const l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; return bury(G.lostLast, 0); }
 function lost() { const k = grand(0, 100), q = G.luck || 1, r = k >= 100 - 2 * q ? 4 : k >= 100 - 13 * q ? 3 : k >= 69 * (100 - 13 * q) / 100 ? 2 : 1, l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; bury(G.lostLast, 0); }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
-export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, gifts: 0, done: 0, cuts: 0 }, put: null, kite: null, feve: 0, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null, finds: [], bag: [], dropT: 0 }); }
+export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, gifts: 0, done: 0, cuts: 0 }, put: null, kite: null, fete: null, feve: 0, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null, finds: [], bag: [], dropT: 0 }); }
 function begin(k) {
   const d = MIS[k], W = G.w; G.mis = { k, n: 0, of: d.items ? d.items.length : 1, st: 0, t: 0, in: [] }; G.win = null; emptyBags(); if (k === 'noel') W.gifts = 0;
   if (k === 'sapin') W.tree = 0; if (k === 'bonhomme') W.snow = [0, 0, 0, 0, 0]; if (k === 'oiseaux') W.birds = 0; if (k === 'lettre') W.post = 0; if (k === 'chat') { W.cat = 1; W.catX = 11.3 * U; } if (k === 'voiture') W.car = 0; if (k === 'porte') W.door = 0;
@@ -79,6 +81,7 @@ function begin(k) {
 function finish() {
   if (G.mis.k === 'coupure') G.w.cuts = (G.w.cuts || 0) + 1;
   G.win = { k: G.mis.k, t: 0 }; G.misLast = G.mis.k; G.w.done++; G.mis = null; clearHid(); emptyBags(); G.misT = grand(...PAUSE); G.tracks = null;
+  if (!MIS[G.win.k].big && !G.todo.length) { G.fete = { t: 0 }; G.nights = (G.nights || 0) + 1; G.stp = { k: STEPS.length, t: 0 }; for (const p of G.players) if (!p.bot) p.kg += NIGHT; }   // les neuf missions sont faites : petite fête, puis tout recommence
   for (const p of G.players) if (!p.bot) { p.kg += BONUS; p.val += MIS_PTS; burst(p.x + PW / 2, p.y - 6, ['#ffe27a', '#fff', '#ff9ae0']); }
 }
 const near = (p, x, y, r) => !p.out && Math.hypot(p.x + PW / 2 - x, p.y + PH / 2 - y) < r;
@@ -103,6 +106,7 @@ export function stepMissions(dt) {
   if (G.elapsed > 20 && !G.feve && feveDay() && !G.players.every(p => p.bot || p.finds.includes('feve')) && !snowBook().finds?.feve) { G.feve = 1; bury('feve', 0).f = 1; }
   if (G.hid.filter(h => !h.m && !h.f).length < room() && (G.lostT -= dt) <= 0) { G.lostT = grand(...LOST); lost(); }
   for (const p of G.players) if (p.got && (p.got.t += dt) > GOT[p.got.v || p.got.item ? 1 : 0]) p.got = null;
+  if (G.fete && (G.fete.t += dt) > 9) G.fete = null;
   if (G.win && (G.win.t += dt) > 4.2) G.win = null;
   W.car = Math.max(0, W.car - dt); W.door = Math.max(0, W.door - dt); stepCarry(dt);
   const M = G.mis;

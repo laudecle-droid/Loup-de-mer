@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.38', t: 'La fin de l’histoire', d: 'Retrouve les vingt objets de ton carnet, et il se passera quelque chose dans la cour… Et quand les neuf missions sont faites, la nuit se termine en feu d’artifice.', pic: ['deneige', 'cour'] },
   { v: '28.37', t: 'Le vent se lève', d: 'Dans la Déneigeuse, la tempête souffle pour de bon et le cerf-volant se promène avant de se prendre dans l’arbre. Ton carnet s’ouvre aussi depuis la pause. Et au doigt, les listes défilent de nouveau après une partie.', pic: ['deneige', 'cour'] },
   { v: '28.36', t: 'Au voleur de pelle !', d: 'En balade dans la Déneigeuse, le renard s’enfuit avec ta pelle : rattrape-le ! Rapporte tes trouvailles au bon endroit, et garde le bouton appuyé pour lancer ta boule de neige plus loin. Vise la petite cible : en plein centre, ta chance augmente.', pic: ['deneige', 'cour'] },
   { v: '28.35', t: 'Pelle dorée et bonnet du yéti', d: 'Six objets exclusifs à gagner en balade dans la Déneigeuse. Ouvre ton carnet, dans les réglages du mode, pour voir comment. Et du 6 au 10 janvier, une fève se cachera dans la neige…', pic: ['deneige', 'cour'] },
