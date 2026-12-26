@@ -1,6 +1,7 @@
 import { BOT_PLANS } from './plans.js';
 import { BRAIN } from './brain.js';
 import { G, settings } from '../core/state.js';
+import { ModeDeneige } from '../modes/deneige.js';
 import { ModeDrapeau, scoresAt } from '../modes/drapeau.js';
 import { ModeDropper } from '../modes/dropper.js';
 import { ModeEpervier } from '../modes/epervier.js';
@@ -15,6 +16,7 @@ import { chaseMove, escapeMove } from './chase.js';
 import { clamp } from '../core/util.js';
 import { idleFor, makeController } from '../input/index.js';
 import { navDistTo, navGraph, navNameFor, navPlan, surfAt, surfY } from './nav.js';
+import { snowH } from '../maps/cour.js';
    // graphes de navigation précalculés (surfaces S, sauts E)
 // À l'Épervier : hunt, temps entre deux décisions du chasseur ; pounce, part de bonds calculés quand un oiseau est à portée ; esq, part d'esquives réussies par l'oiseau.
 export const BOT_LVL = {
@@ -75,8 +77,31 @@ function epNeed(p, s) {
   const g = navGraph(navNameFor(p)); if (!g) return 6; const c = surfAt(g, p.x + PW / 2, p.y + PH, true), t = surfAt(g, s.x, s.y, true); if (c < 0 || t < 0) return Math.abs(s.x - p.x) / 160;
   const d = navPlan(g, c, p.x + PW / 2, t, s.x, {}).cost; return d < 1e6 ? d : Math.abs(s.x - p.x) / 160;
 }
+// Déneigeuse : il choisit la bande de neige qui rapporte le plus de kilos par seconde (trajet compris), va à un bout et la remonte jusqu'à l'autre.
+// Les niveaux ne changent que ce choix (flair) : la pelle et la vitesse sont celles de tout le monde. Objets et missions restent aux joueurs.
+const BAND = 1.7 * U, PASS = 18;   // une passe n'enlève guère plus de 18 px de neige
+function snowGoal(p) {
+  const b = p.bot, x = p.x + PW / 2, S = G.map.snow, g = navGraph(navNameFor(p)), cur = g ? surfAt(g, x, p.y + PH, true) : -1; if (cur < 0) return null;
+  let w = b.sw; if (w && (G.elapsed > w.end || w.k !== undefined && w.go && Math.abs(x - w.b) < 16)) w = null;
+  if (!w) {
+    const d = navPlan(g, cur, x).dist, blur = 1.7 - Math.min(1.6, b.lvl.look * .53); let bs = -1;
+    S.forEach((s, k) => {
+      const len = s.x2 - s.x1, cw = len / s.n, L = Math.min(BAND, len - 8); for (let a = s.x1 + 4; a + L <= s.x2 - 3; a += BAND / 2) {
+        const mid = a + L / 2, y = s.y1 + (s.y2 - s.y1) * (mid - s.x1) / len, gs = surfAt(g, mid, y, true); if (gs < 0 || d[gs] > 20) continue;
+        let kg = 0; for (let i = Math.floor((a - s.x1) / cw); i < Math.min(s.n, (a + L - s.x1) / cw); i++) kg += Math.min(PASS, snowH(s, G.sn[k][i])) * cw;
+        if (G.players.some(q => q !== p && (q.bot && q.bot.sw ? q.bot.sw.k === k && Math.abs(q.bot.sw.mid - mid) < BAND * .8 : Math.abs(q.x - mid) < L / 2 && Math.abs(q.y + PH - y) < 20))) kg *= .35;   // quelqu'un s'en occupe
+        const left = Math.abs(x - a) < Math.abs(x - a - L), near = left ? a : a + L, far = left ? a + L : a, t = (gs === cur ? Math.abs(near - x) / 240 : d[gs] + .3) + L / 240, v = kg / (t + .25) * (1 + (Math.random() - .5) * blur);
+        if (v > bs) { bs = v; w = { k, mid, a: near, b: far, y, go: 0, end: G.elapsed + t + 2.5 }; }
+      }
+    });
+    b.sw = w; if (!w) return null;
+  }
+  if (!w.go && Math.abs(x - w.a) < 26 && Math.abs(p.y + PH - w.y) < 40) w.go = 1;
+  const s = S[w.k], tx = w.go ? w.b : w.a; return { x: tx, y: s.y1 + (s.y2 - s.y1) * (tx - s.x1) / (s.x2 - s.x1) };
+}
 export function botGoal(p) {
   const md = G.mode, m = G.map, L = p.bot.lvl;
+  if (md === ModeDeneige) return snowGoal(p);
   if (md === ModeLoup) {
     if (p === G.wolf) {
       let q = nearestOther(p, q => q.immuneT <= 0);
@@ -350,6 +375,8 @@ function lookEscape(p, b) {
   const g = navGraph(gn);
   if (to) { const gs = surfAt(g, to.x, to.y, true); if (gs >= 0) worth = (s, x) => -Math.min(s === gs ? Math.abs(to.x - x) / 240 : navPlan(g, s, x, gs, to.x, {}).cost, 30) * w.vG * (b.rush ? 3 : 1); }   // il a un but : fuir, oui, mais dans le bon sens
   else if (T && md === ModeLoup) { const c = cellOf(T, g, foes[0], landOf); if (c >= 0) worth = (s, x) => { const S = g.S[s], [a, n] = T.at[s]; return T.W[c * T.T + a + clamp(Math.floor((x - S[1]) / (S[3] - S[1]) * n), 0, n - 1)] / 63 * w.vT; }; }
+  // Drapeau : déjà au contact, aucune esquive ne vaut mieux qu'une autre : on file chez soi (avant, tout le monde s'entassait dans un coin)
+  if (md === ModeDrapeau && foes.some(q => q.frozenT < .4 && Math.abs(q.x - p.x) < PW * 1.6 && Math.abs(q.y - p.y) < PH * 1.3)) return false;
   if (!escapeMove(p, foes, ok, worth)) return false;
   const r = scriptStep(b.sc, p, 0); b.dir = r.dir || 0; if (r.jump) b.jump = true; return true;
 }
@@ -376,6 +403,8 @@ export function botWalker(p, dt) {
   if (b.hesT > 0) { b.hesT -= dt; b.dir = 0; b.why = 'hes'; return; }
   // Épervier : même occupé à esquiver, l'oiseau garde un œil sur l'heure et sur les autres (sinon il esquivait jusqu'au bout du temps)
   if (G.mode === ModeEpervier && !p.hawk && !p.safe && p.leftPocket && !(b.epN > G.elapsed && b.epNr === G.ep.round)) { b.epN = G.elapsed + (L.smart ? .2 : .45); b.epNr = G.ep.round; const r0 = b.rush || 0, q = botGoal(p); if ((b.rush || 0) !== r0) { b.goal = q; b.gs = undefined; b.t = 0; } }
+  // Drapeau : il vient de le prendre. Le plan de poursuite ne vaut plus rien : tout de suite, il repense sa route vers chez lui
+  if (G.mode === ModeDrapeau) { const h = G.flag.carrier === p; if (h && !b.flag) Object.assign(b, { state: 'walk', edge: null, goal: null, gs: undefined, runup: false, t: 0, hN: 0 }); b.flag = h; }
   if (reflex(p, b, L)) return;
   if (L.w.hu && lookChase(p, b, dt)) return;
   if (L.w.ev && lookEscape(p, b)) return;

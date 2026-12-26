@@ -80,8 +80,8 @@ def sc(mode, rows, slot, n=None, sec=120):
 L = [[0, 1, 1, 3, 0, 200], [1, 2, 0, 1, 0, 500], [2, 3, 0, 0, 1, 500]]
 ok([sc('loup', L, k) for k in range(3)] == [21.0, 10.5, 0.0], f"Loup : {[sc('loup', L, k) for k in range(3)]} = 3×2+5+10, 2+5+5−1,5 (10 s de trop), 0")
 E = [[0, 2, 0, 2, 1, 1], [1, 1, 1, 0, 0, 0], [2, 3, 0, 0, 0, 0]]; E3 = [[0, 3, 0, 1, 1, 3], [1, 1, 1, 0, 0, 2], [2, 2, 0, 5, 0, 2]]; EF = [[0, 2, 0, 0, 1, 0], [1, 1, 1, 0, 0, 3]]
-ok(sc('epervier', E, 0) == 16 and sc('epervier', E3, 0) == 11, f"Épervier du début : 2 prises en 1 manche = 6 + 10, 1 prise en 3 manches = 3 + 8 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
-ok(sc('epervier', E3, 2) == 11.5 and sc('epervier', EF, 1) == 9 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 2,5 + 3, 3 nids = 9 ; attrapé puis épervier, ses prises comptent (2 au plus à trois joueurs) : + 6 ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
+ok(sc('epervier', E, 0) == 8 and sc('epervier', E3, 0) == 4, f"Épervier du début : 2 prises en 1 manche = 4 + 4, 1 prise en 3 manches = 2 + 2 ({sc('epervier', E, 0)}, {sc('epervier', E3, 0)})")
+ok(sc('epervier', E3, 2) == 11.8 and sc('epervier', EF, 1) == 13.3 and sc('epervier', EF, 0) == 0, f"oiseaux : 2 nids = 5,3 et 2,5 de place, 3 nids = 8,3 et 5 de place ; attrapé puis épervier, ses prises comptent (2 au plus à trois joueurs) : + 4 ({sc('epervier', E3, 2)}, {sc('epervier', EF, 1)})")
 D = [[0, 1, 1, 41, 0, 0], [1, 2, 0, 30, 1, 0]]
 ok([sc('drapeau', D, 0), sc('drapeau', D, 1)] == [15.3, 12.5], f"Drapeau : 41 ÷ 4 + 5, 30 ÷ 4 + 5 ({sc('drapeau', D, 0)}, {sc('drapeau', D, 1)})")
 ok(sc('drapeau', [[0, 1, 1, 9999, 0, 0], [1, 2, 0, 0, 0, 0]], 0, sec=60) == 20, 'score impossible (9999 en 60 s) : ramené à la durée')
@@ -91,8 +91,13 @@ ok([sc('loup', R6, k, sec=180) for k in (3, 0, 2, 4, 5, 1)] == [23, 19, 19, 10, 
 N3 = [[0, 1, 1, 2700, 0, 0], [1, 2, 0, 1500, 0, 0], [2, 3, 0, 99999, 0, 0]]; ok([sc('deneige', N3, k, sec=180) for k in range(3)] == [24.5, 15.5, 23] and sc('deneige', [[0, 1, 1, 900, 0, 0]], 0, sec=60) == 9.5 and sc('deneige', [[0, 1, 1, 900, 0, 0]], 0, sec=20) == 2, 'Déneigeuse : 5 + 5 par tonne + place ; kilos impossibles ramenés à 20 par seconde ; partie abandonnée, pas les 5')
 DR = [[0, 1, 1, 1], [1, 2, 0, 1], [2, 3, 0, 0]]; ok([sc('dropper', DR, k) for k in range(3)] == [23, 9.5, 0] and sc('dropper', [[0, 1, 1, 1]], 0) == 5, 'Dropper : 18 au premier + 5 au fond, puis 4,5 + 5 ; seul, pas de bonus de place')
 P = lambda cat, sec: [sc('parcours', [[0, 1 if cat else 2, int(cat), 0, 0, sec], [1, 2 if cat else 1, int(not cat), 0, 1, sec]], k, sec=sec) for k in (0, 1)]   # 0 : le chat, 1 : la souris
-ok([P(True, s) for s in (4, 12, 33, 300)] == [[10, 0], [8, 2], [4, 6], [1, 9]], f'Parcours : le chat perd 1 point toutes les 5 s, la souris en gagne 1 {[P(True, s) for s in (4, 12, 33, 300)]}')
-ok(P(False, 40) == [0, 10], 'Parcours : perle rapportée, 10 pour la souris, rien pour le chat')
+ok([P(True, s) for s in (4, 12, 33, 300)] == [[10, 0], [8, 2], [6, 4], [6, 4]], f'Parcours : le chat perd 1 point toutes les 5 s (6 au moins), la souris prise en gagne 1 (4 au plus) {[P(True, s) for s in (4, 12, 33, 300)]}')
+ok(P(False, 40) == [4, 10], 'Parcours : perle rapportée, 10 pour la souris, 4 pour le chat qui a poursuivi 40 s')
+# Déneigeuse contre des bots : la place compte selon leur niveau, et les ajouter ne multiplie rien
+def neige(level, bots):
+    F.run("update public.tickets set started_at = started_at - interval '20 seconds';"); tk = start(C, mode='deneige', map='cour', bots=bots, humans=1, level=level); age(tk, 60)
+    return rpc('finish_game', {'p': {'ticket': tk, 'seconds': 60, 'rows': [[0, 1, 1, 900, 0, 0]] + [[i, i + 1, 0, 500, 0, 0] for i in range(1, bots + 1)]}}, C)[0]
+w = [neige('debutant', 0), neige('debutant', 5), neige('impossible', 1)]; ok(w[0]['pts'] == 9.5 and 9.5 < w[1]['pts'] < 12.5 and w[1]['pts'] < w[2]['pts'] < 17, f"Déneigeuse : seul 9,5, contre cinq Débutants {w[1]['pts']}, contre un Impossible {w[2]['pts']}")
 # records du Dropper : temps possible et cohérent avec l'horloge du serveur
 def drop(c, real, cent):
     F.run("update public.tickets set started_at = started_at - interval '20 seconds';"); tk = start(c, mode='dropper', map='dropper', bots=0, humans=1); age(tk, real); rpc('finish_game', {'p': {'ticket': tk, 'seconds': real, 'rows': [[0, 1, 1, 1, 0, cent]]}}, c)

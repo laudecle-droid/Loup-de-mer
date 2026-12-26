@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 28.29 — Des bots à la pelle, et des rôles équilibrés
+- **Déneigeuse, bots** (quatre niveaux) : ils cherchent la bande de neige qui rapporte le plus et se partagent la cour. Même pelle, même vitesse que tout le monde ; missions et objets perdus restent aux joueurs. On arrive toujours sans bot : le + de l'accueil en ajoute. Contre eux, les points de place comptent selon leur niveau.
+- **Drapeau, bots** : celui qui vole le drapeau oublie sa poursuite et file chez lui. Avant, il restait au contact des autres et tout le monde s'entassait dans un coin (dans l'eau de Neige, jusqu'à la fin de la partie).
+- **Épervier** : l'épervier du début gagnait trois à cinq fois plus qu'un oiseau. Prise 3 → 2 points, « tout le monde pris » 10 → 4 au plus ; l'oiseau gagne jusqu'à 5 points selon sa place, et chaque nid n'ajoute plus que 0,25 au lieu de 0,5.
+- **Parcours** : le chat qui attrape la souris a 6 points au moins ; battu, il a jusqu'à 4 points selon la durée. La souris prise a 4 points au plus.
+- **Accueil** : ton personnage à la place de la main, et des boutons ronds en bas de l'écran.
+- Mesures : `tools/bots/roles.mjs`.
+
 ## 28.28 — Un accueil pensé pour chaque écran
 - **Téléphone à l'horizontale** : barre du bas, « Modifier la partie », « Lancer la partie », joueurs et bots nettement plus grands (au moins 44 px sous le pouce, textes de 11,5 px au moins), et plus rien de collé au bord. Mesuré sur onze formats, du petit iPhone au grand écran.
 - **« À la une »** : une fenêtre illustrée où six nouveautés défilent toutes les six secondes. On glisse pour changer, on touche pour en savoir plus ; « Jouer » choisit le mode et la carte, « Voir » ouvre l'écran concerné. À quatre joueurs et plus, elle se fait petite pour ne cacher personne.

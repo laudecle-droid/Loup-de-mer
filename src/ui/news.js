@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.29', t: 'Des bots à la pelle', d: 'Ajoute des bots à la Déneigeuse avec le + de l’accueil, et mesure-toi à eux en une, deux ou trois minutes. À l’Épervier et au Parcours, tous les rôles rapportent maintenant à peu près autant.', pic: ['deneige', 'cour'] },
   { v: '28.28', t: 'Un accueil tout neuf', d: 'Des boutons plus grands sur téléphone, et cette fenêtre où les nouveautés défilent : glisse pour changer, touche pour en savoir plus, ou joue directement.', pic: 'amis', go: false },
   { v: '28.27', t: 'Des oiseaux plus malins', d: 'À l’Épervier, les bots regardent l’heure, s’élancent ensemble et n’ont plus peur de passer. Attrapé en route ? Tes prises rapportent aussi. Et la Déneigeuse se joue en 1, 2 ou 3 minutes.', pic: ['epervier', 'epervier'] },
   { v: '28.26', t: 'La Déneigeuse', d: 'Le mode exclusif de Noël : pellette la neige, seul ou à plusieurs. Missions, tempête, coupure de courant à la lanterne, renard voleur de pelle, Père Noël… Ta cour reste comme tu l’as laissée. Pressé ? Une, deux ou trois minutes.', pic: ['deneige', 'cour'] },

@@ -122,11 +122,11 @@ async function drawUser(id) {
 }
 
 /* ---------- réglages des ligues ---------- */
-const BAR = { loup_touch: 'Loup : par touche', loup_free: 'Loup : pas loup à la fin', loup_place: 'Loup : place (max)', loup_long: 'Loup : malus par tranche de 5 s de trop', ep_catch: 'Épervier : par prise', ep_all: 'Épervier : tout le monde en 1 manche', ep_nest: 'Épervier : nid rejoint', ep_inc: 'Épervier : en plus à chaque nid suivant',
-  dr_div: 'Drapeau : score divisé par', dr_flag: 'Drapeau : en main à la fin', dr_best: 'Drapeau : meilleur score', zo_hit: 'Zone : par touche', zo_place: 'Zone : place (max)', zo_last: 'Zone : vainqueur', dp_top: 'Dropper : premier arrivé (puis de moins en moins)', dp_end: 'Dropper : arrivé au fond', pa_win: 'Parcours : maximum', pa_step: 'Parcours : secondes par point',
+const BAR = { loup_touch: 'Loup : par touche', loup_free: 'Loup : pas loup à la fin', loup_place: 'Loup : place (max)', loup_long: 'Loup : malus par tranche de 5 s de trop', ep_catch: 'Épervier : par prise', ep_all: 'Épervier : tout le monde en 1 manche', ep_nest: 'Épervier : nid rejoint', ep_inc: 'Épervier : en plus à chaque nid suivant', ep_place: 'Épervier : place de l’oiseau (max)',
+  dr_div: 'Drapeau : score divisé par', dr_flag: 'Drapeau : en main à la fin', dr_best: 'Drapeau : meilleur score', zo_hit: 'Zone : par touche', zo_place: 'Zone : place (max)', zo_last: 'Zone : vainqueur', dp_top: 'Dropper : premier arrivé (puis de moins en moins)', dp_end: 'Dropper : arrivé au fond', pa_win: 'Parcours : maximum', pa_step: 'Parcours : secondes par point', pa_min: 'Parcours : minimum du chat gagnant', pa_lose: 'Parcours : maximum du perdant',
   dn_play: 'Déneigeuse : partie finie', dn_t: 'Déneigeuse : par tonne', dn_place: 'Déneigeuse : place (max)',
   nb: 'Par joueur au-delà de 2 (0,1 = + 10 %)', to_play: 'Tournoi : participation', to_win: 'Tournoi : vainqueur', to_mult5: 'Tournoi : × en 5 manches', to_mult7: 'Tournoi : × en 7 manches' };
-const BAR_DEF = { loup_touch: 2, loup_free: 5, loup_place: 10, loup_long: 0.5, ep_catch: 3, ep_all: 10, ep_nest: 2.5, ep_inc: 0.5, dr_div: 4, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5, dp_top: 18, dp_end: 5, pa_win: 10, pa_step: 5, dn_play: 5, dn_t: 5, dn_place: 6, nb: 0.1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
+const BAR_DEF = { loup_touch: 2, loup_free: 5, loup_place: 10, loup_long: 0.5, ep_catch: 2, ep_all: 4, ep_nest: 2.5, ep_inc: 0.25, ep_place: 5, dr_div: 4, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5, dp_top: 18, dp_end: 5, pa_win: 10, pa_step: 5, pa_min: 6, pa_lose: 4, dn_play: 5, dn_t: 5, dn_place: 6, nb: 0.1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
 function drawLeague(s) {
   const num = (id, v, l, step) => `<label>${l}<input type="number" id="${id}" value="${v}" min="0" step="${step || 1}"></label>`;
   $('adBox').innerHTML = `<div class="adForm">

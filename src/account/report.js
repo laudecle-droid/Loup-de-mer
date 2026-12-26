@@ -110,9 +110,9 @@ async function clientResult(g, rows) {
 const pl = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`, th = n => n === 1 ? '1re place' : `${n}e place`;
 const LINE = {
   loup_touch: n => pl(n, 'touche'), loup_free: () => 'pas loup à la fin', loup_place: th, loup_long: n => `${n} s de trop en loup`,
-  ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint',
+  ep_catch: n => pl(n, 'prise'), ep_all: n => `tout le monde pris en ${pl(n, 'manche')}`, ep_nest: n => n > 1 ? `${n} nids rejoints` : 'nid rejoint', ep_place: th,
   dr_div: n => `${n} s de drapeau`, dr_flag: () => 'drapeau en main à la fin', dr_best: () => 'meilleur score',
-  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_top: n => n === 1 ? 'premier au fond' : `${n}e au fond`, dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
+  zo_hit: n => pl(n, 'touche'), zo_place: th, zo_last: () => 'dernier debout', dp_place: th, dp_first: () => 'premier au fond', dp_top: n => n === 1 ? 'premier au fond' : `${n}e au fond`, dp_end: () => 'arrivé au fond', pa_catch: n => `souris attrapée en ${n} s`, pa_beat: n => `tu l’as poursuivie ${n} s`, pa_hold: n => `tu as tenu ${n} s`, pa_win: () => 'perle rapportée',
   dn_play: () => 'partie finie', dn_t: n => `${n} kg de neige`, dn_place: th,
   to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
 };

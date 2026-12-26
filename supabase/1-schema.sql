@@ -139,9 +139,11 @@ update public.league_settings set solo_cap = greatest(solo_cap, 2000), daily_cap
 update public.league_settings set bar = bar - 'loup_touch' - 'loup_long', v = 10 where v < 10;
 -- barème v11 (28.27) : les modes rapportent à peu près autant par minute de jeu (mesuré avec tools/bots/points.mjs) ; la Déneigeuse chronométrée devient un mode comme les autres
 update public.league_settings set bar = bar - 'ep_nest' - 'dr_div', mode_mult = mode_mult || '{"drapeau":1,"zone":0.7,"dropper":0.4,"deneige":1}', v = 11 where v < 11;
+-- barème v12 (28.29) : équilibre entre les rôles d'un même mode (mesuré avec tools/bots/roles.mjs) : l'épervier du début gagnait trois à cinq fois plus qu'un oiseau, la souris trois fois plus que le chat
+update public.league_settings set bar = bar - 'ep_catch' - 'ep_all' - 'ep_inc' - 'ep_place' - 'pa_min' - 'pa_lose', v = 12 where v < 12;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
-as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":3,"ep_all":10,"ep_nest":2.5,"ep_inc":0.5,"dr_div":4,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"dn_play":5,"dn_t":5,"dn_place":6,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":2,"ep_all":4,"ep_nest":2.5,"ep_inc":0.25,"ep_place":5,"dr_div":4,"dr_flag":5,"dr_best":5,
+  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"pa_min":6,"pa_lose":4,"dn_play":5,"dn_t":5,"dn_place":6,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -431,6 +433,8 @@ begin
     else
       k := least(v3, 10, sec / 3); tot := 0; for i in 1..k loop tot := tot + (b->>'ep_nest')::numeric + (b->>'ep_inc')::numeric * (i - 1); end loop;
       if k > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_nest', k, round(tot, 1))); end if;
+      -- tenir plus longtemps que les autres oiseaux compte aussi
+      if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('ep_place', place, round(pl * (b->>'ep_place')::numeric, 1))); end if;
     end if;
   elsif md = 'drapeau' then
     select max((e->>3)::int) into best from jsonb_array_elements(v_rows) e;
@@ -452,12 +456,14 @@ begin
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('dn_place', place, round(pl * (b->>'dn_place')::numeric, 1))); end if;
   elsif md = 'parcours' then
     -- v2 : souris (1) ou chat (0) ; v3 : secondes jouées, retenues si elles collent à la durée mesurée ici.
-    -- Le chat part de 10 et perd 1 point toutes les 5 s ; la souris prise a gagné 1 point toutes les 5 s, et 10 si elle rentre avec la perle.
+    -- Le chat part de 10 et perd 1 point toutes les 5 s, sans descendre sous 6 ; battu, il a 1 point toutes les 10 s (4 au plus).
+    -- La souris prise a gagné 1 point toutes les 5 s (4 au plus), et 10 si elle rentre avec la perle.
     if v3 between sec - 15 and sec then k := v3; else k := sec; end if;
     tot := (b->>'pa_win')::numeric; best := floor(k / greatest(1, (b->>'pa_step')::numeric));
     if v2 = 1 and (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_win', 1, tot));
-    elsif v2 = 1 then if best > 0 then o := o || jsonb_build_array(jsonb_build_array('pa_hold', k, least(tot - 1, best))); end if;
-    elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_catch', k, greatest(1, tot - best))); end if;
+    elsif v2 = 1 then if best > 0 then o := o || jsonb_build_array(jsonb_build_array('pa_hold', k, least((b->>'pa_lose')::numeric, best))); end if;
+    elsif (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('pa_catch', k, greatest((b->>'pa_min')::numeric, tot - best)));
+    elsif best >= 2 then o := o || jsonb_build_array(jsonb_build_array('pa_beat', k, least((b->>'pa_lose')::numeric, best / 2))); end if;
   end if;
   return o;
 end $$;
@@ -620,9 +626,12 @@ begin
       -- adversaires : un compte compte plein, un humain sans compte à moitié, un bot selon son niveau
       strength := (acc - 1) * s.human_w + guests * s.guest_w + t.bots * coalesce((s.bot_w->>t.level)::numeric, 0.5);
       avg := case when n > 1 then round(strength / (n - 1), 2) else 0.5 end;   -- Dropper en solo : presque rien (1 point en arrivant au fond)
-      if t.mode = 'deneige' then avg := 1; end if;   -- on y joue contre la neige : la force des autres n'y change rien
-      nbk := 1 + greatest(0, n - 2) * (bar->>'nb')::numeric;   -- plus on est nombreux, plus ça rapporte
+      strength := avg; if t.mode = 'deneige' then avg := 1; end if;   -- on y joue contre la neige : la force des autres ne change que les points de place
+      nbk := 1 + greatest(0, (case when t.mode = 'deneige' then t.humans else n end) - 2) * (bar->>'nb')::numeric;   -- plus on est nombreux, plus ça rapporte (Déneigeuse : les bots n'y comptent pas)
       lines := public.ldm_score(t.mode, v_rows, r, n, v_sec, bar);
+      if t.mode = 'deneige' and n > 1 then
+        select coalesce(jsonb_agg(case when e->>0 = 'dn_place' then jsonb_set(e, '{2}', to_jsonb(round((e->>2)::numeric * strength, 1))) else e end), '[]') into lines from jsonb_array_elements(lines) e;
+      end if;
       select coalesce(sum((e->>2)::numeric), 0) into sub from jsonb_array_elements(lines) e;
       trn := public.ldm_tour(t, x.slot, x.user_id, s, bar);
       select coalesce(sum((e->>2)::numeric), 0) into bonus from jsonb_array_elements(trn) e;

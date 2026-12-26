@@ -684,3 +684,11 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 @media (max-height:480px) and (orientation:landscape){.dkLoc .dk:nth-child(n+2){display:none}}
 @media (max-width:760px) and (max-height:480px) and (orientation:landscape){.dkLoc .dk:not(.add) span{display:none}.dkPl{gap:5px}.dkPl .dk{min-width:46px}.dkBots,.dkLoc .dkBots{gap:3px;padding:3px}.dkBots button{width:36px}.party{padding:8px 10px}.dkGo .big{padding:0 12px;font-size:15.5px}}
 @media (max-width:880px) and (min-width:761px) and (max-height:480px) and (orientation:landscape){.dkGo .big{font-size:17.5px;padding:0 15px}.dkPl .dk{max-width:70px}.dkBots button{width:41px}.dock{gap:10px}.dkPl{gap:6px}}
+.dk canvas{width:1.9rem;height:1.6rem;flex:none}
+/* tout en rondeur en bas de l'accueil */
+@media (max-height:480px) and (orientation:landscape){
+  .dkPl .dk,.dkBots,.dkLoc .dkBots,.dkGo .big,.dkGo .ghost{border-radius:999px}.dkBots button{border-radius:50%;height:44px;width:44px}.party{border-radius:22px}.party canvas{border-radius:15px}
+  .dk canvas{width:34px;height:28px;margin-bottom:-1px}.dkPl .dk{padding:3px 12px}.une{border-radius:20px}
+}
+@media (max-width:880px) and (max-height:480px) and (orientation:landscape){.dkBots button{width:40px;height:40px}.dkPl .dk{padding:3px 9px}}
+@media (max-width:760px) and (max-height:480px) and (orientation:landscape){.dkBots button{width:36px;height:40px;border-radius:18px}}

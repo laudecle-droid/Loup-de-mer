@@ -34,3 +34,9 @@ Mesures du 25 décembre au soir, Impossible 28.22 contre Impossible 28.21 : Loup
 `botGoal` donne à chaque oiseau `bot.rush` : 0 (rien ne presse), 1 (il fonce, en esquivant), 2 (tout ou rien : ni esquive ni détour). Il compare le temps restant au temps de trajet (`epNeed`, sur le graphe) : `eC`, `eS` dans `brain.js`. Relu toutes les 0,2 s même en pleine esquive : avant, un oiseau pouvait esquiver sur place jusqu'au bout du temps.
 En bande : si l'épervier suit quelqu'un d'autre et qu'il est à plus de `eP` unités, on passe ; celui qu'il suit l'emmène 4,5 s au plus (`eL2`) ; deux oiseaux qui tournent en rond depuis `eW` secondes s'élancent ensemble (`G.epGo`).
 Mesures : `node tools/bots/epervier.mjs N` (arrivés, touchés, trop tard). Points moyens de chaque mode : `node tools/bots/points.mjs N`.
+
+## Déneigeuse
+`snowGoal` (`src/bots/bots.js`) : la cour est découpée en bandes de 1,7 case ; le bot prend celle qui rapporte le plus de kilos par seconde (trajet compris), délaisse celles dont un autre s'occupe, va au bout le plus proche et la remonte. Le niveau ne change que la justesse de ce choix. Un bot ne ramasse ni objet perdu ni pièce de mission. Mesure : environ 800 kg par minute (Débutant) à 920 (Impossible), seul dans la cour.
+
+## Drapeau
+Un bot qui vient de voler le drapeau repart de zéro (son plan de poursuite est oublié) et, tant qu'on le touche, file chez lui sans chercher d'esquive : elles se valent toutes, et avant tout le monde s'entassait dans un coin.

@@ -45,7 +45,7 @@ export function initTouch() {
     if (autoShow && el && !el.classList.contains('on')) { el.classList.add('on'); refreshTouchBtn(); }
   }, { capture: true, passive: true });
   const b = document.getElementById('btnTouch');
-  b.innerHTML = '✋ Jouer au doigt';
+  b.innerHTML = '👆 Jouer au doigt';
   b.onclick = () => { el.classList.add('on'); refreshTouchBtn(); };
   el = document.createElement('div'); el.id = 'touchPad';
   // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles

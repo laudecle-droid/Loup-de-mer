@@ -66,11 +66,12 @@ function begin(k) {
 }
 function finish() {
   G.win = { k: G.mis.k, t: 0 }; G.misLast = G.mis.k; G.w.done++; G.mis = null; clearHid(); G.misT = grand(...PAUSE); G.tracks = null;
-  for (const p of G.players) { p.kg += BONUS; p.val += MIS_PTS; burst(p.x + PW / 2, p.y - 6, ['#ffe27a', '#fff', '#ff9ae0']); }
+  for (const p of G.players) if (!p.bot) { p.kg += BONUS; p.val += MIS_PTS; burst(p.x + PW / 2, p.y - 6, ['#ffe27a', '#fff', '#ff9ae0']); }
 }
 const near = (p, x, y, r) => !p.out && Math.hypot(p.x + PW / 2 - x, p.y + PH / 2 - y) < r;
 // la pelle vient de passer sur les colonnes a..b de la surface k : ce qui n'est presque plus couvert se découvre
 export function dig(p, k, a, b) {
+  if (p.bot) return;   // les trouvailles sont pour les joueurs : un bot passe dessus sans rien prendre
   for (const h of G.hid.slice()) {
     if (h.s !== k || h.i < a || h.i > b) continue; const q = spot(h); if (q.h > 8) continue; G.hid.splice(G.hid.indexOf(h), 1); snowPuff(q.x, q.y - 8, 8); const y = q.y - 14, M = G.mis;
     if (!h.m) { const v = VALUE[OBJ[h.o].r]; p.found++; p.val += v; G.fly.push({ o: h.o, x: q.x, y, tx: q.x, ty: y - 64, t: 0, free: 1, val: v }); say(`Trouvé : ${OBJ[h.o].un} !`, 3); continue; }
@@ -100,8 +101,8 @@ export function stepMissions(dt) {
   M.t += dt; M.q = (M.q || 0) + dt; if (G.tracks) G.tracks.t += dt;
   if (M.t > 240 && !G.fly.length && !M.st) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; G.mis = null; G.tracks = null; G.misT = 20; return; }   // personne ne s'en occupe : elle reviendra
   if (region[M.k]) { M.n = Math.floor(Math.min(1, inRegion((s, k, i) => snowH(s, G.sn[k][i]) < 20) / .9) * 100) / 100; if (M.n >= 1) { if (M.k === 'voiture') W.car = 7; else W.door = 9; finish(); } }
-  else if (M.k === 'lettre' && M.st) { if (G.players.some(p => near(p, 3.38 * U, G.map.L(.5), 62))) { W.post = 1; finish(); } }
-  else if (M.k === 'chat') { const y = slopeY(G.map.slopes[1], W.catX); if (G.players.some(p => near(p, W.catX, y - 14, 46))) { W.cat = 2; G.fly.push({ o: 'chat', x: W.catX, y, tx: 11.2 * U, ty: G.map.L(1), t: 0, free: 1 }); finish(); } }
-  else if (M.k === 'cerf') { const x = KITE[0] * U, y = G.map.L(KITE[1]); if (G.players.some(p => near(p, x, y, 48))) { G.fly.push({ o: 'cerf', x, y, tx: x + 420, ty: y - 420, t: 0, free: 1 }); finish(); } }
+  else if (M.k === 'lettre' && M.st) { if (G.players.some(p => !p.bot && near(p, 3.38 * U, G.map.L(.5), 62))) { W.post = 1; finish(); } }
+  else if (M.k === 'chat') { const y = slopeY(G.map.slopes[1], W.catX); if (G.players.some(p => !p.bot && near(p, W.catX, y - 14, 46))) { W.cat = 2; G.fly.push({ o: 'chat', x: W.catX, y, tx: 11.2 * U, ty: G.map.L(1), t: 0, free: 1 }); finish(); } }
+  else if (M.k === 'cerf') { const x = KITE[0] * U, y = G.map.L(KITE[1]); if (G.players.some(p => !p.bot && near(p, x, y, 48))) { G.fly.push({ o: 'cerf', x, y, tx: x + 420, ty: y - 420, t: 0, free: 1 }); finish(); } }
 }
 export const howTo = () => { const M = G.mis, l = MIS[M.k].how; return l[M.st ? 1 : 0] || l[0]; };

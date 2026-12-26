@@ -47,7 +47,7 @@ export function paintCfg(s, lock, humans) {
   $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > maxBots);
   $('chLevel').style.display = $('lblLevel').style.display = s.bots > 0 ? '' : 'none';
   // qui joue, en clair
-  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : md.calm ? ' · les bots apprennent encore à pelleter, ils arrivent bientôt' : ' · aucun bot');
+  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : ' · aucun bot');
   // durée de la partie, ou temps par manche, ou rien
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
@@ -65,7 +65,7 @@ let shown = settings;   // réglages montrés dans la fenêtre
 // une miniature par mode, sur la carte où il se jouerait
 function paintModes(s) { for (const b of $('chMode').children) drawMini(b.firstChild, b.dataset.v, mapIdFor({ mode: b.dataset.v, map: s.map })); }
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
-export const botRoom = (md, humans) => md.calm ? 0 : Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
+export const botRoom = (md, humans) => Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
 // mes réglages remis d'aplomb pour ces joueurs : mode existant, bots dans les places libres, total de joueurs
 export function fitSettings(humans) {
   const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id;
@@ -127,7 +127,7 @@ export function mapCells(md) {
    ========================================================= */
 
 // commandes d'un joueur de cet écran (dans le salon) : Clavier (avec ses touches), Manette ou Tactile
-const DEV_TABS = [['kb', '⌨️', 'Clavier'], ['pad', '🎮', 'Manette'], ['touch', '✋', 'Tactile']];
+const DEV_TABS = [['kb', '⌨️', 'Clavier'], ['pad', '🎮', 'Manette'], ['touch', '👆', 'Tactile']];
 export function deviceHTML(i, d) {
   const dev = deviceOf(i), kind = dev.startsWith('pad') ? 'pad' : dev;
   const tabs = DEV_TABS.map(([id, ic, lb]) => `<button data-p="${i}" data-d="${id}" class="${id === kind ? 'on' : ''}"${id === 'touch' && desktopOnly() ? ' disabled title="Pas d\'écran tactile sur cet appareil"' : ''}><b>${ic}</b>${lb}</button>`).join('');
@@ -184,7 +184,7 @@ export function initMenu() {
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas>${m.exclu ? `<i>${m.exclu}</i>` : ''}<b>${m.name}</b></button>`).join('');
   onResize($('chMode'), () => paintModes(shown));
   let kept = 0;   // bots mis de côté pendant un mode sans bots, puis remis
-  setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) kept = settings.bots || 0; else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
+  setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) { kept = settings.bots || 0; settings.bots = 0; } else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);
   setupChoices('chTime', v => { const k = MODES[settings.mode].time; if (k === 'neige') settings.snowT = +v; else if (k === 'round') settings.epRound = +v; else settings.duration = +v; });

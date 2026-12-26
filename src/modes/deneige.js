@@ -26,7 +26,7 @@ export const ModeDeneige = {
   id: 'deneige', name: 'Déneigeuse', exclu: 'Mode exclusif de Noël',
   desc: 'La neige ne s’arrête jamais de tomber sur la cour. Passe : ta pelle ramasse tout sur ton chemin. De temps en temps, quelqu’un a besoin de toi.',
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
-  calm: true,   // ni bots (pas encore), ni tournoi
+  calm: true,   // pas de tournoi ; on arrive toujours sans bot, à chacun d'en ajouter
   free: () => !settings.snowT,   // balade : sans fin, le joueur décide quand s'arrêter, et les points se comptent au fil de l'eau
   rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. De temps en temps, une <b>mission</b> : l’objectif s’affiche en haut, à toi de chercher. De rares objets perdus valent de 1 à 5 points.',
   init() {
@@ -38,7 +38,7 @@ export const ModeDeneige = {
   canMove: () => true, canUseOrb: () => false,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
-    G.fall += FALL * (settings.snowT ? 1.6 : fallRate()) * (1 + .45 * (G.players.length - 1)) * dt; const S = G.map.snow;
+    G.fall += FALL * (settings.snowT ? 1.6 : fallRate()) * (1 + G.players.reduce((a, p, i) => a + (i ? p.bot ? .3 : .45 : 0), 0)) * dt; const S = G.map.snow;
     for (const p of G.players) {
       p.dig = Math.max(0, p.dig - dt * 5); if (!p.onGround || p.fox > 0 || Math.abs(p.mvx) < 30) continue;
       const d = Math.sign(p.mvx), x = p.x + PW / 2, a = Math.min(x + d * 4, x + d * 34), b = Math.max(x + d * 4, x + d * 34), foot = p.y + PH; let got = 0;
