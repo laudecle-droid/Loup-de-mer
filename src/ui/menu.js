@@ -65,6 +65,7 @@ export function paintCfg(s, lock, humans) {
 }
 let shown = settings;   // réglages montrés dans la fenêtre
 // une miniature par mode, sur la carte où il se jouerait
+export const paintMenu = () => { if (shown) paintModes(shown); };
 function paintModes(s) { for (const b of $('chMode').children) drawMini(b.firstChild, b.dataset.v, mapIdFor({ mode: b.dataset.v, map: s.map })); }
 // (Déneigeuse : la balade se fait sans bots, ils ne viennent que contre la montre)
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
@@ -94,7 +95,7 @@ export function thumbFor(id) {
   const m = MAP_BUILDERS[id](); prepHide(m);
   const tall = m.H > 3 * m.W, sc = (tall ? 640 : 1200) / m.W, c = document.createElement('canvas');
   c.width = tall ? 640 : 1200; c.height = Math.ceil(m.H * sc);
-  const g = c.getContext('2d'); g.scale(sc, sc);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.scale(sc, sc);   // gardée en mémoire ordinaire : un téléphone à court de mémoire graphique ne peut pas la vider
   const saveG = G; setG(null);
   m.paintFar(g); m.paintBack(g); m.paintFore(g);
   setG({ map: m, trapOpen: false, players: [], solids: m.solids });

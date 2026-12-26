@@ -1,9 +1,13 @@
 import { $ } from '../core/util.js';
+import { ACC } from '../account/account.js';
+import { MAP_BUILDERS } from '../maps/index.js';
+import { SEA } from '../account/season.js';
 import { SEASON } from '../cosmetics/catalog.js';
 import { audioCtx, sample, sfx } from '../core/sfx.js';
 import { current } from './screens.js';
 import { drawLogo } from './logo.js';
 import { hold } from '../core/music.js';
+import { paintMenu, thumbFor } from './menu.js';
 import { settings } from '../core/state.js';
 // L'arrivée dans le jeu : l'écran de chargement de la saison, le trailer 3D (une fois par appareil et par saison), et l'ambiance de Noël du salon.
 const KEY = 'ldm-trailer-' + SEASON.id, day = () => new Date().toLocaleDateString('sv', { timeZone: 'Europe/Paris' }), inSeason = () => day() >= SEASON.from && day() <= SEASON.to;
@@ -13,15 +17,25 @@ export function initIntro() {
   const el = $('load'), q = new URLSearchParams(location.search), bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 520); }; ambiance();
   if (!el) return;
   if (navigator.webdriver && !q.has('intro')) { el.remove(); return; }   // les tests n'attendent pas
-  el.classList.add('ready');
-  if (seen() || !inSeason() || q.has('salon') || q.has('code')) {   // le temps que l'image du titre arrive (2,5 s au plus), puis au moins un instant à l'écran
-    const img = el.querySelector('img'), t0 = performance.now(), vu = () => { if (el.classList.contains('out')) return; setTimeout(bye, Math.max(0, img.dataset.now ? 900 - t0 : 700)); };
-    if (img.complete) { img.dataset.now = 1; vu(); } else { img.addEventListener('load', vu); setTimeout(bye, 2500); }
-    return;
-  }
-  $('loadGo').hidden = false; $('loadBar').hidden = true;
+  el.classList.add('ready'); const first = !(seen() || !inSeason() || q.has('salon') || q.has('code'));
+  prepare(el, first).then(() => { if (!first) { bye(); return; } $('loadGo').hidden = false; $('loadBar').hidden = true; });
   $('loadPlay').onclick = async () => { mark(); $('loadPlay').disabled = true; $('loadPlay').textContent = 'Un instant…'; await playTrailer(); el.remove(); };
   $('loadSkip').onclick = () => { mark(); bye(); };
+}
+// Tout ce que l'accueil montre est préparé derrière l'écran de chargement : on arrive dans un menu prêt (demandé par Clément).
+// Les images des cartes, les polices, le titre, puis le compte et sa tenue. Rien ne peut bloquer l'entrée : 5 s au plus pour le réseau, 10 s en tout.
+const wait = ms => new Promise(f => setTimeout(f, ms)), paint = () => Promise.race([new Promise(f => requestAnimationFrame(() => setTimeout(f, 0))), wait(120)]);   // (un onglet caché n'a pas d'images : on n'attend pas)
+async function until(ok, ms) { const end = performance.now() + ms; while (!ok() && performance.now() < end) await wait(80); }
+export const accountReady = () => ACC.known && (!ACC.coming || (!!ACC.prof && SEA.ready));
+async function prepare(el, first) {
+  const bar = el.querySelector('#loadBar i'), img = el.querySelector('img'), ids = Object.keys(MAP_BUILDERS), n = ids.length + 3; let k = 0; const step = () => { k++; if (bar) { bar.style.animation = 'none'; bar.style.transition = 'width .25s'; bar.style.width = `${k / n * 100}%`; } };
+  const t0 = performance.now(), net = until(accountReady, 5000).then(step), title = Promise.race([img.complete ? 0 : new Promise(f => { img.onerror = f; img.addEventListener('load', f); }), wait(3000)]).then(step), work = (async () => {
+    await paint(); if (document.fonts) await Promise.race([document.fonts.ready, wait(2000)]);
+    for (const id of ids) { try { thumbFor(id); } catch (e) { console.warn('vignette', id, e); } step(); await paint(); }
+    paintMenu(); await paint(); await paint(); step();
+  })();
+  await Promise.race([Promise.all([net, title, work]), wait(10000)]); if (bar) bar.style.width = '100%';
+  await wait(Math.max(first ? 0 : 250, 1100 - (performance.now() - t0)));   // le temps de voir le titre, et la barre finir
 }
 
 /* ---------- trailer ---------- */

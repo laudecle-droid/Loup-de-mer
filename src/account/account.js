@@ -9,6 +9,7 @@ import { siteUrl } from '../ui/install.js';
 export const ACC = {
   state: 'off',    // 'off' (pas configuré) | 'loading' | 'error' | 'ready'
   msg: '',         // explication quand ça ne marche pas
+  known: false, coming: false,   // sait-on déjà si quelqu'un est connecté ? un compte est-il en train d'arriver ? (écran de chargement)
   sb: null, user: null, prof: null, status: null,   // status : réponse de my_status (bannissement, avertissements)
   get on() { return this.state === 'ready'; },
   get admin() { return !!(this.prof && this.prof.role === 'admin'); },
@@ -46,17 +47,17 @@ export function frErr(e) {
 
 /* ---------- démarrage ---------- */
 export async function initAccount() {
-  if (!SUPA_URL || !SUPA_KEY) { ACC.state = 'off'; ACC.msg = 'Comptes pas encore activés sur ce site.'; emit('state'); return; }
+  if (!SUPA_URL || !SUPA_KEY) { ACC.known = true; ACC.state = 'off'; ACC.msg = 'Comptes pas encore activés sur ce site.'; emit('state'); return; }
   ACC.state = 'loading'; emit('state');
   const fromLink = /[?&]code=/.test(location.search);   // retour d'un lien (confirmation d'e-mail, Google)
   let lib;
   try { lib = await importRetry(SUPA_LIB); }
-  catch (e) { ACC.state = 'error'; ACC.msg = 'Le service des comptes ne se charge pas (pas de réseau, ou bloqueur de publicités ?).'; emit('state'); return; }
+  catch (e) { ACC.known = true; ACC.state = 'error'; ACC.msg = 'Le service des comptes ne se charge pas (pas de réseau, ou bloqueur de publicités ?).'; emit('state'); return; }
   try {
     ACC.sb = lib.createClient(SUPA_URL, SUPA_KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: 'ldm-auth' }, realtime: { params: { eventsPerSecond: 40 } } });
     const t = await ACC.sb.rpc('pseudo_check', { p: 'zz test zz' });
     if (t.error) throw t.error;
-  } catch (e) { ACC.sb = null; ACC.state = 'error'; ACC.msg = frErr(e); emit('state'); return; }
+  } catch (e) { ACC.known = true; ACC.sb = null; ACC.state = 'error'; ACC.msg = frErr(e); emit('state'); return; }
   ACC.state = 'ready';
   ACC.sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') emit('recovery');
@@ -66,7 +67,7 @@ export async function initAccount() {
   const { data } = await ACC.sb.auth.getSession();
   cleanUrl();
   if (firstVisitToday()) ACC.sb.rpc('log_visit').then(() => {}, () => {});
-  if (data && data.session) await afterLogin(data.session.user);
+  ACC.known = true; if (data && data.session) { ACC.coming = true; await afterLogin(data.session.user); }
   else { emit('state'); emit(fromLink ? 'confirmed' : 'welcome'); }   // lien ouvert sur un autre appareil : l'adresse est confirmée, il reste à se connecter
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkSession(); pendTry(); } });
 }

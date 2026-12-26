@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.39 — Un menu prêt dès l'arrivée
+- **Corrigé : l'image de la carte manquait dans « La partie »**, sur téléphone. Elle se dessine maintenant à l'ouverture du panneau, et ne peut plus être effacée par un téléphone à court de mémoire.
+- **Écran de chargement** : il prépare toutes les images des cartes, les polices, le compte et la tenue avant de laisser entrer, avec une barre qui avance pour de vrai. Au plus 5 s d'attente pour le réseau, 10 s en tout.
+
 ## 28.38 — Déneigeuse : une vraie fin d'histoire
 - **La balade reste infinie, avec une fin dedans** : quand les vingt objets du carnet sont retrouvés, toute la cour se rejoint autour du sapin, la neige s'arrête et le jour se lève. Une seule fois ; ensuite la balade continue, et la scène se revoit depuis le carnet.
 - **Nuit réussie** : les neuf missions faites, un feu d'artifice, une grande carte et 100 kg. Puis une nouvelle nuit commence.
