@@ -42,6 +42,7 @@ sfx.jingle = () => { for (let i = 0; i < 6; i++) { noise(i * .13, .07, .07, 6500
 sfx.meow = () => { note(620, 0, .5, .1, 'triangle', 880); note(880, .22, .4, .07, 'triangle', 520); };
 sfx.chirp = () => { [2600, 3100, 2800].forEach((f, i) => note(f, i * .09, .07, .05, 'sine', f * 1.25)); };
 sfx.engine = () => { note(58, 0, 1.6, .2, 'sawtooth', 82); noise(0, 1.4, .06, 180, 320); [440, 554].forEach(f => { note(f, 1.1, .16, .07, 'square'); note(f, 1.34, .3, .07, 'square'); }); };
+sfx.roar = () => { note(92, 0, 1.5, .26, 'sawtooth', 58); note(139, .05, 1.3, .12, 'square', 80); noise(0, 1.5, .14, 260, 520); };
 sfx.wind = () => { for (let i = 0; i < 7; i++) noise(i * 1.9, 3.2, .2, 260 + (i % 3) * 120, 640 - (i % 2) * 240); };
 sfx.powerOff = () => { note(320, 0, .9, .16, 'sawtooth', 40); noise(0, .12, .16, 2600, 700); }; sfx.powerOn = () => { note(70, 0, .8, .13, 'sawtooth', 300); [523, 784].forEach((f, i) => bell(f, .7 + i * .12, 1, .13)); };
 sfx.slide = () => { noise(0, 1.6, .22, 500, 180); setTimeout(() => sfx.poum(.8), 1500); }; sfx.yip = () => { note(520, 0, .1, .12, 'triangle', 860); note(560, .16, .12, .12, 'triangle', 900); }; sfx.sleigh = () => { for (let i = 0; i < 26; i++) { noise(i * .2, .08, .05 * Math.sin((i + 1) / 27 * Math.PI) + .01, 6500, 8200); note(2300 + (i % 2) * 300, i * .2, .08, .028 * Math.sin((i + 1) / 27 * Math.PI) + .002); } };

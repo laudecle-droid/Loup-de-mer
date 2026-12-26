@@ -1,6 +1,8 @@
 import { G } from '../core/state.js';
 import { PH, PW } from '../core/config.js';
+import { baseY } from './deneige-missions.js';
 import { circleRect, slopeY } from '../engine/geometry.js';
+import { manUp, popMan } from './deneige-events.js';
 import { snowPuff } from '../engine/fx.js';
 /* DÉNEIGEUSE — les boules de neige. Un appui, une boule, droit devant soi : pas de visée. Elle fige un court instant celui qu'elle touche,
    sans le pousser (aucune projection dans ce jeu), et on ne peut pas l'enchaîner : touché, on est tranquille un moment. Aucun point à la clé.
@@ -21,6 +23,7 @@ export function stepBalls(dt) {
       if (p.nbSafe <= 0) { p.frozenT = Math.max(p.frozenT, FREEZE); p.frozenMax = Math.max(.01, p.frozenT); p.nbSafe = SAFE; if (p.bot) p.bot.mad = 1; } break;
     }
     if (b.dead) continue;
+    if (G.ev && G.ev.k === 'bonshommes') { const o = G.ev.l.find(q => manUp(q, G.ev) > .6 && Math.abs(q.x - b.x) < 24 && b.y < baseY(G.map.snow[q.s], q.x) && b.y > baseY(G.map.snow[q.s], q.x) - 84); if (o) { b.dead = 1; G.nbHit++; popMan(o, G.players.find(q => q.id === b.o)); continue; } }
     if (b.x < 0 || b.x > G.map.W || b.y > G.map.fallY || G.solids.some(s => !s.off && b.x > s.x && b.x < s.x + s.w && b.y > s.y && b.y < s.y + Math.min(s.h, 30)) || G.map.slopes.some(s => b.x > s.x1 && b.x < s.x2 && Math.abs(b.y - slopeY(s, b.x) - 6) < 9)) { b.dead = 1; snowPuff(b.x, b.y - 4, 9); }
   }
   if (G.nb.some(b => b.dead)) G.nb = G.nb.filter(b => !b.dead);

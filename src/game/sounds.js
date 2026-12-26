@@ -25,11 +25,12 @@ function snowYard(on) {
   if (yard && yard.g === G) {
     if (now.d > yard.d) { dip(3.4); sfx.carol(); if (yard.k === 'voiture') sfx.engine(); if (yard.k === 'oiseaux') sfx.chirp(); } else if (now.k && now.k !== yard.k) sfx.jingle(); else if (now.q > yard.q || now.st > yard.st) sfx.found(2);
     if (now.sw > yard.sw) sfx.found(3);
-    if (now.ev !== yard.ev) ({ toit: sfx.slide, chasse: sfx.engine, renard: sfx.yip, tempete: sfx.wind, aurore: sfx.jewel, noel: sfx.sleigh }[now.ev] || (() => {}))(); if (now.k === 'coupure' && yard.k !== 'coupure') sfx.powerOff(); if (yard.k === 'coupure' && now.k !== 'coupure') sfx.powerOn(); if (now.fx && !yard.fx) sfx.yip();
+    if (now.ev !== yard.ev) ({ toit: sfx.slide, chasse: sfx.engine, renard: sfx.yip, tempete: sfx.wind, aurore: sfx.jewel, noel: sfx.sleigh, boule: sfx.wind, etoiles: sfx.jewel, yeti: sfx.roar, bonshommes: sfx.jingle }[now.ev] || (() => {}))(); if (now.k === 'coupure' && yard.k !== 'coupure') sfx.powerOff(); if (yard.k === 'coupure' && now.k !== 'coupure') sfx.powerOn(); if (now.fx && !yard.fx) sfx.yip();
   }
   yard = now; const t = performance.now();
   if (t > meow) { meow = t + 4200 + Math.random() * 3000; if (W.cat === 1) sfx.meow(); else if (W.birds && Math.random() < .4) sfx.chirp(); }
 }
+let qk = 0; const thud = () => { const q = G && G.quake || 0; if (q > .6 && q > qk + .3) sfx.poum(q); qk = q; };   // un pas du yéti, un paquet de neige qui s'écrase
 // boules de neige de la Déneigeuse : un souffle au lancer, un « ploc » à l'arrivée, plus net sur soi
 let nb = null;
 function throws(on) {
@@ -39,7 +40,7 @@ function throws(on) {
 export function gameSounds() {
   const on = G && (G.state === 'play');
   if (on && G.snow && G.snow.balls) cannon(); else balls = [];
-  snowYard(on); throws(on);
+  snowYard(on); throws(on); if (on) thud();
   const snow = on && (G.map.id === 'neige' || G.sn); let step = 0, slide = 0;
   if (snow) { loop('pas-neige'); loop('luge-neige'); for (const [i, p] of G.players.entries()) { if (p.bot || p.out || p.travel || !p.onGround || !mine(i)) continue; const v = Math.min(1, Math.abs(p.mvx ?? p.vx ?? 0) / 260), ice = p.ground && ((p.ground.s && p.ground.s.ice) || (p.ground.sl && p.ground.sl.ice)); if (ice) slide = Math.max(slide, v); else step = Math.max(step, v > .25 ? v : 0); } }
   if (on && G.sn) for (const [i, p] of G.players.entries()) if (mine(i)) slide = Math.max(slide, p.dig * .9);   // la pelle racle

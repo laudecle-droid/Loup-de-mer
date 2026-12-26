@@ -1,8 +1,8 @@
 import { BONUS, GOT, KITE, MIS, MIS_PTS, howTo, spot } from './deneige-missions.js';
-import { EV, isEv, plowX, sleighX, sleighY } from './deneige-events.js';
+import { EV, FOXES, YSTEP, isEv, manUp, plowX, sleighX, sleighY, yetiX } from './deneige-events.js';
 import { FONT, PW, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
-import { OBJ, bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman } from '../maps/cour-objets.js';
+import { OBJ, bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman, yeti } from '../maps/cour-objets.js';
 import { T } from '../game/loop.js';
 import { mine } from '../game/sounds.js';
 import { rr } from '../core/util.js';
@@ -69,13 +69,28 @@ export function drawTracks(c) {   // petites pattes d'oiseau, dessinées une à 
   for (const t of G.tracks ? [G.tracks] : []) { const s = G.map.snow[t.s], n = Math.floor(Math.abs(t.b - t.a) / 15), d = Math.sign(t.b - t.a); c.save(); c.globalAlpha = 1; c.strokeStyle = 'rgba(110,84,160,.85)'; c.lineWidth = 2.2; c.lineCap = 'round'; for (let i = 0; i < Math.min(n, t.t * 7); i++) { const x = t.a + d * i * 15, k = Math.max(0, Math.min(s.n - 1, Math.floor((x - s.x1) / (s.x2 - s.x1) * s.n))), h = snowH(s, G.sn[t.s][k]); if (h < 5) continue; const y = s.y1 - h * .9 + 6 + (i % 2) * 4; c.beginPath(); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y - 3); c.moveTo(x + d * 5, y); c.lineTo(x - d * 4, y); c.moveTo(x + d * 5, y); c.lineTo(x - d * 3, y + 3); c.stroke(); }
     c.restore(); const k = Math.min(1, t.t * 7 / Math.max(1, n)); if (k < 1) bird(c, t.a + (t.b - t.a) * k, s.y1 - 26 - Math.abs(Math.sin(t.t * 11)) * 8, d, 0, '#e2605a'); else if (t.t * 7 / n < 1.7) { const q = (t.t * 7 / n - 1) / .7; bird(c, t.b + d * q * 260, s.y1 - 30 - q * 330, d, .5 + .5 * Math.sin(T * 26), '#e2605a'); } }
 }
-export function drawFox(c) { const e = G.ev; if (!isEv('renard')) return; const p = G.players.find(q => q.id === e.got), a = Math.min(1, Math.abs(e.x - 5.05 * U) / 50); c.save(); c.globalAlpha = a; fox(c, e.x, G.map.FLOOR - 2, e.f, T, !!(p && p.fox > 0)); c.restore(); }
+export function drawYeti(c) { const e = G.ev; if (!isEv('yeti')) return; const w = (e.t - .6) / YSTEP * Math.PI, x = yetiX(e); at(c, x, G.map.FLOOR - 26 - Math.abs(Math.sin(w)) * 9, g => { g.scale(1.32, 1.32); g.rotate(Math.sin(w) * .035); yeti(g, w); }); }
+export function drawBall(c) {   // la boule géante : elle roule, et de la neige gicle dessous
+  const e = G.ev; if (!isEv('boule') || e.v) return; const r = e.r, y = G.map.FLOOR - r + 3; c.save(); c.translate(e.x, y); c.save(); c.globalAlpha = .28; c.fillStyle = '#3a2a5c'; c.beginPath(); c.ellipse(0, r - 3, r * .95, 7, 0, 0, TAU); c.fill(); c.restore();
+  const q = c.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); q.addColorStop(0, '#fff'); q.addColorStop(.7, '#ece4fa'); q.addColorStop(1, '#bfb0dc'); c.fillStyle = q; c.strokeStyle = '#8f7db8'; c.lineWidth = 2.4; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.stroke(); c.rotate(e.x / r); c.strokeStyle = 'rgba(150,130,190,.75)'; c.lineWidth = 3; c.lineCap = 'round'; for (const [a, k] of [[0, .62], [1.3, .4], [2.5, .7], [3.8, .5], [5.1, .68]]) { c.beginPath(); c.arc(0, 0, r * k, a, a + .8); c.stroke(); }
+  drawObj(c, 'carotte', r * .5, -r * .2, .8); c.restore(); c.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { const k = (T * 2.4 + i / 12) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.arc(e.x + r * .3 + k * 70, G.map.FLOOR - 4 - Math.sin(k * Math.PI) * (26 + i % 4 * 10), 3 + i % 3 * 2, 0, TAU); c.fill(); } c.globalAlpha = 1;
+}
+export function drawStars(c) {   // les étoiles filantes : une traînée en biais, puis elles brillent dans la neige
+  const e = G.ev; if (!isEv('etoiles')) return;
+  for (const o of e.l) { if (!o.on || e.t < o.at) continue; const p = spot(o), y = p.y - Math.min(p.h, 16) - 10, k = (e.t - o.at) / .8, left = o.at + 11.8 - e.t;
+    if (k < 1) { const x0 = p.x + 520, y0 = y - 620, x = x0 + (p.x - x0) * k, Y = y0 + (y - y0) * k, g = c.createLinearGradient(x, Y, x + 150, Y - 178); g.addColorStop(0, 'rgba(255,240,170,.95)'); g.addColorStop(1, 'rgba(255,240,170,0)'); c.strokeStyle = g; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, Y); c.lineTo(x + 150, Y - 178); c.stroke(); drawObj(c, 'etoile', x, Y, .9); }
+    else { const b = left < 3 ? .55 + .45 * Math.sin(T * 14) : 1; c.save(); c.globalAlpha = b; glow(c, p.x, y, 60 + Math.sin(T * 4 + o.i) * 8, '255,226,122', .7); drawObj(c, 'etoile', p.x, y + Math.sin(T * 3 + o.i) * 3, .95); c.restore(); } }
+}
+export function drawMen(c) {   // l'invasion : ils sortent de la neige, tournent la tête et sautillent
+  const e = G.ev; if (!isEv('bonshommes')) return; for (const [i, o] of e.l.entries()) { const u = manUp(o, e); if (u <= 0) continue; const s = G.map.snow[o.s], y = s.y1 + (s.y2 - s.y1) * (o.x - s.x1) / (s.x2 - s.x1), hop = Math.abs(Math.sin(T * 4.2 + i)) * 5; c.save(); c.beginPath(); c.rect(o.x - 60, y - 130, 120, 130); c.clip(); c.translate(o.x, y + 92 * (1 - u) - hop * u); c.rotate(Math.sin(T * 4.2 + i) * .06); c.scale(i % 2 ? -.72 : .72, .72); snowman(c, [1, i % 3 !== 1 ? 1 : 0, i % 2, 1, 1], T + i); c.restore(); }
+}
+export function drawFox(c) { const e = G.ev; if (!isEv('renard')) return; const p = G.players.find(q => q.id === e.got), a = Math.min(1, e.t * 3, (e.d - e.t) * 3); c.save(); c.globalAlpha = a; for (const [j, o] of FOXES.entries()) fox(c, e.x - o * e.f, G.map.FLOOR - 2, e.f, T + j * .13, !!(p && p.fox > 0) && j === e.j); c.restore(); }
 // la neige du toit : des paquets qui glissent le long de la pente puis tombent
-export function drawSlide(c) { const e = G.ev; if (!isEv('toit')) return; c.fillStyle = '#fff'; for (const [n, s] of G.map.slopes.entries()) for (let i = 0; i < 20; i++) { const u0 = (i + .5) / 20, sp = .5 + (i % 5) * .06, k = u0 + e.t * sp * (.6 + e.t * .5), r = (5 + (i * 7) % 6) * (1 + (e.v || 0) / 40); let x, y; if (k < 1) { x = n ? s.x1 + (s.x2 - s.x1) * k : s.x2 - (s.x2 - s.x1) * k; y = slopeY(s, x) - r * .7; } else { const q = (k - 1) * 1.6; x = n ? s.x2 + q * 26 : s.x1 - q * 26; y = (n ? s.y2 : s.y1) + q * q * 330; if (y > G.map.FLOOR - 6) continue; } c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }
+export function drawSlide(c) { const e = G.ev; if (!isEv('toit') || e.t < 2) return; const et = e.t - 2; c.fillStyle = '#fff'; for (const [n, s] of G.map.slopes.entries()) for (let i = 0; i < 34; i++) { const u0 = (i + .5) / 34, sp = .5 + (i % 5) * .06, k = u0 + et * sp * (.6 + et * .5), r = (8 + (i * 7) % 11) * (1 + (e.v || 0) / 40); let x, y; if (k < 1) { x = n ? s.x1 + (s.x2 - s.x1) * k : s.x2 - (s.x2 - s.x1) * k; y = slopeY(s, x) - r * .7; } else { const q = (k - 1) * 1.6; x = n ? s.x2 + q * 26 : s.x1 - q * 26; y = (n ? s.y2 : s.y1) + q * q * 330; if (y > G.map.FLOOR - 6) continue; } c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }
 // tempête : voile et traits de neige, par-dessus tout, sans cacher le jeu
 export function drawStorm(c) {
-  if (!isEv('tempete')) return; const e = G.ev, a = Math.min(1, e.t / 2, (e.d - e.t) / 2); if (a <= 0) return; c.save(); c.fillStyle = `rgba(226,220,246,${.2 * a})`; c.fillRect(0, 0, VW, VH); c.strokeStyle = '#fff'; c.lineCap = 'round';
-  for (let i = 0; i < 130; i++) { const v = 620 + (i * 53) % 420, x = VW + 60 - ((i * 197.3 + T * v) % (VW + 120)), y = ((i * 91.7 + T * v * .34) % (VH + 40)) - 20, l = 10 + i % 14; c.globalAlpha = (.3 + (i % 5) * .13) * a; c.lineWidth = 1.4 + (i % 3) * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * .34); c.stroke(); } c.restore();
+  if (!isEv('tempete')) return; const e = G.ev, a = Math.min(1, e.t / 2, (e.d - e.t) / 2); if (a <= 0) return; c.save(); c.fillStyle = `rgba(226,220,246,${.3 * a})`; c.fillRect(0, 0, VW, VH); c.strokeStyle = '#fff'; c.lineCap = 'round';
+  for (let i = 0; i < 240; i++) { const v = 760 + (i * 53) % 420, x = VW + 60 - ((i * 197.3 + T * v) % (VW + 120)), y = ((i * 91.7 + T * v * .34) % (VH + 40)) - 20, l = 10 + i % 14; c.globalAlpha = (.3 + (i % 5) * .13) * a; c.lineWidth = 1.4 + (i % 3) * .9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l, y - l * .34); c.stroke(); } c.restore();
 }
 // coupure : la nuit, percée par la lanterne de chaque joueur et par le fusible à trouver (calque au quart de la taille)
 let dark = null;

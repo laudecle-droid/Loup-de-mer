@@ -6,6 +6,7 @@ import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeSheets } from './sheet.js';
 import { closeToast } from './toast.js';
+import { drawBag } from './carnet.js';
 import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
 import { passCheck } from './season.js';
@@ -93,6 +94,7 @@ export function buildResults() {
   renderEndReady(); if (!NET.watch) passCheck();
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
+  $('ranks').hidden = !!r.bag && r.rows.length < 2; drawBag(r.bag && !NET.watch ? r.bag : null);   // fin de balade : ce qu'on a fait et trouvé
   $('ranks').classList.toggle('many', r.rows.length > 4);
   const place = rankOf(r).map(e => e[1]);   // à égalité, même place
   $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${place[i]}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span>${TOUR && TOUR.last ? `<span class="plus">+${f1(TOUR.last[G.players.indexOf(o.p)])}</span>` : ''}</div>`).join('');

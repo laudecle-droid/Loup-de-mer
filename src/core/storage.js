@@ -71,6 +71,8 @@ export function playHistory() { return load().history; }
 export function snowBook() { const d = load(); const b = d.neige || (d.neige = {}); if (b.best && !b.bests) b.bests = { 180: b.best }; if (b.total === undefined) b.total = b.cour && +b.cour.kg > 0 ? +b.cour.kg : 0; return b; }
 // la cour comme on l'a laissée (balade, seul) et le record de chaque durée
 export function saveYard(y) { snowBook().cour = y; persist(); }
+// le carnet : combien de fois chaque objet perdu a été retrouvé ; rend ce nombre
+export function snowFind(o) { const b = snowBook(), f = b.finds || (b.finds = {}); f[o] = (f[o] || 0) + 1; persist(); return f[o]; }
 // tous les kilos pelletés sur cet appareil, balades et parties chronométrées : on repart toujours de là
 export function snowTotal(kg) { const b = snowBook(); if (kg > 0) { b.total = Math.round((b.total + kg) * 10) / 10; persist(); } return b.total; }
 export function snowBest(t, kg) { const b = snowBook(); if (!b.bests) b.bests = { 180: b.best || 0 }; const old = b.bests[t] || 0; if (kg > old) { b.bests[t] = kg; persist(); } return old; }

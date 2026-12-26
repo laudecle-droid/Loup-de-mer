@@ -5,7 +5,7 @@ import { burst, snowPuff } from '../engine/fx.js';
 import { gint, grand } from '../core/rng.js';
 import { nextEvent, startEvent } from './deneige-events.js';
 import { slopeY } from '../engine/geometry.js';
-import { snowH } from '../maps/cour.js';
+import { snowCap, snowH } from '../maps/cour.js';
 /* =========================================================
    DÉNEIGEUSE : les missions. Une seule à la fois, et entre deux une vraie pause où l'on ne fait que pelleter. On cherche par soi-même : pas de flèche.
    Tout l'état est dans G, en données simples :
@@ -16,6 +16,7 @@ import { snowH } from '../maps/cour.js';
    ========================================================= */
 export const BONUS = 40, MIS_PTS = 3;   // kilos et points de ligue offerts à chacun pour une mission réussie
 export const GOT = [2.6, 4.5];   // secondes d'affichage d'une trouvaille : pour une mission, objet perdu (rare)
+const QUIT = 120;   // secondes sans avancer avant qu'une mission s'efface (choix de Clément)
 const PAUSE = [38, 55], FIRST = [14, 34];
 export const KITE = [5.02, 4.05];   // le cerf-volant, coincé dans la fourche du grand arbre
 const PLACE = { sapin: [7.35, 1.5], bonhomme: [13.5, .7], oiseaux: [6.28, 2.55], coupure: [9.95, 1.35] };
@@ -42,7 +43,7 @@ export const colX = (s, i) => s.x1 + (i + .5) * (s.x2 - s.x1) / s.n, baseY = (s,
 export const spot = h => { const s = G.map.snow[h.s], x = colX(s, h.i); return { x, y: baseY(s, x), h: snowH(s, G.sn[h.s][h.i]) }; };
 export function say(t, d = 3.4) { G.note = t; G.noteT = d; }
 // remonte la neige d'une colonne au moins jusqu'à h (une congère)
-export function heap(k, i, h) { const s = G.map.snow[k]; if (i < 0 || i >= s.n) return; const v = Math.min(s.cap, h); if (snowH(s, G.sn[k][i]) < v) G.sn[k][i] = Math.round((v - G.fall) * 100) / 100; }
+export function heap(k, i, h) { const s = G.map.snow[k]; if (i < 0 || i >= s.n) return; const v = Math.min(snowCap(s), h); if (snowH(s, G.sn[k][i]) < v) G.sn[k][i] = Math.round((v - G.fall) * 100) / 100; }
 // enfouit un objet, le plus loin possible des joueurs et de ce qui est déjà caché
 function bury(o, mis, only) {
   const S = G.map.snow; let best = null, bd = -1;
@@ -56,9 +57,10 @@ function bury(o, mis, only) {
 const clearHid = () => { G.hid = G.hid.filter(h => !h.m); };
 // un objet perdu : rarement plus d'un caché à la fois (un pour trois joueurs), et le suivant se fait attendre
 const LOST = [55, 85], room = () => Math.ceil(G.players.length / 3);
+export function lostOne(r) { const l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; return bury(G.lostLast, 0); }
 function lost() { const k = grand(0, 100), r = k < 60 ? 1 : k < 87 ? 2 : k < 98 ? 3 : 4, l = Object.keys(OBJ).filter(o => OBJ[o].r === r && o !== G.lostLast); G.lostLast = l[gint(l.length)]; bury(G.lostLast, 0); }
 const inRegion = f => { let ok = 0, all = 0; for (const [k, a, b] of region[G.mis.k]) { const s = G.map.snow[k]; for (let i = 0; i < s.n; i++) { const x = colX(s, i); if (x > a * U && x < b * U) { all++; if (f(s, k, i)) ok++; } } } return ok / all; };
-export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null }); }
+export function initMissions() { Object.assign(G, { hid: [], fly: [], mis: null, misT: grand(...FIRST), todo: USUAL.slice(), turn: 0, bags: [[], []], evLast: ['', ''], ev: null, tracks: null, misLast: '', win: null, w: { tree: 5, snow: [0, 0, 0, 0, 0], birds: 0, car: 0, door: 0, post: 0, cat: 0, catX: 0, done: 0 }, lostT: 25, lostLast: '' }); for (const p of G.players) Object.assign(p, { found: 0, val: 0, got: null, finds: [] }); }
 function begin(k) {
   const d = MIS[k], W = G.w; G.mis = { k, n: 0, of: d.items ? d.items.length : 1, st: 0, t: 0 }; G.win = null;
   if (k === 'sapin') W.tree = 0; if (k === 'bonhomme') W.snow = [0, 0, 0, 0, 0]; if (k === 'oiseaux') W.birds = 0; if (k === 'lettre') W.post = 0; if (k === 'chat') { W.cat = 1; W.catX = 11.3 * U; } if (k === 'voiture') W.car = 0; if (k === 'porte') W.door = 0;
@@ -75,7 +77,7 @@ export function dig(p, k, a, b) {
   if (p.bot) return;   // les trouvailles sont pour les joueurs : un bot passe dessus sans rien prendre
   for (const h of G.hid.slice()) {
     if (h.s !== k || h.i < a || h.i > b) continue; const q = spot(h); if (q.h > 8) continue; G.hid.splice(G.hid.indexOf(h), 1); snowPuff(q.x, q.y - 8, 8); const y = q.y - 14, M = G.mis;
-    if (!h.m) { const v = VALUE[OBJ[h.o].r]; p.found++; p.val += v; G.fly.push({ o: h.o, x: q.x, y, tx: q.x, ty: y - 64, t: 0, free: 1, val: v }); p.got = { o: h.o, v, n: '', t: 0 }; if (G.players.length > 1) say(`${p.name} a trouvé ${OBJ[h.o].un} !`, 4); continue; }
+    if (!h.m) { const v = VALUE[OBJ[h.o].r]; p.found++; p.val += v; p.finds = [...p.finds, h.o]; G.fly.push({ o: h.o, x: q.x, y, tx: q.x, ty: y - 64, t: 0, free: 1, val: v }); p.got = { o: h.o, v, n: '', t: 0 }; if (G.players.length > 1) say(`${p.name} a trouvé ${OBJ[h.o].un} !`, 4); continue; }
     if (!M) continue; M.q = 0; p.got = { o: h.o, v: 0, n: M.of > 1 ? `${M.of - G.hid.filter(x => x.m).length} / ${M.of}` : '', t: 0 }; if (M.k === 'lettre') { M.n++; M.by = p.id; if (M.n >= M.of) M.st = 1; continue; }   // les lettres, elles, se portent
     const [tx, ty] = PLACE[M.k] || [q.x / U, 0]; G.fly.push({ o: h.o, x: q.x, y, tx: tx * U, ty: PLACE[M.k] ? G.map.L(ty) : y - 76, t: 0, i: h.i });
   }
@@ -101,8 +103,8 @@ export function stepMissions(dt) {
     const f = G.todo.filter(k => k !== G.misLast), l = f.length ? f : G.todo, k = l[gint(l.length)]; G.todo = G.todo.filter(q => q !== k); begin(k); return;
   }
   M.t += dt; M.q = (M.q || 0) + dt; if (G.tracks) G.tracks.t += dt;
-  if (M.t > 240 && !G.fly.length && !M.st) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; G.mis = null; G.tracks = null; G.misT = 20; return; }   // personne ne s'en occupe : elle reviendra
-  if (region[M.k]) { M.n = Math.floor(Math.min(1, inRegion((s, k, i) => snowH(s, G.sn[k][i]) < 20) / .9) * 100) / 100; if (M.n >= 1) { if (M.k === 'voiture') W.car = 7; else W.door = 9; finish(); } }
+  if (M.q > QUIT && !G.fly.length) { clearHid(); if (!MIS[M.k].big) G.todo.push(M.k); G.misLast = M.k; if (M.k === 'sapin') W.tree = 5; if (M.k === 'bonhomme') W.snow = [1, 1, 1, 1, 1]; if (M.k === 'chat') W.cat = 0; if (M.k === 'lettre') W.post = 0; G.mis = null; G.tracks = null; G.misT = 12; return; }   // deux minutes sans avancer : elle s'efface, laisse passer un événement, et reviendra
+  if (region[M.k]) { const n0 = M.n; M.n = Math.floor(Math.min(1, inRegion((s, k, i) => snowH(s, G.sn[k][i]) < 20) / .9) * 100) / 100; if (M.n > n0 + .02) M.q = 0; if (M.n >= 1) { if (M.k === 'voiture') W.car = 7; else W.door = 9; finish(); } }
   else if (M.k === 'lettre' && M.st) { if (G.players.some(p => !p.bot && near(p, 3.38 * U, G.map.L(.5), 62))) { W.post = 1; finish(); } }
   else if (M.k === 'chat') { const y = slopeY(G.map.slopes[1], W.catX); if (G.players.some(p => !p.bot && near(p, W.catX, y - 14, 46))) { W.cat = 2; G.fly.push({ o: 'chat', x: W.catX, y, tx: 11.2 * U, ty: G.map.L(1), t: 0, free: 1 }); finish(); } }
   else if (M.k === 'cerf') { const x = KITE[0] * U, y = G.map.L(KITE[1]); if (G.players.some(p => !p.bot && near(p, x, y, 48))) { G.fly.push({ o: 'cerf', x, y, tx: x + 420, ty: y - 420, t: 0, free: 1 }); finish(); } }

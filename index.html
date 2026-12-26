@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="ldm-version" content="28.33">
+<meta name="ldm-version" content="28.34">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#071c21">
 <title>Loup de mer</title>
@@ -71,6 +71,7 @@
           <h2 class="botLbl">Bots</h2><div class="choices bots" id="chBots"><button data-v="0" class="sel">Aucun</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button></div>
           <h2 id="lblLevel" class="botLbl">Niveau</h2><div class="choices bots" id="chLevel"><button data-v="debutant">Débutant</button><button data-v="intermediaire" class="sel">Intermédiaire</button><button data-v="avance">Avancé</button><button data-v="impossible">Impossible</button></div>
           <h2 id="lblTime">Durée</h2><div class="choices" id="chTime"><button data-v="60">1 min</button><button data-v="120" class="sel">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
+          <h2 id="lblCarnet" hidden>Collection</h2><div class="choices" id="cnRow" hidden><button id="btnCarnet"></button></div>
           <h2>Format</h2><div class="choices" id="chFormat"><button data-v="single" class="sel">Partie</button><button data-v="tournament">Tournoi</button></div>
           <h2 id="lblBest">Manches</h2><div class="choices" id="chBest"><button data-v="3" class="sel">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
           <div class="who" id="whoSum"></div>
@@ -157,6 +158,7 @@
     <p class="sub2" id="endSub"></p>
     <div class="endPts" id="endPts"></div>
     <div class="ranks" id="ranks"></div>
+    <div id="endBag" hidden></div>
     <div class="endFoot">
     <p class="endReady" id="endReady" hidden></p>
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="ghost" id="btnEndReady" hidden>Prêt !</button><button class="big" id="btnAgain">Rejouer</button></div>

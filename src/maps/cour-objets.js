@@ -50,6 +50,8 @@ export const TOOL = {
   renard: g => { g.save(); g.translate(-3, 12); g.scale(.52, .52); fox(g, 0, 0, 1, 0); g.restore(); },
   plow: g => { g.save(); g.translate(0, 13); g.scale(.17, .17); plow(g, 0); g.restore(); },
   toit: g => { sh(g, 'M-15 2L0-11L15 2Z', '#a94244', K); sh(g, 'M-16 1L0-14L16 1L12 1L0-9L-12 1Z', '#fff', K, 1.2); for (const [x, y, r] of [[-13, 9, 3.4], [13, 8, 3], [-9, 13, 2.2], [10, 13, 2.6]]) disc(g, x, y, r, '#fff'); },
+  boules: g => { disc(g, 2, 1, 12.5, K); disc(g, 2, 1, 11, '#fff'); sh(g, 'M-6-3Q2-9 9-3M-4 6Q3 2 9 7', null, '#c3b4e0', 2); sh(g, 'M-16-6H-12M-17 1H-13M-16 8H-12', null, '#dff1ff', 2.2); },
+  yeti: g => { g.save(); g.translate(0, 27); g.scale(.17, .17); yeti(g, 0); g.restore(); },
   vent: g => { for (const [y, l] of [[-8, 9], [0, 14], [8, 6]]) sh(g, `M-14 ${y}H${l - 6}Q${l} ${y} ${l} ${y - 4}T${l - 5} ${y - 7}`, null, '#dff1ff', 2.6); },
   aurore: g => { for (const [x, c] of [[-10, '#7dffc0'], [-3, '#7fd8ff'], [4, '#b79bff'], [11, '#ff9ad6']]) sh(g, `M${x} 12Q${x - 5} 2 ${x} -5T${x} -14`, null, c, 4.6); },
   fusible: g => { box(g, -13, -6, 26, 12, K, 4); box(g, -11.6, -4.6, 23.2, 9.2, 'rgba(255,240,190,.95)', 3); box(g, -13, -6, 7, 12, '#c98a4e', 2.5); box(g, 6, -6, 7, 12, '#c98a4e', 2.5); sh(g, 'M-6 0L-2-2L2 2L6 0', null, '#e2503c', 1.8); },
@@ -84,6 +86,16 @@ export function neighbor(g, k, t) {   // k : 0 fermée, 1 grande ouverte
   g.restore(); const w = 66 * (1 - k * .86); g.fillStyle = '#28685f'; g.beginPath(); g.moveTo(-160, -130); g.lineTo(-160 + w, -130 + k * 7); g.lineTo(-160 + w, -k * 3); g.lineTo(-160, 0); g.fill(); g.strokeStyle = 'rgba(8,40,38,.6)'; g.lineWidth = 2; g.stroke(); if (k < .5) disc(g, -160 + w - 8, -62, 4, '#ffd98a');
 }
 /* ---------- les visiteurs ---------- */
+// le yéti, de trois quarts, tourné vers la gauche ; (0, 0) : au sol ; w : avancée de la marche (radians)
+export function yeti(g, w) {
+  const F = '#eef2ff', S = '#c5cdec', P = '#5f8fc4', l = Math.sin(w) * 20, arm = Math.sin(w) * .42, fur = (d, f) => sh(g, d, f, '#8c93bd', 3);
+  g.save(); g.translate(30, -168); g.rotate(-arm); fur('M-16-14Q26-20 34 14Q42 66 26 104Q8 116-8 102Q-2 60-16-14Z', S); g.restore();
+  for (const [x, d] of [[26, -l], [-24, l]]) { fur(`M${x - 24}-86Q${x - 32}-34 ${x - 26 + d}-10L${x + 24 + d}-10Q${x + 32}-40 ${x + 26}-86Z`, x > 0 ? S : F); sh(g, `M${x - 40 + d} 0Q${x - 42 + d}-20 ${x - 14 + d}-20H${x + 20 + d}Q${x + 30 + d}-18 ${x + 28 + d} 0Z`, P, '#34557f', 3); }
+  fur('M-66-120Q-82-196-40-226Q4-250 46-222Q82-190 66-116Q58-66 0-64Q-58-66-66-120Z', F); sh(g, 'M-30-96Q-14-84 6-92M4-120Q20-110 36-118M-44-140Q-32-130-18-136M14-160Q28-150 44-158', null, S, 5);
+  sh(g, 'M-34-238Q-60-250-62-282Q-46-268-24-262ZM30-240Q56-250 60-282Q42-270 20-262Z', '#d9c39a', '#7c6844', 3); fur('M-50-222Q-56-274 0-276Q52-274 48-222Q44-190 0-188Q-46-190-50-222Z', F);
+  sh(g, 'M-44-226Q-46-254-14-254Q16-254 14-226Q12-200-16-200Q-42-202-44-226Z', P, '#34557f', 2.5); for (const x of [-30, -2]) { disc(g, x, -234, 7.5, '#fff'); disc(g, x - 2, -233, 3.8, '#241531'); } sh(g, 'M-42-246L-24-243M8-246L-8-243', null, '#e4eaff', 6); disc(g, -18, -222, 4.4, '#34557f'); sh(g, 'M-32-211Q-16-203 0-211', null, '#241531', 3.4); sh(g, 'M-26-209L-23-202L-20-208M-12-208L-9-202L-6-209', '#fff');
+  g.save(); g.translate(-46, -178); g.rotate(arm); fur('M18-12Q-26-22-34 14Q-46 68-30 108Q-12 122 6 106Q-2 62 18-12Z', F); sh(g, 'M-32 104Q-34 128-12 130Q10 128 6 104Z', P, '#34557f', 3); g.restore();
+}
 export function fox(g, x, y, f, t, held) { g.save(); g.translate(x, y); g.scale(f, 1); const k = Math.sin(t * 20) * 5, b = Math.abs(Math.sin(t * 20)) * 2.5; g.translate(0, -b); for (const [a, d] of [[-13, k], [-8, -k], [8, k], [12, -k]]) sh(g, `M${a}-10L${a + d} 0`, null, '#4a2430', 3.8);
   sh(g, `M-14-17C-34-30-46-18-40-8C-32-6-20-6-14-12Z`, '#e8743a', '#7a3420', 1.3); sh(g, 'M-41-9C-44-14-42-19-37-20C-37-15-37-11-34-8Z', '#fff3e6'); g.fillStyle = '#e8743a'; g.beginPath(); g.ellipse(0, -15, 18, 8.4, 0, 0, TAU); g.fill(); sh(g, 'M10-14Q6-28 14-32L16-38L20-32L25-37L26-30Q30-27 36-22Q30-16 20-15Z', '#e8743a', '#7a3420', 1.3); sh(g, 'M36-22Q30-16 20-15Q22-21 28-22Z', '#fff3e6'); disc(g, 24, -26, 1.5, '#2c1a2c'); disc(g, 36, -22, 1.8, '#2c1a2c'); if (held) { sh(g, 'M14-19L50-24', null, '#5c2f22', 5); sh(g, 'M14-19L50-24', null, '#c98a55', 2.8); sh(g, 'M46-30L64-33Q69-24 66-17L48-18Z', '#d6404a', '#6b1a2c'); } g.restore(); }
 export function plow(g, t) {   // (0, 0) : au sol, milieu ; roule vers la droite

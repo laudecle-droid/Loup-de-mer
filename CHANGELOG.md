@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.34 — Déneigeuse : de grands événements, la fin de balade et le carnet
+- **Quatre événements de plus** (onze en tout) : le yéti passe derrière la maison, chaque pas secoue la cour et il perd un objet rare ; une boule géante avale la neige, fige ceux qu'elle touche et éclate contre le muret ; douze étoiles filantes à ramasser (15 kg chacune) ; huit bonshommes surgissent, à faire éclater à la pelle ou à la boule de neige (12 kg chacun).
+- **Tempête** : 45 s au lieu de 16, et la neige peut monter plus de deux fois plus haut. **Toit** : il gronde, puis tombe en trois paquets. **Chasse-neige** et **renards** (trois à la file) plus visibles. Les gros tas se tassent doucement ensuite.
+- **Missions** : deux minutes sans avancer, et elle s'efface, laisse passer un événement, puis revient.
+- **Fin de balade** : kilos de la session, missions, objets trouvés avec leurs points, et ceux qui sont nouveaux.
+- **Carnet** : les vingt objets perdus, gardés sur l'appareil. Il s'ouvre depuis les réglages de la Déneigeuse et la fin d'une balade, jamais en jouant.
+
 ## 28.33 — Boutique réparée
 - Les articles Hadale (Loup de givre doré, Couronne en diamant, Renne d'or) étaient écrasés sur le pack depuis la 28.28 : la fenêtre « À la une » de l'accueil portait le même nom de style que leur rangée. `season_ui_test` vérifie maintenant qu'aucun article ne se superpose.
 

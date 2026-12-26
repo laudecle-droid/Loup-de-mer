@@ -7,6 +7,7 @@ import { padUiTick } from '../ui/menu.js';
 import { render, renderIdle } from '../render/renderer.js';
 import { setAct } from '../input/touch.js';
 import { stepGame } from './game.js';
+import { trackFinds } from '../ui/carnet.js';
 import { trackSnow } from '../account/snow.js';
 import { updateCamera } from '../engine/camera.js';
 import { updateFx } from '../engine/fx.js';
@@ -74,7 +75,7 @@ function oneFrame(now) {
   } else renderIdle();
   const t2 = performance.now();
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
-  drawDebug(); gameSounds(); trackSnow(); setAct(!!(G && G.mode && G.mode.act) && !NET.watch);
+  drawDebug(); gameSounds(); trackSnow(); trackFinds(); setAct(!!(G && G.mode && G.mode.act) && !NET.watch);
 }
 
 // Onglet caché ou fenêtre masquée : le navigateur n'appelle plus (ou presque plus) requestAnimationFrame. Pour l'hôte d'une partie en ligne, la partie

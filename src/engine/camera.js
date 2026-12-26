@@ -7,6 +7,7 @@ import { clamp } from '../core/util.js';
    ========================================================= */
 export function zMin(m) { return Math.min(VW / m.W, (VH - 44) / m.H); }
 
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function updateCamera(dt, snap) {
   if (!G) return;
   const m = G.map;
@@ -31,4 +32,5 @@ export function updateCamera(dt, snap) {
   tx = fit(tx, hw, 0, m.W); ty = fit(ty, hh, top, m.H);
   const k = snap ? 1 : 1 - Math.exp(-dt * 5);
   cam.x = fit(cam.x + (tx - cam.x) * k, hw, 0, m.W); cam.y = fit(cam.y + (ty - cam.y) * k, hh, top, m.H);
+  if (G.quake > 0 && !calm()) { const a = Math.min(1, G.quake) * 11, t = performance.now() / 1000; cam.x += Math.sin(t * 71) * a * .5; cam.y += Math.sin(t * 93) * a; }   // le sol tremble (Déneigeuse)
 }

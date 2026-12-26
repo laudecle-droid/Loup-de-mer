@@ -6,6 +6,7 @@ import { MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { NET } from '../net/session.js';
 import { SEA } from '../account/season.js';
+import { carnetBtn, initCarnet } from './carnet.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
 import { current, nextOrAgain, stopOrMenu } from './screens.js';
 import { desktopOnly, isTouchDevice } from '../input/touch.js';
@@ -57,6 +58,7 @@ export function paintCfg(s, lock, humans) {
   }
   selectBtn('chTime', kind === 'neige' ? s.snowT || 0 : kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
+  carnetBtn(md.id === 'deneige');
   $('chFormat').querySelector('[data-v=tournament]').disabled = !!md.calm;
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
   paintModes(shown = s); setPicker(s);
@@ -184,6 +186,7 @@ export function initMenu() {
   // boutons des modes, construits depuis le registre
   $('chMode').innerHTML = MODE_LIST.map(m => `<button data-v="${m.id}"><canvas></canvas>${m.exclu ? `<i>${m.exclu}</i>` : ''}<b>${m.name}</b></button>`).join('');
   onResize($('chMode'), () => paintModes(shown));
+  initCarnet();
   let kept = 0;   // bots mis de côté pendant un mode sans bots, puis remis
   setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) { kept = settings.bots || 0; settings.bots = 0; } else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });

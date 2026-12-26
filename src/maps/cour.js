@@ -157,7 +157,9 @@ function flakes(c, m) {
   for (let i = 0; i < 95; i++) { const v = 38 + (i * 37 % 41), y = (i * 131.7 + T * v) % m.H, x = ((i * 211.3 + T * w * (.5 + (i % 5) * .18) + Math.sin(T * .9 + i) * 14) % m.W + m.W) % m.W; c.beginPath(); c.arc(x, y, 1.3 + (i % 4) * .55, 0, TAU); c.fill(); }
 }
 /* ---------- la neige au sol (état dans G.sn : une liste de colonnes par surface) ---------- */
-export const snowH = (s, v) => Math.max(0, Math.min(s.cap, v + (G.fall || 0)));
+// l'épaisseur au plus monte pour un temps pendant les grands événements (G.capK, voir raise() dans deneige-events.js)
+export const snowCap = s => s.cap * (G.capK || 1);
+export const snowH = (s, v) => Math.max(0, Math.min(snowCap(s), v + (G.fall || 0)));
 export function drawSnow(c, front) {
   if (!G || !G.sn) return; const m = G.map;
   m.snow.forEach((s, k) => {
