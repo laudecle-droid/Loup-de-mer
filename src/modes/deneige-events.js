@@ -59,7 +59,7 @@ export const storm = () => isEv('tempete') ? Math.max(0, Math.min(1, G.ev.t / 2,
 export const kgRate = () => isEv('aurore') ? 2 : 1;
 /* ---------- les renards : ils tournent autour de nous tant qu'ils n'ont pas de pelle ; celui qui en a une s'enfuit, et il faut la lui reprendre ----------
    Un peu moins rapides que les joueurs, sauf le voleur dans sa première seconde (on les rattrape toujours), et ils sautent par-dessus nous. e.l : { x, f (sens), h (hauteur), v, w (à l'arrêt avant un demi-tour), c (avant le prochain saut) } */
-const HUNT = [.9, .84, .78], FLEE = .84, KEEP = 34, HOP = 500, FOXG = 1500, mid = p => p.x + PW / 2;
+const HUNT = [.9, .84, .78], FLEE = .9, KEEP = 34, HOP = 500, FOXG = 1500, mid = p => p.x + PW / 2;
 function foxes(e, dt) {
   const y = G.map.FLOOR, A = 4.72 * U, B = G.map.W - 24, free = G.players.filter(p => !p.out && !p.bot && !p.travel && p.x > A - 40); e.since = (e.since || 0) + dt;
   for (const [j, f] of e.l.entries()) {

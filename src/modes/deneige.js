@@ -83,14 +83,14 @@ export const ModeDeneige = {
 };
 // Balade, seul sur cet écran : la cour reste comme on l'a laissée (neige, missions faites, kilos), gardée sur l'appareil
 const alone = () => G.players.length === 1 && !G.net && !settings.snowT && !settings.demo && !NET.watch;
-export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, cuts: 0, tree: 5 }, last: G.misLast, todo: G.kite ? [...G.todo, 'cerf'] : G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
+export function keepYard() { const W = G.w; saveYard({ v: 1, at: Date.now(), kg: Math.round(G.players[0].kg * 10) / 10, pal: G.pal, sn: G.sn.map((l, k) => l.map(v => Math.round(snowH(G.map.snow[k], v)))), w: { ...W, car: 0, door: 0, done: 0, cuts: 0, tree: 5 }, dry: G.dry, last: G.misLast, todo: G.kite ? [...G.todo, 'cerf'] : G.mis && !MIS[G.mis.k].big ? [...G.todo, G.mis.k] : G.todo }); }
 // les kilos de cette partie, ajoutés à ceux d'avant (seulement ce qui ne l'a pas encore été) ; mine : les joueurs de cet appareil
 function keepKilos() { if (settings.demo || NET.watch) return 0; const me = G.players.filter((p, i) => mine(i) && !p.bot), now = me.reduce((a, p) => a + p.kg, 0) - (G.base || 0), add = now - (G.kept || 0); G.kept = Math.max(G.kept || 0, now); return snowTotal(add); }
 function restoreYard() {
   G.players[0].kg = G.base = snowTotal(0); skipSteps(G.base);
   const y = snowBook().cour, S = G.map.snow; if (!y || y.v !== 1 || !Array.isArray(y.sn) || y.sn.length !== S.length || y.sn.some((l, k) => !Array.isArray(l) || l.length !== S[k].n)) return;
   const more = Math.min(16, Math.max(0, Date.now() - y.at) / 6e5);   // il a un peu neigé pendant l'absence
-  G.sn = y.sn.map((l, k) => l.map(v => Math.min(S[k].cap, Math.max(0, +v || 0) + more))); G.todo = (Array.isArray(y.todo) ? y.todo : []).filter(k => MIS[k] && !MIS[k].big); G.misLast = typeof y.last === 'string' ? y.last : ''; G.turn = gint(4);   // la partie ne commence jamais pareil : mission, surprise ou grand moment
+  G.sn = y.sn.map((l, k) => l.map(v => Math.min(S[k].cap, Math.max(0, +v || 0) + more))); G.todo = (Array.isArray(y.todo) ? y.todo : []).filter(k => MIS[k] && !MIS[k].big); G.dry = Math.max(0, Math.min(200, y.dry | 0)); G.misLast = typeof y.last === 'string' ? y.last : ''; G.turn = gint(4);   // la partie ne commence jamais pareil : mission, surprise ou grand moment
   const w = y.w || {}; Object.assign(G.w, { snow: [0, 1, 2, 3, 4].map(i => w.snow && w.snow[i] ? 1 : 0), birds: w.birds ? 1 : 0, post: w.post ? 1 : 0, cat: w.cat === 3 ? 3 : 0, gifts: Math.max(0, Math.min(6, w.gifts | 0)) });
 }
 // la pelle, tenue à deux mains : lame au ras du sol en marchant, posée sur l'épaule en l'air
