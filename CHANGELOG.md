@@ -1,9 +1,12 @@
 # Historique des versions
 
-## 28.42 — Casier plus lisible, renard et objets rares
+## 28.43 — Casier plus lisible, renard et objets rares
 - **Objets presque introuvables** (couronne, étoile) : un peu moins rares, et la chance monte tant qu'on n'en a pas vu passer, d'une balade à l'autre.
 - **Casier** : les tenues préenregistrées sont deux fois plus grandes, sur deux lignes, avec une croix plus facile à toucher.
 - **Renard voleur** : un peu plus rapide (90 % de la vitesse d'un joueur au lieu de 84 %), toujours rattrapable.
+
+## 28.42 — Bots : plus coincés dans le grenier des Favelas
+- **Favelas** : les bots les plus forts se réfugiaient dans le triangle sous le toit de gauche et y restaient jusqu'à 55 s. C'est un cul-de-sac (`m.nooks`) : ils en ressortent au bout d'une à deux secondes et n'y retournent pas tout de suite. Ni leur vitesse ni leurs sauts ne changent.
 
 ## 28.41 — Même version pour tous dans un salon
 - **Entrer dans un salon** : si les versions diffèrent, une fenêtre dit qui doit recharger. En retard ? « Recharger et rejoindre » met à jour et ramène dans le salon. Si c'est l'ami, on peut réessayer, et un message lui propose de recharger (son salon se rouvre avec le même code). Avant, une simple phrase disait à l'invité de recharger, même quand le retard venait de l'hôte.

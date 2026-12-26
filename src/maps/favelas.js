@@ -29,6 +29,7 @@ export function mapFavelas() {
   P(m, 9, 11, 1, 'slab');
   P(m, 9.5, 12, 2, 'slab');
   m.hide.push({ x1: 3.75 * U, x2: 4.85 * U, y: L(0), type: 'cactus' }, { x1: 2.52 * U, x2: 3.22 * U, y: L(2), type: 'laundry' }, { x1: 0.8 * U, x2: 1.3 * U, y: L(1), type: 'plant' }, { x1: 10.1 * U, x2: 10.6 * U, y: L(1), type: 'plant' });
+  m.nooks = [{ x1: .75 * U, y1: L(2), x2: 3.25 * U, y2: L(1), out: -1 }];   // le grenier : cul-de-sac sous le toit, sortie à gauche (les bots n'y traînent pas)
   m.orbPairs.push({ a: { x: 1.75 * U, y: L(1) }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });
   m.spawns = [{ x: 0.4 * U, y: L(0) }, { x: 11.6 * U, y: L(0) }, { x: 6.3 * U, y: L(1) }, { x: 9.5 * U, y: L(1) }, { x: 0.75 * U, y: L(3) }, { x: 7 * U, y: L(4) }];
   m.paintFar = g => farFavelas(g, m);
