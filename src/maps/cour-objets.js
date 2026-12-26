@@ -55,6 +55,8 @@ export const TOOL = {
   yeti: g => { g.save(); g.translate(0, 27); g.scale(.17, .17); yeti(g, 0); g.restore(); },
   vent: g => { for (const [y, l] of [[-8, 9], [0, 14], [8, 6]]) sh(g, `M-14 ${y}H${l - 6}Q${l} ${y} ${l} ${y - 4}T${l - 5} ${y - 7}`, null, '#dff1ff', 2.6); },
   aurore: g => { for (const [x, c] of [[-10, '#7dffc0'], [-3, '#7fd8ff'], [4, '#b79bff'], [11, '#ff9ad6']]) sh(g, `M${x} 12Q${x - 5} 2 ${x} -5T${x} -14`, null, c, 4.6); },
+  pelle: g => { sh(g, 'M-12-12L4 4', null, K, 6.5); sh(g, 'M-12-12L4 4', null, '#b5744a', 3.4); sh(g, 'M-15-9L-9-15', null, K, 5); sh(g, 'M0 8L8 0L15 7Q15 15 7 15Z', '#e2404c', K); },
+  trefle: g => { sh(g, 'M0 2Q2 10 6 14', null, K, 4.6); sh(g, 'M0 2Q2 10 6 14', null, '#2f9a5c', 2.2); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + Math.PI / 4); sh(g, 'M0 0C-9-4-9-14-3-13Q0-13 0-10Q0-13 3-13C9-14 9-4 0 0Z', i % 2 ? '#57d18c' : '#45bd78', K, 1.3); g.restore(); } },
   fusible: g => { box(g, -13, -6, 26, 12, K, 4); box(g, -11.6, -4.6, 23.2, 9.2, 'rgba(255,240,190,.95)', 3); box(g, -13, -6, 7, 12, '#c98a4e', 2.5); box(g, 6, -6, 7, 12, '#c98a4e', 2.5); sh(g, 'M-6 0L-2-2L2 2L6 0', null, '#e2503c', 1.8); },
   cadeau: g => { box(g, -13, -5, 26, 18, K, 3); box(g, -11.6, -3.6, 23.2, 15.4, '#e2404c', 2); box(g, -14, -8, 28, 7, K, 2.5); box(g, -12.6, -6.8, 25.2, 4.6, '#f2606a', 1.5); box(g, -2.6, -7, 5.2, 19, '#ffd97a'); sh(g, 'M0-8C-10-18-14-8 0-8C14-8 10-18 0-8Z', '#ffd97a', K, 1.4); },
 };

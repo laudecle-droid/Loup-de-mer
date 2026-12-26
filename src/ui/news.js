@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.36', t: 'Au voleur de pelle !', d: 'En balade dans la Déneigeuse, le renard s’enfuit avec ta pelle : rattrape-le ! Rapporte tes trouvailles au bon endroit, rallume le générateur, et cherche la petite cible sur un mur : en plein centre, ta chance augmente.', pic: ['deneige', 'cour'] },
   { v: '28.35', t: 'Pelle dorée et bonnet du yéti', d: 'Six objets exclusifs à gagner en balade dans la Déneigeuse. Ouvre ton carnet, dans les réglages du mode, pour voir comment. Et du 6 au 10 janvier, une fève se cachera dans la neige…', pic: ['deneige', 'cour'] },
   { v: '28.34', t: 'Le yéti est là', d: 'Quatre nouveaux événements en balade : le yéti, la boule géante, les étoiles filantes et l’invasion des bonshommes. La tempête et le toit font de vraies montagnes de neige. Et tes trouvailles remplissent un carnet.', pic: ['deneige', 'cour'] },
   { v: '28.32', t: 'Tes trouvailles en grand', d: 'Dans la Déneigeuse, ce que tu trouves sous la neige s’affiche maintenant en grand au milieu de l’écran, avec ses points.', pic: ['deneige', 'cour'] },

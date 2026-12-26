@@ -1,10 +1,12 @@
 import { BONUS, GOT, KITE, MIS, MIS_PTS, howTo, spot } from './deneige-missions.js';
-import { EV, FOXES, YSTEP, isEv, manUp, plowX, sleighX, sleighY, yetiX } from './deneige-events.js';
+import { EV, YSTEP, isEv, manUp, plowX, sleighX, sleighY, yetiX } from './deneige-events.js';
 import { FONT, PW, U, VH, VW } from '../core/config.js';
 import { G, cam } from '../core/state.js';
+import { GEN, carrying, drawGen, drawGifts } from './deneige-porter.js';
 import { OBJ, bird, cat, drawObj, feeder, fox, neighbor, plow, sleigh, snowman, yeti } from '../maps/cour-objets.js';
 import { T } from '../game/loop.js';
 import { drawItem } from '../cosmetics/extras.js';
+import { drawTarget } from './deneige-cible.js';
 import { mine } from '../game/sounds.js';
 import { rr } from '../core/util.js';
 import { slopeY } from '../engine/geometry.js';
@@ -23,6 +25,7 @@ export function drawLife(c) {
   }
   if (W.door > 0) at(c, 10.7 * U, F, g => neighbor(g, Math.min(1, W.door * 2, (9 - W.door) * 2), T));
   if (W.post) { c.fillStyle = '#ffd04d'; c.fillRect(3.2 * U + 36, F - 108, 4, 20); c.fillRect(3.2 * U + 36, F - 108, 15, 9); }
+  drawGifts(c); drawGen(c); drawTarget(c);
   if (W.car > 0) { const k = Math.min(1, W.car), x = 2.15 * U; c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x + 94, F - 42, 30, '255,226,150', .75 * k); c.fillStyle = `rgba(255,240,190,${.2 * k})`; c.beginPath(); c.moveTo(x + 96, F - 47); c.lineTo(x + 153, F - 62); c.lineTo(x + 153, F - 4); c.lineTo(x + 96, F - 36); c.fill(); c.restore(); for (let i = 0; i < 4; i++) { const q = (T * 1.4 + i / 4) % 1; c.fillStyle = `rgba(230,220,240,${.45 * (1 - q) * k})`; c.beginPath(); c.arc(x - 104 - q * 46, F - 20 - q * 22, 5 + q * 13, 0, TAU); c.fill(); } }
   if (W.cat === 1) { const s = m.slopes[1], y = slopeY(s, W.catX); cat(c, W.catX, y - 10, -1, 1, T); if (Math.sin(T * 1.7) > .2) { c.font = '900 15px system-ui,sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(40,18,60,.8)'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeText('miaou', W.catX - 6, y - 58); c.fillText('miaou', W.catX - 6, y - 58); } }
   if (W.cat === 3 && !G.fly.some(f => f.o === 'chat')) cat(c, 11.2 * U, m.L(1), -1, 1, T);
@@ -30,7 +33,7 @@ export function drawLife(c) {
 const twinkle = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * .22 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.fill(); };
 // l'objet qui rejoint sa place
 export function drawFly(c) {
-  const M = G.mis; if (M && M.k === 'lettre' && M.n) { const p = G.players.find(q => q.id === M.by) || G.players[0]; glow(c, p.x + PW / 2, p.y - 24, 30, '255,226,122', .6); drawObj(c, 'lettre', p.x + PW / 2, p.y - 24 + Math.sin(T * 4) * 2, .95); }
+  const M = G.mis;
   if (G.w && (!M || M.k !== 'cerf') && !G.todo.includes('cerf')) { /* décroché cette nuit */ } else if (G.w) at(c, KITE[0] * U, G.map.L(KITE[1]), g => { g.rotate(-.35 + Math.sin(T * 1.9) * .09); drawObj(g, 'cerf', 0, 0, 1.25); });
   for (const f of G.fly) {
     const k = Math.min(1, f.t), e = ease(k), x = f.x + (f.tx - f.x) * (f.free ? k : e), y = f.y + (f.ty - f.y) * (f.o === 'chat' ? k * k : e) - (f.free ? 0 : Math.sin(Math.PI * k) * 110);
@@ -46,21 +49,21 @@ export function drawHidden(c) {
     const k = Math.sin(T * (late && h.m ? 3 : 1.5) + n * 1.9 + h.i) - (late && h.m ? 0 : .72); if (k > 0) { c.save(); c.globalAlpha = Math.min(1, k * 3.5); c.fillStyle = h.m ? '#fff2c0' : '#fff'; twinkle(c, q.x + 8, y - 13, late && h.m ? 13 : 8); c.restore(); }
   });
 }
-const zoom = () => Math.max(1, Math.min(1.3, 560 / innerHeight));   // petit écran : un peu plus grand, pour rester lisible
+export const zoom = () => Math.max(1, Math.min(1.3, 560 / innerHeight));   // petit écran : un peu plus grand, pour rester lisible
 /* ---------- la carte de mission : petite, en haut à gauche, hors du passage ---------- */
 export function drawMission(c) {
-  const M = G.mis, e = !M && G.ev && G.ev.t < 5 ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, a = Math.max(0, Math.min(1, t * 4, M ? 1 : ((e ? Math.min(5, e.d) : 4.2) - t) * 3));
-  const title = M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Il file avec une pelle ! Il la rend vite' : d.how) : `${d.end}  +${BONUS} kg${snowPoints() ? `, +${MIS_PTS} points` : ''}`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
+  const M = G.mis, e = !M && G.ev && (G.ev.t < 5 || G.ev.got) ? G.ev : null, w = G.win; if ((!M && !w && !e) || G.state === 'over') return; const d = M ? MIS[M.k] : e ? EV[e.k] : MIS[w.k], t = M ? M.t : e ? e.t : w.t, a = Math.max(0, Math.min(1, t * 4, M || e && e.got ? 1 : ((e ? Math.min(5, e.d) : 4.2) - t) * 3));
+  const title = e && e.got ? 'Au voleur de pelle !' : M || e ? d.t : 'Mission réussie !', line = M ? howTo() : e ? (e.got ? 'Rattrape-le, ou vise-le à la boule de neige' : e.out ? 'Ils s’en vont…' : d.how) : `${d.end}  +${BONUS} kg${snowPoints() ? `, +${MIS_PTS} points` : ''}`, nb = M && !M.st ? d.items && d.items.length > 1 ? `${M.n}/${M.of}` : d.items || M.n <= 0 ? '' : `${Math.round(M.n * 100)} %` : '';
   c.save(); c.globalAlpha = a; c.font = `900 13px ${FONT}`; const w1 = c.measureText(title).width + (nb ? c.measureText(nb).width + 12 : 0); c.font = `700 11.5px ${FONT}`; const ww = Math.max(w1, c.measureText(line).width) + 50, z = zoom();
   c.translate(10 - (1 - a) * 24, G.players.length > 1 ? 44 : 8); c.scale(z, z); rr(c, 0, 0, ww, 38, 12); c.fillStyle = M || e ? 'rgba(9,26,38,.78)' : 'rgba(18,84,62,.88)'; c.fill(); c.strokeStyle = M ? 'rgba(255,217,122,.8)' : e ? 'rgba(159,216,255,.8)' : '#7fe8b0'; c.lineWidth = 1.5; c.stroke();
   drawObj(c, d.ic, 21, 19, .84); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `900 13px ${FONT}`; c.fillText(title, 40, 13); if (nb) { c.fillStyle = '#ffd97a'; c.textAlign = 'right'; c.fillText(nb, ww - 10, 13); c.textAlign = 'left'; } c.fillStyle = M ? '#ffe9bd' : e ? '#d4ecff' : '#d6ffe8'; c.font = `700 11.5px ${FONT}`; c.fillText(line, 40, 27.5); c.restore();
 }
 // une trouvaille : en grand, au milieu, le temps de la lire (demandé par Clément). Chacun ne voit que les siennes.
-const NAMES = { ampoule: 'Une ampoule', carotte: 'La carotte', chapeau: 'Le chapeau', echarpe: 'L’écharpe', bouton: 'Un bouton', graines: 'Un sac de graines', lettre: 'Une lettre', cadeau: 'Un cadeau', fusible: 'Un fusible', corail: 'Un corail !' };
+const NAMES = { ampoule: 'Une ampoule', carotte: 'La carotte', chapeau: 'Le chapeau', echarpe: 'L’écharpe', bouton: 'Un bouton', graines: 'Un sac de graines', lettre: 'Une lettre', cadeau: 'Un cadeau', fusible: 'Un fusible', pelle: 'Pelle récupérée !', corail: 'Un corail !' };
 export function drawGot(c) {
-  const p = G.players.find((q, i) => q.got && !q.bot && mine(i)); if (!p || G.state === 'over') return; const q = p.got, life = GOT[q.v || q.name ? 1 : 0], z = zoom() * 1.05, a = Math.max(0, Math.min(1, q.t * 5, (life - q.t) * 2.5)), k = Math.min(1, q.t * 4), pop = 1 + Math.sin(k * Math.PI) * .12 - (1 - k) * .25;
+  const p = G.players.find((q, i) => q.got && !q.bot && mine(i)); if (!p || G.state === 'over') return; const q = p.got, life = GOT[q.v || q.item ? 1 : 0], z = zoom() * 1.05, a = Math.max(0, Math.min(1, q.t * 5, (life - q.t) * 2.5)), k = Math.min(1, q.t * 4), pop = 1 + Math.sin(k * Math.PI) * .12 - (1 - k) * .25;
   const name = q.name || (q.v ? OBJ[q.o].n : NAMES[q.o] || ''), sub = q.v ? valText(q.v) : q.n, F1 = `900 23px ${FONT}`, F2 = `900 19px ${FONT}`; c.save(); c.font = F1; const w1 = c.measureText(name).width; c.font = F2; const ww = Math.max(w1, sub ? c.measureText(sub).width : 0) + 118, hh = 78;
-  c.globalAlpha = a; c.translate(VW / 2, VH * .33); c.scale(z * pop, z * pop); if (q.v) glow(c, 0, 0, 170, q.v > 2 ? '255,226,122' : '255,255,255', .35); rr(c, -ww / 2, -hh / 2, ww, hh, 24); c.fillStyle = 'rgba(9,26,38,.9)'; c.fill(); c.strokeStyle = q.v ? '#ffd97a' : '#9fd8ff'; c.lineWidth = 2.5; c.stroke();
+  c.globalAlpha = a; c.translate(VW / 2, VH * (G.stp ? .74 : .33)); c.scale(z * pop, z * pop); if (q.v) glow(c, 0, 0, 170, q.v > 2 ? '255,226,122' : '255,255,255', .35); rr(c, -ww / 2, -hh / 2, ww, hh, 24); c.fillStyle = 'rgba(9,26,38,.9)'; c.fill(); c.strokeStyle = q.v ? '#ffd97a' : '#9fd8ff'; c.lineWidth = 2.5; c.stroke();
   if (q.item) { c.save(); c.translate(-ww / 2 + 8, -hh / 2 + 1); drawItem(c, q.item, 76, 76, T); c.restore(); } else drawObj(c, q.o, -ww / 2 + 46, 0, 1.9); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = F1; c.fillText(name, -ww / 2 + 90, sub ? -13 : 0); if (sub) { c.fillStyle = q.v ? '#ffd97a' : '#bfe6ff'; c.font = F2; c.fillText(sub, -ww / 2 + 90, 15); } c.restore();
 }
 /* ---------- les événements ---------- */
@@ -85,7 +88,7 @@ export function drawStars(c) {   // les étoiles filantes : une traînée en bia
 export function drawMen(c) {   // l'invasion : ils sortent de la neige, tournent la tête et sautillent
   const e = G.ev; if (!isEv('bonshommes')) return; for (const [i, o] of e.l.entries()) { const u = manUp(o, e); if (u <= 0) continue; const s = G.map.snow[o.s], y = s.y1 + (s.y2 - s.y1) * (o.x - s.x1) / (s.x2 - s.x1), hop = Math.abs(Math.sin(T * 4.2 + i)) * 5; c.save(); c.beginPath(); c.rect(o.x - 60, y - 130, 120, 130); c.clip(); c.translate(o.x, y + 92 * (1 - u) - hop * u); c.rotate(Math.sin(T * 4.2 + i) * .06); c.scale(i % 2 ? -.72 : .72, .72); snowman(c, [1, i % 3 !== 1 ? 1 : 0, i % 2, 1, 1], T + i); c.restore(); }
 }
-export function drawFox(c) { const e = G.ev; if (!isEv('renard')) return; const p = G.players.find(q => q.id === e.got), a = Math.min(1, e.t * 3, (e.d - e.t) * 3); c.save(); c.globalAlpha = a; for (const [j, o] of FOXES.entries()) fox(c, e.x - o * e.f, G.map.FLOOR - 2, e.f, T + j * .13, !!(p && p.fox > 0) && j === e.j); c.restore(); }
+export function drawFox(c) { const e = G.ev; if (!isEv('renard')) return; const a = Math.max(0, Math.min(1, e.t * 3, (e.d - e.t) * 1.6)); c.save(); c.globalAlpha = a; for (const [j, f] of e.l.entries()) { if (f.gone) continue; const y = G.map.FLOOR - 2; if (f.h > 4) { c.fillStyle = 'rgba(58,42,92,.25)'; c.beginPath(); c.ellipse(f.x, y - 2, 20, 4, 0, 0, TAU); c.fill(); } fox(c, f.x, y - f.h, f.f, f.w > 0 ? 0 : T + j * .13, !!e.got && j === e.j); } c.restore(); }
 // la neige du toit : des paquets qui glissent le long de la pente puis tombent
 export function drawSlide(c) { const e = G.ev; if (!isEv('toit') || e.t < 2) return; const et = e.t - 2; c.fillStyle = '#fff'; for (const [n, s] of G.map.slopes.entries()) for (let i = 0; i < 34; i++) { const u0 = (i + .5) / 34, sp = .5 + (i % 5) * .06, k = u0 + et * sp * (.6 + et * .5), r = (8 + (i * 7) % 11) * (1 + (e.v || 0) / 40); let x, y; if (k < 1) { x = n ? s.x1 + (s.x2 - s.x1) * k : s.x2 - (s.x2 - s.x1) * k; y = slopeY(s, x) - r * .7; } else { const q = (k - 1) * 1.6; x = n ? s.x2 + q * 26 : s.x1 - q * 26; y = (n ? s.y2 : s.y1) + q * q * 330; if (y > G.map.FLOOR - 6) continue; } c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }
 // tempête : voile et traits de neige, par-dessus tout, sans cacher le jeu
@@ -96,10 +99,10 @@ export function drawStorm(c) {
 // coupure : la nuit, percée par la lanterne de chaque joueur et par le fusible à trouver (calque au quart de la taille)
 let dark = null;
 export function drawDark(c) {
-  const M = G.mis && G.mis.k === 'coupure' ? G.mis : null, w0 = G.win && G.win.k === 'coupure' ? G.win : null; if (!M && !w0) return; const t = M ? M.t : 0, a = w0 ? Math.max(0, 1 - w0.t / 1.2) : t < .1 ? 0 : t < .25 ? .7 : t < .45 ? .1 : t < .7 ? .75 : t < .9 ? .2 : 1; if (a <= 0) return;
-  const w = Math.ceil(VW / 4), h = Math.ceil(VH / 4); if (!dark || dark.width !== w || dark.height !== h) { dark = document.createElement('canvas'); dark.width = w; dark.height = h; } const g = dark.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(9,6,30,${.84 * a})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
+  const M = G.mis && G.mis.k === 'coupure' ? G.mis : null, w0 = G.win && G.win.k === 'coupure' ? G.win : null; if (!M && !w0) return; const t = M ? M.t : 0, a = w0 ? Math.max(0, 1 - w0.t / 1.2) : t < .1 ? 0 : t < .25 ? .7 : t < .45 ? .1 : t < .7 ? .75 : t < .9 ? .2 : M.run > 0 ? (Math.sin(M.run * 23) + Math.sin(M.run * 37) > .5 - M.run * .6 ? .35 : 1) : 1; if (a <= 0) return;
+  const w = Math.ceil(VW / 4), h = Math.ceil(VH / 4); if (!dark || dark.width !== w || dark.height !== h) { dark = document.createElement('canvas'); dark.width = w; dark.height = h; } const g = dark.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(9,6,30,${(.84 - .06 * (M ? M.n : 0)) * a})`; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, k) => { const X = ((x - cam.x) * cam.z + VW / 2) / 4, Y = ((y - cam.y) * cam.z + VH / 2) / 4, R = r * cam.z / 4; if (X < -R || X > w + R) return; const q = g.createRadialGradient(X, Y, 0, X, Y, R); q.addColorStop(0, `rgba(0,0,0,${k})`); q.addColorStop(.5, `rgba(0,0,0,${k * .72})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(X - R, Y - R, 2 * R, 2 * R); };
-  for (const p of G.players) if (!p.out) hole(p.x + PW / 2, p.y, 210 + 6 * Math.sin(T * 9 + p.id), 1); if (M && M.q > 40) for (const q of G.hid) if (q.m) { const s = spot(q); hole(s.x, s.y - s.h, 60, .7); } for (const f of G.fly) hole(f.x + (f.tx - f.x) * Math.min(1, f.t), f.y + (f.ty - f.y) * Math.min(1, f.t), 90, .8);
+  for (const p of G.players) if (!p.out) hole(p.x + PW / 2, p.y, 210 + 6 * Math.sin(T * 9 + p.id), 1); if (M && (M.run || carrying())) hole(GEN[0] * U, G.map.FLOOR - 74, 110, .85); if (M && M.q > 40) for (const q of G.hid) if (q.m) { const s = spot(q); hole(s.x, s.y - s.h, 60, .7); } for (const f of G.fly) hole(f.x + (f.tx - f.x) * Math.min(1, f.t), f.y + (f.ty - f.y) * Math.min(1, f.t), 90, .8);
   c.save(); c.imageSmoothingEnabled = true; c.drawImage(dark, 0, 0, w, h, 0, 0, w * 4, h * 4);
   c.globalCompositeOperation = 'lighter'; for (const p of G.players) if (!p.out) glow(c, (p.x + PW / 2 - cam.x) * cam.z + VW / 2, (p.y - cam.y) * cam.z + VH / 2, 150 * cam.z, '255,180,90', .2 * a); c.restore();
 }

@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 28.36 — Déneigeuse : prendre et rapporter, le renard à poursuivre, la cible et les paliers
+- **Prendre et rapporter** : ampoules, affaires du bonhomme, graines, lettres, cadeaux, fusibles et chat suivent le joueur à la file, puis s'installent un par un au bon endroit. Les cadeaux restent au pied du sapin. Ce que portait un joueur parti retourne sous la neige.
+- **Coupure** : un générateur contre la maison, cinq fusibles rapportés un seul à la fois ; il tousse, puis tout se rallume.
+- **Renards** : ils tournent autour du joueur pendant 13 s. Celui qui vole une pelle la garde : il faut le rattraper, ou lui lancer une boule de neige (+15 kg). Ils sautent, personne n'est poussé.
+- **Cible** en balade : petite, sur la façade. Un plein centre donne +0,1 de chance (×2 au plus, commune à tous, remise à 1 à chaque balade) : les objets à 3 et 5 points deviennent plus fréquents. Aucun point.
+- **Paliers** : une grande carte félicite le joueur, avec le dessin de l'équivalent. Trois paliers de plus : rhinocéros (1,8 t), tyrannosaure (8 t), locomotive (80 t).
+- **Neige au sol** : de longues vagues douces au lieu de petites dents.
+
 ## 28.35 — Déneigeuse, dernière étape : objets exclusifs, corail et fève
 - **Six objets exclusifs**, chacun à sa condition, visible dans le carnet avec sa progression : Traînée de givre (10 t en balade), Écharpe au vent (10 missions), Lanterne de la cour (2 pannes réparées), Bonnet du yéti (10 objets différents), Pelle dorée (15), Couronne des rois (la fève).
 - **La fève** : du 6 au 10 janvier, cachée une fois dans la neige.

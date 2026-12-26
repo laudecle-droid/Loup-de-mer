@@ -160,10 +160,11 @@ function flakes(c, m) {
 // l'épaisseur au plus monte pour un temps pendant les grands événements (G.capK, voir raise() dans deneige-events.js)
 export const snowCap = s => s.cap * (G.capK || 1);
 export const snowH = (s, v) => Math.max(0, Math.min(snowCap(s), v + (G.fall || 0)));
+const SOFT = [1, 3, 5, 6, 5, 3, 1];   // chaque colonne se fond dans ses voisines : de longues vagues, pas des dents de scie
 export function drawSnow(c, front) {
   if (!G || !G.sn) return; const m = G.map;
   m.snow.forEach((s, k) => {
-    const V = G.sn[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H = i => { const h = snowH(s, V[i]), e = k > 1 && ((i < 2 && k !== 9) || (i > s.n - 3 && k !== 8)) ? (i === 0 || i === s.n - 1 ? .45 : .82) : 1, q = h * e * (.86 + .14 * Math.sin(i * 1.9 + k)); return front ? Math.min(q * .42, 11) : q; };
+    const V = G.sn[k], w = (s.x2 - s.x1) / s.n, base = x => s.y1 + (s.y2 - s.y1) * (x - s.x1) / (s.x2 - s.x1), H0 = i => { const h = snowH(s, V[i]), e = k > 1 && ((i < 2 && k !== 9) || (i > s.n - 3 && k !== 8)) ? (i === 0 || i === s.n - 1 ? .45 : .82) : 1, q = h * e ; return q; }, wave = i => .9 + .07 * Math.sin(i * .17 + k * 1.3) + .03 * Math.sin(i * .41 + k), H = i => { let a = 0, b = 0; for (let j = -3; j <= 3; j++) { const z = i + j; if (z < 0 || z >= s.n) continue; a += H0(z) * SOFT[j + 3]; b += SOFT[j + 3]; } const q = a / b * wave(i); return front ? Math.min(q * .42, 11) : q; };
     c.beginPath(); c.moveTo(s.x1, base(s.x1) + 3); let x0 = s.x1, y0 = base(s.x1) - H(0); c.lineTo(x0, y0 + 3); for (let i = 0; i < s.n; i++) { const x = s.x1 + (i + .5) * w, y = base(x) - H(i); c.quadraticCurveTo(x0, y0, (x0 + x) / 2, (y0 + y) / 2); x0 = x; y0 = y; } c.lineTo(s.x2, base(s.x2) - H(s.n - 1) + 3); c.lineTo(s.x2, base(s.x2) + 3); c.closePath();
     c.fillStyle = front ? 'rgba(236,228,250,.96)' : '#fff'; c.fill(); if (front) return;
     c.save(); c.clip(); c.strokeStyle = 'rgba(168,140,205,.38)'; c.lineWidth = 9; c.beginPath(); c.moveTo(s.x1, s.y1 + 1); c.lineTo(s.x2, s.y2 + 1); c.stroke(); c.restore();   // ombre au pied : la neige a une épaisseur

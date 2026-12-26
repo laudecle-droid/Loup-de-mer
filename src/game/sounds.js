@@ -21,9 +21,10 @@ function cannon() {
 // Déneigeuse : missions, chat, oiseaux (d'après l'état, donc aussi chez les invités)
 let yard = null, meow = 0;
 function snowYard(on) {
-  if (!on || !G.w) { yard = null; return; } const W = G.w, now = { g: G, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0, sw: G.players.reduce((a, p, i) => a + (mine(i) ? p.found || 0 : 0), 0), ev: G.ev ? G.ev.k : '', fx: G.players.some(p => p.fox > 0) };
+  if (!on || !G.w) { yard = null; return; } const W = G.w, now = { g: G, k: G.mis ? G.mis.k : '', q: G.mis ? Math.round(G.mis.n * (G.mis.of > 1 ? 1 : 0)) : 0, st: G.mis ? G.mis.st : 0, d: W.done, car: W.car > 0, sw: G.players.reduce((a, p, i) => a + (mine(i) ? p.found || 0 : 0), 0), bg: G.players.reduce((a, p) => a + (p.bag ? p.bag.length : 0), 0), fly: G.fly.length, pal: G.stp ? G.stp.k : -1, lk: G.luck || 1, tg: G.tg ? G.tg.t : 0, out: !!(G.ev && G.ev.out), ev: G.ev ? G.ev.k : '', fx: G.players.some(p => p.fox > 0) };
   if (yard && yard.g === G) {
     if (now.d > yard.d) { dip(3.4); sfx.carol(); if (yard.k === 'voiture') sfx.engine(); if (yard.k === 'oiseaux') sfx.chirp(); } else if (now.k && now.k !== yard.k) sfx.jingle(); else if (now.q > yard.q || now.st > yard.st) sfx.found(2);
+    if (now.bg > yard.bg) { if (now.k === 'chat') sfx.meow(); else sfx.found(1); } if (now.pal > yard.pal) { dip(3.4); sfx.jewel(); sfx.play('foule', .3, .1, 3); } if (now.lk > yard.lk) sfx.carol(); else if (now.tg > yard.tg + .5) sfx.poum(.35); if (now.out && yard.fx) sfx.found(3);
     if (now.sw > yard.sw) sfx.found(3);
     if (now.ev !== yard.ev) ({ toit: sfx.slide, chasse: sfx.engine, renard: sfx.yip, tempete: sfx.wind, aurore: sfx.jewel, noel: sfx.sleigh, boule: sfx.wind, etoiles: sfx.jewel, yeti: sfx.roar, bonshommes: sfx.jingle }[now.ev] || (() => {}))(); if (now.k === 'coupure' && yard.k !== 'coupure') sfx.powerOff(); if (yard.k === 'coupure' && now.k !== 'coupure') sfx.powerOn(); if (now.fx && !yard.fx) sfx.yip();
   }
