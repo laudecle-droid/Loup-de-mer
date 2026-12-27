@@ -90,6 +90,53 @@ begin
   return jsonb_build_object('gift', r, 'coral', (select coral from public.wallets where user_id = uid));
 end $$;
 
+-- Les défis du jour : trois petits, les mêmes pour tous, qui changent à minuit (heure de Paris). Jouer, gagner dans un mode, puis varier ou marquer.
+-- Les trois réussis : 1 corail de plus. Mêmes règles que ceux de la semaine : le serveur compte d'après les parties valables, jamais d'après l'appareil.
+create table if not exists public.day_claims (user_id uuid not null references public.profiles(id) on delete cascade, day date not null, n int not null check (n between 1 and 4), at timestamptz not null default now(), primary key (user_id, day, n));
+alter table public.day_claims enable row level security; revoke all on public.day_claims from anon, authenticated;
+create or replace function public.ldm_dailies(d date) returns table (n int, kind text, mode text, goal int, pts int, coral int) language sql immutable
+as $$ with k as (select ((d - date '2026-12-21') % 60 + 60) % 60 as i, array['drapeau', 'loup', 'zone', 'epervier', 'dropper', 'parcours'] as m)
+      select 1, 'allgames', null::text, 3, 10, 0 from k
+      union all select 2, 'wins', m[1 + i % 6], 1, 15, 0 from k
+      union all select 3, (array['modes', 'pts', 'games', 'allwins', 'pts'])[1 + i % 5], case when i % 5 = 2 then m[1 + (i + 3) % 6] end, (array[3, 60, 3, 3, 100])[1 + i % 5], 15, 0 from k $$;
+create or replace function public.ldm_daily_have(uid uuid, d date, k text, md text) returns int language sql stable security definer set search_path = public
+as $$ select coalesce(case k when 'allgames' then sum(p.games) when 'wins' then sum(p.wins) filter (where p.mode = md) when 'games' then sum(p.games) filter (where p.mode = md)
+        when 'modes' then count(distinct p.mode) filter (where p.games > 0) when 'allwins' then sum(p.wins) else floor(sum(p.pts) filter (where p.mode not in ('defi', 'feu'))) end, 0)::int from public.points p where p.user_id = uid and p.day = d $$;
+create or replace function public.my_dailies() returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); d date := public.ldm_today();
+begin
+  if g is not null then return jsonb_build_object('error', g); end if;
+  return jsonb_build_object('ends_at', ((d + 1)::timestamp at time zone 'Europe/Paris'),
+    'list', (select jsonb_agg(jsonb_build_object('n', q.n, 'kind', q.kind, 'mode', q.mode, 'goal', q.goal, 'pts', q.pts, 'coral', q.coral, 'have', least(q.goal, public.ldm_daily_have(uid, d, q.kind, q.mode)),
+      'got', exists (select 1 from public.day_claims c where c.user_id = uid and c.day = d and c.n = q.n)) order by q.n) from public.ldm_dailies(d) q),
+    'chest', exists (select 1 from public.day_claims c where c.user_id = uid and c.day = d and c.n = 4));
+end $$;
+-- récupérer un défi du jour (1 à 3), ou le corail des trois réussis (4)
+create or replace function public.claim_daily(p_n int) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); g text := public.ldm_gate(uid); d date := public.ldm_today(); q record; s record; r jsonb := '[]';
+begin
+  if g is not null then return jsonb_build_object('error', g); end if;
+  select * into s from public.ldm_season(); if s.id is null or s.over then return jsonb_build_object('error', 'closed'); end if;
+  perform public.ldm_wallet(uid);
+  if p_n = 4 then
+    if (select count(*) from public.day_claims where user_id = uid and day = d and n <= 3) < 3 then return jsonb_build_object('error', 'quest'); end if;
+    r := '[{"c": 1}]';
+  else
+    select * into q from public.ldm_dailies(d) z where z.n = p_n; if q.n is null then return jsonb_build_object('error', 'unknown'); end if;
+    if public.ldm_daily_have(uid, d, q.kind, q.mode) < q.goal then return jsonb_build_object('error', 'quest'); end if;
+  end if;
+  insert into public.day_claims (user_id, day, n) values (uid, d, p_n) on conflict do nothing; if not found then return jsonb_build_object('error', 'owned'); end if;
+  if p_n < 4 then insert into public.points as x (user_id, day, mode, pts) values (uid, d, 'defi', q.pts) on conflict (user_id, day, mode) do update set pts = x.pts + excluded.pts; end if;
+  r := public.ldm_give(uid, s.id, r, 'daily', p_n::text);
+  return jsonb_build_object('gift', r, 'coral', (select coral from public.wallets where user_id = uid));
+end $$;
+do $$ declare f text; begin
+  foreach f in array array['my_dailies()', 'claim_daily(int)'] loop execute format('revoke execute on function public.%s from public, anon', f); execute format('grant execute on function public.%s to authenticated', f); end loop;
+  foreach f in array array['ldm_dailies(date)', 'ldm_daily_have(uuid,date,text,text)'] loop execute format('revoke execute on function public.%s from public, anon, authenticated', f); end loop;
+end $$;
+
 -- mêmes mots interdits que les pseudos, sauf ceux qui servent seulement contre l'usurpation (« loup de mer », « bot »…)
 create or replace function public.ldm_rude(p text) returns boolean language sql stable security definer set search_path = public
 as $$ select exists (select 1 from public.banned_pseudos b where b.note is distinct from 'usurpation' and case when b.exact then exists (select 1 from public.ldm_tokens(p) w where w = public.ldm_norm(b.word)) else length(public.ldm_norm(b.word)) > 0 and position(public.ldm_norm(b.word) in public.ldm_norm(p)) > 0 end) $$;

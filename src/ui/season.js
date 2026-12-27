@@ -59,19 +59,25 @@ function gate(box, what) {
   icons(box); wakeSeason(); return true;
 }
 // défis de la semaine : trois cartes et le coffre de ceux qui les réussissent tous
-const QT = { wins: q => `Gagne ${q.goal} parties`, games: q => `Joue ${q.goal} parties`, modes: q => `Joue à ${q.goal} modes différents`, winmodes: q => `Gagne dans ${q.goal} modes différents`, days: q => `Joue ${q.goal} jours différents`, allwins: q => `Gagne ${q.goal} parties, tous modes`, pts: q => `Gagne ${q.goal} points de ligue` };
-const QI = { modes: '🎲', winmodes: '🎲', days: '📅', allwins: '🏆', pts: '⭐' };
+const pl = (n, w = 'partie') => `${n} ${w}${n > 1 ? 's' : ''}`;
+const QT = { wins: q => `Gagne ${pl(q.goal)}`, games: q => `Joue ${pl(q.goal)}`, allgames: q => `Joue ${pl(q.goal)}, tous modes`, modes: q => `Joue à ${q.goal} modes différents`, winmodes: q => `Gagne dans ${q.goal} modes différents`, days: q => `Joue ${q.goal} jours différents`, allwins: q => `Gagne ${q.goal} parties, tous modes`, pts: q => `Gagne ${q.goal} points de ligue` };
+const QI = { allgames: '🎮', modes: '🎲', winmodes: '🎲', days: '📅', allwins: '🏆', pts: '⭐' };
+const qCard = (q, attr, sub) => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind] || '🎯'}</span>`}<div><b>${(QT[q.kind] || (() => 'Défi'))(q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : sub}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" ${attr}="${q.n}"${done ? '' : ' disabled'}>${q.coral ? coral('+' + q.coral) : `+${q.pts || 0} pts`}</button>`}</article>`; };
+const qLast = (w, attr, pic, what) => { const all = w.list.every(q => q.got); return `<article class="q chest${w.chest ? ' got' : all ? ' due' : ''}">${pic(all && !w.chest)}<div><b>Les trois réussis</b><small>${what}</small></div>${w.chest ? '<span class="qOk">✓</span>' : `<button class="${all ? 'big' : 'ghost'} sm" ${attr}="4"${all ? '' : ' disabled'}>${all ? 'Prendre' : `${w.list.filter(q => q.got).length} / 3`}</button>`}</article>`; };
 function quests() {
-  const w = SEA.week; if (!w || !w.list) return ''; const all = w.list.every(q => q.got), left = Math.max(0, Math.ceil((new Date(w.ends_at) - Date.now()) / 864e5));
-  return `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => { const done = q.have >= q.goal; return `<article class="q${q.got ? ' got' : done ? ' due' : ''}">${q.mode ? `<canvas class="qM" data-mode="${q.mode}"></canvas>` : `<span class="qI">${QI[q.kind] || '🎯'}</span>`}<div><b>${(QT[q.kind] || (() => 'Défi'))(q)}</b><small>${q.mode ? `en mode ${MODES[q.mode].name}` : 'défi difficile'}</small><span class="qB"><i style="width:${Math.round(q.have / q.goal * 100)}%"></i><em>${q.have} / ${q.goal}</em></span></div>${q.got ? '<span class="qOk">✓</span>' : `<button class="${done ? 'big' : 'ghost'} sm" data-quest="${q.n}"${done ? '' : ' disabled'}>${q.coral ? coral('+' + q.coral) : `+${q.pts || 0} pts`}</button>`}</article>`; }).join('')}
-    <article class="q chest${w.chest ? ' got' : all ? ' due' : ''}">${cell('x2', all && !w.chest)}<div><b>Les trois réussis</b><small>un coffre mésopélagique</small></div>${w.chest ? '<span class="qOk">✓</span>' : `<button class="${all ? 'big' : 'ghost'} sm" data-quest="4"${all ? '' : ' disabled'}>${all ? 'Prendre' : `${w.list.filter(q => q.got).length} / 3`}</button>`}</article></div></section>`;
+  const w = SEA.week, d = SEA.season && !SEA.season.over && SEA.day; let h = '';
+  if (d && d.list) { const m = Math.max(0, Math.ceil((new Date(d.ends_at) - Date.now()) / 6e4)); h += `<section class="qs qDay"><h3>Défis du jour <small>${m > 90 ? `encore ${Math.round(m / 60)} heures` : `encore ${m} minutes`}</small></h3><div class="qsL">${d.list.map(q => qCard(q, 'data-day', 'aujourd’hui')).join('')}${qLast(d, 'data-day', () => `<span class="qI qCo">${coral('+1')}</span>`, 'un corail de plus')}</div></section>`; }
+  if (!w || !w.list) return h; const left = Math.max(0, Math.ceil((new Date(w.ends_at) - Date.now()) / 864e5));
+  return h + `<section class="qs"><h3>Défis de la semaine <small>${left > 1 ? `encore ${left} jours` : 'dernier jour'}</small></h3><div class="qsL">${w.list.map(q => qCard(q, 'data-quest', 'défi difficile')).join('')}
+    ${qLast(w, 'data-quest', on => cell('x2', on), 'un coffre mésopélagique')}</div></section>`;
 }
 // au salon, au-dessus de « Modifier la partie » : où j'en suis, et un raccourci vers les défis
-function questChip() {
-  const b = $('qChip'), w = SEA.week, L = w && w.list, over = SEA.season && SEA.season.over; b.hidden = !(SEA.live && ACC.on && L && L.length) || !!over || (L.every(q => q.got) && w.chest); if (b.hidden) return;
-  const ready = L.some(q => !q.got && q.have >= q.goal) || (L.every(q => q.got) && !w.chest), n = L.filter(q => !q.got).sort((a, c) => c.have / c.goal - a.have / a.goal)[0];   // le plus avancé
+function questChip() {   // une récompense prête d'abord ; sinon les défis du jour tant qu'il en reste, puis ceux de la semaine
+  const b = $('qChip'), over = SEA.season && SEA.season.over, ok = SEA.live && ACC.on && !over, left = w => w && w.list && w.list.length && !(w.list.every(q => q.got) && w.chest), due = w => w.list.some(q => !q.got && q.have >= q.goal) || w.list.every(q => q.got) && !w.chest;
+  const S = ok ? [['Défis du jour', SEA.day], ['Défis de la semaine', SEA.week]].filter(([, w]) => left(w)) : [], pick = S.find(([, w]) => due(w)) || S[0]; b.hidden = !pick; if (b.hidden) return;
+  const [name, w] = pick, L = w.list, ready = due(w), n = L.filter(q => !q.got).sort((a, c) => c.have / c.goal - a.have / a.goal)[0];   // le plus avancé
   b.classList.toggle('due', ready);
-  b.innerHTML = `<small>🎯 Défis de la semaine</small><b>${ready ? 'Récompense à récupérer !' : `${(QT[n.kind] || (() => 'Défi'))(n)}${n.mode ? ` · ${MODES[n.mode].name}` : ''}`}</b><span class="qcB">${L.map(q => `<i><u style="width:${Math.min(100, Math.round(q.have / q.goal * 100))}%"></u></i>`).join('')}</span>`;
+  b.innerHTML = `<small>🎯 ${name}</small><b>${ready ? 'Récompense à récupérer !' : `${(QT[n.kind] || (() => 'Défi'))(n)}${n.mode ? ` · ${MODES[n.mode].name}` : ''}`}</b><span class="qcB">${L.map(q => `<i><u style="width:${Math.min(100, Math.round(q.have / q.goal * 100))}%"></u></i>`).join('')}</span>`;
 }
 const chestBar = () => SEA.chests.length ? `<button class="chestBar" data-open>${cell('x' + SEA.chests[0].rank)}<b>${SEA.chests.length > 1 ? `${SEA.chests.length} coffres à ouvrir` : 'Un coffre à ouvrir'}</b><span class="big sm">Ouvrir</span></button>` : '';
 
@@ -158,7 +164,7 @@ function goAim(box) {
   art.classList.add('aim'); if (aim.go) { aim.go = false; requestAnimationFrame(() => art.scrollIntoView({ block: 'center' })); }
 }
 /* ---------- coraux ---------- */
-const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', gift: 'Cadeau offert', league: 'Podium de la ligue', neige: 'Trouvé dans la neige' };
+const LOG = { welcome: 'Cadeau de bienvenue', pass: 'Pass', shop: 'Boutique', chest: 'Coffre', swap: 'Échange', quest: 'Défi de la semaine', daily: 'Défis du jour', gift: 'Cadeau offert', league: 'Podium de la ligue', neige: 'Trouvé dans la neige' };
 function coralPage() {
   const box = $('coBox'); if (gate(box, 'Tes coraux')) return;
   box.innerHTML = `<div class="co"><section class="pn coBig"><canvas class="it" data-it="c1" data-live></canvas><b>${SEA.coral.toLocaleString('fr')}</b><p>Acheter des coraux : pas encore possible.</p></section>
@@ -322,16 +328,17 @@ let lastLv = null;
 // après une partie : un nouveau palier du pass est-il atteint ?
 export function passCheck() {
   if (!SEA.ready || !SEA.season || SEA.season.over) return; const before = lastLv === null ? levelAt(SEA.season.pts) : lastLv;
-  lastLv = before; questBefore = SEA.week && SEA.week.list ? SEA.week.list.map(q => ({ ...q })) : null;
+  lastLv = before; questBefore = allQuests();
 }
 // la partie vient d'être comptée : nouveau palier, défis de la semaine qui se remplissent sous les yeux du joueur
 let questBefore = null;
+const allQuests = () => { const L = [['j', SEA.season && !SEA.season.over && SEA.day], ['s', SEA.week]].flatMap(([k, w]) => w && w.list ? w.list.map(q => ({ ...q, k })) : []); return L.length ? L : null; };
 async function afterGame(box) {
   recordsAfter(box); if (!SEA.ready) return; const old = questBefore; questBefore = null; await loadSeason(); if (!SEA.season) return;
   const lv = levelAt(SEA.season.pts); if (lastLv !== null && lv > lastLv) { lastLv = lv; const g = levelGift(lv)[0]; sfx.rare(2); toast(SEA.season.pass ? `🎁 <b>Palier ${lv} atteint !</b> ${esc(giftName(g))}` : `<b>Palier ${lv}</b> : ${esc(giftName(g))} t’attend avec le pass`, [['Voir', () => show('scrPass')]], 9000); }
-  if (!old || !SEA.week || !SEA.week.list || !box.isConnected) return;
-  const mv = SEA.week.list.map(q => [q, old.find(o => o.n === q.n && o.kind === q.kind)]).filter(([q, o]) => o && !q.got && q.have > o.have); if (!mv.length) return;
-  const d = document.createElement('div'); d.className = 'qEnd'; d.innerHTML = `<small>🎯 Défis de la semaine</small>${mv.map(([q, o]) => `<p class="${q.have >= q.goal ? 'ok' : ''}"><span>${(QT[q.kind] || (() => 'Défi'))(q)}${q.mode ? ` · ${MODES[q.mode].name}` : ''}</span><i><u style="width:${o.have / q.goal * 100}%"></u></i><b>${o.have} / ${q.goal}</b></p>`).join('')}`; box.append(d);
+  const now = allQuests(); if (!old || !now || !box.isConnected) return;
+  const mv = now.map(q => [q, old.find(o => o.k === q.k && o.n === q.n && o.kind === q.kind && o.mode === q.mode)]).filter(([q, o]) => o && !q.got && q.have > o.have); if (!mv.length) return;
+  const d = document.createElement('div'); d.className = 'qEnd'; d.innerHTML = `<small>🎯 Tes défis</small>${mv.map(([q, o]) => `<p class="${q.have >= q.goal ? 'ok' : ''}"><span>${(QT[q.kind] || (() => 'Défi'))(q)}${q.mode ? ` · ${MODES[q.mode].name}` : ''}${q.k === 'j' ? ' · aujourd’hui' : ''}</span><i><u style="width:${o.have / q.goal * 100}%"></u></i><b>${o.have} / ${q.goal}</b></p>`).join('')}`; box.append(d);
   mv.forEach(([q, o], k) => setTimeout(() => {   // la barre monte, le compteur suit, puis le défi réussi s'allume
     const p = d.querySelectorAll('p')[k]; if (!p.isConnected) return; p.classList.add('go'); p.querySelector('u').style.width = Math.min(100, q.have / q.goal * 100) + '%'; const t0 = performance.now();
     const step = n => { const e = Math.min(1, (n - t0) / 900); p.querySelector('b').textContent = `${Math.round(o.have + (q.have - o.have) * e)} / ${q.goal}`; if (e < 1) requestAnimationFrame(step); else if (q.have >= q.goal) { p.classList.add('done'); p.querySelector('b').textContent = 'Réussi !'; sfx.rare(3); } }; requestAnimationFrame(step); sfx.coin();
@@ -351,6 +358,7 @@ export function initSeasonUI() {
     else if (d.slot) { slot = d.slot; sfx.tap(); locker(); }
     else if ('wear' in d) { const id = d.wear; if (id && !has(id) && !(ACC.admin && peek)) return; if (id) D[slot] = id; else delete D[slot]; dirty = !same(D, SEA.worn); sfx.tap(); if (slot === 'dance') danceT = performance.now() / 1000; const y = p.scrollTop; locker(); p.scrollTop = y; }
     else if (d.quest) run(b, async () => { const w = SEA.week.list.find(q => q.n === +d.quest), g = (await act('claim_quest', { p_n: +d.quest })).gift; if (g[0] && g[0].b) reveal(g); else { sfx.coin(); toast(`<b>Défi réussi !</b> +${w.coral ? `${w.coral} coraux` : `${w.pts} points de ligue`}`, [], 4000); } });
+    else if (d.day) run(b, async () => { const w = SEA.day.list.find(q => q.n === +d.day); await act('claim_daily', { p_n: +d.day }); sfx.coin(); toast(w ? `<b>Défi du jour réussi !</b> +${w.pts} points de ligue` : '<b>Les trois défis du jour !</b> +1 corail', [], 4000); });
     else if ('film' in d) run(b, async () => { await playTrailer(); b.disabled = false; });
     else if ('peek' in d) { peek = !peek; if (!peek) { D = { ...SEA.worn }; dirty = false; } sfx.tap(); locker(); } else if (d.goto) { sfx.tap(); show(d.goto); }
     else if ('try' in d) danceT = performance.now() / 1000; else if ('save' in d) run(b, () => keep());

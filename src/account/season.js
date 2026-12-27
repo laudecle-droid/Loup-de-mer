@@ -12,13 +12,14 @@ export async function probeSeason() {   // sans compte aussi : la fonction exist
   if (!ACC.on) return; const r = await ACC.sb.rpc('worn_by', { p_tags: [] }), on = !r.error; if (r.error && /fetch|network/i.test(r.error.message || '')) return;
   if (on !== SEA.live) { SEA.live = on; try { localStorage.setItem('ldm-season', on ? '1' : '0'); } catch (e) { /* stockage bloqué */ } tell(); }
 }
-function clear() { Object.assign(SEA, { ready: false, coral: 0, tag: null, items: new Set(), chests: [], worn: {}, sets: [], log: [], season: null, week: null }); }
+function clear() { Object.assign(SEA, { ready: false, coral: 0, tag: null, items: new Set(), chests: [], worn: {}, sets: [], log: [], season: null, week: null, day: null }); }
 export async function loadSeason() {
   if (!ACC.canSave || !SEA.live) { clear(); tell(); return; }
   try {
     const d = await rpc('my_season'); if (!d || d.error) { clear(); tell(); return; }
     Object.assign(SEA, { ready: true, err: '', coral: d.coral, tag: d.tag, items: new Set(d.items), chests: d.chests, worn: d.worn || {}, sets: d.sets || [], log: d.log || [], season: d.season });
     try { const w = await rpc('my_quests'); SEA.week = w && !w.error ? w : null; } catch (e) { SEA.week = null; }
+    try { const w = await rpc('my_dailies'); SEA.day = w && !w.error ? w : null; } catch (e) { SEA.day = null; }   // base pas encore à jour : pas de défis du jour, rien d'autre ne change
   } catch (e) { SEA.err = 'Pas de connexion au serveur : réessaie dans un instant.'; }
   tell(); loadRecords();
 }

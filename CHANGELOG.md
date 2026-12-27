@@ -1,6 +1,7 @@
 # Historique des versions
 
-## 28.47 — La glisse revient au Drapeau, le sapin aussi
+## 28.47 — Défis du jour, et la glisse revient au Drapeau
+- **Défis du jour** : trois petits défis qui changent chaque nuit (10, 15 et 15 points de ligue), et un corail si les trois sont réussis. Dans le Pass, au-dessus de ceux de la semaine ; le salon les annonce et ils se remplissent en fin de partie. À passer dans Supabase : `supabase/4-defis.sql` (tant que ce n'est pas fait, ils ne s'affichent pas).
 - **La Neige, au Drapeau** : la courbe de glace glisse de nouveau (le porteur comme le poursuivant peuvent s'en servir).
 - **La Neige** : la marche posée en 28.46 entre la courbe et le bonhomme bloquait le saut du sapin et cachait un faux passage. Elle est partie ; une autre, plus haut, mène de la courbe et du bois du haut jusqu'au sommet. Points par zone, à 4 bots Avancé : 24, 23, 24 et 30 %.
 - **Bots** : ils savent monter sur le carré du Château et sur l'étoile de la Neige, s'y tenir avec le drapeau, et y rejoindre le porteur. Avant, ils y voyaient un vide et n'y allaient jamais.
