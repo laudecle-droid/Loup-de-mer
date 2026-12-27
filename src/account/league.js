@@ -53,7 +53,7 @@ const RULES = b => [
   ['loup', '🐺', 'Loup', [`<b>+${n1(b.loup_touch)}</b> par joueur touché`, `<b>+${n1(b.loup_free)}</b> si tu n’es pas loup à la fin`, `<b>jusqu’à +${n1(b.loup_place === undefined ? b.loup_time : b.loup_place)}</b> selon la place`, ...(b.loup_long ? ['Malus si tu restes loup plus longtemps que ta part (durée ÷ joueurs) : il grossit toutes les 5 s'] : [])]],
   ['epervier', '🦅', 'Épervier', [`Éperviers : <b>+${n1(b.ep_catch)}</b> par prise, même si tu as été attrapé en route`, `Épervier du début : <b>+${n1(b.ep_all)}</b> s’il prend tout le monde en une manche, puis 1 de moins par manche`, `Oiseaux : <b>+${n1(b.ep_nest)}</b> au premier nid rejoint, puis ${n1(b.ep_inc ?? .5)} de plus à chaque nid`, ...(b.ep_place ? [`Oiseaux : <b>jusqu’à +${n1(b.ep_place)}</b> selon la place : tiens plus longtemps que les autres`] : [])]],
   ['drapeau', '🚩', 'Drapeau', [`Ton score <b>÷ ${n1(b.dr_div)}</b>`, `<b>+${n1(b.dr_flag)}</b> si tu as le drapeau à la fin`, `<b>+${n1(b.dr_best)}</b> pour le meilleur score`]],
-  ['zone', '❤️', 'Zone', [`<b>+${n1(b.zo_hit)}</b> par saut sur la tête`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],
+  ['zone', '❤️', 'Zone', [b.zo_hit2 === undefined ? `<b>+${n1(b.zo_hit)}</b> par saut sur la tête` : `Sauts sur la tête : <b>+${n1(b.zo_hit)}</b> pour les 3 premiers, <b>+${n1(b.zo_hit2)}</b> pour les 3 suivants, puis <b>+${n1(b.zo_hit3)}</b>`, `<b>jusqu’à +${n1(b.zo_place)}</b> selon la place`, `<b>+${n1(b.zo_last)}</b> au vainqueur`]],
   ['dropper', '🪂', 'Dropper', b.dp_top === undefined ? [`<b>jusqu’à +${n1(b.dp_place)}</b> selon la place`] : [`<b>+${n1(b.dp_top)}</b> au premier au fond, puis de moins en moins (à 4 : ${[1, 2, 3].map(k => n1(b.dp_top * ((4 - k) / 3) ** 2)).join(', ')}, 0)`, `<b>+${n1(b.dp_end)}</b> si tu arrives au fond`]],
   ['parcours', '🧀', 'Parcours', b.pa_step === undefined ? [`<b>+${n1(b.pa_win)}</b> au vainqueur`]
     : [`Chat : <b>+${n1(b.pa_win)}</b>, puis 1 point de moins toutes les ${n1(b.pa_step)} s${b.pa_min ? `, jamais moins de ${n1(b.pa_min)}` : ''} : attrape-la vite`, `Souris : <b>+${n1(b.pa_win)}</b> si elle rapporte la perle, sinon 1 point toutes les ${n1(b.pa_step)} s${b.pa_lose ? `, ${n1(b.pa_lose)} au plus` : ''}`, ...(b.pa_lose ? [`Chat battu : 1 point toutes les ${n1(2 * b.pa_step)} s, ${n1(b.pa_lose)} au plus`] : [])]],
@@ -61,10 +61,10 @@ const RULES = b => [
 ];
 // le tournoi, étape par étape (mêmes règles que ldm_tour, côté serveur)
 const tourHTML = b => { const w = b.to_win, p = b.to_play; return `<h3>🏆 Et en tournoi ?</h3>
-    <ol class="lgTour"><li>Un tournoi enchaîne <b>3 à 9 manches, dans un ou plusieurs modes</b>. Chaque manche compte comme une partie : ses points vont tout de suite dans ta ligue.</li>
+    <ol class="lgTour"><li><b>Tu choisis le mode au fur et à mesure</b> et tu termines quand tu veux. Chaque manche compte comme une partie : ses points vont tout de suite dans ta ligue.</li>
     <li><b>Le vainqueur</b> est celui qui a le plus de points en additionnant toutes les manches, avec l’équilibre entre les modes (pas celui qui en gagne le plus). À égalité, celui qui a gagné le plus de manches.</li>
-    <li><b>À la fin, un bonus</b> : <b>+${n1(p)}</b> si tu as joué au moins la moitié des manches, dont la dernière, et pour le vainqueur <b>+${n1(w)}</b> en 3 ou 4 manches, <b>+${n1(w * b.to_mult5)}</b> en 5 ou 6, <b>+${n1(w * b.to_mult7)}</b> à partir de 7. Ce bonus ne dépend pas de la force des adversaires.</li>
-    <li>Un tournoi arrêté avant la fin garde les points de ses manches, mais ne donne pas le bonus. À deux joueurs ou plus, un bot ne peut pas te prendre la victoire.</li></ol>
+    <li><b>À la fin, un bonus</b> dès 3 manches jouées : <b>+${n1(p)}</b> si tu as joué au moins la moitié des manches, dont la dernière, et pour le vainqueur <b>+${n1(w)}</b> en 3 ou 4 manches, <b>+${n1(w * b.to_mult5)}</b> en 5 ou 6, <b>+${n1(w * b.to_mult7)}</b> à partir de 7. Ce bonus ne dépend pas de la force des adversaires.</li>
+    <li>Pense à toucher « Terminer le tournoi » : c’est là que le bonus arrive. À deux joueurs ou plus, un bot ne peut pas te prendre la victoire.</li></ol>
     <p class="hint">Exemple en 3 manches, contre un joueur avec compte : 12, 8 et 15 points, soit 35. Si c’est le meilleur total : 35 + ${n1(p)} + ${n1(w)} = <b>${n1(35 + p + w)} points</b>.</p>`; };
 function rulesHTML(R) {
   if (!R || !R.bar) return '';

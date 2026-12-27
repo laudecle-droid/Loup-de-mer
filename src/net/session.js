@@ -10,7 +10,6 @@ import { connectedPads, padAct, padDir, pollPads, takePad } from '../input/gamep
 import { dressGame, fetchWorn, wornList, wornOf } from '../cosmetics/looks.js';
 import { held, keyAct, takeKey } from '../input/keyboard.js';
 import { isTouchDevice, showTouchPad, takeTouchJump, touch, touchAct, touchSeen } from '../input/touch.js';
-import { loadRound } from '../game/program.js';
 import { makeBot } from '../bots/bots.js';
 import { newRoomCode, openClient, openHost } from './transport.js';
 import { rankOf, tourRecord } from '../game/game.js';
@@ -176,7 +175,7 @@ export function hostCheckGo() {
 export function hostSetReady(i, on) { const l = NET.lobby[i]; if (!l) return; l.ready = !!on; if (on) l.where = 'lobby'; hostCheckGo(); hostBroadcastLobby(); }
 // chacun choisit, à la fin d'une partie, de revenir au salon (ou de le quitter)
 export function backToLobby() {
-  if (NET.role === 'host') { loadRound(); const l = NET.lobby[0]; if (l) { l.where = 'lobby'; l.ready = false; } hostBroadcastLobby(); }
+  if (NET.role === 'host') { const l = NET.lobby[0]; if (l) { l.where = 'lobby'; l.ready = false; } hostBroadcastLobby(); }
   else if (NET.role === 'client' && NET.link) NET.link.send({ t: 'where', w: 'lobby' });
 }
 // joueurs ajoutés sur cet écran (noms) : au plus 3 de plus, et 6 humains en tout dans le salon
@@ -194,7 +193,7 @@ export function setReady(on) {
   if (NET.role === 'host') hostSetReady(0, on);
   else if (NET.role === 'client' && NET.link) { const me = NET.lobby[NET.me]; if (me) me.ready = on; NET.link.send({ t: 'ready', on: !!on }); NET.onChange(); }
 }
-export function pickSettings(from = settings) { const { mode, map, duration, epRound, snowT, bots, botLevel, format, bestOf, prog, progAt } = from; return { mode, map, duration, epRound, snowT, bots, botLevel, format, bestOf, prog, progAt }; }
+export function pickSettings(from = settings) { const { mode, map, duration, epRound, snowT, bots, botLevel, format } = from; return { mode, map, duration, epRound, snowT, bots, botLevel, format }; }
 // chacun reçoit la liste et sa propre place (me) ; les jetons ne circulent pas
 export function hostBroadcastLobby() {
   if (NET.role !== 'host') return;
@@ -293,7 +292,6 @@ export function hostStart() {
   const slots = []; act.forEach(l => devicePlayers(l).forEach((name, k) => slots.push({ l, k, name })));
   const humans = Math.min(MAX_PLAYERS, slots.length);
   NET.go = 0; clearInterval(goTimer);
-  settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0)); loadRound();   // tournoi : le mode de cette manche
   settings.players = Math.min(MAX_PLAYERS, humans + (settings.bots || 0));
   settings.bots = settings.players - humans; settings.seed = undefined;   // le format (partie ou tournoi) est celui du chef
   NET.wear = wornList();
@@ -422,6 +420,7 @@ function clientData(_, m) {
   if (m.t === 'lobby') { NET.lobby = Array.isArray(m.players) ? m.players : []; NET.remoteSettings = m.settings; NET.go = safeNum(m.go, 9); NET.watchers = m.eyes || 0; if (m.me !== undefined) NET.me = m.me; NET.onChange(); return; }
   if (m.t === 'closed') { NET.status = "L'hôte a fermé le salon."; NET.role = null; saveRoom(null); const l = NET.link; NET.link = null; if (l) try { l.close(); } catch (e) { /* déjà fermé */ } hooks.toMenu && hooks.toMenu(NET.status); return; }
   if (m.t === 'dance') { NET.onDance(m.i); return; }
+  if (m.t === 'tourEnd') { if (m.tour && typeof m.tour === 'object' && !(G && G.state !== 'over')) { setTOUR(m.tour); if (hooks.podium) hooks.podium(); } return; }   // le chef a terminé le tournoi
   if (m.t === 'start') { clientStart(m); if (!NET.watch) recStart(Object.assign({}, m, { watch: true, you: -1, mine: [] })); return; }
   if (m.t === 'snap') { if (TAPE.snap && !NET.watch) TAPE.snap(m.d); clientSnap(m.d, m.B); return; }
   if (m.t === 'end') {
@@ -441,6 +440,8 @@ export function replayJump() { mirror = null; snaps = []; clockOff = null; }
 // danse au salon : vue par tout le monde
 function hostDance(i) { NET.lobby.forEach(l => { if (l.peer) NET.link.send(l.peer, { t: 'dance', i }); }); toSpecs({ t: 'dance', i }); NET.onDance(i); }
 export function sendDance() { if (NET.role === 'host') hostDance(0); else if (NET.role === 'client' && NET.link) NET.link.send({ t: 'dance' }); }
+// tournoi terminé par l'hôte : le podium chez tout le monde
+export function hostTourEnd() { if (NET.role !== 'host' || !NET.link) return; const m = { t: 'tourEnd', tour: JSON.parse(JSON.stringify(TOUR)) }; NET.lobby.forEach(l => { if (l.peer) NET.link.send(l.peer, m); }); toSpecs(m); }
 export function sendTag() { if (NET.role === 'client' && NET.link && !NET.watch && SEA.tag) NET.link.send({ t: 'tag', tag: SEA.tag }); else if (NET.role === 'host') hostBroadcastLobby(); }
 function clientStart(m) {
   NET.ticket = null; NET.lastRank = null;

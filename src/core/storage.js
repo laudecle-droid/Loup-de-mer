@@ -9,9 +9,7 @@ const SAVED = {
   mode: v => typeof v === 'string', map: v => typeof v === 'string', format: v => v === 'single' || v === 'tournament',
   players: v => [1, 2, 3, 4, 5, 6].includes(v), bots: v => [0, 1, 2, 3, 4, 5].includes(v), duration: v => v >= 30 && v <= 600,
   snowT: v => [0, 60, 120, 180].includes(v),   // Déneigeuse : balade sans fin, ou une, deux, trois minutes
-  epRound: v => v >= 15 && v <= 120, bestOf: v => v >= 3 && v <= 9,
-  prog: v => Array.isArray(v) && v.length <= 9 && v.every(q => q && typeof q.mode === 'string' && typeof q.map === 'string' && q.n >= 1 && q.n <= 9 && q.duration >= 30 && q.duration <= 600 && q.epRound >= 15 && q.epRound <= 120 && [0, 60, 120, 180].includes(q.snowT)),   // programme du tournoi
-  sens: v => v >= 1 && v <= 10,
+  epRound: v => v >= 15 && v <= 120, sens: v => v >= 1 && v <= 10,
   botLevel: v => typeof v === 'string', keys2: v => v === 'azerty' || v === 'qwerty',
   devices: v => Array.isArray(v) && v.length >= 4 && v.length <= 6 && v.every(d => typeof d === 'string'),
   netName: v => typeof v === 'string' && v.length <= 13,

@@ -141,9 +141,11 @@ update public.league_settings set bar = bar - 'loup_touch' - 'loup_long', v = 10
 update public.league_settings set bar = bar - 'ep_nest' - 'dr_div', mode_mult = mode_mult || '{"drapeau":1,"zone":0.7,"dropper":0.4,"deneige":1}', v = 11 where v < 11;
 -- barème v12 (28.29) : équilibre entre les rôles d'un même mode (mesuré avec tools/bots/roles.mjs) : l'épervier du début gagnait trois à cinq fois plus qu'un oiseau, la souris trois fois plus que le chat
 update public.league_settings set bar = bar - 'ep_catch' - 'ep_all' - 'ep_inc' - 'ep_place' - 'pa_min' - 'pa_lose', v = 12 where v < 12;
+-- barème v13 (28.51) : Zone, des touches dégressives (2, puis 1, puis 0,5) : un très bon joueur y gagnait deux à quatre fois plus qu'ailleurs
+update public.league_settings set bar = bar - 'zo_hit' - 'zo_hit2' - 'zo_hit3', v = 13 where v < 13;
 create or replace function public.ldm_bar() returns jsonb language sql stable security definer set search_path = public
 as $$ select '{"loup_touch":2,"loup_free":5,"loup_place":10,"loup_long":0.5,"ep_catch":2,"ep_all":4,"ep_nest":2.5,"ep_inc":0.25,"ep_place":5,"dr_div":4,"dr_flag":5,"dr_best":5,
-  "zo_hit":3,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"pa_min":6,"pa_lose":4,"dn_play":5,"dn_t":5,"dn_place":6,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
+  "zo_hit":2,"zo_hit2":1,"zo_hit3":0.5,"zo_place":10,"zo_last":5,"dp_top":18,"dp_end":5,"pa_win":10,"pa_step":5,"pa_min":6,"pa_lose":4,"dn_play":5,"dn_t":5,"dn_place":6,"nb":0.1,"to_win":10,"to_play":5,"to_mult5":1.2,"to_mult7":1.5}'::jsonb
   || coalesce((select bar from public.league_settings where id = 1), '{}') $$;
 -- part des points venue de parties non vérifiées (pour leur plafond à part)
 alter table public.points add column if not exists solo numeric not null default 0;
@@ -442,7 +444,7 @@ begin
     if v2 = 1 then o := o || jsonb_build_array(jsonb_build_array('dr_flag', 1, (b->>'dr_flag')::numeric)); end if;
     if v1 > 0 and v1 = best then o := o || jsonb_build_array(jsonb_build_array('dr_best', 1, (b->>'dr_best')::numeric)); end if;
   elsif md = 'zone' then
-    k := least(v1, sec, 8 * (n - 1)); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('zo_hit', k, k * (b->>'zo_hit')::numeric)); end if;
+    k := least(v1, sec, 8 * (n - 1)); if k > 0 then o := o || jsonb_build_array(jsonb_build_array('zo_hit', k, round(least(k, 3) * (b->>'zo_hit')::numeric + least(3, greatest(0, k - 3)) * (b->>'zo_hit2')::numeric + greatest(0, k - 6) * (b->>'zo_hit3')::numeric, 1))); end if;
     if pl > 0 then o := o || jsonb_build_array(jsonb_build_array('zo_place', place, round(pl * (b->>'zo_place')::numeric, 1))); end if;
     if (r->>2) = '1' then o := o || jsonb_build_array(jsonb_build_array('zo_last', 1, (b->>'zo_last')::numeric)); end if;
   elsif md = 'dropper' then
@@ -512,8 +514,9 @@ begin
   end if;
   insert into public.tickets (owner, mode, map, online, humans, bots, level)
   values (uid, md, left(p->>'map', 20), coalesce((p->>'online')::boolean, false), hum, bt, left(coalesce(p->>'level', 'intermediaire'), 16)) returning id into t;
-  if (p->>'tour') ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' and (p->>'tour_n') ~ '^[1-9]$' and (p->>'tour_of') ~ '^[3-9]$' then
-    update public.tickets set tour = (p->>'tour')::uuid, tour_n = (p->>'tour_n')::int, tour_of = (p->>'tour_of')::int where id = t;
+  -- tournoi ouvert : le nombre de manches n'est connu qu'à la fin (close_tour) ; un jeu d'avant la 28.51 l'annonce encore
+  if (p->>'tour') ~ '^[0-9a-f]{8}-[0-9a-f-]{27}$' and (p->>'tour_n') ~ '^[1-9][0-9]?$' then
+    update public.tickets set tour = (p->>'tour')::uuid, tour_n = (p->>'tour_n')::int, tour_of = case when (p->>'tour_of') ~ '^[3-9]$' then (p->>'tour_of')::int end where id = t;
   end if;
   if uid is not null then
     perform public.ldm_close_open(uid, t);
@@ -663,6 +666,35 @@ begin
   return coalesce(mine, '{}'::jsonb) || jsonb_build_object('players', out);
 end $$;
 
+-- Tournoi terminé, à la demande de celui qui l'a ouvert : le nombre de manches est fixé, le classement refait ici, et le bonus donné une seule
+-- fois à chaque compte (mêmes plafonds qu'une partie). Rien de ce que dit le jeu n'est cru, à part l'identifiant du tournoi.
+create or replace function public.close_tour(p_tour uuid) returns jsonb language plpgsql security definer set search_path = public
+as $$
+declare uid uuid := auth.uid(); s public.league_settings; t public.tickets; x record; nb int; trn jsonb; v numeric; ver boolean; d numeric; so numeric; mine jsonb := '[]';
+begin
+  if uid is null then return jsonb_build_object('error', 'anon'); end if;
+  perform 1 from public.tickets where tour = p_tour and owner = uid for update;
+  select * into t from public.tickets where tour = p_tour and owner = uid and done_at is not null order by tour_n desc, done_at desc limit 1;
+  if t.id is null or t.started_at < now() - interval '4 hours' then return jsonb_build_object('error', 'unknown'); end if;
+  if exists (select 1 from public.tickets where tour = p_tour and tour_of is not null) then return jsonb_build_object('error', 'done'); end if;
+  nb := t.tour_n; if nb < 3 then return jsonb_build_object('error', 'short'); end if;
+  update public.tickets set tour_of = nb where tour = p_tour and owner = uid; t.tour_of := nb;
+  select * into s from public.league_settings where id = 1;
+  ver := t.online and (select count(*) from public.ticket_players where ticket = t.id and how in ('owner', 'join')) >= 2;
+  for x in select tp.* from public.ticket_players tp join public.profiles pr on pr.id = tp.user_id where tp.ticket = t.id and not pr.banned loop
+    trn := public.ldm_tour(t, x.slot, x.user_id, s, public.ldm_bar());
+    select coalesce(sum((e->>2)::numeric), 0) into v from jsonb_array_elements(trn) e;
+    select coalesce(sum(q.pts), 0), coalesce(sum(q.solo), 0) into d, so from public.points q where q.user_id = x.user_id and q.day = public.ldm_today();
+    v := greatest(0, least(v, s.daily_cap - d, case when ver then v else s.solo_cap - so end)); if v = 0 then continue; end if;
+    insert into public.points as q (user_id, day, mode, pts, solo) values (x.user_id, public.ldm_today(), t.mode, v, case when ver then 0 else v end)
+    on conflict (user_id, day, mode) do update set pts = q.pts + excluded.pts, solo = q.solo + excluded.solo;
+    update public.ticket_players set pts = coalesce(pts, 0) + v, solo = coalesce(solo, 0) + case when ver then 0 else v end, detail = coalesce(detail, '{}') || jsonb_build_object('tour', trn) where ticket = t.id and slot = x.slot;
+    if x.user_id = uid then mine := trn; end if;
+  end loop;
+  return jsonb_build_object('tour', mine);
+end $$;
+revoke execute on function public.close_tour(uuid) from public, anon; grant execute on function public.close_tour(uuid) to authenticated;
+
 -- En ligne, chez l'invité : il envoie le classement reçu de l'hôte (contrôle) et lit ses points quand l'hôte a fini
 create or replace function public.confirm_game(tk uuid, r jsonb) returns jsonb language plpgsql security definer set search_path = public
 as $$
@@ -773,7 +805,7 @@ create or replace function public.set_private(p_on boolean) returns boolean lang
 as $$ update public.profiles set private = coalesce(p_on, false) where id = auth.uid() returning private $$;
 -- mes dernières parties : quand, quel mode, ma place, mes points et leur détail
 create or replace function public.my_games(p_n int default 40) returns jsonb language sql stable security definer set search_path = public
-as $$ select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'at', q.done_at, 'mode', q.mode, 'map', q.map, 'sec', q.sec, 'n', q.humans + q.bots, 'bots', q.bots, 'online', q.online, 'tour', case when q.tour is null then null else q.tour_n || '/' || q.tour_of end,
+as $$ select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'at', q.done_at, 'mode', q.mode, 'map', q.map, 'sec', q.sec, 'n', q.humans + q.bots, 'bots', q.bots, 'online', q.online, 'tour', case when q.tour is null then null else q.tour_n || coalesce('/' || q.tour_of, '') end,
       'place', (select (e->>1)::int from jsonb_array_elements(coalesce(q.rows, '[]')) e where (e->>0)::int = q.slot limit 1), 'pts', coalesce(q.pts, 0), 'why', q.why, 'detail', q.detail,
       'with', (select coalesce(jsonb_agg(p.pseudo), '[]') from public.ticket_players o join public.profiles p on p.id = o.user_id where o.ticket = q.id and o.user_id <> auth.uid())) order by q.done_at desc), '[]')
   from (select t.*, tp.slot, tp.pts, tp.why, tp.detail from public.ticket_players tp join public.tickets t on t.id = tp.ticket where tp.user_id = auth.uid() and t.done_at is not null and t.rows is not null order by t.done_at desc limit least(100, greatest(1, p_n))) q $$;

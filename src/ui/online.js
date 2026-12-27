@@ -1,7 +1,7 @@
 import { $ } from '../core/util.js';
 import { ACC, initAccount, provisional } from '../account/account.js';
 import { BOT_LVL } from '../bots/bots.js';
-import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
+import { G, TOUR, setG, settings } from '../core/state.js';
 import { MAPS } from '../maps/index.js';
 import { MAX_PLAYERS, PLAYER_DEFS } from '../core/config.js';
 import { MODES } from '../modes/index.js';
@@ -17,11 +17,11 @@ import { danceNow, setStage } from './stage.js';
 import { deviceOf, hideTouch } from '../input/index.js';
 import { drawMini } from './minis.js';
 import { endGame, startGame, startLocalGame } from '../game/game.js';
+import { endTour, initNext, nextPick, show, showHooks, showPodium, tourCardHTML } from './screens.js';
 import { guestNewer, refusedFor } from './versions.js';
 import { initNews } from './news.js';
 import { initSheets, openSheet } from './sheet.js';
 import { initWatch, renderWatch, showWait } from './watch.js';
-import { isTour, progOf, progSig, roundsOf, tourMin } from '../game/program.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
@@ -29,8 +29,8 @@ import { qrModal } from './install.js';
 import { renderFriends, syncFriends } from '../account/friends.js';
 import { renderRecords } from '../account/records.js';
 import { sfx } from '../core/sfx.js';
-import { show, showHooks, showPodium, tourCardHTML } from './screens.js';
 import { testNetwork } from '../net/ice.js';
+import { tourOpen } from '../game/tournament.js';
 // Le salon : l'écran d'accueil de tout le monde, avec ou sans compte.
 // - La scène prend tout l'écran ; en bas à gauche, la partie en résumé (un clic ouvre tous les réglages, ou ceux du chef chez un ami).
 // - En bas au centre, les joueurs de cet écran : J1, puis ceux qu'on ajoute (un clic ouvre leur panneau),
@@ -168,12 +168,12 @@ export function renderOnline() {
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
   $('dkBots').hidden = client || !!(md.free && md.free()); $('dkBots').classList.toggle('none', !bots);
   $('botN').innerHTML = bots ? `🤖 ${+bots}<u> bot${bots > 1 ? 's' : ''}</u>` : '🤖<u> Bot</u>';
-  $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans, s);
+  $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
   drawParty(s, md, mapId, bots, lvl, client);
   // tournoi en cours : manche et points bien en vue ; on peut l'arrêter (podium)
-  const inTour = !!TOUR && TOUR.round > 0 && !TOUR.over && TOUR.round < TOUR.bestOf && s.format === 'tournament' && TOUR.sig === progSig(s) && humans + bots === TOUR.n;
+  const inTour = tourOpen(s, humans + bots) && TOUR.round > 0;
   $('tourCard').hidden = !inTour; $('scrOnline').classList.toggle('inTour', inTour);
-  if (inTour) $('tourCard').innerHTML = tourCardHTML() + (client ? '' : '<button class="link" data-stop>Arrêter le tournoi</button>');
+  if (inTour) $('tourCard').innerHTML = tourCardHTML() + (client ? '' : '<button class="link" data-stop>Terminer le tournoi</button>');
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
   $('onRoom').hidden = !NET.role; $('btnHost').hidden = !!NET.role;
   const chip = $('roomChip'), others = act.length - 1;
@@ -185,7 +185,7 @@ export function renderOnline() {
   $('btnHost').hidden = !!NET.role || !!NET.joining; $('btnJoin').hidden = !!NET.joining; $('btnJoinStop').hidden = !NET.joining; { const busy = !!NET.joining || /…$/.test(NET.status || ''); $('onStatus').classList.toggle('go', busy); $('onStatus').classList.toggle('ko', !busy && !NET.role); }
   $('btnLeave').hidden = !client;
   // le bouton principal : « Lancer la partie » sur cet écran, « Prêt ! » avec des amis
-  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, isTour(s) ? tourMin(s) : 1);
+  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, settings.format === 'tournament' ? 2 : 1);
   const go = $('btnReady');
   if (shared) { go.textContent = ready ? 'Pas prêt' : 'Prêt !'; go.classList.toggle('on', ready); go.disabled = !me || me.where === 'game'; }
   else { go.textContent = inTour ? `Jouer la manche ${TOUR.round + 1}` : settings.format === 'tournament' ? 'Lancer le tournoi' : 'Lancer la partie'; go.classList.remove('on'); go.disabled = tooMany || few; }
@@ -207,7 +207,7 @@ function drawParty(s, md, mapId, bots, lvl, client) {
   $('ptMode').textContent = md.name; $('ptEdit').textContent = client ? 'La partie du chef' : 'Modifier la partie';
   const t = md.time === 'neige' ? (s.snowT ? `course ${s.snowT / 60} min` : 'balade') : md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
   $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
-  $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? `tournoi en ${roundsOf(progOf(s))} manches` : ''].filter(Boolean).join(' · ');
+  $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
   drawMini($('ptCv'), md.id, mapId); renderRecords();
 }
 
@@ -232,7 +232,7 @@ async function openRoom(auto) {
 function launch() {
   if (sharedGame()) { const me = myEntry(); setReady(!(me && me.ready)); renderOnline(); return; }
   const n = localNames().length; fitSettings(n);
-  if (settings.players < (isTour(settings) ? tourMin(settings) : MODES[settings.mode].players.min)) return;
+  if (settings.players < MODES[settings.mode].players.min) return;
   saveSettings(); startGame();
 }
 
@@ -242,14 +242,14 @@ export function initOnline() {
   menuHooks.padJoin = padJoin;
   menuHooks.toLobby = () => { if (NET.watch) { showWait(); return; } backToLobby(); showLobby(); };
   let crowd = 1;   // un ami entre pendant que l'hôte regarde son code : on passe au salon, où l'on se dit prêt
-  NET.onChange = () => { renderWatch(); if (NET.watch) return; const n = NET.role === 'host' ? NET.lobby.length : 1; if (n > crowd && document.querySelector('#scrFriends.on') && !G) { toast(`<b>${esc(NET.lobby[n - 1].name || 'Ton ami')}</b> est entré dans ton salon`, [], 4000); show('scrOnline'); } crowd = n; if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) renderEndReady(); };
-  $('btnEndReady').onclick = toggleEndReady;
+  NET.onChange = () => { renderWatch(); if (NET.watch) return; const n = NET.role === 'host' ? NET.lobby.length : 1; if (n > crowd && document.querySelector('#scrFriends.on') && !G) { toast(`<b>${esc(NET.lobby[n - 1].name || 'Ton ami')}</b> est entré dans ton salon`, [], 4000); show('scrOnline'); } crowd = n; if (document.querySelector('#scrOnline.on, #scrFriends.on')) renderOnline(); if (document.querySelector('#scrEnd.on')) { renderEndReady(); nextPick(); } };
+  $('btnEndReady').onclick = toggleEndReady; initNext();
   initWatch();
   setNetHooks({
     watchWait: showWait, refusedFor, guestNewer,
     startLocal: () => startLocalGame(),
     endLocal: text => endGame(text, true),
-    toLobby: () => showLobby(),
+    toLobby: () => showLobby(), podium: () => showPodium(),
     toMenu: msg => { NET.status = msg; showLobby(); toast(esc(msg)); },
   });
   initSheets();
@@ -263,7 +263,7 @@ export function initOnline() {
   $('btnDance').hidden = !SEA.live;
   $('dkPl').addEventListener('click', e => { if (e.target.closest('#btnAddLocal, #btnLessLocal')) onLocalEvent(e); else if (e.target.closest('.dk') && !e.target.closest('#btnDance')) openSheet('shLoc'); });
   for (const [id, d] of [['botLess', -1], ['botMore', 1]]) $(id).onclick = () => { settings.bots = Math.max(0, (settings.bots || 0) + d); saveSettings(); menuHooks.changed(); };
-  $('tourCard').onclick = e => { if (e.target.closest('[data-stop]')) { if (NET.role) { setTOUR(null); menuHooks.changed(); } else showPodium(); } };
+  $('tourCard').onclick = e => { if (e.target.closest('[data-stop]')) endTour(); };
   $('tabs').onclick = e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go); };
   // la connexion coupe ou revient : on prévient, puis on rouvre le salon et les comptes tout seuls
   addEventListener('offline', () => { if (!G || G.net) offlineNote(); });

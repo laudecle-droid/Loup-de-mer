@@ -73,7 +73,7 @@
           <h2 id="lblTime">Durée</h2><div class="choices" id="chTime"><button data-v="60">1 min</button><button data-v="120" class="sel">2 min</button><button data-v="180">3 min</button><button data-v="240">4 min</button><button data-v="300">5 min</button></div>
           <h2 id="lblCarnet" hidden>Collection</h2><div class="choices" id="cnRow" hidden><button id="btnCarnet"></button></div>
           <h2>Format</h2><div class="choices" id="chFormat"><button data-v="single" class="sel">Partie</button><button data-v="tournament">Tournoi</button></div>
-          <h2 id="lblBest" hidden>Programme</h2><div class="prog" id="prog" hidden></div>
+          <p class="desc" id="tourTip" hidden>Tu choisis le mode au fur et à mesure : à la fin de chaque manche, on continue ou on change. Les points s’additionnent, et tu termines quand tu veux.</p>
           <div class="who" id="whoSum"></div>
           <p class="desc" id="modeDesc"></p>
         </section>
@@ -143,6 +143,7 @@
     <h2 class="head" id="podTitle">Podium</h2>
     <p class="sub2" id="podSub"></p>
     <div class="ranks small" id="podRanks"></div>
+    <ul class="ptd" id="podPts"></ul>
     <details class="tourMore" id="podMore" hidden></details>
     <div class="row"><button class="ghost" id="btnPodMenu">Menu</button><button class="big" id="btnPodAgain">Nouveau tournoi</button></div>
     </div>
@@ -162,6 +163,7 @@
     <div id="endBag" hidden></div>
     <div class="endFoot">
     <p class="endReady" id="endReady" hidden></p>
+    <div class="nextBox" id="nextBox" hidden></div>
     <div class="row"><button class="ghost" id="btnMenu">Menu</button><button class="ghost" id="btnEndReady" hidden>Prêt !</button><button class="big" id="btnAgain">Rejouer</button></div>
     <p class="hint" id="endHint">Entrée pour rejouer</p>
     </div>

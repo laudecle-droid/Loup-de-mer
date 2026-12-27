@@ -64,7 +64,7 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Au-delà de la limite de parties par heure, une partie rapporte 0 point mais compte quand même pour les défis.
   - Records du Dropper : table `records`, écrite par `finish_game` si le temps est possible et colle à l'horloge du serveur ; lue par `map_records`.
   - Puis × force moyenne des adversaires (compte 1, joueur sans compte 0,5, bot de 0,25 à 1) × nombre de joueurs (+ 10 % par joueur au-delà de 2).
-  - Tournoi (`ldm_tour`) : + 5 à ceux qui ont joué au moins la moitié des manches dont la dernière, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait le classement à partir des points de ligue de chaque manche enregistrée ; les bots n'y comptent que s'il y a un seul joueur.
+  - Tournoi (`close_tour`, appelé à « Terminer le tournoi », dès 3 manches ; calcul dans `ldm_tour`, modes mélangés, chacun avec son multiplicateur) : + 5 à ceux qui ont joué au moins la moitié des manches dont la dernière, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait le classement à partir des points de ligue de chaque manche enregistrée ; les bots n'y comptent que s'il y a un seul joueur.
   - Les chiffres envoyés par le jeu (`mode.stats`) sont bornés par la durée mesurée et le nombre d'adversaires.
   - Plafonds (vus de l'admin seulement) : 100 par partie, 2000 par jour, dont 800 en parties « non vérifiées » ; 20 parties comptées par heure ; une partie dure au moins 15 s.
 - **Anti-triche** : le jeu n'annonce plus ses points ni sa durée.

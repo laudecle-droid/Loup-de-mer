@@ -29,7 +29,7 @@ function snap(d) { if (!d || !cur || cur.n > 6e6) return; const s = JSON.stringi
 export function replayEnd(r) {
   const f = cur; cur = null; if (!f || NET.watch || settings.demo || !G || f.s.length < 40) return;
   const g = G, me = g.net ? NET.you : Math.max(0, g.players.findIndex(p => !p.bot)), row = rankOf(r).find(e => e[0] === me), id = g.map.id;
-  const info = { at: Date.now(), mode: settings.mode, map: id, sig: sign(id), n: g.players.length, bots: g.players.filter(p => p.bot).length, place: row ? row[1] : 0, sec: Math.round(g.elapsed), tour: TOUR ? `${TOUR.round}/${TOUR.bestOf}` : null };
+  const info = { at: Date.now(), mode: settings.mode, map: id, sig: sign(id), n: g.players.length, bots: g.players.filter(p => p.bot).length, place: row ? row[1] : 0, sec: Math.round(g.elapsed), tour: TOUR ? String(TOUR.round) : null };
   (async () => {
     if (!window.CompressionStream || !window.indexedDB) return; const tk = await Promise.resolve(g.tk).catch(() => null), body = await (await zip(`{"m":${f.m},"s":[${f.s.join()}]}`, true)).blob(); info.id = tk || 'l' + info.at;
     await tx(true, (i, o) => { i.put(info); o.put(body, info.id); }); const all = (await films()).sort((a, b) => b.at - a.at).slice(KEEP); if (all.length) await tx(true, (i, o) => { for (const x of all) { i.delete(x.id); o.delete(x.id); } });

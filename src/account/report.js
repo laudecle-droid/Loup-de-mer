@@ -2,6 +2,7 @@ import { ACC, checkSession } from './account.js';
 import { G, TOUR, settings } from '../core/state.js';
 import { NET } from '../net/session.js';
 import { SEATS } from './seats.js';
+import { TOUR_BONUS } from '../game/tournament.js';
 import { endSnow } from './snow.js';
 import { esc } from '../core/util.js';
 import { openAccount } from './ui.js';
@@ -43,13 +44,19 @@ export function reportStart() {
   g.tk = (async () => {
     const r = await ACC.sb.rpc('start_game', { p: { mode: settings.mode, map: g.map.id, online: net, slot: me,
       humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length, level: settings.botLevel,
-      ...(TOUR && TOUR.id ? { tour: TOUR.id, tour_n: TOUR.round + 1, tour_of: TOUR.bestOf } : {}) } });
+      ...(TOUR && TOUR.id ? { tour: TOUR.id, tour_n: TOUR.round + 1 } : {}) } });
     const id = r.error ? null : r.data;
     if (!id) return null;
     if (net && G === g) { NET.ticket = id; NET.link && NET.link.broadcast({ t: 'tk', id }); }
     if (!net) for (const [i, s] of Object.entries(SEATS)) if (g.players[i] && !g.players[i].bot) await ACC.sb.rpc('seat_game', { tk: id, slot: +i, seat: s.token });
     return id;
   })().catch(() => null);
+}
+// tournoi terminé : le serveur refait le classement et donne le bonus (une seule fois ; c'est l'hôte, ou cet écran, qui le demande)
+export async function closeTour(box) {
+  const T = TOUR; if (!T || !T.id || T.closed || T.round < TOUR_BONUS || NET.role === 'client' || !ACC.on || !ACC.user) return; T.closed = true;
+  await Promise.resolve(G && G.sent).catch(() => null);   // la dernière manche d'abord
+  try { const r = await ACC.sb.rpc('close_tour', { p_tour: T.id }); const l = r.data && r.data.tour; if (l && l.length && box) box.innerHTML = l.map(x => row(x, 't')).join(''); } catch (e) { /* hors ligne, ou base pas encore à jour : pas de bonus */ }
 }
 // le barème réglé par l'administrateur : il sert au total du tournoi et aux points affichés pendant la partie
 function loadBar(n = 0) { if (ACC.on && ACC.sb) ACC.sb.rpc('league_rules').then(r => { if (r.data && r.data.bar) { setBar(r.data.bar, r.data.mode_mult); ACC.oldBase = r.data.bar.pa_step === undefined; } }, () => {}); else if (n < 20) setTimeout(() => loadBar(n + 1), 1500); }
@@ -72,7 +79,7 @@ export function reportEnd(r, box) {
   let extra = {}; try { extra = EXTRA[settings.mode] ? EXTRA[settings.mode](r) : {}; } catch (e) { /* chiffres facultatifs */ }
   const rows = net && NET.lastRank ? NET.lastRank : rankOf(r);
   const info = { format: TOUR ? 'tournoi' : 'partie', seconds: Math.round(g.elapsed), extra, log: !client };
-  (async () => {
+  g.sent = (async () => {
     if (client) return clientResult(g, rows);
     const id = g.tk ? await g.tk : null;
     if (!id) {
@@ -116,9 +123,10 @@ const LINE = {
   dn_play: () => 'partie finie', dn_t: n => `${n} kg de neige`, dn_place: th,
   to_play: () => 'tournoi joué', to_win: n => `tournoi gagné en ${n} manches`,
 };
+const row = ([k, n, p], c = '') => `<li class="${+p < 0 ? 'mal' : c}"><span>${esc(LINE[k] ? LINE[k](+n) : k)}</span><b>${+p < 0 ? '−' : '+'}${f1(Math.abs(+p))}</b></li>`;
 export function detailHTML(d) {
   if (!d || !Array.isArray(d.lines)) return '';
-  const row = ([k, n, p], c = '') => `<li class="${+p < 0 ? 'mal' : c}"><span>${esc(LINE[k] ? LINE[k](+n) : k)}</span><b>${+p < 0 ? '−' : '+'}${f1(Math.abs(+p))}</b></li>`, k = [];
+  const k = [];
   if (d.lines.length) {
     if (+d.force !== 1) k.push(`<li class="k"><span>force des adversaires</span><b>× ${f2(+d.force)}</b></li>`);
     if (+d.nb !== 1) k.push(`<li class="k"><span>${d.n} joueurs</span><b>× ${f2(+d.nb)}</b></li>`);

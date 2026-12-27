@@ -115,7 +115,7 @@ export function drawHUD() {
   });
   if (TOUR) {   // tournoi : manche au centre, total de chacun sous son nom, sur fond sombre (sinon illisible devant les branches)
     const tag = (t, x, w, al, col) => { rr(ctx, x, 41, w, 19, 9.5); ctx.fillStyle = 'rgba(8,22,30,.62)'; ctx.fill(); ctx.textAlign = al; ctx.fillStyle = col; ctx.fillText(t, x + w / 2, 51); }, f1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
-    ctx.font = `800 12px ${FONT}`; { const t = `Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}/${TOUR.bestOf}`, w = ctx.measureText(t).width + 22; tag(t, VW / 2 - w / 2, w, 'center', '#ffe08a'); }
+    ctx.font = `800 12px ${FONT}`; { const t = `Tournoi · manche ${TOUR.round + (G.counted ? 0 : 1)}`, w = ctx.measureText(t).width + 22; tag(t, VW / 2 - w / 2, w, 'center', '#ffe08a'); }
     if (TOUR.round) chips.forEach((ch, i) => { const k = ch.p.id - 1, t = `${f1(TOUR.pts[k])} pts${TOUR.wins[k] ? ` · ${TOUR.wins[k]}★` : ''}`, w = ctx.measureText(t).width + 20; tag(t, chipX(i) + CW / 2 - w / 2, w, 'center', '#fff'); });
   }
   if (G.state === 'countdown') {

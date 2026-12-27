@@ -1,25 +1,26 @@
 import { $, esc, safeHue, safeNum } from '../core/util.js';
-import { G, TOUR, settings } from '../core/state.js';
+import { G, TOUR, setTOUR, settings } from '../core/state.js';
 import { MAPS } from '../maps/index.js';
-import { MODES, MODE_INFO } from '../modes/index.js';
-import { NET, backToLobby } from '../net/session.js';
+import { MODES, MODE_INFO, MODE_LIST } from '../modes/index.js';
+import { NET, backToLobby, hostTourEnd } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
 import { closeSheets } from './sheet.js';
 import { closeToast } from './toast.js';
+import { closeTour, reportEnd } from '../account/report.js';
 import { drawBag } from './carnet.js';
+import { fitTour, tourTakes } from '../game/tournament.js';
 import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
+import { menuHooks } from './menu.js';
 import { passCheck } from './season.js';
 import { playPodium } from './podium.js';
-import { quitToMenu, rankOf, startGame, tourDecided, tourOrder, tourRanked, tourRecord } from '../game/game.js';
-import { recordGame } from '../core/storage.js';
+import { quitToMenu, rankOf, startGame, tourOrder, tourRanked, tourRecord } from '../game/game.js';
+import { recordGame, saveSettings } from '../core/storage.js';
 import { refreshInstall, reloadIfIdle } from './install.js';
 import { renderEndReady, showLobby } from './online.js';
 import { renderWatch, watchToPlay } from './watch.js';
 import { replayEnd } from './replay.js';
-import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
-import { stepAt } from '../game/program.js';
 export let current = 'scrOnline';
 // nom d'un joueur du tournoi : son pseudo en ligne (ou celui de cet écran), sinon J1, J2…
 const tourCol = i => { const c = (TOUR.cols || [])[i]; return c ? { color: safeHue(c[0]), dark: safeHue(c[1]) } : { color: PLAYER_DEFS[i].color, dark: PLAYER_DEFS[i].dark }; };
@@ -33,39 +34,49 @@ function podiumList() {
 
 // tournoi en cours, au salon : manche, points de chacun
 export function tourCardHTML() {
-  const N = safeNum(TOUR.bestOf, 15), done = safeNum(TOUR.round), rk = tourRanked(), bots = tourOrder().filter(i => !rk.includes(i));
-  return `<div class="tcH"><b class="tcT">🏆 Tournoi</b><span class="tcM">Manche ${done + 1} sur ${N}${(TOUR.prog || []).length > 1 ? ` · ${esc(stepName(done))}` : ''}<i class="tcD">${Array.from({ length: N }, (_, k) => `<i class="${k < done ? 'ok' : k === done ? 'now' : ''}"></i>`).join('')}</i></span></div>
+  const done = safeNum(TOUR.round), rk = tourRanked(), bots = tourOrder().filter(i => !rk.includes(i));
+  return `<div class="tcH"><b class="tcT">🏆 Tournoi</b><span class="tcM">${done} manche${done > 1 ? 's' : ''} jouée${done > 1 ? 's' : ''} : ${esc((TOUR.log || []).slice(-4).map(q => (MODE_INFO[q.mode] || {}).name || '').join(', '))}</span></div>
     <div class="tcP">${rk.map((i, k) => `<span style="--c:${tourCol(i).color}"><em>${k + 1}</em><u>${esc(tourName(i))}</u><b>${f1(TOUR.pts[i])} pts</b></span>`).join('')}${bots.length ? `<small>Bots, hors classement : ${bots.map(i => f1(TOUR.pts[i])).join(' · ')}</small>` : ''}</div>`;
 }
 
-// le mode d'une manche du tournoi en cours
-export const stepName = round => { const P = TOUR.prog || [], q = P.length && P[stepAt(P, round)]; return q && MODE_INFO[q.mode] ? MODE_INFO[q.mode].name : ''; };
 // les noms viennent parfois d'autres joueurs (pseudo tapé en ligne) : toujours échappés
 // le détail du tournoi : une ligne par manche (mode, points de chacun ; ★ : gagnée)
-const tourTable = (ord, bots) => `<summary>Détail des manches</summary><div class="tdW"><table><thead><tr><th>Manche</th>${[...ord, ...bots].map(i => `<th style="--c:${tourCol(i).color}">${esc(tourName(i))}</th>`).join('')}</tr></thead><tbody>${(TOUR.log || []).slice(0, 9).map((q, k) => `<tr><th>${k + 1}. ${esc((MODE_INFO[q.mode] || {}).name || '')}</th>${[...ord, ...bots].map(i => `<td>${f1((q.pts || [])[i] || 0)}${(q.win || []).includes(i) ? ' ★' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const tourTable = (ord, bots) => `<summary>Détail des manches</summary><div class="tdW"><table><thead><tr><th>Manche</th>${[...ord, ...bots].map(i => `<th style="--c:${tourCol(i).color}">${esc(tourName(i))}</th>`).join('')}</tr></thead><tbody>${(TOUR.log || []).slice(0, 40).map((q, k) => `<tr><th>${k + 1}. ${esc((MODE_INFO[q.mode] || {}).name || '')}</th>${[...ord, ...bots].map(i => `<td>${f1((q.pts || [])[i] || 0)}${(q.win || []).includes(i) ? ' ★' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 export function showPodium() {
   const ord = tourRanked(), bots = tourOrder().filter(i => !ord.includes(i));
   const champ = ord[0], tie = ord.length > 1 && TOUR.pts[ord[0]] === TOUR.pts[ord[1]] && TOUR.wins[ord[0]] === TOUR.wins[ord[1]];
   $('podTitle').textContent = tie ? 'Égalité au sommet !' : `${tourName(champ)} remporte le tournoi !`;
   $('podTitle').style.color = tie ? '#fff' : '#ffd34d';
   const modes = [...new Set((TOUR.log || []).map(q => q.mode))].filter(k => MODE_INFO[k]);
-  $('podSub').textContent = `${modes.length ? modes.map(k => MODE_INFO[k].name).join(', ') : MODE_INFO[settings.mode].name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
+  $('podSub').textContent = `${modes.length ? modes.map(k => MODE_INFO[k].name).join(', ') : MODE_INFO[settings.mode].name} · ${safeNum(TOUR.round)} manche${TOUR.round > 1 ? 's' : ''}`;
   $('podRanks').innerHTML = [...ord, ...bots].map((i, k) => { const d = tourCol(i); return `<div class="rk${k < ord.length ? '' : ' off'}" style="--c:${d.color}"><b>${k < ord.length ? k + 1 : '🤖'}</b><span class="n">${esc(tourName(i))}</span><span class="t">${f1(TOUR.pts[i])} point${TOUR.pts[i] >= 2 ? 's' : ''} · ${safeNum(TOUR.wins[i])} victoire${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
-  $('podMore').innerHTML = tourTable(ord, bots); $('podMore').hidden = !(TOUR.log || []).length; $('podMore').open = false;
+  $('podMore').innerHTML = tourTable(ord, bots); $('podMore').hidden = !(TOUR.log || []).length; $('podMore').open = false; $('podPts').innerHTML = ''; closeTour($('podPts'));
   TOUR.over = true;
   $('scrPodium').classList.remove('done'); show('scrPodium');
   playPodium($('podCv'), podiumList(), true, () => $('scrPodium').classList.add('done'));   // le classement et les boutons arrivent après la cérémonie
 }
 
 const onlineEnd = () => !!(G && G.net);
+/* tournoi, entre deux manches : « On continue avec… ». Un mode touché devient le suivant ; ses carte et durée sont celles du salon */
+export function nextPick() {
+  const box = $('nextBox'), on = !!TOUR && !TOUR.over && TOUR.round > 0 && !NET.watch, chef = NET.role !== 'client' || !onlineEnd(), now = chef ? settings.mode : (NET.remoteSettings || settings).mode; box.hidden = !on; if (!on) return;
+  box.innerHTML = `<p>${chef ? 'On continue avec…' : `Ensuite : <b>${esc((MODE_INFO[now] || {}).name || '')}</b> (au choix du chef)`}</p>${chef ? `<div class="nxL">${MODE_LIST.filter(m => tourTakes(m.id, TOUR.n)).map(m => `<button data-next="${m.id}" class="${m.id === now ? 'sel' : ''}" aria-pressed="${m.id === now}">${esc(m.name)}</button>`).join('')}</div><button class="link" data-end>Terminer le tournoi</button>` : ''}`;
+  if (!onlineEnd()) $('btnAgain').textContent = `Jouer : ${MODE_INFO[now].name}`;
+}
+export function initNext() {
+  $('nextBox').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; if ('end' in b.dataset) { endTour(); return; }
+    settings.mode = b.dataset.next; fitTour(settings); saveSettings(); menuHooks.changed(); nextPick();
+  };
+}
+// fin du tournoi, quand on veut : le podium (chez tout le monde en ligne), puis le bonus de ligue
+export function endTour() { if (!TOUR || !TOUR.round) { setTOUR(null); menuHooks.changed(); return; } hostTourEnd(); showPodium(); }
 export function nextOrAgain() {
   if (onlineEnd()) {   // en ligne : tournoi fini → le podium ; sinon chacun revient au salon (puis « Prêt »)
-    if (TOUR && tourDecided()) { showPodium(); return; }
     if (NET.watch) { watchToPlay(); return; }
     backToLobby(); showLobby(); return;
   }
-  if (!TOUR) { startGame(); return; }
-  if (tourDecided()) showPodium(); else startGame();
+  startGame();
 }
 
 export function stopOrMenu() {
@@ -82,9 +93,7 @@ export function buildResults() {
   if (NET.watch) $('endPts').innerHTML = '👁 Tu regardais cette partie.'; else reportEnd(r, $('endPts'));   // compte : statistiques du site et points de ligue
   $('scrEnd').classList.toggle('podLay', !!TOUR || !r.flop); $('tourBox').hidden = !TOUR;
   if (TOUR) {
-    const done = tourDecided();
-    $('tourBox').textContent = `Résultat de la manche ${TOUR.round} sur ${TOUR.bestOf}${(TOUR.prog || []).length > 1 ? ` · ${MODE_INFO[settings.mode].name}` : ''}`;
-    $('btnAgain').textContent = done ? 'Voir le podium' : (TOUR.prog || []).length > 1 ? `Suite : ${stepName(TOUR.round)}` : 'Manche suivante'; $('btnMenu').textContent = '‹ Salon';
+    $('tourBox').textContent = `Tournoi · manche ${TOUR.round} · ${MODE_INFO[settings.mode].name}`; $('btnMenu').textContent = '‹ Salon';
     showHooks.scrEnd = () => { if (TOUR) playPodium($('endCv'), podiumList(), false, null, `Tournoi · classement après ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''}`); };
   } else {
     $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = '‹ Salon';
@@ -94,11 +103,11 @@ export function buildResults() {
   }
   $('btnMenu').hidden = false;
   if (onlineEnd()) {   // en ligne : « Prêt ! » pour la suite, ou retour au salon ; l'invité peut quitter le salon de son ami
-    $('btnAgain').textContent = TOUR && tourDecided() ? 'Voir le podium' : 'Retour au salon'; $('btnAgain').className = 'ghost';
+    $('btnAgain').textContent = 'Retour au salon'; $('btnAgain').className = 'ghost';
     $('btnMenu').textContent = 'Quitter le salon'; $('btnMenu').hidden = NET.role !== 'client';
   } else $('btnAgain').className = 'big';
-  if (NET.watch) { $('btnAgain').textContent = TOUR && tourDecided() ? 'Voir le podium' : 'Rejoindre pour jouer'; $('btnMenu').textContent = 'Arrêter de regarder'; $('btnMenu').hidden = false; }
-  renderEndReady(); if (!NET.watch) passCheck();
+  if (NET.watch) { $('btnAgain').textContent = 'Rejoindre pour jouer'; $('btnMenu').textContent = 'Arrêter de regarder'; $('btnMenu').hidden = false; }
+  renderEndReady(); nextPick(); if (!NET.watch) passCheck();
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
   $('ranks').hidden = !!r.group || !!r.bag && r.rows.length < 2; drawBag(r.bag && !NET.watch ? r.bag : null);   // fin de balade : ce qu'on a fait et trouvé

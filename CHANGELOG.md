@@ -1,10 +1,10 @@
 # Historique des versions
 
-## 28.51 — Des tournois à plusieurs modes
-- **Programme** : un tournoi enchaîne 3 à 9 manches, dans un ou plusieurs modes (deux Loup puis trois Drapeau, par exemple). Chaque ligne a sa carte, sa durée et son nombre de manches ; tous les modes y ont droit, la Déneigeuse en course (le Parcours se joue à deux).
-- **Continuité** : les points s'additionnent d'un mode à l'autre, avec l'équilibre entre les modes déjà utilisé par la ligue. Le salon annonce la prochaine manche.
-- **Podium** : « Détail des manches » montre les points de chacun, manche par manche.
-- Base : `ldm_tour` accepte plusieurs modes (`supabase/1-schema.sql`). Tant que ce n'est pas passé dans Supabase, un tournoi mélangé garde les points de ses manches mais ne donne pas son bonus.
+## 28.51 — Des tournois ouverts, d'un mode à l'autre
+- **Tournoi** : plus de nombre de manches à fixer. À la fin de chaque manche, « On continue avec… » : on touche un mode et on enchaîne. Les points s'additionnent d'un mode à l'autre (avec l'équilibre entre les modes de la ligue), et « Terminer le tournoi » mène au podium quand on veut. Tous les modes y ont droit : la Déneigeuse en course, le Parcours à deux.
+- **Podium** : « Détail des manches » montre les points de chacun, manche par manche. Le bonus de ligue tombe à ce moment-là, dès trois manches (`close_tour`).
+- **Zone** : les sauts sur la tête rapportent 2 points pour les 3 premiers, 1 pour les 3 suivants, puis 0,5 (au lieu de 3 à chaque fois). Le vainqueur gagne autant qu'au Loup.
+- À passer dans Supabase : `supabase/1-schema.sql`.
 
 ## 28.50 — Les bots ne restent plus sous toi, des sauts à la mesure d'un joueur
 - **Bots, au Château** : le haut à droite ne s'atteint que par le carré qui tourne, et ils ne le savaient pas : ils sautaient sur place en dessous. `tools/genwheel.py` calcule d'où l'on saute sur le carré (et sur l'étoile de la Neige) et où il mène ; ils s'en servent comme d'un chemin. Un joueur immobile là-haut est rejoint en 4 à 8 s, au lieu de jamais.
