@@ -9,7 +9,7 @@ import { SEA } from '../account/season.js';
 import { carnetBtn, initCarnet } from './carnet.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
 import { current, nextOrAgain, stopOrMenu } from './screens.js';
-import { desktopOnly, isTouchDevice } from '../input/touch.js';
+import { desktopOnly, isTouchDevice, showGuides } from '../input/touch.js';
 import { deviceOf } from '../input/index.js';
 import { drawDyn, drawRot } from '../render/world-draw.js';
 import { drawMini } from './minis.js';
@@ -207,6 +207,7 @@ export function initMenu() {
   const showMus = () => { $('musV').value = settings.music ?? 4; $('musVal').textContent = settings.music ?? 4; }; showMus();
   $('musV').addEventListener('input', e => { settings.music = +e.target.value; showMus(); setVol(); saveSettings(); });
   setupChoices('chPlain', v => { settings.plain = v === '1'; saveSettings(); }); selectBtn('chPlain', settings.plain ? '1' : '0');
+  setupChoices('chGuides', v => { settings.guides = v === '1'; showGuides(settings.guides); saveSettings(); }); selectBtn('chGuides', settings.guides ? '1' : '0'); showGuides(!!settings.guides);
   setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
   // boutons du menu alignés sur les réglages sauvegardés
@@ -217,7 +218,7 @@ export function initMenu() {
   initPicker();
   // Paramètres (en haut à droite) : sensibilité et touches de J2, prêtés à la fenêtre puis rangés
   $('btnCfg').onclick = () => {
-    const box = $('cfgBox'); showMus(); showVol(); $('cfgSea').hidden = !SEA.live;
+    const box = $('cfgBox'); showMus(); showVol(); $('cfgSea').hidden = !SEA.live; $('cfgGuides').hidden = desktopOnly();
     openModal('<h2>Paramètres</h2><div class="cfgSlot"></div><p class="cfgVer" id="cfgVer"></p><div class="row mActs"><button class="ghost" id="btnSugg">💡 Faire une suggestion</button><button class="big" data-close>OK</button></div>', b => {
       b.querySelector('.cfgSlot').appendChild(box);
       versionLine(b); b.querySelector('#btnSugg').onclick = openSuggest;   // idée, bug, carte… envoyée à l'administrateur

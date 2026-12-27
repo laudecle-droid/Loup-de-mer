@@ -17,7 +17,7 @@ const SAVED = {
   music: v => v >= 0 && v <= 10, musicOff: v => typeof v === 'boolean',
   lum: v => v >= 70 && v <= 140,   // luminosité du jeu, en %
   sfx: v => v >= 0 && v <= 10, fire: v => v >= 0 && v <= 10, plain: v => typeof v === 'boolean',   // volume des sons ; traînées, animaux et cadre masqués
-  touchInit: v => typeof v === 'boolean',
+  touchInit: v => typeof v === 'boolean', guides: v => typeof v === 'boolean',   // repères des zones tactiles, sur cet appareil seulement
 };
 let data = null, timer = 0;
 

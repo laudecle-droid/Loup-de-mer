@@ -54,8 +54,9 @@ export function initTouch() {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) th.addEventListener(t, () => { if (!th.classList.contains('hold')) return; actDown = false; th.classList.remove('hold'); void th.offsetWidth; th.classList.add('hit'); });
   th.addEventListener('contextmenu', e => e.preventDefault());
   el = document.createElement('div'); el.id = 'touchPad';
-  // rien n'est dessiné (choix de Clément) : les zones existent mais restent invisibles
-  document.body.appendChild(el);
+  // rien n'est dessiné (choix de Clément), sauf pour qui l'active dans Paramètres : deux petits T renversés, tout en bas, aux limites des zones
+  const Z = ZONES_TACTILES; el.innerHTML = [Z.coupure, (Z.gauche + Z.saut) / 2].map(x => `<i style="left:${x * 100}%"></i>`).join('');
+  document.body.appendChild(el); showGuides();
   // seulement pendant le jeu : à la pause, en fin de partie et dans les menus, le doigt fait défiler les listes
   const on = () => inGame && el.classList.contains('on');
   // doigts : écoutés sur tout le document, pour ne rien perdre quand un doigt glisse hors d'un bouton
@@ -86,6 +87,8 @@ export function initTouch() {
   addEventListener('blur', resetTouch);
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
 }
+let guides = false;   // les réglages sont lus avant que les zones existent
+export function showGuides(on = guides) { guides = on; if (el) el.classList.toggle('guides', !!on); }
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
 export function showTouchPad(on, auto = false) {
   autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn();

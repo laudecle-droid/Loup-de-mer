@@ -5,6 +5,8 @@
 - **Les Favelas** : tout le quartier descend d'une case (prise sur la plage) : depuis la plateforme la plus haute, on saute enfin entièrement (112 px au lieu de 32).
 - **Bots, au Loup** : celui qui n'a pas été loup depuis longtemps attire de plus en plus le loup. Et une proie immobile est crue immobile : le loup la croyait prête à courir dans le vide et sautait sans fin sous sa plateforme. Seul contre un joueur perché tout en haut : 5 s environ au lieu de 20. Mesure : `tools/bots/perche.mjs`.
 - **Épervier** : tout attraper en quelques secondes compte dans la ligue (« partie trop courte » avant). Et si tout le monde est pris dès la première manche, c'est l'épervier qui gagne.
+- **Au doigt** : Paramètres → « Repères au doigt » affiche deux petits T renversés tout en bas de l'écran, aux limites entre gauche, droite et saut. Masqués par défaut ; le choix ne vaut que pour cet appareil.
+- **Paramètres** : chaque titre est de nouveau en face de son réglage.
 - À passer dans Supabase : `supabase/1-schema.sql`.
 
 ## 28.51 — Des tournois ouverts, d'un mode à l'autre

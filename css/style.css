@@ -63,6 +63,8 @@ h2.head{font-size:2rem;font-weight:900;letter-spacing:1px;text-shadow:0 .25rem 0
 /* boutons tactiles (hors de la scène, taille fixe à l'écran) */
 #touchPad{position:fixed;inset:auto 0 0 0;height:0;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
 #touchPad.on{display:block}
+/* repères des zones (Paramètres, masqués par défaut) : un trait qui s'efface vers le haut, posé sur un trait plus court */
+#touchPad i{display:none;position:absolute;bottom:calc(var(--sb,0px) + 6px);width:64px;height:46px;margin-left:-32px;pointer-events:none;opacity:.75;filter:drop-shadow(0 0 1.5px rgba(0,20,30,1));background:linear-gradient(to top,#fff,transparent) center/2px 100% no-repeat,linear-gradient(to right,transparent,#fff 30%,#fff 70%,transparent) bottom/100% 2px no-repeat}#touchPad.guides i{display:block}
 *{-webkit-tap-highlight-color:transparent}
 body{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
@@ -721,3 +723,6 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 /* mise à jour : la barre, sur les menus seulement ; la version dans les Paramètres */
 #updBar{position:fixed;z-index:84;left:50%;top:calc(4.6rem + env(safe-area-inset-top,0px));translate:-50% 0;display:flex;align-items:center;gap:.8rem;width:max-content;max-width:94vw;padding:.45rem .5rem .45rem 1.1rem;border-radius:99rem;background:#0b2a33;border:2px solid #ffd97a;color:#fff;box-shadow:0 .4rem 1.4rem rgba(0,0,0,.45);animation:notifUp .4s ease}#updBar small{opacity:.75}#updBar button{flex:none}.ingame #updBar,body:has(> .toast) #updBar{display:none}@keyframes notifUp{from{opacity:0;transform:translateY(-14px)}}
 .cfgVer{display:flex;align-items:center;justify-content:center;gap:.7rem;flex-wrap:wrap;margin:.7rem 0 .2rem;font-size:.92rem}
+
+/* Paramètres : chaque titre face à son réglage, y compris ceux qui se masquent en bloc */
+#cfgGuides:not([hidden]){display:contents}#lumVal{font-size:.8em}
