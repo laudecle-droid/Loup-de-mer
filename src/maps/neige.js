@@ -51,7 +51,7 @@ export function mapNeige() {
     const xa = cx - half + 2 * half * i / N, xb = cx - half + 2 * half * (i + 1) / N, ka = 5 + ((xa - cx) / half) ** 2, kb = 5 + ((xb - cx) / half) ** 2;
     const sl = S(m, xa, ka, xb, kb, 'icecurve'); sl.ice = true; sl.chain = m.curve; m.curve.push(sl);
   }
-  P(m, 9.8, 11.2, 5, 'snow');                                      // marche entre la courbe et le bonhomme
+  P(m, 10.2, 11.2, 7, 'snow');                                     // marche vers le sommet : de la courbe comme du bois du haut (rien au-dessus du sapin, il garde toute sa force)
   // ---------- le bonhomme de neige (à droite) ----------
   pente(9.5, 1, 2);                                                // rampe depuis le lac
   P(m, 11, 14.75, 2, 'snow'); Wv(m, 14.75, 1.5, 2, 'snowwall', 'R');   // son socle, et le petit mur qui pend

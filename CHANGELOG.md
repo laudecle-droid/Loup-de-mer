@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.47 — La glisse revient au Drapeau, le sapin aussi
+- **La Neige, au Drapeau** : la courbe de glace glisse de nouveau (le porteur comme le poursuivant peuvent s'en servir).
+- **La Neige** : la marche posée en 28.46 entre la courbe et le bonhomme bloquait le saut du sapin et cachait un faux passage. Elle est partie ; une autre, plus haut, mène de la courbe et du bois du haut jusqu'au sommet. Points par zone, à 4 bots Avancé : 24, 23, 24 et 30 %.
+- **Bots** : ils savent monter sur le carré du Château et sur l'étoile de la Neige, s'y tenir avec le drapeau, et y rejoindre le porteur. Avant, ils y voyaient un vide et n'y allaient jamais.
+
 ## 28.46 — La Neige rééquilibrée au Drapeau
 - **La Neige** : les deux zones du haut prenaient 38 % des points, elles en prennent maintenant 47 % (80 parties entre bots Avancé, 4 joueurs : 23, 23, 24 et 29 %). Le toit du château est d'un seul tenant, avec une marche au-dessus ; une marche entre la courbe et le bonhomme ; une corniche en haut à droite ; et les deux plateformes sous la courbe sont un peu plus courtes. La courbe de glace et le drapeau n'ont pas bougé.
 - **Bots** : à l'Épervier, un chasseur pouvait rester plusieurs secondes à pousser un mur sous un joueur qui sautait juste au-dessus. Il renonce maintenant tout de suite et prend un vrai chemin (temps bloqué : de 3 % à moins de 1 %).
