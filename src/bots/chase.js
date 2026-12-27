@@ -52,7 +52,9 @@ export function escapeMove(p, foes, ok, worth) {
   const one = pl => {
     const r = dynSim(p, { xs: x, dA: 0, pl }, pl[1] || air ? w.vH : .35, (h, t) => { for (const o of F) { const [fx, fy] = spot(o, t, h.x); if (Math.abs(h.x - fx) < PW + 4 && Math.abs(h.y - fy) < PH + 4) return t; } return null; });
     if (r.hit !== undefined) return -10 + r.hit * 4; if (r.y > G.map.fallY) return -4;
-    const s = r.ground ? surfAt(g, r.x, r.y, false) : -1; if (s < 0) return -.5; if (ok && !ok(r.x, r.y)) return -3;
+    const s = r.ground ? surfAt(g, r.x, r.y, false) : -1, wheel = r.ground && G.rot && r.sup === G.rot; if (s < 0 && !wheel) return -.5; if (ok && !ok(r.x, r.y)) return -3;
+    // le carré du Château, l'étoile de la Neige : hors du graphe, mais on y tient très bien. L'autre doit venir au bord puis sauter dessus
+    if (wheel) { let m = 9; for (const o of F) { const [fx, fy] = spot(o, r.t, r.x); m = Math.min(m, Math.hypot(fx + PW / 2 - r.x, (fy + PH - r.y) * 1.6) / 240 + (o.f.ground && o.f.ground.rot ? 0 : w.vW)); } return Math.min(m, w.vC) + 4 * w.vO; }
     let m = 9; for (const o of F) { const [fx, fy] = spot(o, r.t, r.x), a = surfAt(g, fx + PW / 2, fy + PH, true); m = Math.min(m, a < 0 ? 1 : a === s ? Math.abs(fx + PW / 2 - r.x) / 240 : navPlan(g, a, fx + PW / 2, s, r.x, {}).cost); }
     return Math.min(m, w.vC) + Math.min(g.open[s], 6) * w.vO - (g.wet[s] ? .5 : 0) + (worth ? worth(s, r.x) : 0);
   };

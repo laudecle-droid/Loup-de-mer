@@ -527,6 +527,9 @@ export function botWalker(p, dt) {
     if (isDyn(mySup) && !isRide(mySup)) {   // sur un bloc qui tombe : on en descend tout de suite
       b.dir = (p.x + PW / 2 < mySup.x + mySup.w / 2) ? -1 : 1; b.why = 'offblock'; if (Math.random() < 0.05) botJump(p, null, [b.dir, 1, -1, 0]); return;
     }
+    if (goal.keepAway && L.w.vW && wheelHome(p, mySup)) {   // porteur du drapeau sur le carré, chez lui : il y tient l'équilibre (s'il est serré, lookEscape décide)
+      const hx = wheelHome(p, mySup); b.dir = Math.abs(hx - x) > 5 ? Math.sign(hx - x) : 0; b.why = 'roue'; return;
+    }
     if (isDyn(mySup)) {
       if (canSearch(p)) {
         const gs0 = goal.x !== undefined ? surfAt(g, goal.x, goal.y, true) : -1;
@@ -545,6 +548,19 @@ export function botWalker(p, dt) {
     const tx = goal.x !== undefined ? goal.x : G.map.W / 2; b.dir = Math.abs(tx - x) > 10 ? Math.sign(tx - x) : (b.dir || 1); b.why = 'nocur'; return;
   }
 
+  // porteur chez lui, près du carré, sans personne à portée immédiate : il monte dessus, c'est l'endroit le plus dur à atteindre
+  if (goal.keepAway && L.w.vW && G.rot && !(b.whT > G.elapsed) && Math.abs(G.rot.cx - x) < 3 * U && y > G.rot.cy - 2 * U && y < G.rot.cy + 1.6 * U && wheelHome(p, G.rot)) {
+    b.whT = G.elapsed + .35; const best = localSearch(p, 'onto', { sup: G.rot, tx: wheelHome(p, G.rot), ty: G.rot.cy - (G.rot.half || G.rot.rOut), g }); if (best && best.score > 500) { startLocal(p, best); return; }
+  }
+  // la proie est sur le carré ou l'étoile : d'abord l'endroit d'où l'on saute dessus
+  if (tq && isRide(tSup) && tSup === G.rot) {
+    const ride = rideFor(g, navPlan(g, cur, x, undefined, 0, opt).dist, { x: tq.x + PW / 2, y: tq.y + PH }, -1, tq.x + PW / 2, y);
+    if (ride && ride.o === tSup) {
+      const S = g.S[ride.s], tx = clamp(ride.x, S[1] + 14, S[3] - 14);
+      if (ride.s === cur) { b.dir = Math.abs(tx - x) > 8 ? Math.sign(tx - x) : 0; b.why = 'waitride'; return; }
+      const r = navPlan(g, cur, x, ride.s, tx, opt); if (r.edge) { followEdge(p, g, cur, ride.s, r.edge, x, dt); return; }
+    }
+  }
   if (L.w.vi && !b.det && goal.flee && fleeMove(p, g, gn, cur, x, dt)) return;
   let gs, gx;
   if (goal.flee || goal.keepAway) {
@@ -637,6 +653,12 @@ function fleeMove(p, g, gn, cur, x, dt) {
   }
   const o = b.vo; if (o.e) { const n = b.ban && b.ban.size; followEdge(p, g, cur, o.e[3], o.e, x, dt); if (b.ban && b.ban.size !== n) b.vo = null; } else { b.dir = o.k; b.why = 'flee'; }
   return true;
+}
+// où se tenir sur le carré (ou l'étoile) pour être chez soi avec le drapeau ? 0 : ce n'est pas chez lui
+function wheelHome(p, o) {
+  if (G.mode !== ModeDrapeau || o !== G.rot) return 0; const top = o.cy - (o.half || o.rOut);
+  for (const k of [0, -.35, .35]) if (scoresAt(p.zone, o.cx + (k * U || 0) - (k ? 0 : 12), top) && scoresAt(p.zone, o.cx + (k * U || 0) + (k ? 0 : 12), top)) return o.cx + k * U;
+  return 0;
 }
 function rideFor(g, dist, goal, gs, gx, y) {
   const list = (G.rot ? [G.rot] : []).concat((G.movers || []).filter(isRide)); if (!list.length || G.mode === ModeEpervier) return null;
