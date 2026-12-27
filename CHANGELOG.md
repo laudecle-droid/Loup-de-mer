@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.50 — Les bots ne restent plus sous toi, des sauts à la mesure d'un joueur
+- **Bots, au Château** : le haut à droite ne s'atteint que par le carré qui tourne, et ils ne le savaient pas : ils sautaient sur place en dessous. `tools/genwheel.py` calcule d'où l'on saute sur le carré (et sur l'étoile de la Neige) et où il mène ; ils s'en servent comme d'un chemin. Un joueur immobile là-haut est rejoint en 4 à 8 s, au lieu de jamais.
+- **Bots, partout** : quand le vrai chemin est long, ils le suivent au lieu de sauter à la verticale sous leur proie.
+- **Le Château** : les deux petites plateformes de la 28.48 gênaient (fente trop étroite, plafond au-dessus de la tête). À la place, le crochet et la longue plateforme de gauche sont un peu plus longs, avec un vrai passage d'une case entre les deux.
+- **La Neige** : retirées, les marches sous le couloir du canon et sous le sommet, où l'on se cognait. Le rebord de gauche fait un escalier vers le couloir, et la petite pente au-dessus de la courbe descend un peu plus : on y saute en sortant de la glace.
+- Deux tests de plus : `haut_test.py` (rejoindre un joueur immobile partout) et `sauts_test.py` (les sauts importants, sans précision).
+
 ## 28.49 — Balade entre amis : le total du groupe
 - **Déneigeuse** : à la fin d'une balade à plusieurs, seul le total de neige du groupe s'affiche, sans classement ni podium. La course garde les siens.
 

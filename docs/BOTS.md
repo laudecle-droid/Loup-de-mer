@@ -11,7 +11,7 @@ Toutes les `hT` secondes (Intermédiaire .7, Avancé .28, Impossible .08), le bo
 `hu` : poursuite (Loup, Drapeau, Épervier, Zone). `ev` : fuite (Loup, porteur du Drapeau, oiseaux de l'Épervier).
 Mesures du 25 décembre au soir, Impossible 28.22 contre Impossible 28.21 : Loup, prise en 13,8 s au lieu de 25,7 (90 poursuites, trois cartes) ; Drapeau, 14,4 et 14,9 s de port contre 9,0 et 6,6 ; coût moyen par image 0,6 à 1,1 ms.
 
-Le carré du Château et l'étoile de la Neige ne sont pas dans le graphe : `escapeMove` y donne quand même une valeur à l'atterrissage (`vW` : le temps qu'il faut à l'autre pour y sauter), le porteur y tient l'équilibre côté chez lui (`wheelHome`), et le poursuivant va d'abord à l'endroit d'où l'on saute (`rideFor`).
+Le carré du Château et l'étoile de la Neige sont un chemin à part (`wheel-data.js`, fait par `tools/genwheel.py`, à relancer après `gennav.py`) : `wheelRoute` compare ce chemin à celui du graphe, `takeWheel` va au point de départ et attend la bonne face. Pour la fuite, `escapeMove` y donne quand même une valeur à l'atterrissage (`vW` : le temps qu'il faut à l'autre pour y sauter), le porteur y tient l'équilibre côté chez lui (`wheelHome`), et le poursuivant va d'abord à l'endroit d'où l'on saute (`rideFor`).
 
 ## La table de fuite
 `tools/bots/tables.mjs` découpe la carte en cases, puis `fuite.c` calcule par récompense (itération de valeur) toutes les poursuites : le poursuivant gagne à attraper vite, la proie à durer, et chacun fait 40 % ou 2 % d'erreurs. Une minute de calcul. À relancer après une carte ou une physique modifiée. `vz` ajoute des erreurs d'appréciation (Avancé : 6 ; Impossible : 0).
