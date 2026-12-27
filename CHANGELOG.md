@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.53 — Un saut entier tout en haut de la Neige et du Château
+- **La Neige, Le Château** : depuis les plus hautes plateformes, on ne se cogne plus au plafond (112 px de saut au lieu de 72). La bande derrière les scores est ouverte (`sky`), aucune plateforme n'a bougé, et le décor s'y prolonge sans coupure de couleur.
+
 ## 28.52 — Favelas : des billes de verre et un ciel plus haut
 - **Les Favelas** : les perles deviennent des billes de verre à rubans verts, jaunes et bleus. Celle du grenier est à mi-hauteur entre le plancher et le toit, sans rien toucher (`h`, la hauteur d'une perle, se règle par carte).
 - **Les Favelas** : tout le quartier descend d'une case (prise sur la plage) : depuis la plateforme la plus haute, on saute enfin entièrement (112 px au lieu de 32).

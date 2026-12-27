@@ -16,7 +16,7 @@ import { slopeY } from '../engine/geometry.js';
    ========================================================= */
 const SLOPE = 1.5;   // unités horizontales par étage, pour toutes les pentes de la carte
 export function mapNeige() {
-  const m = newMap({ id: 'neige', name: 'La Neige', skin: 'elf', W: 16 * U, H: 9.45 * U, FLOOR: 9 * U, edge: '#000' });
+  const m = newMap({ id: 'neige', name: 'La Neige', skin: 'elf', W: 16 * U, H: 9.45 * U, FLOOR: 9 * U, sky: 44, edge: '#000' });   // sky : la bande derrière les scores est ouverte, pour un saut entier depuis les plus hautes plateformes
   const L = m.L;
   const pente = (x1, k1, k2) => S(m, x1, k1, x1 + Math.abs(k2 - k1) * SLOPE, k2, 'snow');   // pente à l'inclinaison commune
   const bois = (x1, k1, x2, k2) => S(m, x1, k1, x2, k2, 'snow');

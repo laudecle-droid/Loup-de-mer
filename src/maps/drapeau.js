@@ -8,7 +8,7 @@ import { oscMover, thwompMover } from '../engine/world.js';
    4. DRAPEAU (14 × 9,4 unités)
    ========================================================= */
 export function mapDrapeau() {
-  const m = newMap({ id: 'drapeau', name: 'Le Château', skin: 'knight', W: 14 * U, H: 9.4 * U, FLOOR: 9 * U, edge: '#000' });
+  const m = newMap({ id: 'drapeau', name: 'Le Château', skin: 'knight', W: 14 * U, H: 9.4 * U, FLOOR: 9 * U, sky: 44, edge: '#000' });   // sky : voir neige.js
   const L = m.L;
   P(m, 0, 14, 0, 'steel', { h: 0.4 * U });
   // ---------- en haut à gauche ----------

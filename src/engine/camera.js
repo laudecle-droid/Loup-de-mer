@@ -27,7 +27,7 @@ export function updateCamera(dt, snap) {
   }
   cam.z += (tz - cam.z) * (snap ? 1 : 1 - Math.exp(-dt * 3));
   // la bande du haut (HUD) peut déborder au-dessus de la carte
-  const top = -44 / cam.z;
+  const top = -Math.max(44 / cam.z, m.sky);
   const fit = (t, half, a, b) => 2 * half >= b - a ? (a + b) / 2 : clamp(t, a + half, b - half);
   const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
   tx = fit(tx, hw, 0, m.W); ty = fit(ty, hh, top, m.H);

@@ -61,14 +61,25 @@ function outsideBands(m, img, z, vx, vy) {
   ctx.restore();
 }
 
+// la bande ouverte au-dessus de la carte (m.sky) : le haut du décor s'y prolonge, sinon on verrait une coupure de couleur
+function skyBand(m, L, z, vx, vy, px) {
+  if (cam.y - vy / z >= 0) return;
+  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z)); ctx.beginPath(); ctx.rect(0, -m.sky, m.W, m.sky + .5); ctx.clip();
+  const far = m.W / 2 + (cam.x - m.W / 2) * px - cam.x, row = (cam.y - m.H / 2) * (1 - px);   // le fond lointain suit son propre décalage
+  ctx.drawImage(L.far, 0, Math.max(0, Math.round(-row * L.far.height / m.H)) + 1, L.far.width, 1, -far, -m.sky, m.W, m.sky + 1);
+  ctx.drawImage(L.back, 0, 1, L.back.width, 1, 0, -m.sky, m.W, m.sky + .5);
+  ctx.restore();
+}
+
 export function renderWorld(v) {
   const m = G.map, L = layersFor(m), z = cam.z, vx = VIEW ? VIEW.sx : VW / 2, vy = VIEW ? VIEW.sy : VH / 2;
   outsideBands(m, L.far, z, vx, vy);
   // tout est découpé aux limites de la carte
-  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z)); ctx.beginPath(); ctx.rect(0, 0, m.W, m.H); ctx.restore(); ctx.save(); ctx.clip();
+  ctx.save(); ctx.setTransform(RES * z, 0, 0, RES * z, RES * (vx - cam.x * z), RES * (vy - cam.y * z)); ctx.beginPath(); ctx.rect(0, -m.sky, m.W, m.H + m.sky); ctx.restore(); ctx.save(); ctx.clip();
   const px = m.parallax || 0.86;
   blit(L.far, m, m.W / 2 + (cam.x - m.W / 2) * px, m.H / 2 + (cam.y - m.H / 2) * px, z);
   blit(L.back, m, cam.x, cam.y, z);
+  if (m.sky) skyBand(m, L, z, vx, vy, px);
   m.dynBack(ctx);
   if (G.mode.drawBehind) G.mode.drawBehind(ctx);
   drawModeWorld(ctx);

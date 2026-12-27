@@ -6,7 +6,7 @@ import { poly, slopeY } from '../engine/geometry.js';
 import { texBlock, texClean, texDeck, texRockLedge, texSpar, texWoodSlope } from '../render/textures.js';
               // épaisseur d'un mur (trait vertical)
 export function newMap(o) {
-  const m = Object.assign({ solids: [], slopes: [], polys: [], movers: [], hazards: [], hide: [], orbPairs: [], spawns: [], bubbles: false }, o);
+  const m = Object.assign({ solids: [], slopes: [], polys: [], movers: [], hazards: [], hide: [], orbPairs: [], spawns: [], bubbles: false, sky: 0 }, o);
   m.L = k => m.FLOOR - k * U;
   m.X = u => u * U;
   return m;

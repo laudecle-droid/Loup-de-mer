@@ -33,15 +33,15 @@ export function zoneOf(x, y) {
 }
 
 export function zonePolys() {
-  const n = settings.players, W = G.map.W, H = G.map.H, F = G.map.FLOOR, Z = ZONES[n] || ZONES[2];
+  const n = settings.players, W = G.map.W, H = G.map.H, F = G.map.FLOOR, S = -G.map.sky, Z = ZONES[n] || ZONES[2];
   if (Z.top) {
     const y = Z.y * F, out = [];
     const row = (cuts, y0, y1) => { const xs = [0, ...cuts.map(c => c * W), W]; for (let i = 0; i + 1 < xs.length; i++) out.push([[xs[i], y0], [xs[i + 1], y0], [xs[i + 1], y1], [xs[i], y1]]); };
-    row(Z.top, 0, y); row(Z.bot, y, H); return out;
+    row(Z.top, S, y); row(Z.bot, y, H); return out;
   }
-  if (n !== 3) { const x = Z.x * W; return [[[0, 0], [x, 0], [x, H], [0, H]], [[x, 0], [W, 0], [W, H], [x, H]]]; }
+  if (n !== 3) { const x = Z.x * W; return [[[0, S], [x, S], [x, H], [0, H]], [[x, S], [W, S], [W, H], [x, H]]]; }
   const ax = Z.ax * W, ay = Z.ay * F;
-  return [[[0, 0], [ax, 0], [ax, ay], [0, F]], [[ax, 0], [W, 0], [W, F], [ax, ay]], [[0, F], [ax, ay], [W, F], [W, H], [0, H]]];
+  return [[[0, S], [ax, S], [ax, ay], [0, F]], [[ax, S], [W, S], [W, F], [ax, ay]], [[0, F], [ax, ay], [W, F], [W, H], [0, H]]];
 }
 
 export const ModeDrapeau = {

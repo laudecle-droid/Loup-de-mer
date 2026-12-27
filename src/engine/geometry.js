@@ -73,7 +73,7 @@ export function polyPen(verts, x, y) {
 }
 
 export function free(p, x, y) {
-  if (x < 0 || x + PW > G.map.W || y < 0) return false;
+  if (x < 0 || x + PW > G.map.W || y < -G.map.sky) return false;
   for (const s of G.solids) if (blocks(p, s) && hitR(x, y, s)) return false;
   for (const sl of G.map.slopes) if (slBlocks(sl, x, y)) return false;
   for (const w of G.map.polys) if (polyPen(w.verts, x, y)) return false;
@@ -137,7 +137,7 @@ export function moveY(p, dy) {
       if (!o || p.y + PH <= surfUnder(sl, cx) + 2) continue;
       p.y = prevTop >= o.hi - 0.5 ? o.hi : prevTop; p.vy = 0; p.bonks++;
     }
-    if (p.y < 0) { p.y = 0; p.vy = 0; }
+    if (p.y < -G.map.sky) { p.y = -G.map.sky; p.vy = 0; }
   } else {
     let land = null;
     for (const s of G.solids) {
