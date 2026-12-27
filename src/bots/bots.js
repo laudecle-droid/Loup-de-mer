@@ -428,11 +428,15 @@ export function botWalker(p, dt) {
   // Drapeau : il vient de le prendre. Le plan de poursuite ne vaut plus rien : tout de suite, il repense sa route vers chez lui
   if (G.mode === ModeDrapeau) { const h = G.flag.carrier === p; if (h && !b.flag) Object.assign(b, { state: 'walk', edge: null, goal: null, gs: undefined, runup: false, t: 0, hN: 0 }); b.flag = h; }
   if (G.map.nooks && leaveNook(p, b, dt)) return;
-  if (reflex(p, b, L)) return;
-  if (!tired() && (L.w.hu && lookChase(p, b, dt) || L.w.ev && lookEscape(p, b))) return;
+  const wall = G.elapsed < b.wallT;
+  if (!wall && reflex(p, b, L)) return;
+  if (!wall && !tired() && (L.w.hu && lookChase(p, b, dt) || L.w.ev && lookEscape(p, b))) return;
   // saut calculé par simulation (plateformes mobiles, saut sur la tête)
   if (b.state === 'lexec') {
     const r = scriptStep(b.sc, p, dt); b.why = 'local';
+    // il pousse un mur sans avancer (compté d'un plan à l'autre) : il laisse ces calculs un moment et reprend un vrai chemin
+    if (r.dir && p.onGround && Math.abs(p.x - b.scX) < 3) b.scT += dt; else if (p.onGround || Math.abs(p.x - b.scX) > 12) { b.scX = p.x; b.scT = 0; }
+    if (b.scT > .4) { r.done = true; b.scT = 0; b.lsT = b.wallT = G.elapsed + 1.2; }
     if (r.done) { b.state = 'walk'; b.t = Math.min(b.t, 0.04); b.dir = 0; }
     else { b.dir = r.dir; if (r.jump) p.bot.jump = true; return; }
   }
@@ -477,7 +481,7 @@ export function botWalker(p, dt) {
   if (G.mode === ModeEpervier && p.hawk && L.pounce && canSearch(p)) {
     const hawkN = G.players.filter(r => r.hawk).length;   // en meute, chacun bondit moins : sinon tout est fini à la deuxième manche
     const q = nearestOther(p, r => !r.hawk && !r.safe && r.leftPocket && r.immuneT <= 0.3);
-    if (q && Math.abs(q.x - p.x) < 2.6 * U && Math.abs(q.y - p.y) < 1.9 * U && Math.random() < L.pounce / hawkN) { const best = pounceSearch(p, q, false, L.w); if (best) { startLocal(p, best); b.why = 'pounce'; return; } }
+    if (q && !wall && Math.abs(q.x - p.x) < 2.6 * U && Math.abs(q.y - p.y) < 1.9 * U && Math.random() < L.pounce / hawkN) { const best = pounceSearch(p, q, false, L.w); if (best) { startLocal(p, best); b.why = 'pounce'; return; } }
   }
   // oiseau serré de près : il esquive
   if (G.mode === ModeEpervier && !p.hawk && !p.safe && p.leftPocket && canSearch(p)) {
