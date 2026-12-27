@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.48', t: 'Le Château s’équilibre', d: 'Deux nouvelles plateformes en haut à gauche du Château, pour repartir avec le drapeau. Et dans la Déneigeuse, choisis : la balade avec ses missions, ou la course, où seule la neige compte.', pic: ['drapeau', 'drapeau'] },
   { v: '28.47', t: 'Ça glisse au Drapeau', d: 'Sur la Neige, la courbe de glace glisse de nouveau, et de nouvelles marches donnent leur chance aux zones du haut. Et les bots savent maintenant grimper sur le carré du Château : méfie-toi.', pic: ['drapeau', 'neige'] },
   { v: '28.38', t: 'La fin de l’histoire', d: 'Retrouve les vingt objets de ton carnet, et il se passera quelque chose dans la cour… Et quand les neuf missions sont faites, la nuit se termine en feu d’artifice.', pic: ['deneige', 'cour'] },
   { v: '28.37', t: 'Le vent se lève', d: 'Dans la Déneigeuse, la tempête souffle pour de bon et le cerf-volant se promène avant de se prendre dans l’arbre. Ton carnet s’ouvre aussi depuis la pause. Et au doigt, les listes défilent de nouveau après une partie.', pic: ['deneige', 'cour'] },

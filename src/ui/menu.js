@@ -42,24 +42,24 @@ export function selectBtn(id, v) { $(id).querySelectorAll('button').forEach(x =>
 // humans : joueurs humains présents (sur cet écran et en ligne). Les bots complètent jusqu'au maximum du mode.
 export function paintCfg(s, lock, humans) {
   const md = MODES[s.mode] || MODE_LIST[0];
-  $('modeDesc').textContent = md.desc;
+  $('modeDesc').textContent = md.descOf ? md.descOf(s) : md.desc;
   $('sCfg').classList.toggle('locked', !!lock); $('cfgLock').hidden = !lock;
   selectBtn('chMode', md.id); selectBtn('chBots', s.bots || 0); selectBtn('chLevel', s.botLevel); selectBtn('chFormat', s.format || 'single'); selectBtn('chBest', s.bestOf || 3);
   const maxBots = botRoom(md, humans);
   $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > maxBots);
   $('chLevel').style.display = $('lblLevel').style.display = s.bots > 0 ? '' : 'none';
   // qui joue, en clair
-  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : md.free && md.free() ? ' · les bots jouent en 1, 2 ou 3 minutes' : ' · aucun bot');
+  $('whoSum').innerHTML = `${humans} joueur${humans > 1 ? 's' : ''}` + (s.bots ? ` + <b>${s.bots} bot${s.bots > 1 ? 's' : ''} ${(BOT_LVL[s.botLevel] || BOT_LVL.intermediaire).label.toLowerCase()}${s.bots > 1 ? 's' : ''}</b>` : md.free && md.free() ? ' · les bots jouent à la course' : ' · aucun bot');
   // durée de la partie, ou temps par manche, ou rien
   const kind = md.time || 'none';
   if ($('chTime').dataset.kind !== kind) {
     $('chTime').dataset.kind = kind;
     $('lblTime').textContent = kind === 'round' ? 'Temps / manche' : kind === 'neige' ? 'Façon' : 'Durée';
-    $('chTime').innerHTML = (kind === 'neige' ? [[0, 'Balade'], [60, '1 min'], [120, '2 min'], [180, '3 min']] : kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+    $('chTime').innerHTML = (kind === 'neige' ? [[0, 'Balade'], [60, 'Course 1 min'], [120, 'Course 2 min'], [180, 'Course 3 min']] : kind === 'round' ? [[30, '30 s'], [45, '45 s'], [60, '1 min']] : [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']]).map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
   }
   selectBtn('chTime', kind === 'neige' ? s.snowT || 0 : kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
-  carnetBtn(md.id === 'deneige');
+  carnetBtn(md.id === 'deneige' && !s.snowT);   // la collection se remplit en balade seulement
   $('chFormat').querySelector('[data-v=tournament]').disabled = !!md.calm;
   $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
   paintModes(shown = s); setPicker(s);

@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.48 — Balade et course bien séparées, Château rééquilibré
+- **Le Château** : deux petites plateformes en haut à gauche, la zone la plus faible (9 % des points, maintenant 22 % ; 120 parties entre bots Avancé). Le bas, le haut à droite et le carré tournant n'ont pas bougé.
+- **Course** (1, 2 ou 3 minutes, avec des bots ou des joueurs) : ramasser le plus de neige, et rien d'autre. Les grandes cartes de paliers (en kilos) s'y affichaient par erreur : elles ne viennent plus qu'en balade, comme les missions, les événements et les objets. Le compteur du haut n'additionne plus la neige de tout le monde.
+- **Textes** : le mode, ses règles et ses réglages disent « Balade » ou « Course » et n'expliquent que ce qui existe dans celle choisie.
+
 ## 28.47 — Défis du jour, et la glisse revient au Drapeau
 - **Défis du jour** : trois petits défis qui changent chaque nuit (10, 15 et 15 points de ligue), et un corail si les trois sont réussis. Dans le Pass, au-dessus de ceux de la semaine ; le salon les annonce et ils se remplissent en fin de partie. À passer dans Supabase : `supabase/4-defis.sql` (tant que ce n'est pas fait, ils ne s'affichent pas).
 - **La Neige, au Drapeau** : la courbe de glace glisse de nouveau (le porteur comme le poursuivant peuvent s'en servir).
