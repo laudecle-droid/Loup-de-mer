@@ -14,6 +14,10 @@ async def main():
         for n, a, course in (('course, 3 bots', [180, 3, 0], 1), ('course, seul, déjà 5 tonnes', [180, 0, 5000], 1), ('balade, seul', [0, 0, 0], 0)):
             r = await pg.evaluate(JS, a); ok = (not r['vu'] and 'mission</b>' not in r['regles'] and 'course' in r['desc']) if course else ('mission' in r['vu'] and 'mission' in r['regles'] and 'balade' in r['desc'])
             bad += not ok; print('OK   ' if ok else 'ÉCHEC', n, '·', r['kg'], 'kg · vu :', r['vu'] or 'rien', '· compteur :', repr(r['sub']), flush=True)
+        E = "([snowT]) => { const L = __ldm; Object.assign(L.settings, { localExtra: ['Ami'], mode: 'deneige', map: 'cour', players: 2, bots: 0, snowT, demo: false, seed: 5, format: 'single' }); L.startGame(); const G = L.G; G.cd = 0; G.players[0].kg = 40; G.players[1].kg = 60; L.step(1 / 120); L.endGame('Fin'); }"
+        for snowT, but in ((0, 'le total du groupe, sans classement'), (60, 'le classement')):
+            await pg.evaluate(E, [snowT]); await pg.wait_for_timeout(2500); await pg.screenshot(path=f'/tmp/ldm-fin-{snowT}.png'); t, s, k = await pg.inner_text('#winner'), await pg.inner_text('#endSub'), await pg.is_visible('#ranks')
+            ok = (t == 'Belle balade !' and '100 kg de neige à vous deux' in s and not k) if not snowT else ('a le plus pelleté' in t and k); bad += not ok; print('OK   ' if ok else 'ÉCHEC', 'fin :', but, '·', t, '·', s)
         bad += bool(pg.errors); print(pg.errors[:3])
     sys.exit(bool(bad))
 asyncio.run(main())

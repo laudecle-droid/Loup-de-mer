@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.49 — Balade entre amis : le total du groupe
+- **Déneigeuse** : à la fin d'une balade à plusieurs, seul le total de neige du groupe s'affiche, sans classement ni podium. La course garde les siens.
+
 ## 28.48 — Balade et course bien séparées, Château rééquilibré
 - **Le Château** : deux petites plateformes en haut à gauche, la zone la plus faible (9 % des points, maintenant 22 % ; 120 parties entre bots Avancé). Le bas, le haut à droite et le carré tournant n'ont pas bougé.
 - **Course** (1, 2 ou 3 minutes, avec des bots ou des joueurs) : ramasser le plus de neige, et rien d'autre. Les grandes cartes de paliers (en kilos) s'y affichaient par erreur : elles ne viennent plus qu'en balade, comme les missions, les événements et les objets. Le compteur du haut n'additionne plus la neige de tout le monde.

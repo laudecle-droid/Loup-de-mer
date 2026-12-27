@@ -94,7 +94,7 @@ export function buildResults() {
   renderEndReady(); if (!NET.watch) passCheck();
   $('winner').textContent = r.title; $('winner').style.color = r.color;
   $('endSub').textContent = r.sub || '';
-  $('ranks').hidden = !!r.bag && r.rows.length < 2; drawBag(r.bag && !NET.watch ? r.bag : null);   // fin de balade : ce qu'on a fait et trouvé
+  $('ranks').hidden = !!r.group || !!r.bag && r.rows.length < 2; drawBag(r.bag && !NET.watch ? r.bag : null);   // fin de balade : ce qu'on a fait et trouvé
   $('ranks').classList.toggle('many', r.rows.length > 4);
   const place = rankOf(r).map(e => e[1]);   // à égalité, même place
   $('ranks').innerHTML = r.rows.map((o, i) => `<div class="rk" style="--c:${safeHue(o.p.color)}"><b>${place[i]}</b><span class="n">${esc(o.p.name)}</span>${o.tag ? `<span class="tag">${esc(o.tag)}</span>` : ''}<span class="t">${esc(o.txt)}</span>${TOUR && TOUR.last ? `<span class="plus">+${f1(TOUR.last[G.players.indexOf(o.p)])}</span>` : ''}</div>`).join('');

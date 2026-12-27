@@ -74,8 +74,10 @@ export const ModeDeneige = {
     if (settings.snowT) { sub = `En ${['', 'une minute', 'deux minutes', 'trois minutes'][settings.snowT / 60]}`; if (one) { if (G.recOld === undefined) G.recOld = snowBest(settings.snowT, k(arr[0])); sub = k(arr[0]) > G.recOld ? (G.recOld ? `Nouveau record ! L’ancien : ${kgTxt(G.recOld)}` : 'Ton premier record !') : `Ton record : ${kgTxt(G.recOld)}`; } }
     else if (alone()) keepYard();
     if (tot > 0 && !sub.includes('en tout')) sub = sub.replace(' La neige, elle, continue de tomber…', '').replace(/\.$/, '') + ` · ${kgTxt(tot)} en tout`;
+    const group = !settings.snowT && !one;   // balade à plusieurs : on a pelleté ensemble, seul le total compte (choix de Clément)
+    if (group) sub = `${kgTxt(all())} de neige à vous ${['', '', 'deux', 'trois', 'quatre', 'cinq', 'six'][arr.length]} · ${miss}${fmtFloor(G.elapsed)} de pelle`;
     const own = G.players.filter((p, i) => mine(i) && !p.bot), bag = settings.snowT || !own.length ? null : { kg: Math.max(0, own.reduce((a, p) => a + p.kg, 0) - (G.base || 0)), done: G.w.done, finds: own.flatMap(p => p.finds || []) };
-    return { bag, winners: win, title: !settings.snowT ? 'Belle balade !' : one ? `${kgTxt(now)} de neige !` : `${arr[0].name} a le plus pelleté !`, color: arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg), tag: p.found ? `${p.found} objet${p.found > 1 ? 's' : ''}` : '' })) };
+    return { bag, group, flop: group, winners: group ? G.players.slice() : win, title: !settings.snowT ? 'Belle balade !' : one ? `${kgTxt(now)} de neige !` : `${arr[0].name} a le plus pelleté !`, color: group ? '#8fe3ff' : arr[0].color, sub, rows: arr.map(p => ({ p, k: k(p), txt: kgTxt(one ? now : p.kg), tag: p.found ? `${p.found} objet${p.found > 1 ? 's' : ''}` : '' })) };
   },
   drawBehind(c) { drawFete(c); drawYeti(c); drawPlow(c); drawSleigh(c); },
   drawWorld(c) { drawLife(c); drawSnow(c, false); drawTracks(c); drawHidden(c); drawMen(c); drawStars(c); },
