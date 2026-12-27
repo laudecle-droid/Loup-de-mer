@@ -7,6 +7,7 @@ import { drawBreakIce, drawXmasTree } from '../maps/neige.js';
 import { drawCloudGate, drawCloudPush, drawCloudStep } from '../maps/nuages.js';
 import { drawPlayerAt } from './skins.js';
 import { hexRgb, lerp, rr } from '../core/util.js';
+import { orbY } from '../engine/orbs.js';
 import { poly, rotVerts } from '../engine/geometry.js';
 import { texClean } from './textures.js';
 /* =========================================================
@@ -195,7 +196,15 @@ const ORB = { hi: '#ffffff', mid: '#e4f7f1', lo: '#8fc3bd', line: 'rgba(24,66,68
 function orbCore(c, o, x, y, R) {
   const h = a => `rgba(${o.halo},${a})`, a = T * .9; c.lineCap = 'round'; c.lineJoin = 'round';
   if (o.deco === 'flocon') { c.strokeStyle = 'rgba(178,255,226,.55)'; c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 10; i++) c.lineTo(x - R + i * R / 5, y + R * .35 + Math.sin(i * .8 + T * 1.6) * 4); c.stroke(); c.save(); c.translate(x, y); c.rotate(a * .5); c.strokeStyle = '#fff'; c.lineWidth = 1.7; c.beginPath(); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.moveTo(0, 0); c.lineTo(0, -R * .66); c.moveTo(-2.6, -R * .56); c.lineTo(0, -R * .36); c.lineTo(2.6, -R * .56); } c.stroke(); c.restore(); }
-  else if (o.deco === 'azulejo') { c.save(); c.translate(x, y); c.rotate(a * .35); c.fillStyle = 'rgba(255,255,255,.92)'; for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-5, -R * .4, 0, -R * .74); c.quadraticCurveTo(5, -R * .4, 0, 0); c.fill(); c.beginPath(); c.arc(R * .52, -R * .52, 1.7, 0, 7); c.fill(); } c.fillStyle = '#ffc94a'; c.beginPath(); c.arc(0, 0, 3, 0, 7); c.fill(); c.restore(); }
+  else if (o.deco === 'bille') {   // trois rubans torsadés qui tournent dans le verre ; ceux de derrière d'abord, plus pâles
+    const al = c.globalAlpha; c.save(); c.translate(x, y); c.rotate(.5);
+    const N = 12, pt = (f, k) => [Math.sin(f + k / N * 2) * Math.sin(Math.PI * (.06 + .88 * k / N)) * R * .84, (k / N - .5) * R * 1.75];
+    for (const dos of [true, false]) o.rubans.forEach((col, i) => {
+      const f = a * .8 + i * Math.PI * 2 / 3; c.fillStyle = col; c.globalAlpha = al * (dos ? .3 : 1);
+      for (let k = 0; k < N; k++) { if ((Math.cos(f + .45 + (k + .5) / N * 2) < 0) !== dos) continue; const p = [pt(f, k), pt(f + .9, k), pt(f + .9, k + 1.15), pt(f, k + 1.15)]; c.beginPath(); for (const q of p) c.lineTo(q[0], q[1]); c.fill(); }
+    });
+    c.restore();
+  }
   else if (o.deco === 'ambre') { c.save(); c.translate(x + 1, y + 1); c.rotate(-.6 + Math.sin(T) * .12); c.fillStyle = 'rgba(112,46,8,.72)'; c.beginPath(); c.moveTo(0, -R * .62); c.quadraticCurveTo(R * .5, 0, 0, R * .62); c.quadraticCurveTo(-R * .5, 0, 0, -R * .62); c.fill(); c.strokeStyle = 'rgba(255,214,120,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -R * .5); c.lineTo(0, R * .8); c.stroke(); c.restore(); c.fillStyle = h(.9); for (const [q, w] of [[.5, 1.4], [2.6, 1], [4.4, 1.2]]) { c.beginPath(); c.arc(x + Math.cos(q + a * .3) * R * .68, y + Math.sin(q + a * .3) * R * .68, w, 0, 7); c.fill(); } }
   else if (o.deco === 'plasma') { c.strokeStyle = 'rgba(255,235,255,.95)'; c.lineWidth = 1.5; const s = Math.floor(T * 9); for (let i = 0; i < 4; i++) { const an = i * 1.57 + s * .7, z = k => Math.sin(s * 12.9 + i * 7 + k * 31) * 3.4; c.beginPath(); c.moveTo(x, y); for (let k = 1; k < 4; k++) c.lineTo(x + Math.cos(an) * R * k / 3 + z(k), y + Math.sin(an) * R * k / 3 + z(k + 5)); c.stroke(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 2.8, 0, 7); c.fill(); }
   else if (o.deco === 'nacre') { for (const [q, col] of [[0, 'rgba(255,170,190,.5)'], [2.1, 'rgba(150,240,225,.5)'], [4.2, 'rgba(255,255,235,.6)']]) { c.strokeStyle = col; c.lineWidth = 3.4; c.beginPath(); c.arc(x + Math.cos(a * .5 + q) * 4, y + Math.sin(a * .5 + q) * 4, R * .62, a * .5 + q, a * .5 + q + 1.5); c.stroke(); } }
@@ -203,7 +212,7 @@ function orbCore(c, o, x, y, R) {
 }
 export function drawPearl(c, pt, k, style) {
   if (k <= 0) return;
-  const o = (G && G.map && G.map.orb) || ORB, x = pt.x, y = pt.y - 26 + Math.sin(T * 1.8 + pt.x) * 1.6, R = PORTAL_R, br = 1 + Math.sin(T * 2.4 + pt.x) * .06;
+  const o = (G && G.map && G.map.orb) || ORB, x = pt.x, y = orbY(pt) + Math.sin(T * 1.8 + pt.x) * 1.6, R = PORTAL_R, br = 1 + Math.sin(T * 2.4 + pt.x) * .06;
   c.save(); c.globalAlpha = k;
   const gl = c.createRadialGradient(x, y, R * .8, x, y, R * 2 * br); gl.addColorStop(0, `rgba(${o.halo},.5)`); gl.addColorStop(.5, `rgba(${o.halo},.18)`); gl.addColorStop(1, `rgba(${o.halo},0)`);
   c.fillStyle = gl; c.beginPath(); c.arc(x, y, R * 2 * br, 0, Math.PI * 2); c.fill();
@@ -218,7 +227,7 @@ export function drawPearl(c, pt, k, style) {
 }
 
 export function travelPath(tr) {
-  const a = { x: tr.from.x, y: tr.from.y - 26 }, b = { x: tr.to.x, y: tr.to.y - 26 };
+  const a = { x: tr.from.x, y: orbY(tr.from) }, b = { x: tr.to.x, y: orbY(tr.to) };
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   const cp = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 90 - d * 0.18 };
   return u => ({ x: (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * cp.x + u * u * b.x, y: (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * cp.y + u * u * b.y });

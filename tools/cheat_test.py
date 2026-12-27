@@ -73,6 +73,11 @@ tk = start(A, online=True, humans=2, bots=0, mode='loup'); rpc('join_game', {'tk
 r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1, 40, 0, 100], [1, 2, 0, 1, 1, 2300]]}}, A)
 w, _ = rpc('confirm_game', {'tk': tk, 'r': [[0, 1, 1, 2, 0, 100], [1, 2, 0, 1, 1, 2300]]}, B)
 ok(r['pts'] > 0 and w['why'] == 'dispute', 'hôte qui gonfle ses touches : partie annulée')
+# Épervier éclair : tout le monde attrapé en quelques secondes, la partie compte ; à peine ouverte, non
+for t, pts in ((6, True), (2, False)):
+    F.run("update public.tickets set started_at = started_at - interval '20 seconds';"); tk = start(A, mode='epervier', map='nuages'); age(tk, t)
+    r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': [[0, 1, 1, 3, 1, 1], [1, 2, 0, 0, 0, 0], [2, 3, 0, 0, 0, 0], [3, 4, 0, 0, 0, 0]], 'seconds': t}}, A)
+    ok((float(r['pts']) > 0) == pts and (pts or r['why'] == 'short'), f"Épervier : trois prises en {t} s = {r['pts']} ({r['why']})")
 # barème de Clément, mode par mode (ldm_score) : [[clé, nombre, points]…]
 def sc(mode, rows, slot, n=None, sec=120):
     q = f"with r as (select public.ldm_rows({F.q(json.dumps(rows))}::jsonb) j) select coalesce(sum((e->>2)::numeric), 0) from r, jsonb_array_elements(public.ldm_score({F.q(mode)}, j, (select x from jsonb_array_elements(j) x where (x->>0)::int = {slot}), {n or len(rows)}, {sec}, public.ldm_bar())) e"

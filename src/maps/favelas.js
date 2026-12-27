@@ -6,7 +6,7 @@ import { lerp, mulberry32, rr } from '../core/util.js';
    2. LES FAVELAS (12 × 6,6 unités ; au-dessus de l'épave, reliées par la plage)
    ========================================================= */
 export function mapFavelas() {
-  const m = newMap({ id: 'favelas', name: 'Les Favelas', skin: 'kid', W: 12 * U, H: 7.6 * U, FLOOR: 5.6 * U, edge: '#000' });
+  const m = newMap({ id: 'favelas', name: 'Les Favelas', skin: 'kid', W: 12 * U, H: 7.6 * U, FLOOR: 6.5 * U, edge: '#000' });   // assez de ciel pour un saut entier depuis la plateforme la plus haute (étage 5)
   const L = m.L;
   P(m, 0, 12, 0, 'ground', { h: 2 * U, noPaint: true });
   // maison de gauche : étage + toit en pente qui redescend jusqu'au bout du plancher (grenier)
@@ -30,7 +30,7 @@ export function mapFavelas() {
   P(m, 9.5, 12, 2, 'slab');
   m.hide.push({ x1: 3.75 * U, x2: 4.85 * U, y: L(0), type: 'cactus' }, { x1: 2.52 * U, x2: 3.22 * U, y: L(2), type: 'laundry' }, { x1: 0.8 * U, x2: 1.3 * U, y: L(1), type: 'plant' }, { x1: 10.1 * U, x2: 10.6 * U, y: L(1), type: 'plant' });
   m.nooks = [{ x1: .75 * U, y1: L(2), x2: 3.25 * U, y2: L(1), out: -1 }];   // le grenier : cul-de-sac sous le toit, sortie à gauche (les bots n'y traînent pas)
-  m.orbPairs.push({ a: { x: 1.75 * U, y: L(1) }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });
+  m.orbPairs.push({ a: { x: 1.58 * U, y: L(1), h: 23 }, b: { x: 7.62 * U, y: L(2) }, style: 'ring' });   // grenier : à mi-hauteur entre le plancher et le toit, sans toucher la plante
   m.spawns = [{ x: 0.4 * U, y: L(0) }, { x: 11.6 * U, y: L(0) }, { x: 6.3 * U, y: L(1) }, { x: 9.5 * U, y: L(1) }, { x: 0.75 * U, y: L(3) }, { x: 7 * U, y: L(4) }];
   m.paintFar = g => farFavelas(g, m);
   m.paintBack = g => {
@@ -68,15 +68,15 @@ export function mapFavelas() {
     // plage puis mer sous la route (limite physique : la route)
     const sg = g.createLinearGradient(0, L(0), 0, m.H); sg.addColorStop(0, '#d9c28e'); sg.addColorStop(1, '#ecdcae');
     g.fillStyle = sg; g.fillRect(0, L(0), m.W, m.H - L(0));
-    for (let i = 0; i < 140; i++) { g.fillStyle = 'rgba(150,120,80,.35)'; g.fillRect(rnd() * m.W, L(0) + 20 + rnd() * 1.1 * U, 2, 2); }
-    const sea = L(-1.45);
+    for (let i = 0; i < 140; i++) { g.fillStyle = 'rgba(150,120,80,.35)'; g.fillRect(rnd() * m.W, L(0) + 20 + rnd() * .5 * U, 2, 2); }
+    const sea = L(-.74);
     g.fillStyle = '#3f9fc6'; g.beginPath(); g.moveTo(0, m.H); g.lineTo(0, sea); for (let x = 0; x <= m.W; x += 20) g.lineTo(x, sea + Math.sin(x * 0.02) * 7); g.lineTo(m.W, m.H); g.closePath(); g.fill();
-    g.fillStyle = '#2f86ad'; g.fillRect(0, sea + 30, m.W, m.H);
+    g.fillStyle = '#2f86ad'; g.fillRect(0, sea + 22, m.W, m.H);
     g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2.5; g.beginPath(); for (let x = 0; x <= m.W; x += 20) { const y = sea + Math.sin(x * 0.02) * 7; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
     // la rivière qui traverse la plage, de la mer jusqu'à la route
-    g.fillStyle = '#bfa676'; g.beginPath(); g.moveTo(8.05 * U, L(0) + 14); g.bezierCurveTo(8.0 * U, L(-0.6), 7.6 * U, L(-1.1), 7.3 * U, sea + 4); g.lineTo(9.85 * U, sea + 4); g.bezierCurveTo(9.4 * U, L(-1.0), 9.0 * U, L(-0.5), 9.05 * U, L(0) + 14); g.closePath(); g.fill();
+    g.fillStyle = '#bfa676'; g.beginPath(); g.moveTo(8.05 * U, L(0) + 14); g.bezierCurveTo(8.0 * U, L(-.3), 7.6 * U, L(-.56), 7.3 * U, sea + 4); g.lineTo(9.85 * U, sea + 4); g.bezierCurveTo(9.4 * U, L(-.5), 9.0 * U, L(-.26), 9.05 * U, L(0) + 14); g.closePath(); g.fill();
     const rg2 = g.createLinearGradient(0, L(0), 0, sea); rg2.addColorStop(0, '#5aa7cc'); rg2.addColorStop(1, '#3f9fc6');
-    g.fillStyle = rg2; g.beginPath(); g.moveTo(8.18 * U, L(0) + 14); g.bezierCurveTo(8.12 * U, L(-0.6), 7.75 * U, L(-1.1), 7.45 * U, sea + 6); g.lineTo(9.7 * U, sea + 6); g.bezierCurveTo(9.28 * U, L(-1.0), 8.9 * U, L(-0.5), 8.92 * U, L(0) + 14); g.closePath(); g.fill();
+    g.fillStyle = rg2; g.beginPath(); g.moveTo(8.18 * U, L(0) + 14); g.bezierCurveTo(8.12 * U, L(-.3), 7.75 * U, L(-.56), 7.45 * U, sea + 6); g.lineTo(9.7 * U, sea + 6); g.bezierCurveTo(9.28 * U, L(-.5), 8.9 * U, L(-.26), 8.92 * U, L(0) + 14); g.closePath(); g.fill();
     g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.6;
     for (let i = 0; i < 5; i++) { const t = (i + .5) / 5, y = lerp(L(0) + 24, sea - 4, t), x = lerp(8.55, 8.55, t) * U + Math.sin(i * 1.7) * 12, w = 10 + t * 26; g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - 4, x + w, y); g.stroke(); }
     // route en terre battue (la limite du bas)
@@ -93,7 +93,7 @@ export function mapFavelas() {
 
 /* ---------------- LES FAVELAS : maisons empilées de toutes les couleurs ---------------- */
 export function decorFavelas(m) {
-  m.orb = { hi: '#eafffb', mid: '#1fb5b0', lo: '#0b6a7e', line: '#083f4e', halo: '255,244,214', deco: 'azulejo' };   // carreau de faïence bleu et blanc : la mer de Rio au milieu des murs orange
+  m.orb = { hi: '#ffffff', mid: '#d6f1f0', lo: '#6fb0c2', line: '#17455a', halo: '255,250,232', deco: 'bille', rubans: ['#12995a', '#ffbe1a', '#1d5fd0'] };   // bille de verre des enfants du quartier : claire, elle ressort sur les murs orange
   const L = m.L;
   const PALETTE = ['#e86a5a', '#f2b544', '#5bb6c9', '#8bc46a', '#c776b8', '#f08a3c', '#6f8fd8', '#e9d36a', '#4fb39a', '#d95f8c', '#b8a07a', '#9ad1e0'];
   m.paintBack = g => {

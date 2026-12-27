@@ -114,10 +114,12 @@ export const ModeEpervier = {
   stats: p => p.origin ? [p.catches, 1, G.players.every(q => q.hawk) ? G.ep.round : 0] : [p.catches, 0, p.nests || 0],
   results() {
     const free = G.players.filter(p => !p.hawk);
-    const arr = [...G.players].sort((a, b) => (b.caughtRound - a.caughtRound) || (b.catches - a.catches));
+    // tout le monde pris dès la première manche : c'est l'épervier qui gagne (sinon le « vainqueur » était un oiseau attrapé en dix secondes)
+    const eclair = !free.length && G.ep.round === 1;
+    const arr = [...G.players].sort((a, b) => (eclair ? b.origin - a.origin : 0) || (b.caughtRound - a.caughtRound) || (b.catches - a.catches));
     const top = arr[0];
     const title = free.length ? (free.length === 1 ? `${free[0].name} gagne !` : 'Les oiseaux ont tenu !') : (top.origin ? `${top.name} (épervier) gagne !` : `${top.name} gagne !`);
-    return { winners: free.length ? free : [top], title, color: free.length > 1 ? '#fff' : top.color, sub: free.length ? `${G.ep.round} manches` : 'Dernier oiseau attrapé en premier dans le classement',
+    return { winners: free.length ? free : [top], title, color: free.length > 1 ? '#fff' : top.color, sub: free.length ? `${G.ep.round} manches` : eclair ? 'Tout le monde attrapé dès la première manche' : 'Dernier oiseau attrapé en premier dans le classement',
       rows: arr.map(p => ({ p, tag: p.origin ? 'ÉPERVIER' : '', txt: p.origin ? `${p.catches} prise${p.catches > 1 ? 's' : ''}` : (p.caughtRound === NEVER ? 'jamais attrapé' : `attrapé à la manche ${p.caughtRound}`) })) };
   },
 };

@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 28.52 — Favelas : des billes de verre et un ciel plus haut
+- **Les Favelas** : les perles deviennent des billes de verre à rubans verts, jaunes et bleus. Celle du grenier est à mi-hauteur entre le plancher et le toit, sans rien toucher (`h`, la hauteur d'une perle, se règle par carte).
+- **Les Favelas** : tout le quartier descend d'une case (prise sur la plage) : depuis la plateforme la plus haute, on saute enfin entièrement (112 px au lieu de 32).
+- **Bots, au Loup** : celui qui n'a pas été loup depuis longtemps attire de plus en plus le loup. Et une proie immobile est crue immobile : le loup la croyait prête à courir dans le vide et sautait sans fin sous sa plateforme. Seul contre un joueur perché tout en haut : 5 s environ au lieu de 20. Mesure : `tools/bots/perche.mjs`.
+- **Épervier** : tout attraper en quelques secondes compte dans la ligue (« partie trop courte » avant). Et si tout le monde est pris dès la première manche, c'est l'épervier qui gagne.
+- À passer dans Supabase : `supabase/1-schema.sql`.
+
 ## 28.51 — Des tournois ouverts, d'un mode à l'autre
 - **Tournoi** : plus de nombre de manches à fixer. À la fin de chaque manche, « On continue avec… » : on touche un mode et on enchaîne. Les points s'additionnent d'un mode à l'autre (avec l'équilibre entre les modes de la ligue), et « Terminer le tournoi » mène au podium quand on veut. Tous les modes y ont droit : la Déneigeuse en course, le Parcours à deux.
 - **Podium** : « Détail des manches » montre les points de chacun, manche par manche. Le bonus de ligue tombe à ce moment-là, dès trois manches (`close_tour`).

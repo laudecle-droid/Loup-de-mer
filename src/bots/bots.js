@@ -103,6 +103,8 @@ function snowGoal(p) {
   if (!w.go && Math.abs(x - w.a) < 26 && Math.abs(p.y + PH - w.y) < 40) w.go = 1;
   const s = S[w.k], tx = w.go ? w.b : w.a; return { x: tx, y: s.y1 + (s.y2 - s.y1) * (tx - s.x1) / (s.x2 - s.x1) };
 }
+// Loup : celui qui n'a pas été loup depuis longtemps (perché tout en haut, par exemple) paraît de plus en plus proche, en secondes de trajet
+const spared = o => clamp((G.elapsed - (o.wolfAt || 0) - 15) * .15, 0, 6);
 export function botGoal(p) {
   const md = G.mode, m = G.map, L = p.bot.lvl;
   if (md === ModeDeneige) return snowGoal(p);
@@ -111,7 +113,7 @@ export function botGoal(p) {
       let q = nearestOther(p, q => q.immuneT <= 0);
       if (L.smart) {   // la proie la plus vite atteignable, pas la plus proche à vol d'oiseau
         const g = navGraph(navNameFor(p)), cur = g ? surfAt(g, p.x + PW / 2, p.y + PH, true) : -1;
-        if (cur >= 0) { const d = navPlan(g, cur, p.x + PW / 2).dist; let bd = 1e9; for (const o of G.players) if (o !== p && !o.out && !o.travel && o.immuneT <= 0) { const s = feetSurf(g, o); const v = s >= 0 ? d[s] + Math.abs(o.x - p.x) / 900 - (o === p.bot.prey ? L.w.pS : 0) + (o.onGround ? 0 : L.w.pA) : 1e8; if (v < bd) { bd = v; q = o; } } }
+        if (cur >= 0) { const d = navPlan(g, cur, p.x + PW / 2).dist; let bd = 1e9; for (const o of G.players) if (o !== p && !o.out && !o.travel && o.immuneT <= 0) { const s = feetSurf(g, o); const v = s >= 0 ? d[s] + Math.abs(o.x - p.x) / 900 - (o === p.bot.prey ? L.w.pS : 0) + (o.onGround ? 0 : L.w.pA) - spared(o) : 1e8; if (v < bd) { bd = v; q = o; } } }
         p.bot.prey = q;
       }
       return q ? pt(q) : null;

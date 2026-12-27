@@ -66,7 +66,7 @@ Cette clé est faite pour être visible dans le code du site : ce sont les règl
   - Puis × force moyenne des adversaires (compte 1, joueur sans compte 0,5, bot de 0,25 à 1) × nombre de joueurs (+ 10 % par joueur au-delà de 2).
   - Tournoi (`close_tour`, appelé à « Terminer le tournoi », dès 3 manches ; calcul dans `ldm_tour`, modes mélangés, chacun avec son multiplicateur) : + 5 à ceux qui ont joué au moins la moitié des manches dont la dernière, + 10 au vainqueur (× 1,2 en 5 manches, × 1,5 en 7). Le serveur refait le classement à partir des points de ligue de chaque manche enregistrée ; les bots n'y comptent que s'il y a un seul joueur.
   - Les chiffres envoyés par le jeu (`mode.stats`) sont bornés par la durée mesurée et le nombre d'adversaires.
-  - Plafonds (vus de l'admin seulement) : 100 par partie, 2000 par jour, dont 800 en parties « non vérifiées » ; 20 parties comptées par heure ; une partie dure au moins 15 s.
+  - Plafonds (vus de l'admin seulement) : 100 par partie, 2000 par jour, dont 800 en parties « non vérifiées » ; 20 parties comptées par heure ; une partie dure au moins 15 s (8 s au Parcours, 4 s à l'Épervier : tout le monde peut être pris d'un coup).
 - **Anti-triche** : le jeu n'annonce plus ses points ni sa durée.
   - Au début de la partie, le serveur ouvre un ticket (`start_game`) : mode, carte et adversaires sont fixés, l'heure de départ est la sienne. Un compte n'a qu'une partie ouverte à la fois.
   - En ligne, chaque invité avec compte s'inscrit sur le ticket de l'hôte (`join_game`) ; sur un même écran, les places J2, J3… sont inscrites par l'écran (`seat_game`).

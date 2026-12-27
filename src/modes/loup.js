@@ -35,7 +35,7 @@ export const ModeLoup = {
   canUseOrb: () => true,
   onCrush(p) { respawnAt(p, G.map.spawns[gint(G.map.spawns.length)]); },
   update(dt) {
-    G.time -= dt; G.wolf.wolfTime += dt;
+    G.time -= dt; G.wolf.wolfTime += dt; G.wolf.wolfAt = G.elapsed;   // dernière fois loup : les bots n'oublient personne (bots.js)
     const w = G.wolf;
     if (w.frozenT <= 0 && !w.travel) for (const p of G.players) {
       if (p !== w && !p.travel && p.immuneT <= 0 && overlapP(w, p)) {

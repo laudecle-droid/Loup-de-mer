@@ -478,7 +478,7 @@ declare o jsonb; played int; mine int; me numeric; top numeric; k numeric;
 begin
   if t.tour is null or t.tour_n is distinct from t.tour_of or t.tour_of < 3 then return '[]'; end if;
   select count(distinct q.tour_n) into played from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.tour_of = t.tour_of
-    and q.done_at is not null and not q.disputed and q.sec >= least(8, s.min_seconds) and q.started_at > now() - interval '4 hours';
+    and q.done_at is not null and not q.disputed and q.sec >= least(4, s.min_seconds) and q.started_at > now() - interval '4 hours';
   if played < t.tour_of or exists (select 1 from public.tickets q where q.tour = t.tour and q.tour_n = t.tour_of and q.done_at is not null and q.id <> t.id) then return '[]'; end if;
   -- participation : avoir joué au moins la moitié des manches, dont la dernière
   select count(distinct q.tour_n) into mine from public.tickets q join public.ticket_players tp on tp.ticket = q.id where q.tour = t.tour and q.owner is not distinct from t.owner and tp.user_id = x_user;
@@ -618,7 +618,7 @@ begin
     r := (select e from jsonb_array_elements(v_rows) e where (e->>0)::int = x.slot limit 1);
     select * into pr from public.profiles where id = x.user_id;
     if pr.id is null or pr.banned then v_why := 'banned';
-    elsif v_sec < (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) or (n < 2 and t.mode not in ('dropper', 'deneige')) then v_why := 'short';
+    elsif v_sec < (case t.mode when 'parcours' then least(8, s.min_seconds) when 'epervier' then least(4, s.min_seconds) else s.min_seconds end) or (n < 2 and t.mode not in ('dropper', 'deneige')) then v_why := 'short';
     elsif r is null then v_why := 'rows';
     elsif (select count(*) from public.ticket_players tp join public.tickets tt on tt.id = tp.ticket
            where tp.user_id = x.user_id and tt.done_at > now() - interval '1 hour' and coalesce(tp.pts, 0) > 0) >= s.hour_games then v_why := 'hour';

@@ -6,9 +6,13 @@ import { navGraph, navNameFor, navPlan, surfAt } from './nav.js';
 // physique, face à la trajectoire prévue de sa proie. Il garde celle qui la touche le plus tôt ou, à défaut, qui retombe au plus près d'elle.
 // Même vitesse et même saut que tout le monde : seul l'air est mieux employé (avant, un saut lancé n'était plus jamais corrigé).
 const DT = 1 / 120;
+// une proie qui n'a pas bougé depuis un moment ne va pas forcément s'enfuir : on la croyait toujours prête à courir dans le vide, et le loup
+// sautait sous sa plateforme pour la cueillir, sans fin, au lieu de monter
+const still = new WeakMap();
+function idle(q) { let s = still.get(q); if (!s || Math.abs(q.x - s.x) > 10 || !q.onGround || s.t > G.elapsed) still.set(q, s = { x: q.x, t: G.elapsed }); return G.elapsed - s.t > .4; }
 // trajectoire prévue de la proie : elle finit son saut, ou s'éloigne au sol
 export function foresee(q, p, T) {
-  const d = q.onGround ? (Math.abs(q.mvx) > 60 ? Math.sign(q.mvx) : Math.sign(q.x - p.x) || 1) : Math.abs(q.mvx) > 30 ? Math.sign(q.mvx) : 0, path = [];
+  const stay = idle(q), d = stay ? 0 : q.onGround ? (Math.abs(q.mvx) > 60 ? Math.sign(q.mvx) : Math.sign(q.x - p.x) || 1) : Math.abs(q.mvx) > 30 ? Math.sign(q.mvx) : 0, path = [];
   if (q.frozenT > .25) return () => [q.x, q.y, true];
   dynSim(q, { xs: q.x + PW / 2, dA: 0, pl: [d, 0, -1, 0] }, T, (o, t) => { path.push([o.x, o.y, o.onGround]); return null; });
   if (!path.length) path.push([q.x, q.y, q.onGround]);
