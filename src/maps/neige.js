@@ -9,7 +9,7 @@ import { slopeY } from '../engine/geometry.js';
    LA NEIGE (16 × 10,35 unités) — d'après les croquis de Clément
    En bas, l'eau sous la glace, comme une nappe : au ras de l'étage 1 côté château, au ras de l'étage 2 sous la
    courbe et sous le bonhomme de neige ; la glace qui la couvre casse quand on marche dessus.
-   À gauche le château (créneaux, escalier de la tour jusqu'au couloir du canon), au milieu la boîte trouée,
+   À gauche le château (toit d'un seul tenant sur ses merlons, escalier de la tour jusqu'au couloir du canon), au milieu la boîte trouée,
    deux plateformes puis la courbe de glace (on glisse, on prend de l'élan, on est projeté),
    à droite le bonhomme de neige et ses bois, et l'étoile qui tourne et emmène vers le sommet.
    Une seule inclinaison pour toutes les pentes : 1 étage pour 1,5 unité.
@@ -32,7 +32,8 @@ export function mapNeige() {
   P(m, 0, 1.5, 2, 'snow'); P(m, 3, 4.5, 2, 'snow');                // sous l'arche
   P(m, 4.5, 5.75, 3, 'snow');                                      // rebord de la tour (rejoint le mur de la boîte)
   P(m, 0, 4, 4, 'snow');                                           // grande salle
-  P(m, 0.3, 1.25, 5, 'snow'); P(m, 2.1, 3.1, 5, 'snow'); P(m, 4.2, 5.2, 5, 'snow');   // les trois créneaux (dessin de Clément)
+  P(m, 0.3, 5.2, 5, 'snow');                                       // toit du château, d'un seul tenant : en tombant du haut, on y reste
+  P(m, 1.9, 3.3, 6, 'snow');                                       // marche entre le toit et le couloir du canon
   P(m, 0, 0.4, 6, 'snow');                                         // rebord contre le mur gauche : du créneau au couloir du canon
   // ---------- en haut ----------
   P(m, 1.25, 5, 7, 'snow');                                        // couloir du canon
@@ -42,7 +43,7 @@ export function mapNeige() {
   // ---------- milieu : la boîte trouée et les deux plateformes au-dessus ----------
   Wv(m, 5.75, 2, 3, 'snowwall', 'L'); P(m, 5.75, 9.75, 2, 'snow'); // mur et fond de la boîte
   P(m, 6.5, 9.75, 3, 'snow');                                      // couvercle (trou à gauche, ouvert à droite)
-  P(m, 5.75, 7.25, 4, 'snow'); P(m, 8, 10.75, 4, 'snow'); Wv(m, 10.75, 3.25, 4, 'snowwall', 'R');   // au-dessus, et son mur qui pend
+  P(m, 5.75, 6.75, 4, 'snow'); P(m, 8.75, 10.75, 4, 'snow'); Wv(m, 10.75, 3.25, 4, 'snowwall', 'R');   // au-dessus, et son mur qui pend
   // ---------- la courbe de glace : de (6, étage 6) à (10, étage 6), fond à l'étage 5 ----------
   const N = 16, cx = 8, half = 2;
   m.curve = [];
@@ -50,6 +51,7 @@ export function mapNeige() {
     const xa = cx - half + 2 * half * i / N, xb = cx - half + 2 * half * (i + 1) / N, ka = 5 + ((xa - cx) / half) ** 2, kb = 5 + ((xb - cx) / half) ** 2;
     const sl = S(m, xa, ka, xb, kb, 'icecurve'); sl.ice = true; sl.chain = m.curve; m.curve.push(sl);
   }
+  P(m, 9.8, 11.2, 5, 'snow');                                      // marche entre la courbe et le bonhomme
   // ---------- le bonhomme de neige (à droite) ----------
   pente(9.5, 1, 2);                                                // rampe depuis le lac
   P(m, 11, 14.75, 2, 'snow'); Wv(m, 14.75, 1.5, 2, 'snowwall', 'R');   // son socle, et le petit mur qui pend
@@ -58,7 +60,7 @@ export function mapNeige() {
   // bois : deux de chaque côté, en zigzag (bas -> haut), même inclinaison que les pentes
   bois(11.3, 5.5, 12.05, 5); bois(13.95, 5, 14.7, 5.5);            // bois du bas
   bois(11.75, 6.5, 12.5, 6); bois(13.5, 6, 14.25, 6.5);            // bois du haut ; de celui de droite on saute sur l'étoile
-  P(m, 14.75, 16, 4, 'snow');                                      // corniche de droite
+  P(m, 14.75, 16, 4, 'snow'); P(m, 15, 16, 6, 'snow');             // corniches de droite
   addS(m, { x: 11.0 * U, y: L(2) - 14, w: 0.27 * U, h: 14, kind: 'bounce', mat: 'xmastree', step: 30, power: 3.85 * U, dyn: true });   // step : on l'enjambe en marchant, même depuis la rampe où les pieds sont plus bas   // le sapin = tremplin (on retombe sur le bois du bas)
   m.solids.unshift(m.solids.pop());   // en tête : on enjambe le sapin d'abord, sinon c'est le bord du socle, juste derrière, qui arrêtait la marche
   // ---------- l'étoile (sens inverse des aiguilles) : son côté droit monte depuis le bois du haut à droite,
@@ -86,7 +88,7 @@ export function decorNeige(m) {
     { a: Lx(0.05, 4), b: Lx(3.95, 4), sag: 22 },
     { a: Lx(9.3, 8), b: Lx(12.2, 8), sag: 22 },
     { a: Lx(4.55, 7.5), b: Lx(8.2, 7.5), sag: 20 },
-    { a: Lx(8.05, 4), b: Lx(10.7, 4), sag: 16 },
+    { a: Lx(8.8, 4), b: Lx(10.7, 4), sag: 14 },
   ].map(g => Object.assign(g, { bulbs: bulbsOf(g) }));
   m.flakes = [];
   { const r = mulberry32(8); for (let i = 0; i < 150; i++) m.flakes.push({ x: r() * W, y: r() * H, z: 0.4 + r() * 0.6, ph: r() * 6, r: 0.8 + r() * 2.2 }); }

@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.46 — La Neige rééquilibrée au Drapeau
+- **La Neige** : les deux zones du haut prenaient 38 % des points, elles en prennent maintenant 47 % (80 parties entre bots Avancé, 4 joueurs : 23, 23, 24 et 29 %). Le toit du château est d'un seul tenant, avec une marche au-dessus ; une marche entre la courbe et le bonhomme ; une corniche en haut à droite ; et les deux plateformes sous la courbe sont un peu plus courtes. La courbe de glace et le drapeau n'ont pas bougé.
+
 ## 28.45 — Drapeau plus fluide, sapin de la Neige
 - **Bots** : au Drapeau, leur réflexion prenait jusqu'à 50 ms par image sur un téléphone. Une trajectoire qui ne peut plus gagner n'est plus calculée jusqu'au bout (mêmes choix, vérifiés un à un), et le temps de réflexion est plafonné à chaque image.
 - **La Neige** : on ne bute plus sur le petit sapin en montant la rampe à pied. Retomber dessus fait toujours rebondir.
