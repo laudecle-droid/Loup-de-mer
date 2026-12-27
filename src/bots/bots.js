@@ -10,6 +10,7 @@ import { ModeParcours } from '../modes/parcours.js';
 import { ModeZone, ZONE_MAX, zoneRadius } from '../modes/zone.js';
 import { PEARL_TRAVEL, PH, PW, RUN, U, handlingFor } from '../core/config.js';
 import { TAB, cellOf, choices, wantTable } from './pursuit.js';
+import { WHEEL } from './wheel-data.js';
 import { botDropper } from './dropper.js';
 import { canSearch, checkJump, dodgeSearch, dynSim, localSearch, pounceSearch, scriptStep, startLocal, tired } from './local.js';
 import { chaseMove, escapeMove } from './chase.js';
@@ -389,6 +390,11 @@ function lookChase(p, b, dt) {
   if (p.frozenT > 0 || p.travel) return false;
   const w0 = b.lvl.w, q = G.mode === ModeLoup ? p === G.wolf && (b.goal && b.goal.q && b.goal.q.immuneT <= .3 ? b.goal.q : nearestOther(p, r => r.immuneT <= .3)) : G.mode === ModeDrapeau ? G.flag.carrier !== p && G.flag.carrier : G.mode === ModeParcours ? w0.hC && p === G.cat && G.mouse : G.mode === ModeEpervier ? p.hawk && b.goal && b.goal.q && !b.goal.q.safe && b.goal.q : G.mode === ModeZone ? b.goal && b.goal.stomp && b.goal.q.immuneT <= .5 && b.goal.q : null;
   if (!q || q.travel || q.out) return false;
+  if (G.mode !== ModeZone && !(p.onGround && supportOf(p) === supportOf(q))) {
+    if (b.state === 'lexec' && b.toW || G.rot && (supportOf(p) === G.rot || supportOf(q) === G.rot)) return false;   // en route vers le carré ou l'étoile
+    // la proie est au-dessus et le vrai chemin est long : à vue, il sauterait sur place juste sous elle. Il suit le chemin
+    const g = navGraph(navNameFor(p)), s = feetSurf(g, q), c = b.state === 'exec' && b.edge ? b.edge[3] : surfAt(g, p.x + PW / 2, p.y + PH, true); if (c >= 0 && s >= 0 && c !== s) { const d = navDistTo(g, s)[c]; if (d > 1e8 || d > 1.8 && p.y - q.y > 1.2 * U) return false; }
+  }
   if (!chaseMove(p, q, dt, G.mode === ModeZone ? (p.onGround ? 1 : undefined) : planCost(p, b, q), G.mode === ModeZone)) return false;
   const r = scriptStep(b.sc, p, 0); b.dir = r.dir || 0; if (r.jump) b.jump = true; return true;
 }
@@ -437,7 +443,7 @@ export function botWalker(p, dt) {
     // il pousse un mur sans avancer (compté d'un plan à l'autre) : il laisse ces calculs un moment et reprend un vrai chemin
     if (r.dir && p.onGround && Math.abs(p.x - b.scX) < 3) b.scT += dt; else if (p.onGround || Math.abs(p.x - b.scX) > 12) { b.scX = p.x; b.scT = 0; }
     if (b.scT > .4) { r.done = true; b.scT = 0; b.lsT = b.wallT = G.elapsed + 1.2; }
-    if (r.done) { b.state = 'walk'; b.t = Math.min(b.t, 0.04); b.dir = 0; }
+    if (r.done) { b.state = 'walk'; b.t = Math.min(b.t, 0.04); b.dir = 0; b.toW = false; }
     else { b.dir = r.dir; if (r.jump) p.bot.jump = true; return; }
   }
   // trampoline : il relance le bot à chaque contact, qui ne « touche » donc jamais le sol (ni fin de saut, ni nouveau plan)
@@ -519,7 +525,7 @@ export function botWalker(p, dt) {
     if (mySup === tSup) { const dx = tq.x - p.x; b.dir = Math.abs(dx) > 6 ? Math.sign(dx) : 0; b.why = 'ride'; return; }
     if (Math.hypot(tq.x - p.x, tq.y - p.y) < 6 * U && canSearch(p)) {
       const best = localSearch(p, 'onto', { sup: tSup, tx: tq.x + PW / 2, ty: tq.y + PH, g });
-      if (best) { startLocal(p, best); return; }
+      if (best && (tSup !== G.rot || best.score > 500)) { startLocal(p, best); b.toW = tSup === G.rot; return; }
     }
   }
   // le bot lui-même est sur un support mobile (ou hors graphe)
@@ -535,10 +541,11 @@ export function botWalker(p, dt) {
         const gs0 = goal.x !== undefined ? surfAt(g, goal.x, goal.y, true) : -1;
         const dist = gs0 >= 0 ? navDistTo(g, gs0) : g.S.map(() => 0);
         const best = localSearch(p, 'exit', { dist, g, tx: goal.x });
-        if (best) { startLocal(p, best); b.exitN = 0; return; }
+        if (best) { startLocal(p, best); b.exitN = 0; b.toW = true; return; }
         b.exitN = (b.exitN || 0) + 1;
       }
       b.rideT = b.rideR === mySup && G.elapsed - b.rideL < .3 ? b.rideT + G.elapsed - b.rideL : 0; b.rideR = mySup; b.rideL = G.elapsed;
+      if (mySup === G.rot && WHEEL[gn] && b.rideT < 6 && !b.rush) { const dx = G.rot.cx - x; b.dir = Math.abs(dx) > 14 ? Math.sign(dx) : 0; b.why = 'roue'; return; }   // la bonne face arrive : il garde l'équilibre et attend
       if ((b.exitN || 0) >= 3 || (b.rush && b.rideT > .7)) {   // aucun saut trouvé : on se laisse tomber par le bord
         const o = mySup, cx = o.cx !== undefined ? o.cx : o.x + o.w / 2, tx = goal.x !== undefined ? goal.x : G.map.W / 2;
         b.dir = Math.sign(tx - cx) || 1; b.why = 'dropoff'; return;
@@ -552,15 +559,8 @@ export function botWalker(p, dt) {
   if (goal.keepAway && L.w.vW && G.rot && !(b.whT > G.elapsed) && Math.abs(G.rot.cx - x) < 3 * U && y > G.rot.cy - 2 * U && y < G.rot.cy + 1.6 * U && wheelHome(p, G.rot)) {
     b.whT = G.elapsed + .35; const best = localSearch(p, 'onto', { sup: G.rot, tx: wheelHome(p, G.rot), ty: G.rot.cy - (G.rot.half || G.rot.rOut), g }); if (best && best.score > 500) { startLocal(p, best); return; }
   }
-  // la proie est sur le carré ou l'étoile : d'abord l'endroit d'où l'on saute dessus
-  if (tq && isRide(tSup) && tSup === G.rot) {
-    const ride = rideFor(g, navPlan(g, cur, x, undefined, 0, opt).dist, { x: tq.x + PW / 2, y: tq.y + PH }, -1, tq.x + PW / 2, y);
-    if (ride && ride.o === tSup) {
-      const S = g.S[ride.s], tx = clamp(ride.x, S[1] + 14, S[3] - 14);
-      if (ride.s === cur) { b.dir = Math.abs(tx - x) > 8 ? Math.sign(tx - x) : 0; b.why = 'waitride'; return; }
-      const r = navPlan(g, cur, x, ride.s, tx, opt); if (r.edge) { followEdge(p, g, cur, ride.s, r.edge, x, dt); return; }
-    }
-  }
+  // la proie est sur le carré ou l'étoile : on va d'où l'on saute dessus
+  if (tq && tSup === G.rot && G.rot && takeWheel(p, g, cur, x, wheelRoute(g, gn, cur, x, -1, opt), opt, dt)) return;
   if (L.w.vi && !b.det && goal.flee && fleeMove(p, g, gn, cur, x, dt)) return;
   let gs, gx;
   if (goal.flee || goal.keepAway) {
@@ -600,6 +600,8 @@ export function botWalker(p, dt) {
     r = navPlan(g, cur, x, gs, gx, opt);
     if (!r.edge && opt.noRun) r = navPlan(g, cur, x, gs, gx, Object.assign({}, opt, { noRun: false }));   // un débutant ose le saut en course quand c'est la seule issue (sortie du nid)
     if (!r.edge && b.ban && b.ban.size) { r = navPlan(g, cur, x, gs, gx, Object.assign({}, opt, { noRun: false, ban: null })); if (r.edge) b.ban = null; }   // tout est interdit : on oublie
+    // le carré ou l'étoile, comme un vrai chemin : parfois le seul (haut à droite du Château), parfois le plus court
+    const way = wheelRoute(g, gn, cur, x, gs, opt); if (way && (!r.edge || way.cost + 1 < r.cost) && takeWheel(p, g, cur, x, way, opt, dt)) return;
     if (r.edge) b.lastCost = r.cost;
     else {   // inatteignable par le graphe : on vise la surface accessible la plus proche du but
       const { dist } = navPlan(g, cur, x, undefined, 0, opt);
@@ -654,6 +656,24 @@ function fleeMove(p, g, gn, cur, x, dt) {
   const o = b.vo; if (o.e) { const n = b.ban && b.ban.size; followEdge(p, g, cur, o.e[3], o.e, x, dt); if (b.ban && b.ban.size !== n) b.vo = null; } else { b.dir = o.k; b.why = 'flee'; }
   return true;
 }
+// Passer par le carré du Château ou l'étoile de la Neige pour aller à « gs » (-1 : monter dessus suffit). Ses entrées et ses sorties, avec la part
+// des angles où le saut réussit, viennent de wheel-data.js ; le coût compte l'attente de la bonne face.
+function wheelRoute(g, gn, cur, x, gs, opt) {
+  const W = WHEEL[gn], o = G.rot; if (!W || !o || cur < 0) return null; const turn = Math.min(6, (o.shape === 'star' ? 2 * Math.PI / o.n : Math.PI / 2) / Math.max(.1, Math.abs(o.w))), wait = k => (1 - k) * turn / 2;
+  let out = 0; if (gs >= 0) { const to = navDistTo(g, gs); out = 1e9; for (const [s, k] of W.out) out = Math.min(out, wait(k) + .8 + to[s]); if (out > 50) return null; }
+  const { dist, px } = navPlan(g, cur, x, undefined, 0, opt); let best = null;
+  for (const [s, lx, k] of W.in) { const c = dist[s] + Math.abs((s === cur ? x : px[s]) - lx) / 220 + wait(k) + .8 + out; if (c < 60 && (!best || c < best.cost)) best = { s, x: lx, cost: c }; }
+  return best;
+}
+function takeWheel(p, g, cur, x, way, opt, dt) {
+  const b = p.bot; if (!way) return false; b.lastCost = way.cost;
+  if (way.s === cur) {
+    const dx = way.x - x;
+    if (Math.abs(dx) < 60 && canSearch(p)) { const best = localSearch(p, 'onto', { sup: G.rot, tx: G.rot.cx, ty: G.rot.cy - (G.rot.half || G.rot.rOut), g }); if (best && best.score > 500) { startLocal(p, best); b.toW = true; return true; } }
+    b.dir = Math.abs(dx) > 8 ? Math.sign(dx) : 0; b.why = 'attend'; return true;
+  }
+  const r = navPlan(g, cur, x, way.s, way.x, opt); if (!r.edge) return false; followEdge(p, g, cur, way.s, r.edge, x, dt); return true;
+}
 // où se tenir sur le carré (ou l'étoile) pour être chez soi avec le drapeau ? 0 : ce n'est pas chez lui
 function wheelHome(p, o) {
   if (G.mode !== ModeDrapeau || o !== G.rot) return 0; const top = o.cy - (o.half || o.rOut);
@@ -661,7 +681,7 @@ function wheelHome(p, o) {
   return 0;
 }
 function rideFor(g, dist, goal, gs, gx, y) {
-  const list = (G.rot ? [G.rot] : []).concat((G.movers || []).filter(isRide)); if (!list.length || G.mode === ModeEpervier) return null;
+  const list = (G.rot && !WHEEL[g.name] ? [G.rot] : []).concat((G.movers || []).filter(isRide)); if (!list.length || G.mode === ModeEpervier) return null;
   let best = null, bd = 1e9; const gy = goal.y !== undefined ? goal.y : y;
   for (const o of list) {
     const cx = o.cx !== undefined ? o.cx : o.x + o.w / 2, cy = o.cx !== undefined ? o.cy - (o.half || o.rOut) : o.y, far = Math.hypot(cx - gx, cy - gy);

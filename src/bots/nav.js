@@ -11,7 +11,7 @@ export function navGraph(name) {
   const open = out.map(l => new Set(l.map(e => e[3])).size);   // nombre de sorties : on évite les culs-de-sac
   // surfaces sous l'eau (carte Neige) : on y avance lentement, on n'y va pas pour se cacher
   const wet = g.S.map(s => !!(G && G.map && G.map.water && G.map.water.some(w => surfY(s, (s[1] + s[3]) / 2) > w.y1 && s[1] < w.x2 && s[3] > w.x1)));
-  return navCache[name] = { S: g.S, E: g.E, out, inn, open, wet, ice: wet.some(Boolean) };
+  return navCache[name] = { name, S: g.S, E: g.E, out, inn, open, wet, ice: wet.some(Boolean) };
 }
 
 export function navNameFor(p) {

@@ -12,14 +12,12 @@ export function mapDrapeau() {
   const L = m.L;
   P(m, 0, 14, 0, 'steel', { h: 0.4 * U });
   // ---------- en haut à gauche ----------
-  Wv(m, 0.75, 6, 8, 'steelwall', 'L'); P(m, 0.75, 1.5, 8, 'steel'); P(m, 0.75, 2.75, 6, 'steel');   // crochet
+  Wv(m, 0.75, 6, 8, 'steelwall', 'L'); P(m, 0.75, 1.5, 8, 'steel'); P(m, 0.75, 3.2, 6, 'steel');   // crochet ; un vrai passage à sa droite (plus d'une case) : on saute sans se cogner
   P(m, 3, 4.75, 7, 'steel');                                                                          // étagère
   addS(m, oscMover({ x: 1.5 * U, y: L(8), w: 1.25 * U, h: TH, kind: 'plat', mat: 'hazard', dyn: true }, 2.5 * U, 0, 6));   // plateforme mobile ↔
-  P(m, 0.75, 3.75, 5, 'steel'); S(m, 3.75, 5, 4.05, 4.7, 'steel', 10);   // le petit bout de gauche (0 → 0,75) est retiré                                // longue plateforme + petit biseau
+  P(m, 0.75, 4, 5, 'steel');                                                                          // longue plateforme : celle d'en dessous dépasse de trois quarts de case, on monte par là sans se cogner
   P(m, 1.5, 4.75, 4, 'steel');                                                                        // plateforme du milieu gauche
   P(m, 4.25, 5.25, 6, 'steel'); S(m, 5.25, 6, 6.5, 5, 'steel');                                     // au-dessus : plateforme + diagonale
-  P(m, 4.5, 5.3, 5, 'steel');                                                                         // pont : du drapeau au haut à gauche
-  P(m, 2.9, 3.9, 6, 'steel');                                                                         // marche entre le crochet et la diagonale
   // ---------- en haut à droite ----------
   P(m, 8.25, 10.5, 8, 'steel'); S(m, 10.5, 8, 12.25, 7, 'steel');                                   // plateforme + diagonale
   P(m, 9.75, 10.75, 7, 'steel');                                                                      // petite plateforme sous la diagonale

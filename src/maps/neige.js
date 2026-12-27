@@ -33,12 +33,11 @@ export function mapNeige() {
   P(m, 4.5, 5.75, 3, 'snow');                                      // rebord de la tour (rejoint le mur de la boîte)
   P(m, 0, 4, 4, 'snow');                                           // grande salle
   P(m, 0.3, 5.2, 5, 'snow');                                       // toit du château, d'un seul tenant : en tombant du haut, on y reste
-  P(m, 1.9, 3.3, 6, 'snow');                                       // marche entre le toit et le couloir du canon
-  P(m, 0, 0.4, 6, 'snow');                                         // rebord contre le mur gauche : du créneau au couloir du canon
+  P(m, 0, 1, 6, 'snow');                                           // rebord contre le mur gauche : du toit au couloir du canon, en escalier
   // ---------- en haut ----------
-  P(m, 1.25, 5, 7, 'snow');                                        // couloir du canon
+  P(m, 1.7, 5, 7, 'snow');                                         // couloir du canon
   P(m, 4.5, 8.25, 7.5, 'snow');                                    // demi-étage : il passe au-dessus du bout du couloir (petit passage)
-  pente(8.25, 7.5, 7);                                             // petit bout de pente (raccourci : il ne gêne plus la courbe)
+  pente(8.25, 7.5, 6.8);                                           // petite pente : en sortant de la courbe à droite, on saute dessus sans plafond, puis demi-étage et sommet
   P(m, 9.25, 12.25, 8, 'snow');                                    // le sommet : l'étoile y ramène
   // ---------- milieu : la boîte trouée et les deux plateformes au-dessus ----------
   Wv(m, 5.75, 2, 3, 'snowwall', 'L'); P(m, 5.75, 9.75, 2, 'snow'); // mur et fond de la boîte
@@ -51,7 +50,6 @@ export function mapNeige() {
     const xa = cx - half + 2 * half * i / N, xb = cx - half + 2 * half * (i + 1) / N, ka = 5 + ((xa - cx) / half) ** 2, kb = 5 + ((xb - cx) / half) ** 2;
     const sl = S(m, xa, ka, xb, kb, 'icecurve'); sl.ice = true; sl.chain = m.curve; m.curve.push(sl);
   }
-  P(m, 10.2, 11.2, 7, 'snow');                                     // marche vers le sommet : de la courbe comme du bois du haut (rien au-dessus du sapin, il garde toute sa force)
   // ---------- le bonhomme de neige (à droite) ----------
   pente(9.5, 1, 2);                                                // rampe depuis le lac
   P(m, 11, 14.75, 2, 'snow'); Wv(m, 14.75, 1.5, 2, 'snowwall', 'R');   // son socle, et le petit mur qui pend
@@ -84,7 +82,7 @@ export function decorNeige(m) {
   const L = m.L, W = m.W, H = m.H, Lx = (x, k) => [x * U, L(k)];
   // guirlandes : accrochées sous deux plateformes (ou entre deux points solides), jamais dans le vide
   m.garlands = [
-    { a: Lx(1.3, 7), b: Lx(4.95, 7), sag: 22 },
+    { a: Lx(1.75, 7), b: Lx(4.95, 7), sag: 22 },
     { a: Lx(0.05, 4), b: Lx(3.95, 4), sag: 22 },
     { a: Lx(9.3, 8), b: Lx(12.2, 8), sag: 22 },
     { a: Lx(4.55, 7.5), b: Lx(8.2, 7.5), sag: 20 },
