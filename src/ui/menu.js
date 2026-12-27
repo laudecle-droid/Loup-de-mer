@@ -1,11 +1,12 @@
-import { $, clamp, onResize } from '../core/util.js';
+import { $, clamp, esc, onResize } from '../core/util.js';
 import { BOT_LVL } from '../bots/bots.js';
 import { G, TOUR, setG, setTOUR, settings } from '../core/state.js';
-import { MAP_BUILDERS } from '../maps/index.js';
+import { MAPS, MAP_BUILDERS } from '../maps/index.js';
 import { MAX_PLAYERS, PLAYER_DEFS, VERSION } from '../core/config.js';
 import { MODES, MODE_LIST } from '../modes/index.js';
 import { NET } from '../net/session.js';
 import { SEA } from '../account/season.js';
+import { TOUR_MAX, TOUR_MIN, addStep, dropStep, isTour, loadStep, moreRounds, progOf, roundsOf, syncStep, tourMax } from '../game/program.js';
 import { carnetBtn, initCarnet } from './carnet.js';
 import { connectedPads, padName, pollPads, takePad } from '../input/gamepad.js';
 import { current, nextOrAgain, stopOrMenu } from './screens.js';
@@ -44,8 +45,8 @@ export function paintCfg(s, lock, humans) {
   const md = MODES[s.mode] || MODE_LIST[0];
   $('modeDesc').textContent = md.descOf ? md.descOf(s) : md.desc;
   $('sCfg').classList.toggle('locked', !!lock); $('cfgLock').hidden = !lock;
-  selectBtn('chMode', md.id); selectBtn('chBots', s.bots || 0); selectBtn('chLevel', s.botLevel); selectBtn('chFormat', s.format || 'single'); selectBtn('chBest', s.bestOf || 3);
-  const maxBots = botRoom(md, humans);
+  selectBtn('chMode', md.id); selectBtn('chBots', s.bots || 0); selectBtn('chLevel', s.botLevel); selectBtn('chFormat', s.format || 'single');
+  const maxBots = botRoom(md, humans, s);
   $('chBots').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.v > maxBots);
   $('chLevel').style.display = $('lblLevel').style.display = s.bots > 0 ? '' : 'none';
   // qui joue, en clair
@@ -60,9 +61,24 @@ export function paintCfg(s, lock, humans) {
   selectBtn('chTime', kind === 'neige' ? s.snowT || 0 : kind === 'round' ? s.epRound : s.duration);
   $('chTime').style.visibility = $('lblTime').style.visibility = kind !== 'none' ? 'visible' : 'hidden';
   carnetBtn(md.id === 'deneige' && !s.snowT);   // la collection se remplit en balade seulement
-  $('chFormat').querySelector('[data-v=tournament]').disabled = !!md.calm;
-  $('chBest').style.display = $('lblBest').style.display = s.format === 'tournament' ? '' : 'none';
+  if (kind === 'neige') $('chTime').querySelector('[data-v="0"]').disabled = isTour(s);   // un tournoi se joue en course : la balade n'a pas de fin
+  for (const b of $('chMode').children) b.disabled = isTour(s) && MODES[b.dataset.v].players.max < humans;   // le Parcours se joue à deux
+  paintProg(s, lock);
   paintModes(shown = s); setPicker(s);
+}
+// le programme du tournoi : une ligne par mode ; celle qu'on touche se règle avec les boutons du dessus (mode, carte, durée)
+const lineInfo = q => { const md = MODES[q.mode], id = mapIdFor(q), t = md.time === 'neige' ? `course ${q.snowT / 60} min` : md.time === 'round' ? `${q.epRound} s` : md.time ? `${q.duration / 60} min`.replace('.', ',') : ''; return [md.maps.length > 1 ? MAPS[id].name : '', t].filter(Boolean).join(' · '); };
+function paintProg(s, lock) {
+  const on = isTour(s); $('prog').hidden = $('lblBest').hidden = !on; if (!on) return;
+  const P = progOf(s), all = roundsOf(P), at = Math.min(P.length - 1, s.progAt || 0);
+  $('prog').innerHTML = P.map((q, k) => `<div class="pgR${k === at ? ' on' : ''}"><button class="pgM" data-at="${k}" aria-pressed="${k === at}"><b>${esc(MODES[q.mode].name)}</b><small>${esc(lineInfo(q))}</small></button>${lock ? `<span class="pgN">${+q.n} manche${q.n > 1 ? 's' : ''}</span>` : `<button class="pgB" data-less="${k}" aria-label="Une manche de moins"${q.n < 2 || all <= TOUR_MIN ? ' disabled' : ''}>−</button><span class="pgN">${+q.n} manche${q.n > 1 ? 's' : ''}</span><button class="pgB" data-more="${k}" aria-label="Une manche de plus"${all >= TOUR_MAX ? ' disabled' : ''}>+</button><button class="pgB pgX" data-drop="${k}" aria-label="Retirer ce mode"${P.length < 2 ? ' disabled' : ''}>✕</button>`}</div>`).join('')
+    + (lock ? '' : `<button class="ghost sm pgAdd" data-add${all >= TOUR_MAX ? ' disabled' : ''}>+ Ajouter un mode</button>`) + `<p class="hint">${all} manches en tout. Les points s’additionnent d’un mode à l’autre.</p>`;
+}
+function onProg(e) {
+  const b = e.target.closest('button'); if (!b || b.disabled || locked()) return; const d = b.dataset; syncStep();
+  if (d.at !== undefined) loadStep(+d.at); else if (d.less) moreRounds(+d.less, -1); else if (d.more) moreRounds(+d.more, 1); else if (d.drop) dropStep(+d.drop);
+  else if ('add' in d) { const used = settings.prog.map(q => q.mode), n = settings.players - (settings.bots || 0), free = MODE_LIST.filter(m => m.players.max >= Math.max(3, n)), m = free.find(q => !used.includes(q.id)) || free[0]; addStep(m.id); }
+  saveSettings(); menuHooks.changed();
 }
 let shown = settings;   // réglages montrés dans la fenêtre
 // une miniature par mode, sur la carte où il se jouerait
@@ -70,12 +86,11 @@ export const paintMenu = () => { if (shown) paintModes(shown); };
 function paintModes(s) { for (const b of $('chMode').children) drawMini(b.firstChild, b.dataset.v, mapIdFor({ mode: b.dataset.v, map: s.map })); }
 // (Déneigeuse : la balade se fait sans bots, ils ne viennent que contre la montre)
 // places libres pour des bots : jusqu'au maximum du mode (6 au plus), il reste toujours au moins un humain
-export const botRoom = (md, humans) => md.free && md.free() ? 0 : Math.max(0, Math.min(5, Math.min(md.players.max, MAX_PLAYERS) - humans));
+export const botRoom = (md, humans, s = settings) => !isTour(s) && md.free && md.free() ? 0 : Math.max(0, Math.min(5, Math.min(isTour(s) ? tourMax(s) : md.players.max, MAX_PLAYERS) - humans));   // en tournoi : la place du mode le plus petit du programme
 // mes réglages remis d'aplomb pour ces joueurs : mode existant, bots dans les places libres, total de joueurs
 export function fitSettings(humans) {
-  const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id;
+  const md = MODES[settings.mode] || MODE_LIST[0]; settings.mode = md.id; syncStep();
   settings.bots = Math.max(0, Math.min(settings.bots || 0, botRoom(md, humans)));
-  if (md.calm) settings.format = 'single';
   settings.players = humans + settings.bots;
 }
 
@@ -181,7 +196,7 @@ export function padUiTick() {
 }
 
 export function initMenu() {
-  loadSettings();
+  loadSettings(); if (isTour(settings)) loadStep(0);   // le programme gardé : on montre sa première ligne
   // téléphone ou tablette sans souris : le joueur 1 joue au doigt (on peut changer sur sa carte)
   // (et seul sur son écran : sur un téléphone, on joue rarement à deux sur le même écran ; un bot pour commencer)
   if (isTouchDevice() && !settings.touchInit) { settings.devices[0] = 'touch'; settings.touchInit = true; settings.localExtra = []; settings.bots = Math.max(1, settings.bots || 0); saveSettings(); }
@@ -190,7 +205,7 @@ export function initMenu() {
   onResize($('chMode'), () => paintModes(shown));
   initCarnet();
   let kept = 0;   // bots mis de côté pendant un mode sans bots, puis remis
-  setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (b.calm && !(a && a.calm)) { kept = settings.bots || 0; settings.bots = 0; } else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
+  setupChoices('chMode', v => { const a = MODES[settings.mode], b = MODES[v]; if (isTour(settings)) { settings.mode = v; return; } if (b.calm && !(a && a.calm)) { kept = settings.bots || 0; settings.bots = 0; } else if (a && a.calm && !b.calm) settings.bots = kept; settings.mode = v; });
   setupChoices('chBots', v => { settings.bots = +v; });
   setupChoices('chLevel', v => settings.botLevel = v);
   setupChoices('chTime', v => { const k = MODES[settings.mode].time; if (k === 'neige') settings.snowT = +v; else if (k === 'round') settings.epRound = +v; else settings.duration = +v; });
@@ -208,9 +223,9 @@ export function initMenu() {
   setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
   // boutons du menu alignés sur les réglages sauvegardés
-  for (const [id, k] of [['chMode', 'mode'], ['chBots', 'bots'], ['chLevel', 'botLevel'], ['chFormat', 'format'], ['chBest', 'bestOf']]) selectBtn(id, settings[k]);
-  setupChoices('chFormat', v => { settings.format = v; });
-  setupChoices('chBest', v => settings.bestOf = +v);
+  for (const [id, k] of [['chMode', 'mode'], ['chBots', 'bots'], ['chLevel', 'botLevel'], ['chFormat', 'format']]) selectBtn(id, settings[k]);
+  setupChoices('chFormat', v => { settings.format = v; if (v === 'tournament') { settings.prog = settings.prog || []; settings.progAt = 0; if (settings.prog.length < 2) settings.prog = []; if (settings.prog.length) loadStep(0); syncStep(); } });
+  $('prog').addEventListener('click', onProg);
   $('title').innerHTML = [...'LOUP'].map((c, i) => `<span style="animation-delay:${i * .12}s">${c}</span>`).join('') + '<small>de</small>' + [...'MER'].map((c, i) => `<span style="animation-delay:${(i + 5) * .12}s">${c}</span>`).join('');
   $('title').insertAdjacentHTML('beforeend', `<span class="ver">v${VERSION}</span>`);   // sous le logo : jamais sous un bouton
   initPicker();

@@ -118,6 +118,15 @@ F.run("update public.league_settings set hour_games = 999, solo_cap = 9999, dail
 ok(tournoi(3, 3) == [5, 10], 'tournoi de 3 manches gagné : +5 et +10'); ok(tournoi(3, 1) == [5], 'tournoi perdu : +5 seulement')
 ok(tournoi(5, 5) == [5, 12] and tournoi(7, 7) == [5, 15], 'multiplicateur : × 1,2 en 5 manches, × 1,5 en 7')
 ok(tournoi(3, 3, skip=2) == [], 'manche manquante : pas de bonus')
+# plusieurs modes dans un même tournoi : les points s'additionnent, avec l'équilibre entre les modes (Zone × 0,7)
+def melange(L, c=A):
+    tid = str(uuid.uuid4())
+    for k, (md, rows) in enumerate(L, 1):
+        F.run("update public.tickets set started_at = started_at - interval '20 seconds';"); tk = start(c, mode=md, bots=1, tour=tid, tour_n=k, tour_of=len(L)); age(tk, 60); r, _ = rpc('finish_game', {'p': {'ticket': tk, 'rows': rows}}, c)
+    return [x[2] for x in r['detail']['tour']]
+g = lambda *v: [[0, 1, 1, *v], [1, 2, 0, 0, 0, 0]]; zo = ['zone', [[0, 1, 1, 0, 0, 0], [1, 2, 0, 0, 0, 0]]]; eg = ['loup', [[0, 1, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0]]]; pe = ['loup', [[1, 1, 1, 1, 0, 0], [0, 2, 0, 0, 0, 0]]]
+ok(melange([['loup', g(1, 0, 0)], ['drapeau', g(20, 1, 0)], ['deneige', g(300, 0, 0)]]) == [5, 10], 'tournoi Loup, Drapeau, Déneigeuse : bonus complet')
+ok(melange([zo, eg, pe]) == [5], 'tournoi mélangé : l’équilibre entre les modes compte (Zone 10,5 et non 15)')
 F.run("update public.league_settings set hour_games = 20;")
 rl, _ = rpc('league_rules', {}, A); ok('daily_cap' not in rl and rl['bar']['loup_touch'] == 2, 'les plafonds ne sont pas envoyés aux joueurs')
 # compte privé : classé, mais pseudo jamais envoyé aux autres (ni à un visiteur) ; lui et l'admin le voient

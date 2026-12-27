@@ -17,12 +17,13 @@ async def main():
         ctx = await b.new_context(viewport={'width': 1000, 'height': 560}); H, C = await ctx.new_page(), await ctx.new_page(); errs = []
         for x in (H, C): x.on('pageerror', lambda e: errs.append(str(e)))
         await H.goto(url); await C.goto(url); await H.wait_for_timeout(500)
-        await salon_join(C, 'Invité', await salon_host(H, 'Hôte')); await salon_set(H, mode='loup', bots=1, botLevel='avance', format='tournament', bestOf=3)
+        await salon_join(C, 'Invité', await salon_host(H, 'Hôte')); await salon_set(H, mode='loup', bots=1, botLevel='avance', format='tournament', progAt=0, prog=[dict(mode=m, map=c, duration=60, epRound=30, snowT=0, n=1) for m, c in (('loup', 'epave'), ('drapeau', 'neige'), ('zone', 'zone'))])   # trois modes à la suite
         for k in range(1, 4):
             await H.click('#btnReady'); await C.click('#btnReady'); await C.wait_for_timeout(5200)
             await H.evaluate("() => { __ldm.G.time = 0.05; }"); await C.wait_for_timeout(3200)
             t = [await x.evaluate("() => { const T = __tour(); return T && [T.round, T.pts.slice(0, 3), T.names, !!T.id, document.querySelector('#scrEnd').classList.contains('podLay'), document.querySelector('.screen.on').id]; }") for x in (H, C)]
             ok(t[0] == t[1] and t[0][0] == k and t[0][3] and t[0][4] and t[0][5] == 'scrEnd', f'manche {k} : même classement et podium des deux côtés {t[0][:3]}')
+            md = [await x.evaluate('__ldm.settings.mode') for x in (H, C)]; ok(md == [['loup', 'drapeau', 'zone'][k - 1]] * 2, f'manche {k} : même mode des deux côtés {md}')
             if k < 3:
                 await H.click('#btnAgain'); await C.click('#btnAgain'); await C.wait_for_timeout(700)
                 s = [await x.inner_text('#tourCard') for x in (H, C)]

@@ -21,6 +21,7 @@ import { guestNewer, refusedFor } from './versions.js';
 import { initNews } from './news.js';
 import { initSheets, openSheet } from './sheet.js';
 import { initWatch, renderWatch, showWait } from './watch.js';
+import { isTour, progOf, progSig, roundsOf, tourMin } from '../game/program.js';
 import { loadRoom, saveRoom, saveSettings } from '../core/storage.js';
 import { lobbyHome } from './home.js';
 import { mapIdFor } from '../modes/common.js';
@@ -167,10 +168,10 @@ export function renderOnline() {
   // les bots s'ajoutent et se retirent ici (leur niveau se règle dans « La partie ») ; chez un ami, c'est le chef qui choisit
   $('dkBots').hidden = client || !!(md.free && md.free()); $('dkBots').classList.toggle('none', !bots);
   $('botN').innerHTML = bots ? `🤖 ${+bots}<u> bot${bots > 1 ? 's' : ''}</u>` : '🤖<u> Bot</u>';
-  $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans);
+  $('botLess').hidden = !bots; $('botMore').disabled = bots >= botRoom(md, humans, s);
   drawParty(s, md, mapId, bots, lvl, client);
   // tournoi en cours : manche et points bien en vue ; on peut l'arrêter (podium)
-  const inTour = !!TOUR && TOUR.round > 0 && !TOUR.over && TOUR.round < TOUR.bestOf && s.format === 'tournament' && s.mode === TOUR.mode && +s.bestOf === TOUR.bestOf && humans + bots === TOUR.n;
+  const inTour = !!TOUR && TOUR.round > 0 && !TOUR.over && TOUR.round < TOUR.bestOf && s.format === 'tournament' && TOUR.sig === progSig(s) && humans + bots === TOUR.n;
   $('tourCard').hidden = !inTour; $('scrOnline').classList.toggle('inTour', inTour);
   if (inTour) $('tourCard').innerHTML = tourCardHTML() + (client ? '' : '<button class="link" data-stop>Arrêter le tournoi</button>');
   // les amis : code du salon, ou « Inviter des amis » ; « Rejoindre » reste possible
@@ -184,7 +185,7 @@ export function renderOnline() {
   $('btnHost').hidden = !!NET.role || !!NET.joining; $('btnJoin').hidden = !!NET.joining; $('btnJoinStop').hidden = !NET.joining; { const busy = !!NET.joining || /…$/.test(NET.status || ''); $('onStatus').classList.toggle('go', busy); $('onStatus').classList.toggle('ko', !busy && !NET.role); }
   $('btnLeave').hidden = !client;
   // le bouton principal : « Lancer la partie » sur cet écran, « Prêt ! » avec des amis
-  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, settings.format === 'tournament' ? 2 : 1);
+  const me = myEntry(), ready = !!(me && me.ready), tooMany = humans > cap, few = humans + bots < Math.max(md.players.min, isTour(s) ? tourMin(s) : 1);
   const go = $('btnReady');
   if (shared) { go.textContent = ready ? 'Pas prêt' : 'Prêt !'; go.classList.toggle('on', ready); go.disabled = !me || me.where === 'game'; }
   else { go.textContent = inTour ? `Jouer la manche ${TOUR.round + 1}` : settings.format === 'tournament' ? 'Lancer le tournoi' : 'Lancer la partie'; go.classList.remove('on'); go.disabled = tooMany || few; }
@@ -206,7 +207,7 @@ function drawParty(s, md, mapId, bots, lvl, client) {
   $('ptMode').textContent = md.name; $('ptEdit').textContent = client ? 'La partie du chef' : 'Modifier la partie';
   const t = md.time === 'neige' ? (s.snowT ? `course ${s.snowT / 60} min` : 'balade') : md.time === 'round' ? `${s.epRound} s / manche` : md.time ? `${Math.round(s.duration / 60 * 10) / 10} min`.replace('.', ',') : '';
   $('ptMap').textContent = [MAPS[mapId].name, t].filter(Boolean).join(' · ');
-  $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? 'tournoi' : ''].filter(Boolean).join(' · ');
+  $('ptBots').textContent = [bots ? `${bots} bot${bots > 1 ? 's' : ''} ${lvl.toLowerCase()}${bots > 1 ? 's' : ''}` : 'Sans bot', s.format === 'tournament' ? `tournoi en ${roundsOf(progOf(s))} manches` : ''].filter(Boolean).join(' · ');
   drawMini($('ptCv'), md.id, mapId); renderRecords();
 }
 
@@ -231,7 +232,7 @@ async function openRoom(auto) {
 function launch() {
   if (sharedGame()) { const me = myEntry(); setReady(!(me && me.ready)); renderOnline(); return; }
   const n = localNames().length; fitSettings(n);
-  if (settings.players < MODES[settings.mode].players.min) return;
+  if (settings.players < (isTour(settings) ? tourMin(settings) : MODES[settings.mode].players.min)) return;
   saveSettings(); startGame();
 }
 

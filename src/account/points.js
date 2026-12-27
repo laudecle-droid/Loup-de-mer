@@ -3,8 +3,11 @@
 // calculés par le serveur.
 export const BAR = { loup_touch: 2, loup_free: 5, loup_place: 10, loup_long: .5, ep_catch: 2, ep_all: 4, ep_nest: 2.5, ep_inc: .25, ep_place: 5, dr_div: 4, dr_flag: 5, dr_best: 5, zo_hit: 3, zo_place: 10, zo_last: 5,
   dp_top: 18, dp_end: 5, pa_win: 10, pa_step: 5, pa_min: 6, pa_lose: 4, dn_play: 5, dn_t: 5, dn_place: 6, nb: .1, to_play: 5, to_win: 10, to_mult5: 1.2, to_mult7: 1.5 };
-let bar = BAR;
-export const setBar = b => { bar = Object.assign({}, BAR, b || {}); };   // celui du serveur, si l'administrateur l'a changé
+// l'équilibre entre les modes : sans lui, une manche de Zone pèserait bien plus lourd qu'une autre dans un tournoi
+export const MULT = { loup: 1, drapeau: 1, epervier: 1, zone: .7, dropper: .4, parcours: 1, deneige: 1 };
+let bar = BAR, mult = MULT;
+export const setBar = (b, m) => { bar = Object.assign({}, BAR, b || {}); mult = Object.assign({}, MULT, m || {}); };   // ceux du serveur, si l'administrateur les a changés
+export const modeMult = md => mult[md] ?? 1;
 const r1 = v => Math.round(v * 10 + 1e-7) / 10;
 // Parcours : le chat part du maximum et perd 1 point par palier, sans descendre sous pa_min ; la souris prise gagne 1 point par palier, pa_lose au plus
 // (le maximum si elle rentre) ; le chat battu a 1 point par tranche de deux paliers, pa_lose au plus

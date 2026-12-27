@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.51', t: 'Des tournois sur mesure', d: 'Compose ton tournoi : deux Loup, trois Drapeau, une Déneigeuse… jusqu’à neuf manches. Les points s’additionnent d’un mode à l’autre, et le podium montre le détail. Choisis « Tournoi » dans les réglages de la partie.', pic: ['drapeau', 'neige'] },
   { v: '28.50', t: 'Plus d’abri au Château', d: 'Les bots savent enfin passer par le carré qui tourne : en haut à droite, tu n’es plus tranquille ! Les plateformes de gauche laissent de vrais passages. Et dans la Déneigeuse, choisis : la balade, ou la course.', pic: ['drapeau', 'drapeau'] },
   { v: '28.47', t: 'Ça glisse au Drapeau', d: 'Sur la Neige, la courbe de glace glisse de nouveau, et de nouvelles marches donnent leur chance aux zones du haut. Et les bots savent maintenant grimper sur le carré du Château : méfie-toi.', pic: ['drapeau', 'neige'] },
   { v: '28.38', t: 'La fin de l’histoire', d: 'Retrouve les vingt objets de ton carnet, et il se passera quelque chose dans la cour… Et quand les neuf missions sont faites, la nuit se termine en feu d’artifice.', pic: ['deneige', 'cour'] },

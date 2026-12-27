@@ -12,7 +12,7 @@ echo "== bots bloqués"; python3 tools/bloque_test.py; python3 tools/grenier_tes
 echo "== films"; python3 tools/film_test.py
 echo "== épervier"; python3 tools/epervier_test.py
 echo "== en ligne"; python3 tools/online_test.py
-echo "== tournoi en ligne"; python3 tools/tour_test.py
+echo "== tournoi en ligne"; python3 tools/tour_test.py; python3 tools/programme_test.py
 echo "== spectateurs"; python3 tools/watch_test.py
 echo "== chargement"; python3 tools/charge_test.py; python3 tools/qualite_test.py
 echo "== mise à jour"; python3 tools/version_test.py; python3 tools/versions_salon_test.py

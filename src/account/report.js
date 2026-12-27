@@ -52,7 +52,7 @@ export function reportStart() {
   })().catch(() => null);
 }
 // le barème réglé par l'administrateur : il sert au total du tournoi et aux points affichés pendant la partie
-function loadBar(n = 0) { if (ACC.on && ACC.sb) ACC.sb.rpc('league_rules').then(r => { if (r.data && r.data.bar) { setBar(r.data.bar); ACC.oldBase = r.data.bar.pa_step === undefined; } }, () => {}); else if (n < 20) setTimeout(() => loadBar(n + 1), 1500); }
+function loadBar(n = 0) { if (ACC.on && ACC.sb) ACC.sb.rpc('league_rules').then(r => { if (r.data && r.data.bar) { setBar(r.data.bar, r.data.mode_mult); ACC.oldBase = r.data.bar.pa_step === undefined; } }, () => {}); else if (n < 20) setTimeout(() => loadBar(n + 1), 1500); }
 // en ligne, chez l'invité : il s'inscrit sur le ticket de l'hôte (branché au démarrage, après le chargement des modules)
 export function initReport() {
   loadBar();

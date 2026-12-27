@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 28.51 — Des tournois à plusieurs modes
+- **Programme** : un tournoi enchaîne 3 à 9 manches, dans un ou plusieurs modes (deux Loup puis trois Drapeau, par exemple). Chaque ligne a sa carte, sa durée et son nombre de manches ; tous les modes y ont droit, la Déneigeuse en course (le Parcours se joue à deux).
+- **Continuité** : les points s'additionnent d'un mode à l'autre, avec l'équilibre entre les modes déjà utilisé par la ligue. Le salon annonce la prochaine manche.
+- **Podium** : « Détail des manches » montre les points de chacun, manche par manche.
+- Base : `ldm_tour` accepte plusieurs modes (`supabase/1-schema.sql`). Tant que ce n'est pas passé dans Supabase, un tournoi mélangé garde les points de ses manches mais ne donne pas son bonus.
+
 ## 28.50 — Les bots ne restent plus sous toi, des sauts à la mesure d'un joueur
 - **Bots, au Château** : le haut à droite ne s'atteint que par le carré qui tourne, et ils ne le savaient pas : ils sautaient sur place en dessous. `tools/genwheel.py` calcule d'où l'on saute sur le carré (et sur l'étoile de la Neige) et où il mène ; ils s'en servent comme d'un chemin. Un joueur immobile là-haut est rejoint en 4 à 8 s, au lieu de jamais.
 - **Bots, partout** : quand le vrai chemin est long, ils le suivent au lieu de sauter à la verticale sous leur proie.

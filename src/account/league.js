@@ -61,9 +61,9 @@ const RULES = b => [
 ];
 // le tournoi, étape par étape (mêmes règles que ldm_tour, côté serveur)
 const tourHTML = b => { const w = b.to_win, p = b.to_play; return `<h3>🏆 Et en tournoi ?</h3>
-    <ol class="lgTour"><li><b>Chaque manche compte comme une partie</b> : ses points vont tout de suite dans ta ligue.</li>
-    <li><b>Le vainqueur</b> est celui qui a le plus de points en additionnant toutes les manches (pas celui qui en gagne le plus). À égalité, celui qui a gagné le plus de manches.</li>
-    <li><b>À la fin, un bonus</b> : <b>+${n1(p)}</b> si tu as joué au moins la moitié des manches, dont la dernière, et pour le vainqueur <b>+${n1(w)}</b> en 3 manches, <b>+${n1(w * b.to_mult5)}</b> en 5, <b>+${n1(w * b.to_mult7)}</b> en 7. Ce bonus ne dépend pas de la force des adversaires.</li>
+    <ol class="lgTour"><li>Un tournoi enchaîne <b>3 à 9 manches, dans un ou plusieurs modes</b>. Chaque manche compte comme une partie : ses points vont tout de suite dans ta ligue.</li>
+    <li><b>Le vainqueur</b> est celui qui a le plus de points en additionnant toutes les manches, avec l’équilibre entre les modes (pas celui qui en gagne le plus). À égalité, celui qui a gagné le plus de manches.</li>
+    <li><b>À la fin, un bonus</b> : <b>+${n1(p)}</b> si tu as joué au moins la moitié des manches, dont la dernière, et pour le vainqueur <b>+${n1(w)}</b> en 3 ou 4 manches, <b>+${n1(w * b.to_mult5)}</b> en 5 ou 6, <b>+${n1(w * b.to_mult7)}</b> à partir de 7. Ce bonus ne dépend pas de la force des adversaires.</li>
     <li>Un tournoi arrêté avant la fin garde les points de ses manches, mais ne donne pas le bonus. À deux joueurs ou plus, un bot ne peut pas te prendre la victoire.</li></ol>
     <p class="hint">Exemple en 3 manches, contre un joueur avec compte : 12, 8 et 15 points, soit 35. Si c’est le meilleur total : 35 + ${n1(p)} + ${n1(w)} = <b>${n1(35 + p + w)} points</b>.</p>`; };
 function rulesHTML(R) {

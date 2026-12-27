@@ -35,7 +35,7 @@ export const ModeDeneige = {
   get desc() { return ModeDeneige.descOf(settings); },
   descOf: o => o.snowT ? 'La course : ramasse plus de neige que les autres avant la fin du temps. Pas de mission ni de surprise, juste ta pelle et tes boules de neige.' : 'La balade : la neige ne s’arrête jamais de tomber sur la cour. Pellette à ton rythme. De temps en temps, quelqu’un a besoin de toi.',
   timed: false, maps: ['cour'], players: { min: 1, max: 6 }, time: 'neige',
-  calm: true,   // pas de tournoi ; on arrive toujours sans bot, à chacun d'en ajouter
+  calm: true,   // on arrive toujours sans bot, à chacun d'en ajouter
   free: () => !settings.snowT,   // balade : sans fin, le joueur décide quand s'arrêter, et les points se comptent au fil de l'eau
   rules: () => 'Marche ou cours : ta <b>pelle</b> ramasse la neige devant toi, toute seule. Elle retombe sans arrêt, au sol, sur les toits, sur la voiture et dans la cabane. Chaque kilo compte. Le bouton rond (flèche du bas ou S au clavier, X à la manette) lance une <b>boule de neige</b> droit devant toi, et plus tu le gardes appuyé, plus elle va loin : elle fige un instant celui qu’elle touche.' + (settings.snowT ? ' <b>Celui qui a ramassé le plus de neige à la fin du temps gagne</b> : pas de mission, pas d’objet à trouver.' : ' De temps en temps, une <b>mission</b> : trouve ce qu’il faut sous la neige, et <b>rapporte-le au bon endroit</b>. En balade, une petite <b>cible</b> se cache sur un mur : en plein centre, ta chance de trouver des objets précieux augmente. De rares objets perdus valent de 1 à 5 points.'),
   init() {

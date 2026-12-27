@@ -475,17 +475,18 @@ as $$
 declare o jsonb; played int; mine int; me numeric; top numeric; k numeric;
 begin
   if t.tour is null or t.tour_n is distinct from t.tour_of or t.tour_of < 3 then return '[]'; end if;
-  select count(distinct q.tour_n) into played from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.tour_of = t.tour_of and q.mode = t.mode
-    and q.done_at is not null and not q.disputed and q.sec >= (case when t.mode = 'parcours' then least(8, s.min_seconds) else s.min_seconds end) and q.started_at > now() - interval '4 hours';
+  select count(distinct q.tour_n) into played from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.tour_of = t.tour_of
+    and q.done_at is not null and not q.disputed and q.sec >= least(8, s.min_seconds) and q.started_at > now() - interval '4 hours';
   if played < t.tour_of or exists (select 1 from public.tickets q where q.tour = t.tour and q.tour_n = t.tour_of and q.done_at is not null and q.id <> t.id) then return '[]'; end if;
   -- participation : avoir joué au moins la moitié des manches, dont la dernière
   select count(distinct q.tour_n) into mine from public.tickets q join public.ticket_players tp on tp.ticket = q.id where q.tour = t.tour and q.owner is not distinct from t.owner and tp.user_id = x_user;
   if mine * 2 < t.tour_of then return '[]'; end if;
   o := jsonb_build_array(jsonb_build_array('to_play', t.tour_of, (b->>'to_play')::numeric));
-  -- même calcul que le jeu (tourRecord) : la somme des points d'action de chaque manche ; à égalité, le nombre de victoires.
+  -- même calcul que le jeu (tourRecord) : la somme des points d'action de chaque manche, dans son mode et avec l'équilibre entre les modes ;
+  -- à égalité, le nombre de victoires. Un tournoi peut enchaîner plusieurs modes.
   -- S'il y a au moins deux joueurs, les bots sont hors classement
-  with man as (select distinct on (q.tour_n) q.rows as rk, q.sec as sc from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.done_at is not null order by q.tour_n, q.done_at desc),
-    cum as (select (e->>0)::int as slot, sum((select coalesce(sum((l->>2)::numeric), 0) from jsonb_array_elements(public.ldm_score(t.mode, rk, e, jsonb_array_length(rk), sc, b)) l)) * 1000 + sum((e->>2)::int) as v
+  with man as (select distinct on (q.tour_n) q.mode as md, q.rows as rk, q.sec as sc from public.tickets q where q.tour = t.tour and q.owner is not distinct from t.owner and q.done_at is not null order by q.tour_n, q.done_at desc),
+    cum as (select (e->>0)::int as slot, sum(round((select coalesce(sum((l->>2)::numeric), 0) from jsonb_array_elements(public.ldm_score(md, rk, e, jsonb_array_length(rk), sc, b)) l) * coalesce((s.mode_mult->>md)::numeric, 1), 1)) * 1000 + sum((e->>2)::int) as v
             from man, jsonb_array_elements(rk) e group by 1)
   select max(v) filter (where slot = x_slot), max(v) into me, top from cum where t.humans < 2 or slot < t.humans;
   if me is not null and me = top then

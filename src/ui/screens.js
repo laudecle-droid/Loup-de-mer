@@ -1,6 +1,6 @@
 import { $, esc, safeHue, safeNum } from '../core/util.js';
 import { G, TOUR, settings } from '../core/state.js';
-import { MAPS, MAP_BUILDERS } from '../maps/index.js';
+import { MAPS } from '../maps/index.js';
 import { MODES, MODE_INFO } from '../modes/index.js';
 import { NET, backToLobby } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
@@ -19,6 +19,7 @@ import { renderWatch, watchToPlay } from './watch.js';
 import { replayEnd } from './replay.js';
 import { reportEnd } from '../account/report.js';
 import { setInGame } from '../input/touch.js';
+import { stepAt } from '../game/program.js';
 export let current = 'scrOnline';
 // nom d'un joueur du tournoi : son pseudo en ligne (ou celui de cet écran), sinon J1, J2…
 const tourCol = i => { const c = (TOUR.cols || [])[i]; return c ? { color: safeHue(c[0]), dark: safeHue(c[1]) } : { color: PLAYER_DEFS[i].color, dark: PLAYER_DEFS[i].dark }; };
@@ -33,18 +34,24 @@ function podiumList() {
 // tournoi en cours, au salon : manche, points de chacun
 export function tourCardHTML() {
   const N = safeNum(TOUR.bestOf, 15), done = safeNum(TOUR.round), rk = tourRanked(), bots = tourOrder().filter(i => !rk.includes(i));
-  return `<div class="tcH"><b class="tcT">🏆 Tournoi ${esc(MODE_INFO[TOUR.mode] ? MODE_INFO[TOUR.mode].name : '')}</b><span class="tcM">Manche ${done + 1} sur ${N}<i class="tcD">${Array.from({ length: N }, (_, k) => `<i class="${k < done ? 'ok' : k === done ? 'now' : ''}"></i>`).join('')}</i></span></div>
+  return `<div class="tcH"><b class="tcT">🏆 Tournoi</b><span class="tcM">Manche ${done + 1} sur ${N}${(TOUR.prog || []).length > 1 ? ` · ${esc(stepName(done))}` : ''}<i class="tcD">${Array.from({ length: N }, (_, k) => `<i class="${k < done ? 'ok' : k === done ? 'now' : ''}"></i>`).join('')}</i></span></div>
     <div class="tcP">${rk.map((i, k) => `<span style="--c:${tourCol(i).color}"><em>${k + 1}</em><u>${esc(tourName(i))}</u><b>${f1(TOUR.pts[i])} pts</b></span>`).join('')}${bots.length ? `<small>Bots, hors classement : ${bots.map(i => f1(TOUR.pts[i])).join(' · ')}</small>` : ''}</div>`;
 }
 
+// le mode d'une manche du tournoi en cours
+export const stepName = round => { const P = TOUR.prog || [], q = P.length && P[stepAt(P, round)]; return q && MODE_INFO[q.mode] ? MODE_INFO[q.mode].name : ''; };
 // les noms viennent parfois d'autres joueurs (pseudo tapé en ligne) : toujours échappés
+// le détail du tournoi : une ligne par manche (mode, points de chacun ; ★ : gagnée)
+const tourTable = (ord, bots) => `<summary>Détail des manches</summary><div class="tdW"><table><thead><tr><th>Manche</th>${[...ord, ...bots].map(i => `<th style="--c:${tourCol(i).color}">${esc(tourName(i))}</th>`).join('')}</tr></thead><tbody>${(TOUR.log || []).slice(0, 9).map((q, k) => `<tr><th>${k + 1}. ${esc((MODE_INFO[q.mode] || {}).name || '')}</th>${[...ord, ...bots].map(i => `<td>${f1((q.pts || [])[i] || 0)}${(q.win || []).includes(i) ? ' ★' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 export function showPodium() {
   const ord = tourRanked(), bots = tourOrder().filter(i => !ord.includes(i));
   const champ = ord[0], tie = ord.length > 1 && TOUR.pts[ord[0]] === TOUR.pts[ord[1]] && TOUR.wins[ord[0]] === TOUR.wins[ord[1]];
   $('podTitle').textContent = tie ? 'Égalité au sommet !' : `${tourName(champ)} remporte le tournoi !`;
   $('podTitle').style.color = tie ? '#fff' : '#ffd34d';
-  $('podSub').textContent = `${MODE_INFO[settings.mode].name} · ${MAP_BUILDERS[mapIdFor(settings)]().name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
+  const modes = [...new Set((TOUR.log || []).map(q => q.mode))].filter(k => MODE_INFO[k]);
+  $('podSub').textContent = `${modes.length ? modes.map(k => MODE_INFO[k].name).join(', ') : MODE_INFO[settings.mode].name} · ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''} jouée${TOUR.round > 1 ? 's' : ''}`;
   $('podRanks').innerHTML = [...ord, ...bots].map((i, k) => { const d = tourCol(i); return `<div class="rk${k < ord.length ? '' : ' off'}" style="--c:${d.color}"><b>${k < ord.length ? k + 1 : '🤖'}</b><span class="n">${esc(tourName(i))}</span><span class="t">${f1(TOUR.pts[i])} point${TOUR.pts[i] >= 2 ? 's' : ''} · ${safeNum(TOUR.wins[i])} victoire${TOUR.wins[i] > 1 ? 's' : ''}</span></div>`; }).join('');
+  $('podMore').innerHTML = tourTable(ord, bots); $('podMore').hidden = !(TOUR.log || []).length; $('podMore').open = false;
   TOUR.over = true;
   $('scrPodium').classList.remove('done'); show('scrPodium');
   playPodium($('podCv'), podiumList(), true, () => $('scrPodium').classList.add('done'));   // le classement et les boutons arrivent après la cérémonie
@@ -76,8 +83,8 @@ export function buildResults() {
   $('scrEnd').classList.toggle('podLay', !!TOUR || !r.flop); $('tourBox').hidden = !TOUR;
   if (TOUR) {
     const done = tourDecided();
-    $('tourBox').textContent = `Résultat de la manche ${TOUR.round} sur ${TOUR.bestOf}`;
-    $('btnAgain').textContent = done ? 'Voir le podium' : 'Manche suivante'; $('btnMenu').textContent = '‹ Salon';
+    $('tourBox').textContent = `Résultat de la manche ${TOUR.round} sur ${TOUR.bestOf}${(TOUR.prog || []).length > 1 ? ` · ${MODE_INFO[settings.mode].name}` : ''}`;
+    $('btnAgain').textContent = done ? 'Voir le podium' : (TOUR.prog || []).length > 1 ? `Suite : ${stepName(TOUR.round)}` : 'Manche suivante'; $('btnMenu').textContent = '‹ Salon';
     showHooks.scrEnd = () => { if (TOUR) playPodium($('endCv'), podiumList(), false, null, `Tournoi · classement après ${TOUR.round} manche${TOUR.round > 1 ? 's' : ''}`); };
   } else {
     $('btnAgain').textContent = 'Rejouer'; $('btnMenu').textContent = '‹ Salon';

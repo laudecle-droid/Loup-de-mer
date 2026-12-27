@@ -9,14 +9,15 @@ import { buildResults, show } from '../ui/screens.js';
 import { dressGame, wornList } from '../cosmetics/looks.js';
 import { fitPlayers, mapIdFor } from '../modes/common.js';
 import { layersFor } from '../render/layers.js';
+import { loadRound, progSig, tourOpen } from './program.js';
 import { localNames } from '../ui/online.js';
 import { makeBot, setupBots, updateBots } from '../bots/bots.js';
+import { modeMult, score, total } from '../account/points.js';
 import { pauseCarnet } from '../ui/carnet.js';
 import { prepHide, setFlagRGB } from '../maps/kit.js';
 import { reportStart } from '../account/report.js';
 import { resetClock } from './loop.js';
 import { rotVerts } from '../engine/geometry.js';
-import { score, total } from '../account/points.js';
 import { seedGame } from '../core/rng.js';
 import { stepCannon, stepRot, updateCrumbles, updateMovers } from '../engine/world.js';
 import { updateCamera } from '../engine/camera.js';
@@ -56,8 +57,9 @@ export function startGame() {
 }
 // local : partie sur cet écran seulement (noms des joueurs de cet écran, places avec compte)
 export function startLocalGame(local = false) {
+  if (NET.role !== 'client') loadRound();   // tournoi : le mode, la carte et la durée de cette manche
   fitPlayers(settings);
-  if (settings.format === 'tournament' && !tourOpen()) setTOUR({ bestOf: settings.bestOf, n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, id: crypto.randomUUID ? crypto.randomUUID() : null, mode: settings.mode, last: Array(6).fill(0), zones: shuffle([...Array(settings.players).keys()]) });
+  if (NET.role !== 'client' && settings.format === 'tournament' && !tourOpen()) setTOUR({ bestOf: settings.bestOf, sig: progSig(settings), prog: settings.prog.map(q => ({ ...q })), log: [], n: settings.players, round: 0, wins: Array(6).fill(0), pts: Array(6).fill(0), over: false, id: crypto.randomUUID ? crypto.randomUUID() : null, last: Array(6).fill(0), zones: shuffle([...Array(settings.players).keys()]) });
   if (settings.format !== 'tournament') setTOUR(null);
   const id = mapIdFor(settings);
   const m = MAP_BUILDERS[id]();
@@ -87,8 +89,8 @@ export function endGame(text, force) {
   setTimeout(() => { if (G !== g) return; buildResults(); show('scrEnd'); }, 1500);
 }
 
-// Tournoi : toutes les manches sont jouées ; le classement se fait au cumul des points de toutes les manches
-// calculés comme les points de ligue (voir account/points.js : touches, place, nids, perle…),
+// Tournoi : toutes les manches sont jouées, dans un ou plusieurs modes ; le classement se fait au cumul des points de toutes les manches
+// calculés comme les points de ligue (voir account/points.js : touches, place, nids, perle… et l'équilibre entre les modes),
 // puis au nombre de victoires en cas d'égalité.
 export function tourDecided() { return TOUR.round >= TOUR.bestOf; }
 
@@ -108,7 +110,8 @@ export function tourRecord(r) {
   for (const w of r.winners) TOUR.wins[w.id - 1]++;
   // (même calcul que le serveur, ldm_tour : il refait le classement pour le bonus du vainqueur)
   const rk = rankOf(r); TOUR.last = Array(6).fill(0);
-  const sec = Math.floor(G.elapsed); for (const r1 of rk) { const i = r1[0], v = total(score(settings.mode, rk, r1, sec)); TOUR.last[i] = v; TOUR.pts[i] = Math.round((TOUR.pts[i] + v) * 10) / 10; }
+  const sec = Math.floor(G.elapsed); for (const r1 of rk) { const i = r1[0], v = Math.round(total(score(settings.mode, rk, r1, sec)) * modeMult(settings.mode) * 10 + 1e-7) / 10; TOUR.last[i] = v; TOUR.pts[i] = Math.round((TOUR.pts[i] + v) * 10) / 10; }
+  (TOUR.log = TOUR.log || []).push({ mode: settings.mode, map: G.map.id || mapIdFor(settings), pts: TOUR.last.slice(0, TOUR.n), win: r.winners.map(w => w.id - 1) });   // le détail, manche par manche
   TOUR.bots = G.players.map(p => p.bot ? 1 : 0);
   TOUR.lastWinners = r.winners.map(w => w.id - 1);
 }
@@ -124,9 +127,6 @@ export function resume() {
   if (isClient()) { show(null); return; }
   if (!G || G.state !== 'pause') return; G.state = G.prev; show(null); resetClock(); }
 
-// un tournoi est en cours, et les réglages n'ont pas changé depuis (sinon le prochain départ en commence un nouveau)
-export function tourOpen() { return !!TOUR && !TOUR.over && TOUR.round < TOUR.bestOf && TOUR.bestOf === settings.bestOf && TOUR.mode === settings.mode && TOUR.n === settings.players; }
-
 // quitter la partie : retour au salon. En ligne, l'invité quitte le salon de son ami ; l'hôte arrête la partie
 // pour tout le monde (chacun retrouve les résultats, puis le salon)
 export function quitToMenu() {
@@ -134,5 +134,6 @@ export function quitToMenu() {
   else if (G && G.net && NET.role === 'host') { hostEnd('Partie arrêtée'); backToLobby(); }
   if (G && !G.net) castStop();
   hideTouch(); setG(null); if (!TOUR || !TOUR.round || TOUR.over || tourDecided()) setTOUR(null);   // tournoi commencé : il attend au salon
+  if (NET.role !== 'client') loadRound();   // le salon annonce la prochaine manche
   show('scrOnline');
 }
