@@ -207,7 +207,7 @@ export function initMenu() {
   const showMus = () => { $('musV').value = settings.music ?? 4; $('musVal').textContent = settings.music ?? 4; }; showMus();
   $('musV').addEventListener('input', e => { settings.music = +e.target.value; showMus(); setVol(); saveSettings(); });
   setupChoices('chPlain', v => { settings.plain = v === '1'; saveSettings(); }); selectBtn('chPlain', settings.plain ? '1' : '0');
-  setupChoices('chGuides', v => { settings.guides = v === '1'; showGuides(settings.guides); saveSettings(); }); selectBtn('chGuides', settings.guides ? '1' : '0'); showGuides(!!settings.guides);
+  setupChoices('chGuides', v => { settings.guides = v === '1'; showGuides(settings.guides); saveSettings(); }); selectBtn('chGuides', settings.guides === false ? '0' : '1'); showGuides(settings.guides !== false);
   setupChoices('chKeys', v => { applyKeyLayout(v); });
   applyKeyLayout(settings.keys2 === 'qwerty' ? 'qwerty' : 'azerty');
   // boutons du menu alignés sur les réglages sauvegardés

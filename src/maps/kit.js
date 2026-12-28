@@ -190,12 +190,13 @@ export function drawSchools(c, m) {
 export let flagRGB = [235, 230, 215];
 export function setFlagRGB(v) { flagRGB = v; }
 
-export function drawFlagCloth(c, x, y, w = 62, h = 40) {
+export function drawFlagCloth(c, x, y, w = 62, h = 40, net = false) {
   const target = G && G.wolfColor ? hexRgb(G.wolfColor) : [235, 230, 215];
   for (let i = 0; i < 3; i++) flagRGB[i] += (target[i] - flagRGB[i]) * 0.08;
   const col = `rgb(${flagRGB.map(Math.round).join(',')})`;
   c.beginPath(); c.moveTo(x, y);
   for (let i = 1; i <= 10; i++) { const t = i / 10; c.lineTo(x + t * w, y + t * 3 + Math.sin(T * 4 - t * 5) * 5 * t); }
   for (let i = 10; i >= 0; i--) { const t = i / 10; c.lineTo(x + t * w - (i % 3 === 0 && i > 3 ? 6 : 0), y + h - t * 2 + Math.sin(T * 4 - t * 5) * 5 * t); }
-  c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2; c.stroke();
+  c.closePath(); if (net) { c.lineJoin = 'round'; c.strokeStyle = 'rgba(8,34,42,.85)'; c.lineWidth = 6; c.stroke(); }   // contour sombre : il se détache de l'eau, quelle que soit sa couleur
+  c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2; c.stroke();
 }

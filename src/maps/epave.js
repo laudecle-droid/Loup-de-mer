@@ -79,9 +79,9 @@ export function mapEpave() {
   };
   m.dynBack = c => drawSchools(c, m);
   m.dynFront = c => {
-    drawFlagCloth(c, m.flag.x + 2, m.flag.top + 2);
+    drawFlagCloth(c, m.flag.x + 2, m.flag.top + 2, 62, 40, true);
     drawHide(c, m);
-    c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2.5; c.beginPath();
+    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2.5; c.beginPath();
     for (let x = 0; x <= m.W; x += 24) { const y = 8 + Math.sin(x * 0.03 + T * 1.5) * 3; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
   };
   return m;
@@ -94,7 +94,7 @@ export function decorEpave(m) {
   m.paintBack = g => {
     const rnd = mulberry32(21);
     const P2 = (x, k) => [x * U, L(k)];
-    const sg = g.createLinearGradient(0, 0, 0, 0.5 * U); sg.addColorStop(0, 'rgba(230,252,245,.75)'); sg.addColorStop(1, 'rgba(230,252,245,0)');
+    const sg = g.createLinearGradient(0, 0, 0, 0.5 * U); sg.addColorStop(0, 'rgba(200,235,228,.16)'); sg.addColorStop(1, 'rgba(230,252,245,0)');
     g.fillStyle = sg; g.fillRect(0, 0, m.W, 0.5 * U);
     // herbiers d'arrière-plan (peu nombreux, voilés)
     for (let i = 0; i < 22; i++) { const x = rnd() * m.W, h = 40 + rnd() * 90, ph = rnd() * 6; g.strokeStyle = `rgba(40,110,85,${0.32 + rnd() * 0.2})`; g.lineWidth = 3 + rnd() * 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, L(0)); for (let y = 0; y <= h; y += 8) g.lineTo(x + Math.sin(y * .05 + ph) * 7, L(0) - y); g.stroke(); }

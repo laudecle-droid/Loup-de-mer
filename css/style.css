@@ -63,8 +63,8 @@ h2.head{font-size:2rem;font-weight:900;letter-spacing:1px;text-shadow:0 .25rem 0
 /* boutons tactiles (hors de la scène, taille fixe à l'écran) */
 #touchPad{position:fixed;inset:auto 0 0 0;height:0;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
 #touchPad.on{display:block}
-/* repères des zones (Paramètres, masqués par défaut) : un trait qui s'efface vers le haut, posé sur un trait plus court */
-#touchPad i{display:none;position:absolute;bottom:calc(var(--sb,0px) + 6px);width:64px;height:46px;margin-left:-32px;pointer-events:none;opacity:.75;filter:drop-shadow(0 0 1.5px rgba(0,20,30,1));background:linear-gradient(to top,#fff,transparent) center/2px 100% no-repeat,linear-gradient(to right,transparent,#fff 30%,#fff 70%,transparent) bottom/100% 2px no-repeat}#touchPad.guides i{display:block}
+/* repères des zones (on peut les masquer dans Paramètres) : un trait qui s'efface vers le haut, posé sur un trait plus court */
+#touchPad i{display:none;position:absolute;bottom:calc(var(--sb,0px) + 6px);width:64px;height:46px;margin-left:-32px;pointer-events:none;opacity:.85;filter:drop-shadow(0 0 1px rgba(0,20,30,.9)) drop-shadow(0 0 2px rgba(0,20,30,.7));background:linear-gradient(to top,#fff 40%,transparent) center/3px 100% no-repeat,linear-gradient(to right,transparent,#fff 25%,#fff 75%,transparent) bottom/100% 3px no-repeat}#touchPad.guides i{display:block}
 *{-webkit-tap-highlight-color:transparent}
 body{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}

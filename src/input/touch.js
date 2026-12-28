@@ -1,5 +1,5 @@
 import { charge, resetCharge } from './charge.js';
-// Écran tactile : deux flèches en bas à gauche, un bouton de saut en bas à droite.
+// Écran tactile : trois zones sans dessin (gauche, droite, saut), avec de petits repères en bas de l'écran.
 // Fiabilité : on n'accumule aucun état « doigt posé / doigt levé » (un événement perdu suffisait à bloquer une flèche) ;
 // à chaque événement tactile, on relit la liste de TOUS les doigts encore posés et on en déduit les flèches tenues.
 export const touch = { left: false, right: false };
@@ -15,15 +15,14 @@ export function touchAct() { const j = actPending; actPending = false; return ch
 export function resetTouch() { touch.left = touch.right = false; jumpPending = actPending = actDown = false; resetCharge(); starts.clear(); mouseZone = null; }
 
 // zones de toucher invisibles : moitié gauche de l'écran pour se déplacer — sa partie gauche va à gauche,
-// sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) et le milieu restent libres.
-export const ZONES_TACTILES = { haut: 0.16, gauche: 0.46, coupure: 0.22, saut: 0.56 };
+// sa partie droite va à droite —, moitié droite pour sauter. Le haut (scores) reste libre.
+// Pas de vide entre la droite et le saut : un pouce qui dépassait un peu s'arrêtait net, et un toucher au milieu ne faisait rien.
+export const ZONES_TACTILES = { haut: 0.16, coupure: 0.22, saut: 0.51 };
 function zoneAt(x, y) {
   if (!el) return null;
   const W = innerWidth, H = innerHeight, Z = ZONES_TACTILES;
   if (y < H * Z.haut) return null;
-  if (x < W * Z.gauche) return x < W * Z.coupure ? 'left' : 'right';
-  if (x > W * Z.saut) return 'jump';
-  return null;
+  return x < W * Z.coupure ? 'left' : x < W * Z.saut ? 'right' : 'jump';
 }
 // relit tous les doigts posés : une flèche est tenue tant qu'un doigt (qui n'a pas commencé sur le saut) est dessus,
 // même s'il a glissé d'une flèche à l'autre
@@ -54,8 +53,8 @@ export function initTouch() {
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) th.addEventListener(t, () => { if (!th.classList.contains('hold')) return; actDown = false; th.classList.remove('hold'); void th.offsetWidth; th.classList.add('hit'); });
   th.addEventListener('contextmenu', e => e.preventDefault());
   el = document.createElement('div'); el.id = 'touchPad';
-  // rien n'est dessiné (choix de Clément), sauf pour qui l'active dans Paramètres : deux petits T renversés, tout en bas, aux limites des zones
-  const Z = ZONES_TACTILES; el.innerHTML = [Z.coupure, (Z.gauche + Z.saut) / 2].map(x => `<i style="left:${x * 100}%"></i>`).join('');
+  // seuls repères (choix de Clément) : deux petits T renversés, tout en bas, aux limites des zones ; on peut les masquer dans Paramètres
+  const Z = ZONES_TACTILES; el.innerHTML = [Z.coupure, Z.saut].map(x => `<i style="left:${x * 100}%"></i>`).join('');
   document.body.appendChild(el); showGuides();
   // seulement pendant le jeu : à la pause, en fin de partie et dans les menus, le doigt fait défiler les listes
   const on = () => inGame && el.classList.contains('on');
@@ -87,7 +86,7 @@ export function initTouch() {
   addEventListener('blur', resetTouch);
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
 }
-let guides = false;   // les réglages sont lus avant que les zones existent
+let guides = true;   // les réglages sont lus avant que les zones existent
 export function showGuides(on = guides) { guides = on; if (el) el.classList.toggle('guides', !!on); }
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
 export function showTouchPad(on, auto = false) {

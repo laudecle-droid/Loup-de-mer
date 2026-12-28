@@ -16,6 +16,7 @@ import { toast } from './toast.js';
 // t : titre (24 lettres au plus) ; d : une ou deux phrases ; pic : [mode, carte] ou le nom d'un dessin plus bas
 // go : l'écran où mène le bouton (sans lui, le bouton choisit le mode et la carte de l'image) ; go: false : pas de bouton
 export const NEWS = [
+  { v: '28.54', t: 'Mieux voir, mieux sauter', d: 'Au doigt, deux petits repères en bas de l’écran montrent où toucher : gauche, droite, saut. Tu les connais par cœur ? Masque-les dans Paramètres. Et dans l’Épave, la lumière est plus douce : on voit enfin qui se cache en haut des mâts.', pic: ['loup', 'epave'] },
   { v: '28.52', t: 'Plus haut aux Favelas', d: 'De nouvelles billes de verre pour te téléporter, et assez de ciel pour sauter tout en haut. Mais ne t’y endors pas : les bots viennent maintenant te chercher. Et l’épervier qui attrape tout le monde d’un coup gagne enfin !', pic: ['loup', 'favelas'] },
   { v: '28.51', t: 'Le tournoi sans fin', d: 'Une manche de Loup, puis Drapeau, puis « allez, une Zone ! » : à la fin de chaque manche, touche le mode suivant. Les points s’additionnent, et tu termines quand tu veux. Choisis « Tournoi » dans les réglages de la partie.', pic: ['drapeau', 'neige'] },
   { v: '28.50', t: 'Plus d’abri au Château', d: 'Les bots savent enfin passer par le carré qui tourne : en haut à droite, tu n’es plus tranquille ! Les plateformes de gauche laissent de vrais passages. Et dans la Déneigeuse, choisis : la balade, ou la course.', pic: ['drapeau', 'drapeau'] },

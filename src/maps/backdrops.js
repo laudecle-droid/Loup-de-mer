@@ -115,13 +115,13 @@ export function farNeige(g, m) {
 /* ---------------- ÉPAVE : eau profonde, rayons doux, récifs en plusieurs plans, cité engloutie, baleine ---------------- */
 export function farEpave(g, m) {
   const { W, H, L } = m, r = mulberry32(3);
-  g.fillStyle = lin(g, 0, 0, 0, H, [[0, '#c4f3e4'], [.1, '#86d6c8'], [.35, '#46aaa8'], [.7, '#1f7682'], [1, '#124d61']]); g.fillRect(0, 0, W, H);
-  g.fillStyle = rad(g, 8.6 * U, -40, 7.5 * U, [[0, 'rgba(240,255,240,.75)'], [.3, 'rgba(200,250,232,.3)'], [1, 'rgba(180,240,225,0)']]); g.fillRect(0, 0, W, H);
+  g.fillStyle = lin(g, 0, 0, 0, H, [[0, '#6db3ad'], [.12, '#5aa5a3'], [.38, '#3d9298'], [.7, '#1f7180'], [1, '#124d61']]); g.fillRect(0, 0, W, H);
+  g.fillStyle = rad(g, 8.6 * U, -40, 7.5 * U, [[0, 'rgba(220,250,232,.2)'], [.35, 'rgba(200,245,230,.09)'], [1, 'rgba(180,240,225,0)']]); g.fillRect(0, 0, W, H);
   // baleine au loin, à peine visible
   { g.save(); g.translate(3.4 * U, 2.35 * U); g.rotate(-.1); g.scale(1.25, 1.25); g.fillStyle = 'rgba(38,122,130,.55)'; g.beginPath(); g.moveTo(-120, 6); g.bezierCurveTo(-100, -34, 10, -44, 70, -10); g.quadraticCurveTo(104, 2, 128, -20); g.quadraticCurveTo(152, -32, 168, -26); g.quadraticCurveTo(150, -12, 144, 0); g.quadraticCurveTo(152, 14, 166, 24); g.quadraticCurveTo(140, 24, 126, 8); g.quadraticCurveTo(80, 28, 20, 32); g.bezierCurveTo(-50, 38, -112, 30, -120, 6); g.fill(); g.beginPath(); g.moveTo(-40, 24); g.quadraticCurveTo(-20, 62, 12, 66); g.quadraticCurveTo(2, 42, -4, 26); g.fill(); g.strokeStyle = 'rgba(170,230,220,.22)'; g.lineWidth = 1.6; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-112 + i * 4, 10 + i * 3.4); g.quadraticCurveTo(-60, 16 + i * 4, -6, 14 + i * 3.4); g.stroke(); } g.fillStyle = 'rgba(200,240,230,.4)'; g.beginPath(); g.arc(-86, -2, 2.4, 0, TAU); g.fill(); g.restore(); }
   // rayons de lumière : larges, fondus sur les bords
   g.save(); g.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 13; i++) { const x = (2.2 + i * .95 + r() * .5) * U, a = (8.6 * U - x) * -.42, w = 34 + r() * 60, al = .035 + r() * .055, h = (4.5 + r() * 3) * U; for (let k = 0; k < 4; k++) { const q = w * (1 - k * .22); g.fillStyle = lin(g, 0, 0, 0, h, [[0, `rgba(214,255,238,${al})`], [1, 'rgba(214,255,238,0)']]); g.beginPath(); g.moveTo(x - q * .35, 0); g.lineTo(x + q * .35, 0); g.lineTo(x + a + q, h); g.lineTo(x + a - q, h); g.fill(); } }
+  for (let i = 0; i < 13; i++) { const x = (2.2 + i * .95 + r() * .5) * U, a = (8.6 * U - x) * -.42, w = 34 + r() * 60, al = (.035 + r() * .055) * .42, h = (4.5 + r() * 3) * U; for (let k = 0; k < 4; k++) { const q = w * (1 - k * .22); g.fillStyle = lin(g, 0, 0, 0, h, [[0, `rgba(214,255,238,${al})`], [1, 'rgba(214,255,238,0)']]); g.beginPath(); g.moveTo(x - q * .35, 0); g.lineTo(x + q * .35, 0); g.lineTo(x + a + q, h); g.lineTo(x + a - q, h); g.fill(); } }
   g.restore();
   // plans successifs : falaises et arches de récif
   const reef = (y, c1, c2) => fillRidge(g, m, y, lin(g, 0, L(5), 0, H, [[0, c1], [1, c2]]));

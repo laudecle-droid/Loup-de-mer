@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.54 — Repères au doigt pour tout le monde
+- **Au doigt** : les repères en bas de l'écran sont affichés par défaut, avec des traits plus nets. On peut les masquer dans Paramètres ; qui les avait déjà masqués les garde masqués.
+- **Au doigt** : plus de trou au milieu. Entre 46 et 56 % de la largeur, le doigt ne faisait rien ; la zone « droite » et la zone « saut » se touchent maintenant, juste au repère.
+- **L'Épave** : lumière adoucie. Le haut de la carte était presque blanc : le drapeau, les mâts et les joueurs s'y perdaient. Le drapeau a un contour sombre.
+
 ## 28.53 — Un saut entier tout en haut de la Neige et du Château
 - **La Neige, Le Château** : depuis les plus hautes plateformes, on ne se cogne plus au plafond (112 px de saut au lieu de 72). La bande derrière les scores est ouverte (`sky`), aucune plateforme n'a bougé, et le décor s'y prolonge sans coupure de couleur.
 
