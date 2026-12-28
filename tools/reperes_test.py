@@ -24,6 +24,10 @@ async def main():
             z = await g.evaluate("async()=>{const {touch}=await import('./src/input/touch.js');return touch.left?'gauche':touch.right?'droite':__v<-200?'saut':'rien'}")
             await c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await g.wait_for_timeout(1100); return z
         got = [await tap(f) for f in (.03, .21, .23, .47, .50, .52, .55, .97)]; ok(got == ['gauche'] * 2 + ['droite'] * 3 + ['saut'] * 3, f'chaque côté des repères fait ce qu\'il faut {got}')
+        # ailleurs qu'en jeu : rien ; et ils reviennent à la partie suivante
+        for name, js, want in (('en pause', "import('./src/game/game.js').then(m=>m.pause())", 0), ('au retour du jeu', "import('./src/game/game.js').then(m=>m.resume())", 2), ('à la fin', "__ldm.G.time=.01", 0), ("à l'accueil", "document.getElementById('btnMenu').click()", 0)):
+            await g.evaluate('()=>{' + js + '}'); await g.wait_for_timeout(4500 if name == 'à la fin' else 1000); n = len(await g.evaluate(SHOWN)); ok(n == want, f'{name} : {n} repère(s)')
+        await g.screenshot(path='/tmp/rep2.png'); await play(g); ok(len(await g.evaluate(SHOWN)) == 2, 'de retour à la partie suivante')
         await start(g, url); await g.evaluate("document.getElementById('btnCfg').click()"); await g.wait_for_timeout(500); await g.evaluate("document.getElementById('chGuides').scrollIntoView({block:'center'})"); await g.wait_for_timeout(200); await g.screenshot(path='/tmp/rep0.png')
         await g.tap('#chGuides [data-v="0"]'); await g.wait_for_timeout(600); await start(g, url); await play(g); ok(await g.evaluate(SHOWN) == [], 'masqués pour qui le choisit, même après une nouvelle visite')
         await b.close()

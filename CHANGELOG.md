@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.55 — Les repères, seulement en jeu
+- **Au doigt** : les repères restaient affichés sur l'accueil après une partie. Ils n'apparaissent plus que pendant le jeu : ni au salon, ni en pause, ni sur l'écran de fin.
+
 ## 28.54 — Repères au doigt pour tout le monde
 - **Au doigt** : les repères en bas de l'écran sont affichés par défaut, avec des traits plus nets. On peut les masquer dans Paramètres ; qui les avait déjà masqués les garde masqués.
 - **Au doigt** : plus de trou au milieu. Entre 46 et 56 % de la largeur, le doigt ne faisait rien ; la zone « droite » et la zone « saut » se touchent maintenant, juste au repère.

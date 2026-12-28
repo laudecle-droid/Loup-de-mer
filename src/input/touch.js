@@ -87,7 +87,8 @@ export function initTouch() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetTouch(); });
 }
 let guides = true;   // les réglages sont lus avant que les zones existent
-export function showGuides(on = guides) { guides = on; if (el) el.classList.toggle('guides', !!on); }
+// seulement en jeu : les zones restent prêtes entre deux parties, et les traits restaient dessinés sur l'accueil
+export function showGuides(on = guides) { guides = on; if (el) el.classList.toggle('guides', !!on && inGame); }
 // on : affiché tout de suite ; auto : affiché au premier toucher (si on n'est pas déjà vrai)
 export function showTouchPad(on, auto = false) {
   autoShow = !!auto; if (el) el.classList.toggle('on', !!on); if (!on) resetTouch(); refreshTouchBtn();
@@ -95,7 +96,7 @@ export function showTouchPad(on, auto = false) {
 // bouton « Jouer au doigt » en partie, tant que les commandes tactiles sont cachées : un secours qui marche sur tous
 // les téléphones, quoi qu'ils disent d'eux-mêmes ; caché seulement sur un ordinateur sans écran tactile
 export const desktopOnly = () => navigator.maxTouchPoints === 0 && !touchSeen && matchMedia('(hover: hover) and (pointer: fine)').matches;
-export function setInGame(on) { if (inGame && !on) resetTouch(); inGame = on; refreshTouchBtn(); }
+export function setInGame(on) { if (inGame && !on) resetTouch(); inGame = on; showGuides(); refreshTouchBtn(); }
 let canAct = false;
 export function setAct(on) { if (on === canAct) return; canAct = on; refreshTouchBtn(); }   // le mode a-t-il quelque chose à lancer ?
 function refreshTouchBtn() {
