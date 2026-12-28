@@ -141,6 +141,7 @@ export function fitBar() {
   b.classList.remove('t1', 't2', 't3', 't4'); for (const c of ['t1', 't2', 't3', 't4']) { if (!hit()) return; b.classList.remove('t1', 't2', 't3'); b.classList.add(c); }
 }
 export function show(id) {
+  if (document.querySelector('#modal.on .nxMaps')) closeModal();   // la manche démarre : le choix de la carte ne reste pas par-dessus
   if (id === 'scrMenu') id = 'scrOnline';   // l'accueil, c'est le salon (pour tout le monde ; ancien nom gardé pour les retours « Menu »)
   if (id !== current || id === null) closeSheets();   // un panneau du salon ne reste jamais ouvert par-dessus autre chose
   if (id === null) closeToast();

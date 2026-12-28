@@ -25,7 +25,7 @@ async def main():
             t = [await x.evaluate("() => { const T = __tour(); return T && [T.round, T.pts.slice(0, 3), T.names, !!T.id, document.querySelector('#scrEnd').classList.contains('podLay'), document.querySelector('.screen.on').id]; }") for x in (H, C)]
             ok(t[0] == t[1] and t[0][0] == k and t[0][3] and t[0][4] and t[0][5] == 'scrEnd', f'manche {k} : même classement et podium des deux côtés {t[0][:3]}')
             if k < 3:
-                nx = ['Drapeau', 'Zone'][k - 1]; await H.click(f'#nextBox [data-next={nx.lower()}]'); await C.wait_for_timeout(500); v = await C.inner_text('#nextBox'); ok(nx in v and await C.locator('#nextBox button').count() == 0, f'l’invité voit le choix du chef : {v!r}'); k == 1 and await C.screenshot(path='/tmp/tour_choix.png')
+                nx = ['Drapeau', 'Zone'][k - 1]; await H.click(f'#nextBox [data-next={nx.lower()}]'); await H.wait_for_timeout(300); nx == 'Drapeau' and await H.click('.nxMaps [data-m=drapeau]'); await C.wait_for_timeout(500); v = await C.inner_text('#nextBox'); ok(nx in v and (nx != 'Drapeau' or 'Château' in v) and await C.locator('#nextBox button').count() == 0, f'l’invité voit le choix du chef : {v!r}'); k == 1 and await C.screenshot(path='/tmp/tour_choix.png')
                 await H.click('#btnAgain'); await C.click('#btnAgain'); await C.wait_for_timeout(700)
                 s = [await x.inner_text('#tourCard') for x in (H, C)]
                 ok(all(f'{k} manche' in v and 'Hôte' in v and 'Invité' in v for v in s) and 'Terminer' in s[0] and 'Terminer' not in s[1], f'salon : points en vue, seul le chef peut terminer {s[0][:60]!r}')
