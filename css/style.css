@@ -726,3 +726,6 @@ body.season #topBar:is(.t3,.t4) .tabs button{padding:.32rem .55rem;font-size:1re
 
 /* Paramètres : chaque titre face à son réglage, y compris ceux qui se masquent en bloc */
 #cfgGuides:not([hidden]){display:contents}#lumVal{font-size:.8em}
+.nxMap{border:0;background:none;color:var(--foam);font-weight:700;font-size:.9rem;min-height:2.2rem}.nxMap u{color:var(--aqua);margin-left:.35rem}
+/* tournoi : le choix de la carte entre deux manches */
+#modal .mBox.wideBox{width:min(94vw,46rem);max-width:none}.nxMaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.7rem;margin-top:.7rem}.nxMaps button{padding:0;border-radius:16px;overflow:hidden;border:3px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:var(--foam);display:grid;cursor:pointer}.nxMaps canvas{width:100%;display:block}.nxMaps b{padding:.45rem .3rem;font-size:.95rem}.nxMaps button.sel{border-color:var(--aqua)}

@@ -4,6 +4,7 @@ import { MAPS } from '../maps/index.js';
 import { MODES, MODE_INFO, MODE_LIST } from '../modes/index.js';
 import { NET, backToLobby, hostTourEnd } from '../net/session.js';
 import { PLAYER_DEFS } from '../core/config.js';
+import { closeModal, openModal } from './modal.js';
 import { closeSheets } from './sheet.js';
 import { closeToast } from './toast.js';
 import { closeTour, reportEnd } from '../account/report.js';
@@ -11,7 +12,7 @@ import { drawBag } from './carnet.js';
 import { fitTour, tourTakes } from '../game/tournament.js';
 import { gameLook, lookFor } from '../cosmetics/looks.js';
 import { mapIdFor } from '../modes/common.js';
-import { menuHooks } from './menu.js';
+import { menuHooks, thumbFor } from './menu.js';
 import { passCheck } from './season.js';
 import { playPodium } from './podium.js';
 import { quitToMenu, rankOf, startGame, tourOrder, tourRanked, tourRecord } from '../game/game.js';
@@ -59,14 +60,25 @@ export function showPodium() {
 const onlineEnd = () => !!(G && G.net);
 /* tournoi, entre deux manches : « On continue avec… ». Un mode touché devient le suivant ; ses carte et durée sont celles du salon */
 export function nextPick() {
-  const box = $('nextBox'), on = !!TOUR && !TOUR.over && TOUR.round > 0 && !NET.watch, chef = NET.role !== 'client' || !onlineEnd(), now = chef ? settings.mode : (NET.remoteSettings || settings).mode; box.hidden = !on; if (!on) return;
-  box.innerHTML = `<p>${chef ? 'On continue avec…' : `Ensuite : <b>${esc((MODE_INFO[now] || {}).name || '')}</b> (au choix du chef)`}</p>${chef ? `<div class="nxL">${MODE_LIST.filter(m => tourTakes(m.id, TOUR.n)).map(m => `<button data-next="${m.id}" class="${m.id === now ? 'sel' : ''}" aria-pressed="${m.id === now}">${esc(m.name)}</button>`).join('')}</div><button class="link" data-end>Terminer le tournoi</button>` : ''}`;
+  const box = $('nextBox'), on = !!TOUR && !TOUR.over && TOUR.round > 0 && !NET.watch, chef = NET.role !== 'client' || !onlineEnd(), now = chef ? settings.mode : (NET.remoteSettings || settings).mode, many = MODES[now].maps.length > 1, carte = esc(MAPS[mapIdFor(chef ? settings : NET.remoteSettings || settings)].name); box.hidden = !on; if (!on) return;
+  box.innerHTML = `<p>${chef ? 'On continue avec…' : `Ensuite : <b>${esc((MODE_INFO[now] || {}).name || '')}</b>${many ? `, ${carte}` : ''} (au choix du chef)`}</p>${chef ? `<div class="nxL">${MODE_LIST.filter(m => tourTakes(m.id, TOUR.n)).map(m => `<button data-next="${m.id}" class="${m.id === now ? 'sel' : ''}" aria-pressed="${m.id === now}">${esc(m.name)}</button>`).join('')}</div>${many ? `<button class="nxMap" data-map>🗺️ ${carte} <u>Changer</u></button>` : ''}<button class="link" data-end>Terminer le tournoi</button>` : ''}`;
   if (!onlineEnd()) $('btnAgain').textContent = `Jouer : ${MODE_INFO[now].name}`;
+}
+// la carte de la prochaine manche : une fenêtre s'ouvre dès qu'un mode en a plusieurs (demande de Clément)
+function pickMap() {
+  const ids = MODES[settings.mode].maps, sel = mapIdFor(settings); if (ids.length < 2) return;
+  openModal(`<h2>${esc(MODE_INFO[settings.mode].name)} : quelle carte ?</h2><div class="nxMaps">${ids.map(id => `<button data-m="${id}" class="${id === sel ? 'sel' : ''}" aria-pressed="${id === sel}"><canvas></canvas><b>${esc(MAPS[id].name)}</b></button>`).join('')}</div>`, box => {
+    box.classList.add('wideBox');
+    for (const b of box.querySelectorAll('[data-m]')) {
+      const t = thumbFor(b.dataset.m), c = b.querySelector('canvas'); c.width = 480; c.height = 288; const k = Math.max(480 / t.width, 288 / t.height); c.getContext('2d').drawImage(t, (480 - t.width * k) / 2, (288 - t.height * k) / 2, t.width * k, t.height * k);
+      b.onclick = () => { settings.map = b.dataset.m; saveSettings(); menuHooks.changed(); nextPick(); closeModal(); };
+    }
+  });
 }
 export function initNext() {
   $('nextBox').onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; if ('end' in b.dataset) { endTour(); return; }
-    settings.mode = b.dataset.next; fitTour(settings); saveSettings(); menuHooks.changed(); nextPick();
+    const b = e.target.closest('button'); if (!b) return; if ('end' in b.dataset) { endTour(); return; } if ('map' in b.dataset) { pickMap(); return; }
+    settings.mode = b.dataset.next; fitTour(settings); saveSettings(); menuHooks.changed(); nextPick(); pickMap();
   };
 }
 // fin du tournoi, quand on veut : le podium (chez tout le monde en ligne), puis le bonus de ligue

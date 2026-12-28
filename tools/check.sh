@@ -8,7 +8,7 @@ echo "== lint";    node tools/lint.mjs
 echo "== fumée";   python3 tools/smoke.py
 echo "== formats d'écran"; python3 tools/formats_test.py
 echo "== bots";    python3 tools/bench_bots.py
-echo "== bots bloqués"; python3 tools/bloque_test.py; python3 tools/grenier_test.py; python3 tools/haut_test.py; python3 tools/sauts_test.py; node tools/bots/perche.mjs avance 4
+echo "== bots bloqués"; python3 tools/bloque_test.py; python3 tools/grenier_test.py; python3 tools/haut_test.py; python3 tools/sauts_test.py; node tools/bots/perche.mjs avance 4; node tools/bots/attente.mjs avance 2
 echo "== films"; python3 tools/film_test.py
 echo "== épervier"; python3 tools/epervier_test.py
 echo "== en ligne"; python3 tools/online_test.py

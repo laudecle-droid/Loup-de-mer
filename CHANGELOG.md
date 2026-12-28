@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 28.56 — Épervier : les oiseaux se lancent ; tournoi : on choisit la carte
+- **Bots, Épervier (Les Nuages et Le Grand Arbre)** : face à un joueur épervier qui garde le passage, les oiseaux sautillaient sur place (surtout à droite et près du tronc) jusqu'aux dernières secondes. Leur départ groupé n'arrivait jamais : son chrono était remis à zéro à chaque petit élan. Mesure : `tools/bots/attente.mjs` (dans la jungle, près du tronc : 24 s d'attente par minute avant, presque 0 après).
+- **Tournoi** : entre deux manches, toucher un mode qui a plusieurs cartes ouvre une fenêtre avec leurs images. La carte choisie reste affichée, avec « Changer ».
+
 ## 28.55 — Les repères, seulement en jeu
 - **Au doigt** : les repères restaient affichés sur l'accueil après une partie. Ils n'apparaissent plus que pendant le jeu : ni au salon, ni en pause, ni sur l'écran de fin.
 

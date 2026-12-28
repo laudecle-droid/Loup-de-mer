@@ -23,6 +23,10 @@ async def main():
                 if m == 'deneige': ok(r[2] == 120, 'la Déneigeuse se joue en course')
                 if k + 1 < len(L):
                     if L[k + 1] != m: await P.click(f'[data-next={L[k + 1]}]')
+                    if await P.locator('.nxMaps').is_visible() if await P.locator('.nxMaps').count() else False:   # un mode à plusieurs cartes : on choisit la dernière proposée
+                        ids = await P.evaluate("[...document.querySelectorAll('.nxMaps [data-m]')].map(e => e.dataset.m)"); await P.wait_for_timeout(250); await P.screenshot(path=OUT + f'6-carte-{L[k + 1]}.png')
+                        await P.click(f'.nxMaps [data-m={ids[-1]}]'); await P.wait_for_timeout(250); ok(await P.evaluate('__ldm.settings.map') == ids[-1] and not await P.locator('.nxMaps').is_visible(), f'carte choisie pour {L[k + 1]} : {ids[-1]} parmi {ids}'); await P.screenshot(path=OUT + '7-apres.png')
+                    else: ok(L[k + 1] == m or L[k + 1] not in ('loup', 'drapeau', 'epervier'), f'pas de fenêtre de carte pour {L[k + 1]}')
                     await P.wait_for_timeout(200); k == 1 and await P.screenshot(path=OUT + f'2-suite{n}.png'); b1 = await P.inner_text('#btnAgain')
                     if k == 2:   # retour au salon en plein tournoi : tout y est, on repart d'où on en était
                         await P.click('#btnMenu'); await P.wait_for_timeout(1500); ok(await P.is_visible('#tourCard') and await P.evaluate('__ldm.settings.mode') == L[3], 'au salon : ' + (await P.inner_text('#tourCard')).replace('\n', ' ')[:80]); await P.screenshot(path=OUT + '3-salon.png'); await P.click('#btnReady')

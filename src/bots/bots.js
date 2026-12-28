@@ -124,6 +124,9 @@ export function botGoal(p) {
     // ne jamais rester planté : depuis combien de temps tourne-t-on autour du même endroit ?
     const B = p.bot, now = G.elapsed; if (!B.epA || B.epA.r !== G.ep.round || now < B.epA.t || p.travel || p.frozenT > 0 || Math.hypot(p.x - B.epA.x, p.y - B.epA.y) > 2.2 * U) B.epA = { x: p.x, y: p.y, t: now, r: G.ep.round };
     const still = now - B.epA.t;
+    // attente réelle : contrairement à epA, un petit élan sur place ne la remet pas à zéro (sinon le départ groupé n'arrivait jamais face à un épervier qui garde le passage)
+    if (!B.epS || B.epS.r !== G.ep.round || now < B.epS.t || p.travel || p.frozenT > 0 || Math.hypot(p.x - B.epS.x, p.y - B.epS.y) > 2.2 * U) B.epS = { x: p.x, y: p.y, t: now, r: G.ep.round };
+    const wait = now - B.epS.t;
     const hawks = G.players.filter(q => q.hawk && !q.travel), rank = G.players.filter(q => q.hawk).indexOf(p);
     if (p.hawk) {
       // plusieurs éperviers : chacun prend un oiseau différent (le plus proche qui n'est pas déjà chassé par
@@ -169,8 +172,8 @@ export function botGoal(p) {
     // on tourne en rond depuis un moment et un camarade aussi : ils s'élancent ensemble, sans plus regarder derrière eux
     if (L.smart && p.leftPocket) {
       if (G.epGo && G.epGo.r === G.ep.round && now < G.epGo.t) { B.rush = 2; return { x: s.x, y: s.y, avoid: hawk, race: hawks, bold: true, rush: true }; }
-      B.epStill = still; const camp = hawks.length && hawks.map(camping).some(v => v), pals = camp && still > L.w.eW && !(G.epGo && G.epGo.r === G.ep.round && now < G.epGo.t + 1.5) ? G.players.filter(q => q !== p && q.bot && !q.hawk && !q.safe && q.leftPocket && q.bot.epStill > L.w.eW * .7 && Math.hypot(q.x - p.x, q.y - p.y) < 5 * U) : [];
-      if (pals.length || (camp && still > 4 && !G.players.some(q => q !== p && !q.hawk && !q.safe))) { G.epGo = { r: G.ep.round, t: now + 2.4 }; B.epA.t = now; }
+      B.epStill = wait; const camp = hawks.length && (wait > 5 || hawks.map(camping).some(v => v)), pals = camp && wait > L.w.eW && !(G.epGo && G.epGo.r === G.ep.round && now < G.epGo.t + 1.5) ? G.players.filter(q => q !== p && q.bot && !q.hawk && !q.safe && q.leftPocket && q.bot.epStill > L.w.eW * .7 && Math.hypot(q.x - p.x, q.y - p.y) < 5 * U) : [];
+      if (pals.length || (camp && wait > 4 && !G.players.some(q => q !== p && !q.hawk && !q.safe))) { G.epGo = { r: G.ep.round, t: now + 2.4 }; B.epA.t = B.epS.t = now; }
     }
     if (L.smart && p.leftPocket) {   // en bande : l'épervier ne peut en suivre qu'un
       const out = G.players.filter(q => !q.hawk && !q.safe && q.leftPocket && !q.travel), free = hawks.filter(h => h.frozenT < .3), dOf = q => Math.min(99 * U, ...free.map(h => Math.hypot(h.x - q.x, h.y - q.y)));
