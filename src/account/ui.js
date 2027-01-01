@@ -36,7 +36,7 @@ const TERMS = `
 <li><b>Un seul appareil.</b> Ton compte est ouvert sur un seul appareil à la fois : te connecter ailleurs déconnecte le précédent.</li>
 <li><b>Amis.</b> Les amis que tu acceptes voient ton pseudo, si tu es en ligne ou en partie, et peuvent rejoindre ton salon. Personne d’autre ne le voit. Retirer un ami arrête tout de suite ce partage. Seule ta dernière activité est gardée, pas l’historique.</li>
 <li><b>Modération.</b> L’administrateur peut t’avertir ou suspendre ton compte, avec un motif. Un compte suspendu peut demander un réexamen.</li>
-<li><b>Données.</b> Sont gardés : ton e-mail (jamais montré aux autres joueurs), ton pseudo, tes points, tes parties (mode, carte, durée, place), ta liste d’amis et tes dates de connexion. Rien n’est revendu ni partagé. Tu peux supprimer ton compte et tout ce qui va avec depuis ta fiche. Les parties jouées sans compte sont comptées sans rien qui permette de savoir qui a joué (mode, carte, durée), pour les statistiques du site.</li>
+<li><b>Données.</b> Sont gardés : ton e-mail (jamais montré aux autres joueurs), ton pseudo, tes points, tes parties (mode, carte, durée, place), ta liste d’amis et tes dates de connexion. Rien n’est revendu ni partagé. Tu peux supprimer ton compte et tout ce qui va avec depuis ta fiche. Les parties jouées sans compte sont comptées sans rien qui permette de savoir qui a joué (mode, carte, durée), pour les statistiques du site. Le détail est sur la <a href="confidentialite.html" target="_blank" rel="noopener">page de confidentialité</a>.</li>
 </ol>`;
 
 /* ---------- bouton du menu ---------- */
@@ -116,7 +116,7 @@ function authModal(note) {
       <label>Mot de passe<input type="password" id="aPw" required minlength="8" autocomplete="${su ? 'new-password' : 'current-password'}" maxlength="72"></label>
       ${su ? `<label>Pseudo<input type="text" id="aPs" required maxlength="13" autocomplete="nickname" placeholder="3 à 13 caractères"></label>
       <label class="ck"><input type="checkbox" id="aLeague" checked> Participer aux ligues (mon pseudo et mes points visibles)</label>
-      <label class="ck"><input type="checkbox" id="aTerms" required> <span>J’ai 15 ans ou plus et j’accepte les <a href="#" id="aSeeTerms">conditions d’utilisation</a></span></label>` : ''}
+      <label class="ck"><input type="checkbox" id="aTerms" required> <span>J’ai 15 ans ou plus et j’accepte les <a href="#" id="aSeeTerms">conditions d’utilisation</a>. Tes données : <a href="confidentialite.html" target="_blank" rel="noopener">confidentialité</a>.</span></label>` : ''}
       <p class="msg" id="aMsg"></p>
       <button class="big" type="submit" id="aGo">${su ? 'Créer mon compte' : 'Se connecter'}</button>
     </form>

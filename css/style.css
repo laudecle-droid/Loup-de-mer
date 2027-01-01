@@ -115,7 +115,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 /* fenêtre Paramètres */
 .cfgBox{display:grid;grid-template-columns:auto auto;gap:.875rem 1rem;align-items:center;margin:.75rem 0 1rem;text-align:left}
-.cfgBox h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.1875rem;color:var(--aqua);text-align:right;margin:0}
+.cfgBox .choices a{color:var(--aqua);padding:.4rem 0;font-weight:700}.cfgBox h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.1875rem;color:var(--aqua);text-align:right;margin:0}
 .mActs{justify-content:center}
 .sr{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
