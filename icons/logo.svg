@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd9df"/><stop offset=".147" stop-color="#4ec3cc"/><stop offset=".41" stop-color="#2fa1af"/><stop offset=".567" stop-color="#1e8c9d"/><stop offset=".635" stop-color="#1b8192"/><stop offset=".771" stop-color="#156b7b"/><stop offset=".83" stop-color="#136170"/></linearGradient></defs>
+<path fill="url(#m)" d="M0 0H1000V1000H0z"/>
+<path fill="#fff" fill-opacity=".16" d="M176 0H292L97 845H-72zM449 0H527L329 845H203zM703 0H840L641 845H457z"/>
+<path fill="#e4cf98" d="M0 840Q500 782 1000 840V1000H0z"/>
+<g fill="#fff" fill-opacity=".55"><circle cx="230" cy="293" r="17.5"/><circle cx="187" cy="383" r="12"/><circle cx="742" cy="180" r="10"/><circle cx="789" cy="250" r="21.5"/><circle cx="836" cy="355" r="13.5"/></g>
+<path fill="#ff453a" stroke="#fff" stroke-width="10" stroke-linejoin="round" d="M406 121H594L500 247z"/>
+<path fill="#9e1a12" d="M302 408L372 507V562L302 660zM455 314C492 255 545 255 590 306L560 360H470z"/>
+<rect x="356" y="301" width="360" height="467" rx="162" fill="#9e1a12"/><rect x="392" y="337" width="288" height="395" rx="126" fill="#ff453a"/>
+<circle cx="590" cy="480.500" r="90" fill="#fff"/><circle cx="617" cy="480.500" r="47" fill="#0b1a2a"/><circle cx="631" cy="462.500" r="16.500" fill="#fff"/>
+<rect x="446" y="588" width="216" height="108" rx="54" fill="#ff7d75"/>
+</svg>
