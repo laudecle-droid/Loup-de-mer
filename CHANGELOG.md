@@ -1,5 +1,8 @@
 # Historique des versions
 
+## 28.59 — Bonne adresse de contact
+- **Page de confidentialité** : l'adresse de contact est corrigée.
+
 ## 28.58 — Prêt à être partagé
 - **Aperçu du lien** : quand on envoie l'adresse du jeu (WhatsApp, Instagram, Discord…), une image, un titre et une phrase s'affichent (`img/partage.jpg`, balises `og:` dans `index.html`).
 - **Ouvert depuis Instagram ou TikTok** : ces applis gardent le jeu dans leur petit navigateur, où l'écran ne tourne souvent pas et où Google refuse la connexion. Le jeu propose maintenant d'ouvrir Safari ou Chrome.
