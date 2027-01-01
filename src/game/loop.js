@@ -24,6 +24,8 @@ export function resetClock() { last = performance.now(); acc = 0; }
 const MAX_STEPS = 12;   // au-delà (onglet en arrière-plan, gros ralentissement) on lâche du temps plutôt que de rattraper
 const TELEPORT = 60;    // un saut de position plus grand n'est pas interpolé (perle, réapparition)
 
+const portrait = matchMedia('(orientation:portrait) and (pointer:coarse)');   // la même règle que #rotateHint (style.css)
+const upright = () => portrait.matches && document.body.classList.contains('ingame');
 function snapshot() {   // positions avant le pas, pour l'interpolation
   for (const p of G.players) { p.px = p.x; p.py = p.y; }
   for (const s of G.movers || []) { s.px = s.x; s.py = s.y; }
@@ -53,6 +55,7 @@ function advance(now) {
   const t0 = performance.now();
   let n = 0;
   if (isClient()) clientFrame(dt);   // invité en ligne : sa prédiction + l'état reçu de l'hôte
+  else if (G && !G.net && upright()) acc = 0;   // téléphone encore debout (« Tourne l'appareil ») : la partie attend
   else if (G && (G.state === 'countdown' || G.state === 'play')) {
     acc += dt;
     const maxSteps = hosting ? 30 : MAX_STEPS;

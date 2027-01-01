@@ -115,7 +115,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 /* fenêtre Paramètres */
 .cfgBox{display:grid;grid-template-columns:auto auto;gap:.875rem 1rem;align-items:center;margin:.75rem 0 1rem;text-align:left}
-.cfgBox .choices a{color:var(--aqua);padding:.4rem 0;font-weight:700}.cfgBox h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.1875rem;color:var(--aqua);text-align:right;margin:0}
+a.btnA{text-decoration:none}.cfgBox .choices a{color:var(--aqua);padding:.4rem 0;font-weight:700}.cfgBox h2{font-size:.8125rem;text-transform:uppercase;letter-spacing:.1875rem;color:var(--aqua);text-align:right;margin:0}
 .mActs{justify-content:center}
 .sr{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
@@ -236,7 +236,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .pauseBtn{position:absolute;right:calc(var(--sr) + .8rem);bottom:calc(var(--sb) + .7rem);width:2.7rem;height:2.7rem;border-radius:50%;background:rgba(8,22,30,.7);color:#fff;font-weight:900;font-size:.9rem;display:none;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.35);letter-spacing:-1px}
 .pauseBtn.touchBtn{right:auto;left:50%;bottom:auto;top:4.2rem;transform:translateX(-50%);width:auto;height:auto;border-radius:1.4rem;padding:.5rem 1rem;font-size:1rem;letter-spacing:0}
 /* téléphone tenu en hauteur : l'accueil s'utilise, mais on joue à l'horizontale */
-#rotateHint{display:none;position:fixed;inset:0;z-index:80;background:rgba(4,18,24,.94);color:#dff;font:800 20px/1.4 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:30px}
+#rotateHint p{margin:0}#rotateHint .rhWhy{font-size:.9rem;font-weight:600;opacity:.8;max-width:21rem;margin:1rem 0 1.2rem}#rotateHint{display:none;flex-direction:column;position:fixed;inset:0;z-index:80;background:rgba(4,18,24,.94);color:#dff;font:800 20px/1.4 system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:30px}
 @media (orientation:portrait) and (pointer:coarse){body.ingame #rotateHint{display:flex}}
 
 /* barre du haut */

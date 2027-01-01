@@ -5,6 +5,7 @@ import { MODE_INFO } from '../modes/index.js';
 import { NET, leave } from '../net/session.js';
 import { closeModal, modalOpen, openModal } from '../ui/modal.js';
 import { guestChosen, setGuest } from '../core/storage.js';
+import { inApp, leaveApp } from '../ui/install.js';
 import { openAdmin } from './admin.js';
 import { openLeague } from './league.js';
 import { refreshSalon } from '../ui/online.js';
@@ -128,6 +129,7 @@ function authModal(note) {
     const msg = (t, ok) => { const m = box.querySelector('#aMsg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'ko'); };
     box.querySelector('#aGoogle').onclick = async () => {
       if (su && !box.querySelector('#aTerms').checked) return msg('Coche d’abord « J’ai 15 ans ou plus et j’accepte les conditions ».');
+      if (inApp()) { leaveApp('Google refuse la connexion dans le navigateur d’Instagram, TikTok et des autres applis. Ouvre le jeu dans un vrai navigateur, ou utilise ton e-mail.'); return; }
       try { await signInGoogle(); } catch (e) { msg(e.message); }
     };
     const see = box.querySelector('#aSeeTerms'); if (see) see.onclick = e => { e.preventDefault(); openModal(TERMS + '<button class="ghost" id="tBack">‹ Retour</button>', b2 => { b2.querySelector('#tBack').onclick = () => authModal(); }); };

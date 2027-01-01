@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 28.58 — Prêt à être partagé
+- **Aperçu du lien** : quand on envoie l'adresse du jeu (WhatsApp, Instagram, Discord…), une image, un titre et une phrase s'affichent (`img/partage.jpg`, balises `og:` dans `index.html`).
+- **Ouvert depuis Instagram ou TikTok** : ces applis gardent le jeu dans leur petit navigateur, où l'écran ne tourne souvent pas et où Google refuse la connexion. Le jeu propose maintenant d'ouvrir Safari ou Chrome.
+- **Téléphone debout** : la partie (hors ligne) attend qu'on ait tourné l'appareil au lieu de commencer sans nous, et un mot rappelle d'enlever le verrouillage de la rotation.
+
 ## 28.57 — Page de confidentialité
 - **Tes données** : une page dit simplement ce que le jeu garde, pourquoi, combien de temps, et comment tout effacer, avec une adresse de contact (`confidentialite.html`). Lien dans Paramètres, à l'inscription et dans les conditions. À tenir à jour si le jeu enregistre autre chose (pubs, achats…).
 

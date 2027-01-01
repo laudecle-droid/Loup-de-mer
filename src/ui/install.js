@@ -22,9 +22,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export function refreshInstall() {
   const inst = standalone();
   $('btnInstall').hidden = inst;
+  if (inApp()) { $('installTxt').textContent = `🧭 Mieux dans ${real()}`; $('installAdd').textContent = 'Ouvrir'; }
   $('installBar').hidden = inst || later() || !(DIP || isIOS || isAndroid) || !document.querySelector('#scrOnline.on');
 }
 export async function installApp() {
+  if (inApp()) { leaveApp(); return; }
   if (standalone()) return;
   if (DIP) {
     const d = DIP; DIP = null; let ok = false;
@@ -47,6 +49,18 @@ function browserName() {
   if (/OPR|Opera/i.test(UA)) return 'opera';
   if (/CriOS|Chrome/i.test(UA)) return 'chrome';
   return isIOS ? 'safari' : 'autre';
+}
+// Le lien ouvert depuis Instagram, TikTok… reste dans le petit navigateur de l'appli : l'écran n'y tourne souvent pas, Google y refuse la connexion, et rien ne s'installe.
+// On propose donc d'en sortir : lien direct vers Chrome sur Android, marche à suivre sur iPhone (Apple ne permet pas de bouton).
+export const inApp = () => browserName() === 'inapp';
+const real = () => isIOS ? 'Safari' : 'Chrome';
+export function leaveApp(why) {
+  const url = siteUrl() + location.search;
+  openModal(`<h2>Ouvre le jeu dans ${real()}</h2><p class="mStep first">${why || 'Tu es dans le navigateur d’une appli (Instagram, TikTok…). Dans un vrai navigateur, le jeu passe en grand et l’écran tourne.'}</p>
+    <p class="mStep">${isIOS ? 'Touche <b>•••</b> en haut ou en bas de l’écran, puis « <b>Ouvrir dans le navigateur</b> ». Sinon, copie le lien et colle-le dans Safari.' : 'Si le bouton ne marche pas : touche <b>⋮</b> en haut, puis « <b>Ouvrir dans le navigateur</b> ».'}</p><p class="mMsg" id="outMsg"></p>
+    <div class="row mActs"><button class="ghost" data-close>Rester ici</button><button class="${isIOS ? 'big' : 'ghost'}" id="outCopy">Copier le lien</button>${isIOS ? '' : `<a class="big btnA" href="intent://${esc(url.replace(/^https?:\/\//, ''))}#Intent;scheme=https;package=com.android.chrome;end">Ouvrir Chrome</a>`}</div>`, box => {
+    box.querySelector('#outCopy').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { box.querySelector('#outMsg').textContent = `Lien copié : colle-le dans ${real()}.`; }, () => { box.querySelector('#outMsg').textContent = url; });
+  });
 }
 // marque du téléphone : Chrome ne la met plus dans son identifiant, on la demande à part quand c'est possible
 let MODEL = UA;
@@ -144,6 +158,7 @@ export function initInstall() {
     });
   }
   $('btnInstall').onclick = installApp;
+  if (inApp()) { $('rotWhy').textContent = 'Dans Instagram ou TikTok, l’écran ne tourne pas toujours.'; $('rotOut').hidden = false; $('rotOut').textContent = `Ouvrir dans ${real()}`; $('rotOut').onclick = () => leaveApp(); }
   $('btnQr').onclick = () => qrModal(siteUrl(), 'QR code du site', 'Scanne-le avec l’appareil photo d’un téléphone pour ouvrir Loup de mer.', 'qr-loup-de-mer.png');
   $('installAdd').onclick = installApp;
   $('installLater').onclick = () => { try { localStorage.setItem(LATER_KEY, String(Date.now() + 30 * 864e5)); } catch (e) { /* tant pis */ } refreshInstall(); };
